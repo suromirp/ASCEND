@@ -16,7 +16,7 @@ export function GroundQuestion({ log, title }: { log: SessionLog; title?: string
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | undefined>();
   // A run by hand has no route; with one from a watch only the surface is missing.
-  const why = log.ground ? (groundBar(log) ? undefined : t.tooLittle) : log.externalId ? t.unknown : t.noTrack;
+  const why = log.groundAnswer ? undefined : log.ground ? (groundBar(log) ? undefined : t.tooLittle) : log.externalId ? t.unknown : t.noTrack;
   async function choose(answer: GroundAnswer) {
     if (busy) return;
     setBusy(true);

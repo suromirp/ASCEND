@@ -1,7 +1,7 @@
 // Fetches the series of a watch activity once and puts on the log only the derived fields it lacks. The full series go
-// into their own store, unless "Volledige reeks bewaren" is off. The track is never stored. What leaves the phone: the request for the series, a weather lookup for a
-// place rounded to two decimals, and, only after a yes to the first route question, requests for the height tiles
-// along the track.
+// into their own store, unless "Volledige reeks bewaren" is off. The track is never stored. What leaves the phone: the
+// request for the series, a weather lookup for a place rounded to two decimals, and, only after a yes to the first
+// route question, requests for the height and map tiles along the track.
 
 import { ActivityStreamsRepo, getDB, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo } from '../core/database';
 import type { ActivityDetail, DetailConditions } from '../../models/activityDetail';

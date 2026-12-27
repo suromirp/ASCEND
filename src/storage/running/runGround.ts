@@ -117,15 +117,15 @@ export async function ensureRunGround(options: EnsureGroundOptions = {}): Promis
     const since = addDays(mondayOfWeek(options.today ?? todayISO()), -7 * (ZONE2_BACKFILL.weeks - 1));
     const logs = (await SessionLogsRepo.getAll())
       .filter((l) => l.completedDate >= since && fromIntervals(l) && wantsGround(l))
-      .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
-      .slice(0, options.maxLogs ?? GROUND_BACKFILL.maxLogs);
+      .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
     if (logs.length === 0) return false;
     const known = new Map([...state.activities, ...state.history].map((a) => [a.externalId, a]));
     const adapter = createIntervalsIcuAdapter(connection, options.fetch);
     const start = Date.now();
+    let left = options.maxLogs ?? GROUND_BACKFILL.maxLogs;
     for (const log of logs) {
       const { externalId } = log;
-      if (!externalId || !adapter.fetchActivityStreams || Date.now() - start > GROUND_BACKFILL.budgetMs) break;
+      if (!externalId || !adapter.fetchActivityStreams || left <= 0 || Date.now() - start > GROUND_BACKFILL.budgetMs) break;
       const available = known.get(externalId)?.streamsAvailable;
       const kinds = TRACK_STREAMS.filter((k) => !available || available.includes(k));
       let streams: StreamSet | undefined;
@@ -136,6 +136,7 @@ export async function ensureRunGround(options: EnsureGroundOptions = {}): Promis
         if (err instanceof IntervalsError && err.kind === 'athlete') continue;
         throw err;
       }
+      left--;
       const outcome = await groundFromStreams(log, streams, options.ground ?? sharedMapGround());
       if (outcome === 'failed') break;
       if (outcome === 'added') added = true;
