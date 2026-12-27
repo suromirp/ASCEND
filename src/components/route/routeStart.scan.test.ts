@@ -44,7 +44,7 @@ describe('Start bij in the direction and on the screen', () => {
   });
   // The chip "Waar train je?" in the Briefing is quiet, so the button at the bottom is the only
   // mint.
-  it('the row Start bij is neutral (one mint accent); Waar train je? is in Anders kiezen and no longer has chips in the Briefing', () => {
+  it('the row Start bij is neutral (one mint accent); Waar train je? is on the route screen and no longer has chips in the Briefing', () => {
     expect(panel).toContain('<Chip tone="quiet"');
     expect(briefing).not.toContain('<Chip tone="quiet" selected={p.key === view.place}');
     expect(css).toMatch(/\.st-chip\.quiet\[aria-pressed="true"\] \{ border-color: var\(--color-control-border\); background: var\(--color-track\); color: var\(--color-ink\); font-weight: 600; \}/);

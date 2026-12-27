@@ -249,8 +249,8 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     title: 'Startpunt van je lus',
     lead: 'Waar een voorgestelde lus begint.',
     points: [
-      { head: 'Waar je nu bent', text: 'het advies. Bij elke zoektocht komt één keer de vraag om je plek, op 50 m nauwkeurig, en die gaat naar de routeplanner (BRouter, anders Valhalla van FOSSGIS). Hij wordt niet als startpunt bewaard. Lukt het niet, dan wordt er niet gezocht: één regel zegt waarom, en je kiest Opnieuw, Thuis (als je die hebt) of Andere plek. Nooit stil bij Thuis, dat kan ver weg liggen als je op reis bent. Boven de kaart kies je met Start bij, onder Andere plek, voor deze training ook Thuis of een andere bewaarde plek.' },
-      { head: 'Thuis', text: 'je kiest hieronder Gebruik waar ik nu ben, bij je deur, of je tikt een punt op de kaart bij Route voorstellen en kiest Bewaar als plek, Maak dit Thuis. Dat punt gaat naar de routeplanner en wordt op dit toestel bewaard; het gaat mee in je back-up. Start hier op de kaart geldt alleen voor die zoektocht en verandert Thuis niet. Wis startpunt haalt Thuis weg.' },
+      { head: 'Waar je nu bent', text: 'het advies. Bij elke zoektocht komt één keer de vraag om je plek, op 50 m nauwkeurig, en die gaat naar de routeplanner (BRouter, anders Valhalla van FOSSGIS). Hij wordt niet als startpunt bewaard. Lukt het niet, dan wordt er niet gezocht: één regel zegt waarom, en je kiest Opnieuw, Thuis (als je die hebt) of Andere plek. Nooit stil bij Thuis, dat kan ver weg liggen als je op reis bent. Op het routescherm tik je op een plek in de rij, of op Andere plek, en de lus voor deze training begint daar.' },
+      { head: 'Thuis', text: 'je kiest hieronder Gebruik waar ik nu ben, bij je deur, of je tikt een punt op de kaart van je route en kiest Bewaar als plek, Maak dit Thuis. Dat punt gaat naar de routeplanner en wordt op dit toestel bewaard; het gaat mee in je back-up. Start hier op de kaart geldt alleen voor die zoektocht en verandert Thuis niet. Wis startpunt haalt Thuis weg.' },
       { head: 'Ongeveer', text: 'je plaats, binnen een kilometer. De lus begint tot ongeveer 700 m van huis.' },
       { head: 'OpenStreetMap', text: 'heuvels, paden, water en bos zoekt het om je plek van nu (op ongeveer 100 m), om Thuis, of bij Ongeveer om je afgeronde plek. De hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. Wis startpunt haalt ook de bewaarde heuvels rond een precies punt weg.' },
       { head: 'Het dichtstbijzijnde pad', text: 'de routeplanner begint op het pad of de weg het dichtst bij je startpunt. Het stukje ernaartoe is een rechte lijn.' },
@@ -260,7 +260,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     title: 'Lus zoeken',
     lead: 'De Briefing is het scherm vooraf voor een loop buiten. Dit kiest wanneer hij een lus zoekt.',
     points: [
-      { head: 'Bij het openen van de briefing', text: 'het advies. Voor een training van vandaag of morgen zoekt de Briefing meteen een lus, zodat de kaart klaarstaat als je hem opent. Verder weg zoekt hij pas na een tik. Er gaat alleen iets de deur uit als je bij Route voorstellen eerst ja zei.' },
+      { head: 'Bij het openen van de briefing', text: 'het advies. Voor een training van vandaag of morgen zoekt de Briefing meteen een lus, zodat de kaart klaarstaat als je hem opent. Verder weg zoekt hij pas na een tik. Er gaat alleen iets de deur uit als je eerst koos waar je lus begint.' },
       { head: 'Na een tik', text: 'de Briefing zoekt pas als je op Zoek een lus tikt. Dat scheelt netwerk en je plek bij het openen.' },
       { head: 'Wat het kost', text: 'één zoektocht duurt hoogstens een halve minuut: één vraag aan OpenStreetMap en Open-Meteo en hoogstens drie aanroepen van de routeplanner per soort lus, en voor de hoogtetegels zes seconden per lus. Bij Waar je nu bent ook één keer je plek.' },
     ],
@@ -278,7 +278,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     title: 'Wind bepaalt de richting',
     lead: 'Bij een lus begin je tegen de wind in en heb je hem op de terugweg mee. Het advies is aan.',
     points: [
-      { head: 'Aan', text: 'de app draait de lus zo dat het eerste derde het meest tegen de wind in gaat. Het zijn dezelfde punten achterstevoren, dus de afstand blijft. Eén regel bij de lus zegt wat je tegenkomt; kies je Andersom, dan zegt die regel dat je nu met de wind mee begint.' },
+      { head: 'Aan', text: 'de app draait de lus zo dat het eerste derde het meest tegen de wind in gaat. Het zijn dezelfde punten achterstevoren, dus de afstand blijft. Eén regel bij de lus zegt wat je tegenkomt; loop je hem andersom, dan zegt die regel dat je met de wind mee begint.' },
       { head: 'Uit', text: 'de lus blijft zoals de routeplanner hem maakt.' },
       { head: 'Altijd', text: 'bij wind onder 12 km/u (ongeveer 3 Beaufort), zonder windgegevens of als je start verder dan 25 km van de plek van het weer ligt, verandert er niets. De wind is die van het uur waarop je begint; is dat uur vandaag al voorbij, dan van het uur van nu. Hij komt uit het weer dat de app al ophaalt; er gaat niets nieuws de deur uit.' },
     ],
@@ -294,7 +294,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
   },
   'route-kaart': {
     title: 'Ondergrond van de kaart',
-    lead: 'De kaart in Route voorstellen toont je lussen, je startpunt en je plek. Dit kiest wat eronder ligt. Rechtsboven op de kaart wissel je ook snel tussen de kaart en de luchtfoto; wat je het laatst koos, blijft staan.',
+    lead: 'De kaart van je route toont je lussen, je startpunt en je plek. Dit kiest wat eronder ligt. Rechtsboven op de kaart wissel je ook snel tussen de kaart en de luchtfoto; wat je het laatst koos, blijft staan.',
     points: [
       { head: 'Donker en Licht', text: 'straten, paden en water van OpenFreeMap, in de kleuren van ASCEND of licht. Donker is het advies: daarop zie je paden en straten het best.' },
       { head: 'Luchtfoto', text: `bos, akker, rots en water van boven. ${PHOTO_SOURCES_LINE} Over een grens of aan de kust komt de foto van EOX (10 m, waziger), zodat hij nooit half wit is.` },

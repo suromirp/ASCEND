@@ -74,7 +74,7 @@ describe('the block with the route in the Briefing', () => {
     const noHome = chipsIn(render(model({ ...asking, startChips: [{ kind: 'here', label: 'Vanaf hier' }, { kind: 'other', label: 'Andere plek' }] })));
     expect((noHome.match(/<button/g) ?? []).length).toBe(2);
   });
-  it('the other loop is no longer on the main page (it is in Anders kiezen)', () => {
+  it('the other loop is no longer on the main page (it is on the route screen)', () => {
     const html = render(model({ picked: 'simple', pickedOutcome: { ok: true, proposal: s } }));
     expect(html).not.toContain('Rondje, één lus langs een helling');
     expect(html).not.toContain('>Kies<');

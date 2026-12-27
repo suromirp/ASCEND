@@ -1,6 +1,5 @@
-// Advice first in the Briefing and route sheet, the pure part: what the advice line shows, which
-// rows "Anders kiezen" has and in what order, and which loop notes stay amber. Plans and stores
-// nothing. (Not engine/today/adviceFirst.ts, which is the first advice round.)
+// Advice first in the Briefing and on the route screen, the pure part: what the advice line shows,
+// which way it picks, and which loop notes stay amber. Plans and stores nothing. (Not engine/today/adviceFirst.ts, which is the first advice round.)
 
 import { indoorText } from '../../text/indoor';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
@@ -130,7 +129,7 @@ export const nearbyAllowed = (advice: PlaceAdvice | undefined): boolean =>
 // chose outdoors.
 export const showsLoop = (advice: PlaceAdvice | undefined, own: boolean): boolean => own || !(advice?.kind === 'advice' && advice.state === 'home');
 
-// The way the advice picks, for the word "Advies" in "Anders kiezen": indoors the treadmill,
+// The way the advice picks, for the star on the route screen: indoors the treadmill,
 // otherwise the outdoor default.
 export function advisedPlaceKey(advice: PlaceAdvice | undefined, outdoorDefault: string | undefined): string | undefined {
   if (advice?.kind !== 'advice') return undefined;
