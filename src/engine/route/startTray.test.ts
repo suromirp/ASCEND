@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, cardScroll, cardMessage, detailLines } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, panelLines, cardScroll, cardMessage, detailLines } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -161,5 +161,16 @@ describe('the first climb tiles on a short screen', () => {
     expect(cardScroll(card, 280, 0, 340)).toBe(60);
     expect(cardScroll(card, 280, 0, 500)).toBe(140);
     expect(cardScroll(card, 280, 0, 270)).toBe(0);
+  });
+});
+
+describe('what the open panel keeps saying', () => {
+  const i = { why: 'Heen en weer kan hier niet.', startLine: 'Je plek is nog niet scherp genoeg.', usual: ['De lus begint bij Thuis.'] };
+  it('keeps both when the card says something else, such as an answer', () => {
+    expect(panelLines({ ...i, inCard: undefined })).toEqual([i.why, i.startLine]);
+  });
+  it('says nothing twice and nothing the chosen card shows', () => {
+    expect(panelLines({ ...i, inCard: i.why })).toEqual([i.startLine]);
+    expect(panelLines({ startLine: i.usual[0], usual: i.usual, inCard: undefined })).toEqual([]);
   });
 });

@@ -19,7 +19,7 @@ import type { MapShare } from '../mapShare';
 import { climbStretch } from '../../../engine/route/planner/lineClimbs';
 import { useMapGrow } from './useMapGrow';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { TRAY_START, cardMessage, cardStatus, type TraySize } from '../../../engine/route/startTray';
+import { TRAY_START, cardMessage, cardStatus, panelLines, type TraySize } from '../../../engine/route/startTray';
 import { nextPlaceName, savedAt } from '../../../engine/route/placeSearch';
 import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { routeOutcomeLine } from '../../../engine/route/routeSheet';
@@ -399,7 +399,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             {/* The choice is about "Heen en weer", so a tap shows that loop. */}
             <LoopChoiceTiles rows={loopRows} onPick={(priority) => { model.loopChoice?.pick(priority); if (picked !== 'simple') model.setChosen('simple'); }} />
             <WishChips model={model} />
-            {why && status !== why && <p className="text-sm leading-snug" style={dim}>{why}</p>}
+            {panelLines({ why, startLine: model.startLine, usual, inCard: message === 'status' ? status : undefined }).map((line) => <p key={line} className="text-sm leading-snug" style={dim}>{line}</p>)}
             {tapActions && <p className="text-xs leading-snug" style={dim}>{text.tapHint}</p>}
             {adjusted && <div><TextButton tone="dim" onClick={model.resetAdjust}>{text.backToProposal}</TextButton></div>}
           </div>

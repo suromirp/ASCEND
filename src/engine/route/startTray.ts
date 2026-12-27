@@ -120,6 +120,15 @@ export function cardMessage(i: { answer: boolean; climb: boolean; better: boolea
   return i.answer ? 'answer' : i.climb ? 'climb' : i.better ? 'better' : i.searching ? 'searching' : i.status ? 'status' : undefined;
 }
 
+/**
+ * What the open panel says below the wishes: why a kind of route is missing and where the start deviates, each unless
+ * the card says it at this moment. An answer or an offer in the card never takes them off the screen.
+ */
+export function panelLines(i: { why?: string; startLine: string; usual: readonly string[]; inCard: string | undefined }): string[] {
+  const start = i.usual.includes(i.startLine) ? '' : i.startLine;
+  return [i.why ?? '', start].filter((line) => line !== '' && line !== i.inCard);
+}
+
 // More than this under the drawing is a screen of text.
 const DETAIL_LINES = 2;
 
