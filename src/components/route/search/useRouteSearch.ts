@@ -344,12 +344,14 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   };
   const stepLength = (dir: 'longer' | 'shorter') => {
     setStepped(tapBase);
-    const shown = pickedOutcome?.ok && rawPlans ? pickedOutcome.proposal : undefined;
-    if (!shown || !rawPlans) {
-      if (isTimedRun(trainingTarget)) return;
+    // A walk and a fixed distance step along the lengths and take what is found; only a run on time is judged on the
+    // loop on the screen.
+    if (!isTimedRun(trainingTarget)) {
       const next = stepDistance(trainingTarget.distanceKm, adjust.deltaKm, dir, trainingTarget.plannedWalk === true);
       return next.ok ? startAdjust({ ...adjust, deltaKm: next.deltaKm }, dir) : setAdjustFail(next.line);
     }
+    if (!pickedOutcome?.ok || !rawPlans) return;
+    const shown = pickedOutcome.proposal;
     // The first loop of this search, only when you look at something else.
     const aside = okStyles[0] !== picked || (variant?.key === key && variant.style === picked);
     const lead = aside ? rawPlans[okStyles[0]] : undefined;

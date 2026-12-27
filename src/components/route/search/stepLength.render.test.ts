@@ -27,8 +27,9 @@ vi.mock('../../../storage/route/routeProposal', () => ({
   grantRouteConsent: async () => undefined,
   findRoutes: async (_at: unknown, target: RouteTarget) => {
     planner.searches++;
-    if (!planner.own) planner.own = target.run!.flatKm!;
-    const sizes = planner.loops(target.run!.flatKm! / planner.own);
+    const asked = target.run?.flatKm ?? target.distanceKm;
+    if (!planner.own) planner.own = asked;
+    const sizes = planner.loops(asked / planner.own);
     const of = (style: RouteStyle) => { const s = sizes[style]; return s === undefined ? { ok: false, reason: 'nothing' } : { ok: true, proposal: loop(style, s) }; };
     return { kind: 'plans', plans: { simple: of('simple'), adventure: of('adventure') } };
   },
@@ -47,8 +48,10 @@ function loop(style: RouteStyle, share: number): RouteProposal {
 
 let root: Root;
 let model: ReturnType<typeof useRouteSearch>;
+// A walk of 8 km, as the walk sheet searches it; without it the training of the day.
+let walk: RouteTarget | undefined;
 function Probe() {
-  const hook = useRouteSearch({ template, date: '2026-12-28' });
+  const hook = useRouteSearch(walk ? { walk, date: '2026-12-28' } : { template, date: '2026-12-28' });
   useEffect(() => { model = hook; });
   return null;
 }
@@ -69,7 +72,7 @@ async function open(loops: (asked: number) => Sizes) {
   expect(model.stage).toBe('plans');
 }
 
-beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); planner.climb = false; forgetSearches(); });
+beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); planner.climb = false; walk = undefined; forgetSearches(); });
 afterEach(() => { act(() => root.unmount()); vi.unstubAllGlobals(); });
 
 describe('Langer and Korter in the route sheet', () => {
@@ -113,7 +116,7 @@ describe('Langer and Korter in the route sheet', () => {
 
   it('a refused step keeps the loop on the screen, and its line goes when the loop changes', async () => {
     planner.other = 1.03;
-    await open((a) => ({ adventure: 1, simple: a === 1 ? 1.15 : undefined }));
+    await open((a) => ({ adventure: 1, simple: a === 1 ? 1.09 : undefined }));
     await tap(() => model.other.pick('north'));
     await shorter();
     expect(model.adjustFail).toContain('Geen kortere lus gevonden');
@@ -126,9 +129,9 @@ describe('Langer and Korter in the route sheet', () => {
     expect(model.adjustFail).toContain('Geen kortere lus gevonden');
     await tap(() => model.setChosen('simple'));
     expect(model.adjustFail).toBe('');
-    expect(shown()).toBe(1.15);
+    expect(shown()).toBe(1.09);
     await shorter();
-    expect(shown()).toBeLessThan(1.15);
+    expect(shown()).toBeLessThan(1.09);
     expect(model.adjustFail).toBe('');
   });
 
@@ -145,5 +148,16 @@ describe('Langer and Korter in the route sheet', () => {
     await shorter();
     expect(shown()).toBe(1);
     expect(model.adjustFail).toContain('Geen kortere lus gevonden');
+  });
+
+  it('a walk steps as it always did: Korter keeps what is found, also when it is further from the length asked', async () => {
+    walk = { distanceKm: 8, ascentM: 0, plannedWalk: true };
+    // 9,0 km found for 8; asked 7 after Korter and 8,5 comes back.
+    await open((a) => ({ adventure: a === 1 ? 9 / 8 : 8.5 / 8, simple: undefined }));
+    expect(shown()).toBe(1.13);
+    await shorter();
+    expect(model.target.distanceKm).toBe(7);
+    expect(model.adjustFail).toBe('');
+    expect(shown()).toBe(1.06);
   });
 });
