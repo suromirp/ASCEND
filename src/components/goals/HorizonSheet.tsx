@@ -13,7 +13,7 @@ import type { HorizonProposeOptions } from './useHorizonChange';
 /** Every training a planning run changes, with the days below it. Without `onRespond` it only shows them, above the screen that has the buttons. */
 export function HorizonSheet({ plan, options, onBoth, onRespond, onClose }: {
   plan: HorizonPlan;
-  options: Pick<HorizonProposeOptions, 'eyebrow' | 'trainingsOnly' | 'notesTitle' | 'extraTitle'>;
+  options: Pick<HorizonProposeOptions, 'eyebrow' | 'trainingsOnly' | 'notesTitle' | 'extraTitle' | 'rule'>;
   onBoth?: () => void;
   onRespond?: (response: 'accepted' | 'declined') => Promise<void>;
   onClose: () => void;
@@ -24,7 +24,7 @@ export function HorizonSheet({ plan, options, onBoth, onRespond, onClose }: {
   const changes = proposal.changes.length > 0 || plan.lengths.length > 0 || !!plan.hikes;
   return (
     <ProposalSheet
-      advice={{ id: proposal.id, trigger: 'plan_update', ruleId: 'HORIZON', title: proposal.issue, effect: proposal.consequences, why: proposal.explanation, priority: 0, proposal }}
+      advice={{ id: proposal.id, trigger: 'plan_update', ruleId: 'HORIZON', title: proposal.issue, effect: proposal.consequences, why: proposal.explanation, priority: 0, proposal, rule: options.rule }}
       eyebrow={options.eyebrow}
       trainingsOnly={options.trainingsOnly}
       summary={[proposal.consequences !== NO_PLAN_CHANGE ? proposal.consequences : plan.hikes ? undefined : input.sameDays ?? NO_PLAN_CHANGE, plan.hikes].filter(Boolean).join(' ')}

@@ -26,7 +26,11 @@ import { dropLeftOutOf } from '../storage/forge/leftOutStore';
 import { announcementFor, type SavedMoment } from '../engine/history/savedMoments';
 import { applyAlignments, inTurn, restoreAlignments, type AlignRequest } from '../storage/integrations/watchAlign';
 import { trimStoredLog, undoTrimStoredLog } from '../storage/history/trim';
+import type { GroundAnswer } from '../models/runGround';
+import { answerGroundStored } from '../storage/running/runGround';
 import { changeLogDayStored } from '../storage/history/dayCorrection';
+import { changeLogValuesStored } from '../storage/history/valueCorrection';
+import type { LogValues } from '../engine/history/valueCorrection';
 import { onSourceCorrected, restoreSourceUpdateStored, takeOverOfferedStored } from '../storage/integrations/sourceCorrection';
 import type { StreamSet } from '../models/activityDetail';
 import { applyStrengthTakeovers, restoreStrengthTakeovers, type TakeoverRequest } from '../storage/integrations/macrofactorLead';
@@ -275,9 +279,32 @@ export function useWatchAndSourceActions(deps: {
   );
 
   // The day counts in the load, the leg index and the rest between trainings, so the plan is checked again.
+  const answerGround = useCallback(
+    async (logId: string, answer: GroundAnswer) => {
+      const written = await answerGroundStored(logId, answer);
+      if (written) await refresh();
+      return written;
+    },
+    [refresh],
+  );
+
   const changeLogDay = useCallback(
     async (logId: string, from: string, to: string): Promise<boolean> => {
       const written = await changeLogDayStored(logId, from, to);
+      if (written) {
+        bumpPlanRevision();
+        await refresh();
+        void syncWatchWorkoutsAfterPlanChange();
+      }
+      return written;
+    },
+    [refresh],
+  );
+
+  // Duration and rating count in the load and the leg index, so the plan is checked again.
+  const changeLogValues = useCallback(
+    async (logId: string, from: LogValues, to?: LogValues): Promise<boolean> => {
+      const written = await changeLogValuesStored(logId, from, to);
       if (written) {
         bumpPlanRevision();
         await refresh();
@@ -365,5 +392,5 @@ export function useWatchAndSourceActions(deps: {
     [refresh],
   );
 
-  return { linkMissedLog, restoreFromWatch, trimWatchActivity, undoTrimWatchActivity, changeLogDay, restoreSourceUpdate, takeOverSourceNumbers, takeOverFromMacroFactor, restoreFromMacroFactor, setLogWorkout };
+  return { linkMissedLog, restoreFromWatch, trimWatchActivity, undoTrimWatchActivity, changeLogDay, changeLogValues, answerGround, restoreSourceUpdate, takeOverSourceNumbers, takeOverFromMacroFactor, restoreFromMacroFactor, setLogWorkout };
 }

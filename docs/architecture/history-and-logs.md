@@ -1,6 +1,6 @@
 # History and logs
 
-A log says what really happened, so nothing rewrites it. This page explains that rule, its eight exceptions and the
+A log says what really happened, so nothing rewrites it. This page explains that rule, its nine exceptions and the
 append-only pattern for everything added later.
 
 ## Done is a log, not a flag
@@ -12,7 +12,7 @@ freely without touching history, and a training that did not happen is a status 
 The same pattern holds for `MilestoneProgress`, the record of when a milestone was cleared: lines are only added, with a
 fixed id per milestone, and the ladder itself stays separate.
 
-## The eight exceptions
+## The nine exceptions
 
 Each exists on request of the owner, touches only the fields it names, and has its own way back.
 
@@ -43,6 +43,11 @@ Each exists on request of the owner, touches only the fields it names, and has i
 8. **"Dag wijzigen".** The owner puts a finished training on another day. `completedDate` and `completedAt` are replaced
    and `dayCorrection` keeps the old ones; `engine/history/dayCorrection.ts#undoDayCorrection` puts them back.
    Decision: `ascend-admin/docs/decisions/2026-12-24-a-training-counts-on-the-day-it-began.md`.
+9. **"Duur en zwaarte".** The owner corrects the duration and the rating (`rpe`) of a log made by hand. Both are replaced
+   and `valueCorrection` keeps the first ones, only of what was corrected;
+   `engine/history/valueCorrection.ts#undoValueCorrection` puts them back. Not while the watch or MacroFactor leads
+   (`canCorrectValues`): what they took over holds the corrected numbers, and the way back returns with those.
+   Decision: `ascend-admin/docs/decisions/2026-12-27-correct-the-numbers-you-typed.md`.
 
 ### How a correction at the source is recognised
 
@@ -77,9 +82,12 @@ and the steps of a skill goal: what they store may not depend on a correction th
 
 ## Derived additions
 
-`detail`, `bestEffort`, `runDetail`, `zone2Pieces`, `heightCheck`, `hrTime` and `forgeLog` are added once and belong to the
+`detail`, `bestEffort`, `runDetail`, `zone2Pieces`, `heightCheck`, `ground`, `hrTime` and `forgeLog` are added once and belong to the
 totals they were read for. They never change a measured number, and a damaged one is dropped on import without losing the
 log. `hrTime` keeps seconds per heart rate; zones are applied when it is read, so a new threshold changes no log.
+
+`ground` holds only the shares paved and unpaved of a run, never a place. `groundAnswer` is your own answer to "Waar liep
+je?" beside it: it changes nothing else, goes before the map and the same tap takes it away.
 
 `leftOut` names the exercises a Forge training left without a ticked work set, written together with the log and never
 changed after it. An older log lacks it, which means unknown and not none.

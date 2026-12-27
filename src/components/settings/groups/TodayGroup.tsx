@@ -32,6 +32,7 @@ import { PermissionAskButton } from './PermissionSheets';
 import { notificationPort } from '../../../integrations/notifications';
 import { noticesNeed, resolveDeviceNotices } from '../../../engine/core/deviceNotices';
 import { creatineText } from '../../../text/creatine';
+import { settingsText } from '../../../text/settings';
 import { resolveCreatine } from '../../../engine/core/creatine';
 import { resolveEveningBefore } from '../../../engine/today/eveningBefore';
 import type { GroupProps } from './types';
@@ -178,6 +179,7 @@ export function TodayGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="rondje-dubbel" title="Dubbel lopen in een Rondje" facts={facts} onClick={() => setInner('rondje-dubbel')} />
           <SummaryRow id="hoogte-twijfel" title="Hoogtemeters bij twijfel" facts={facts} onClick={() => setInner('hoogte-twijfel')} />
           <SummaryRow id="hoogte-ijken" title="Hoogte ijken" facts={facts} onClick={() => setInner('hoogte-ijken')} />
+          <SummaryRow id="loop-ondergrond" title={settingsText.runGround.title} facts={facts} onChange={(on) => void updateSettings({ runGround: on })} />
           <SummaryRow id="route-grote-wegen" title="Grote wegen mijden" facts={facts} onChange={(on) => void updateSettings({ routeAvoidBigRoads: on })} />
           <SummaryRow id="route-wind" title="Wind bepaalt de richting" facts={facts} onChange={(on) => void updateSettings({ routeWind: on })} />
           <SummaryRow id="plek-onthouden" title="Gekozen plek onthouden" facts={facts} onChange={(on) => { void updateSettings({ rememberStartPlace: on }); if (!on) void clearStartPlaceChoices(); }} />

@@ -185,6 +185,13 @@ describe('similar runs: distrusting the watch number and comparing only equal co
   const ids = (subject: SessionLog, history: SessionLog[]) => similarRuns(subject, context([...history, subject])).logs.map((l) => l.id);
   const NEW = { counter: 2, detailCounter: 2 };
 
+  it('a treadmill run today: the earlier runs outside are the ones that dropped out', () => {
+    const subject = mk('s', 18, { ...NEW, own: 3 });
+    const indoor = { ...subject, cardioData: { ...subject.cardioData!, environment: 'treadmill' as const } };
+    const history = [mk('a', 15, { ...NEW, own: 3 }), mk('b', 12, { ...NEW, own: 3 })];
+    expect(similarRuns(indoor, context([...history, indoor])).reasons[0]).toEqual({ code: 'outdoor', count: 2 });
+  });
+
   it('a watch number of 0 is not a measurement: then the own count counts', () => {
     const subject = mk('s', 18, { ...NEW, own: 3, watch: 0 });
     const history = [mk('a', 15, { ...NEW, own: 3, watch: 0 }), mk('b', 12, { ...NEW, own: 4, watch: 0 }), mk('c', 9, { ...NEW, own: 2, watch: 0 }), mk('hill', 6, { ...NEW, own: 25, watch: 0 })];

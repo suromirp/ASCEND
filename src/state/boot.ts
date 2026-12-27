@@ -13,6 +13,7 @@ import { syncWatchActivities } from '../storage/integrations/externalActivities'
 import { syncHealthConnect } from '../storage/integrations/healthConnect';
 import { ensureRecentTestEfforts } from '../storage/history/activityDetail';
 import { ensureZone2Pieces } from '../storage/running/zone2Pieces';
+import { ensureRunGround } from '../storage/running/runGround';
 import { ensureHrTime } from '../storage/history/hrTime';
 import { syncWatchWorkouts } from '../storage/integrations/watchWorkouts';
 import { syncSourceAnchors } from '../storage/integrations/sourceAnchors';
@@ -153,6 +154,10 @@ export function useBoot(deps: {
         const readZone2Pieces = async () => {
           if (await ensureZone2Pieces()) await refresh();
         };
+        // Runs whose track the source still has get their share of paved and unpaved, a few per opening.
+        const readRunGround = async () => {
+          if (await ensureRunGround()) await refresh();
+        };
         // Trainings with a kept series get their seconds per heart rate the same way.
         const readHrTime = async () => {
           if (await ensureHrTime()) await refresh();
@@ -162,7 +167,7 @@ export function useBoot(deps: {
         const readSourceAnchors = async () => {
           if ((await syncSourceAnchors()).changed) await refresh();
         };
-        for (const [name, step] of [['planning sync', () => refresh()], ['strength review', runStrengthReviewCheck], ['weekly prescription', runWeeklyPrescriptionBuild], ['watch activities', syncWatchActivities], ['health connect', () => syncHealthConnect()], ['best 5 km of recent tests', readRecentTestEfforts], ['source anchors', readSourceAnchors], ['watch workouts', syncWatchWorkouts], ['stable pieces of runs', readZone2Pieces], ['time per heart rate', readHrTime]] as const) {
+        for (const [name, step] of [['planning sync', () => refresh()], ['strength review', runStrengthReviewCheck], ['weekly prescription', runWeeklyPrescriptionBuild], ['watch activities', syncWatchActivities], ['health connect', () => syncHealthConnect()], ['best 5 km of recent tests', readRecentTestEfforts], ['source anchors', readSourceAnchors], ['watch workouts', syncWatchWorkouts], ['stable pieces of runs', readZone2Pieces], ['ground of runs', readRunGround], ['time per heart rate', readHrTime]] as const) {
           try {
             await step();
           } catch (err) {

@@ -7,7 +7,7 @@ import type { AerobicTrend } from '../../engine/running/aerobicTrend';
 import { zone2Chart, zone2Explanation } from '../../engine/running/zone2Chart';
 import { zone2RunsText } from '../../text/zone2Runs';
 import { formatShortDayNL } from '../../utils/dates';
-import { Zone2PaceChart } from '../goals/standing/Zone2PaceChart';
+import { Zone2RunChart } from '../goals/standing/Zone2RunChart';
 
 const LEFT_OUT_ROWS = 6;
 
@@ -27,7 +27,7 @@ export function Zone2InfoSheet({ trend, pieces, zones, today, criteria, notes = 
             {notes.map((p) => (
               <p key={p} className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{p}</p>
             ))}
-            <Zone2PaceChart chart={chart} />
+            <Zone2RunChart chart={chart} band />
             {trend.leftOut.length > 0 && (
               <div className="flex flex-col gap-2" data-zone2-left-out>
                 <Eyebrow>{zone2RunsText.leftOutTitle}</Eyebrow>

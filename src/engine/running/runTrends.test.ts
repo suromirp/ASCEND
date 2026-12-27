@@ -14,7 +14,7 @@ function input(logs: SessionLog[], over: Partial<RunTrendsInput> = {}): RunTrend
   return { logs, templates: TEMPLATES, program: null, hr: HR, settings: undefined, detailsOn: true, today: TODAY, ...over };
 }
 const row = (logs: SessionLog[], key: string, over: Partial<RunTrendsInput> = {}) => runTrends(input(logs, over)).rows.find((r) => r.key === key)!;
-const easyRun = (id: string, date: string, spec: RunSpec = EASY) => runLog({ id, date, spec: { ...spec, seed: id.length * 7 + date.length }, conditions: cool, strap: true });
+const easyRun = (id: string, date: string, spec: RunSpec = EASY) => ({ ...runLog({ id, date, spec: { ...spec, seed: id.length * 7 + date.length }, conditions: cool, strap: true }), groundAnswer: 'road' as const });
 
 describe('efficiency: the same trend as the card Tempo bij zone 2', () => {
   // Ten easy runs over eight weeks, every six days; pace runs linearly from `from` to `to`.

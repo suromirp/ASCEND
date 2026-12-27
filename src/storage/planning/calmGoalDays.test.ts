@@ -329,6 +329,19 @@ describe('what is measured per day never lengthens or shortens an eased training
     expect(await asked(week)).toBe(false);
   }, 60000);
 
+  it('a test that moves gives the short leg day before it its length back, and Week does not ask for that leg day again', async () => {
+    const day = dayOf(11, WEDNESDAY);
+    const now = addDays(day, -37);
+    await replay({ name: 'Wednesday', level: 'average', route: { kind: 'wizard', answers: { goal: 'race', race: '10k', goalDate: day } }, after: -37 });
+    const week = addDays(mondayOfWeek(now), 7);
+    const lengths = async () => (await rows()).filter((r) => legs(r) && mondayOfWeek(r.date) === week && r.t.type === 'strength').map((r) => r.minutes);
+    expect(await lengths()).toEqual([45]);
+    expect(await agreeToFresherLegs(day, now, week)).toBe(true);
+    await open(2);
+    expect(await lengths()).toEqual([75]);
+    expect((await weekOf(day, now, week)).concerns.map((c) => c.rule)).not.toContain('TEST-FRESH');
+  }, 60000);
+
   it('a leg day that goes to another day and gets short comes back when the race goes', async () => {
     await start('race', { race: 'half', goalDate: dayOf(28, SUNDAY) });
     const own = new Map((await rows()).filter(legs).map((r) => [r.id, r.minutes]));

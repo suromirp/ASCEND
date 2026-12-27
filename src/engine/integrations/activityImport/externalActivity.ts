@@ -36,6 +36,8 @@ export interface ExternalActivity {
   /** 1 to 10, when it was filled in on the watch. */
   rpe?: number;
   feel?: SubjectiveFeel;
+  /** The source called this run a trail run. */
+  trail?: true;
   /** On a treadmill or trainer any climbing is an estimate, not altitude. */
   treadmill: boolean;
   /** Comes with the activity itself, without an extra request. */

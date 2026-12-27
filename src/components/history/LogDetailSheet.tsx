@@ -6,6 +6,8 @@ import { getCompatibility, COMPATIBILITY_LABEL } from '../../data/garminSuggeste
 import { formatDateNL, formatWeekdayDateNL, todayISO } from '../../utils/dates';
 import { trainingDayText } from '../../text/trainingDay';
 import { DayCorrectionSheet } from './DayCorrectionSheet';
+import { ValueCorrectionRow, ValueCorrectionSheet } from './ValueCorrectionSheet';
+import { canCorrectValues } from '../../engine/history/valueCorrection';
 import { detailFetchMode } from '../../engine/integrations/detailFetch';
 import { isUsableRunDetail } from '../../engine/running/detail/buildRunDetail';
 import { hasLeftoverDetail, runClimb } from '../../engine/running/runClimb';
@@ -34,6 +36,7 @@ import { cleanDetails, detailForm, plannedDetails, workoutLine } from '../../eng
 import { buildWorkoutPlan } from '../../engine/forge/session/workoutPlan';
 import { WorkoutDetailsFields } from './WorkoutDetailsFields';
 import { TrimSheet } from './TrimSheet';
+import { GroundRow } from '../running/GroundCards';
 import { WatchRouteRow } from '../integrations/WatchRouteRow';
 import { ForgeLogSheet } from '../forge/session/ForgeLogSheet';
 import { StravaTextButton } from '../integrations/StravaTextButton';
@@ -82,6 +85,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   // The gym of a strength log, with a "Sportschool wijzigen" correction on top.
   const [gymOpen, setGymOpen] = useState(false);
   const [dayOpen, setDayOpen] = useState(false);
+  const [valuesOpen, setValuesOpen] = useState(false);
+  const ownValues = canCorrectValues(log);
   const gymProfiles = resolveStrengthSettings(settings.strengthModel).profiles;
   const gymShownCorrection = shownGymCorrection(log);
   const gymNameOf = (id: string | undefined): string => (id === undefined ? 'Niet bekend' : (gymProfiles.find((p) => p.id === id)?.name ?? OTHER_GYM_NAME));
@@ -163,7 +168,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   if (log.outdoorData?.poles) rows.push({ label: 'Wandelstokken', value: 'Met stokken' });
   if (log.outdoorData?.backpackWeightKg !== undefined) rows.push({ label: 'Rugzakgewicht', value: kgLabel(log.outdoorData.backpackWeightKg) });
   if (log.outdoorData?.terrain) rows.push({ label: 'Terrein', value: log.outdoorData.terrain });
-  if (log.rpe !== undefined) rows.push({ label: 'Zwaarte', value: `${log.rpe} van 10` });
+  // On numbers of your own the rating stands in the row you can change.
+  if (log.rpe !== undefined && !ownValues) rows.push({ label: 'Zwaarte', value: `${log.rpe} van 10` });
   if (log.legsAtStart) rows.push({ label: 'Benen bij het inlopen', value: log.legsAtStart });
   if (log.strengthRir !== undefined) rows.push({ label: 'Over in zwaarste sets', value: log.strengthRir >= 4 ? '4 of meer' : log.strengthRir === 2.5 ? '2 tot 3' : String(log.strengthRir) });
   const source = logSource(log);
@@ -344,6 +350,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
             <TextButton aria-label={trainingDayText.changeAria(formatWeekdayDateNL(log.completedDate))} onClick={() => setDayOpen(true)}>{trainingDayText.change}</TextButton>
           </div>
 
+          {ownValues && <ValueCorrectionRow log={log} onChange={() => setValuesOpen(true)} />}
+
           {gymRow && (
             <div className="mt-3 flex items-center justify-between gap-3 border-b text-sm" style={{ borderColor: 'var(--color-card-border)' }} data-testid="log-sportschool">
               <span className="min-w-0 py-1">
@@ -388,6 +396,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
               <div className="flex"><SecondaryButton onClick={() => setTrimming(true)}>Inkorten</SecondaryButton></div>
             </div>
           ))}
+
+          <GroundRow log={log} />
 
           {/* Only a tap fetches the track of this run, and only the route is kept. */}
           <WatchRouteRow log={log} />
@@ -522,6 +532,7 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
     {forgeLogOpen && log.forgeLog && <ForgeLogSheet events={log.forgeLog} logged={log.strengthData} eyebrow={`${templateName}, ${formatDateNL(log.completedDate)}`} onClose={() => setForgeLogOpen(false)} />}
     {correcting && <ExerciseCorrectionSheet log={log} onClose={() => setCorrecting(false)} />}
     {dayOpen && <DayCorrectionSheet log={log} templateName={templateName} onClose={() => setDayOpen(false)} />}
+    {valuesOpen && <ValueCorrectionSheet log={log} templateName={templateName} onClose={() => setValuesOpen(false)} />}
     {gymOpen && <GymCorrectionSheet log={log} onClose={() => setGymOpen(false)} />}
     {detailOpen && <RunDetailScreen logId={log.id} templateName={templateName} onClose={() => setDetailOpen(false)} />}
     {trimming && <TrimSheet log={log} templateName={templateName} onClose={() => setTrimming(false)} />}

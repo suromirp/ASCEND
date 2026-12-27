@@ -92,7 +92,7 @@ describe('an easy run: efficiency', () => {
   it('says why it cannot compare when there are too few earlier runs', () => {
     const r = insight(subjectOf(EASY), earlierLogs(EASY, {}, EARLIER_DATES.slice(0, 2)));
     expect(r.better).toBeUndefined();
-    expect(r.note).toBe('Niet te vergelijken met je laatste lopen: er zijn nog te weinig vergelijkbare lopen.');
+    expect(r.note).toBe('Niet te vergelijken met je laatste lopen: er zijn pas twee vergelijkbare lopen en er zijn er drie nodig.');
     const none = insight(subjectOf(EASY), []);
     expect(none.note).toBe('Niet te vergelijken met je laatste lopen: er zijn nog geen vergelijkbare lopen.');
   });
@@ -226,7 +226,7 @@ describe('a long run without a flat, easy stretch (I-225)', () => {
     const r = insight(hilly(), history());
     expect(r.better).toBeUndefined();
     expect(r.watch).toBeUndefined();
-    expect(r.note).toMatch(/^Je liep \d+,\d km in 85 min zonder stilstaan, gemiddeld \d:\d\d per km, hartslag gemiddeld 14\d\. Een vlak, rustig stuk van 15 minuten zat er niet in, dus geen vergelijking met je laatste lopen\.$/);
+    expect(r.note).toMatch(/^Je liep \d+,\d km in 85 min zonder stilstaan, gemiddeld \d:\d\d per km, hartslag gemiddeld 14\d\. Niet te vergelijken met je laatste lopen: er was na de eerste 10 minuten geen vlak stuk van 15 minuten in gelijk tempo\.$/);
     expect(r.note).not.toMatch(/[\u2013\u2014]/);
   });
 
@@ -240,13 +240,74 @@ describe('a long run without a flat, easy stretch (I-225)', () => {
     const pattern = [0.08, -0.06, 0.02, -0.09, 0.05, 0, -0.03, 0.07, -0.05, 0.01];
     const noisy = (m: number) => 360 * (1 + pattern[Math.floor((m * 60) / 106.25) % pattern.length]);
     const r = insight(runLog({ id: 's', date: DATE, spec: { ...long, pace: noisy, seed: 99 }, templateId: 'tpl_long_run', conditions: cool, strap: true }), history());
-    expect(r.note ?? '').not.toContain('vlak, rustig stuk');
+    expect(r.note ?? '').not.toContain('vlak stuk');
     expect(r.notCompared ?? []).toEqual([]);
   });
 
   it('is no long run, so no figures: a short hilly run keeps the old sentence', () => {
     const r = insight(subjectOf({ ...EASY, grade: (m) => 0.05 * Math.sin(m / 3) }), earlierLogs(EASY));
     expect(r.note ?? '').not.toMatch(/^Je liep/);
+  });
+});
+
+describe('a flat long run after hilly ones: the reason is the earlier runs, not today', () => {
+  const long = { ...EASY, minutes: 85 };
+  const hills = (m: number) => 0.05 * Math.sin(m / 3);
+  const flat = runLog({ id: 's', date: DATE, spec: { ...long, seed: 99 }, templateId: 'tpl_long_run', conditions: cool, strap: true });
+  const earlier = (date: string, i: number, grade?: (m: number) => number) =>
+    runLog({ id: `l${i}`, date, spec: { ...long, seed: i + 3, ...(grade ? { grade } : {}) }, templateId: 'tpl_long_run', conditions: cool, strap: true });
+
+  it('says how many comparable runs there are when two were flat', () => {
+    // The first 45 minutes flat, then hills: enough for the pace at a heart rate, not for the second half.
+    const late = (m: number) => (m < 45 ? 0 : hills(m));
+    const r = insight(flat, [earlier('2026-10-02', 0, late), earlier('2026-10-06', 1, late), earlier('2026-10-10', 2, hills)]);
+    expect(r.note).toBe('Niet te vergelijken met je laatste lopen: er zijn pas twee vergelijkbare lopen en er zijn er drie nodig.');
+    expect(r.notCompared!.find((n) => n.topic === 'drift')!.text).toBe('bij drie van je eerdere lopen was er na de eerste 10 minuten geen vlak stuk van 45 minuten in gelijk tempo');
+  });
+
+  it('says it was the earlier runs when none of them was flat', () => {
+    const r = insight(flat, ['2026-10-02', '2026-10-06', '2026-10-10'].map((d, i) => earlier(d, i, hills)));
+    expect(r.note).toMatch(/^Niet te vergelijken met je laatste lopen: bij drie van je eerdere lopen was er /);
+  });
+
+  it('does not count a short run as a hilly one', () => {
+    const short = ['2026-10-03', '2026-10-07', '2026-10-11'].map((date, i) => runLog({ id: `k${i}`, date, spec: { ...EASY, seed: i + 20 }, conditions: cool, strap: true }));
+    const r = insight(flat, [earlier('2026-10-10', 2, hills), ...short], { settings: { topics: { efficiency: false, form: false } } });
+    expect(r.note).toBe('Niet te vergelijken met je laatste lopen: bij drie van je eerdere lopen duurde de loop te kort.');
+  });
+
+  it('names 45 minutes, or the first 40, when today had a flat piece that was shorter or later', () => {
+    const lateFlat = runLog({ id: 's', date: DATE, spec: { ...long, grade: (m) => (m < 42 ? hills(m) : 0), seed: 99 }, templateId: 'tpl_long_run', conditions: cool, strap: true });
+    const r = insight(lateFlat, [0, 1, 2].map((i) => earlier(`2026-10-0${i + 2}`, i)));
+    expect(r.note ?? '').not.toMatch(/^Je liep/);
+    expect(r.notCompared!.map((n) => n.text)).toEqual([
+      'er was na de eerste 10 minuten geen vlak stuk van 45 minuten in gelijk tempo',
+      'er was tussen minuut 10 en 40 geen vlak stuk van 15 minuten in gelijk tempo',
+    ]);
+  });
+});
+
+describe('a flat run is never told it was not flat', () => {
+  const hills = (m: number) => 0.05 * Math.sin(m / 3);
+  const three = (spec: RunSpec) => ['2026-10-02', '2026-10-06', '2026-10-10'].map((date, i) => runLog({ id: `f${i}`, date, spec: { ...spec, seed: i + 3 }, conditions: cool, strap: true }));
+
+  it('too short after the first 10 minutes, today and before', () => {
+    const short = { ...EASY, minutes: 22 };
+    expect(insight(subjectOf(short), three(EASY)).note).toBe('Niet te vergelijken met je laatste lopen: de loop was te kort.');
+    expect(insight(subjectOf({ ...EASY, minutes: 25 }), three(EASY)).note ?? '').not.toContain('vlak stuk');
+    expect(insight(subjectOf(EASY), three(short)).note).toBe('Niet te vergelijken met je laatste lopen: bij drie van je eerdere lopen duurde de loop te kort.');
+  });
+
+  it('gaps in the heart rate are the heart rate, not the route', () => {
+    const flat = subjectOf({ ...EASY, minutes: 45 });
+    const slices = flat.detail!.slices.map((s, i, all) => (i % Math.floor(all.length / 5) === 0 ? { ...s, heartRate: undefined } : s));
+    const gaps = { ...flat, detail: { ...flat.detail!, slices, quality: { ...flat.detail!.quality, heartRateCoveragePct: 88 } } };
+    expect(insight(gaps, three(EASY)).note).toBe('Niet te vergelijken met je laatste lopen: er is te weinig hartslag van onderweg bewaard.');
+  });
+
+  it('flat only at the start: the sentence names the first 10 minutes', () => {
+    const start = runLog({ id: 's', date: DATE, spec: { ...EASY, minutes: 85, grade: (m) => (m < 22 ? 0 : hills(m)), seed: 99 }, templateId: 'tpl_long_run', conditions: cool, strap: true });
+    expect(insight(start, three(EASY)).note).toContain('er was na de eerste 10 minuten geen vlak stuk van 15 minuten in gelijk tempo.');
   });
 });
 
@@ -334,8 +395,8 @@ describe('the reasons in words', () => {
 
   it('are plain sentences without dashes', () => {
     const all = [
-      reasonText({ code: 'temperature', diffC: -9 }, 'loopjes'), reasonText({ code: 'legsTired' }, 'loopjes'), reasonText({ code: 'heartRateSource' }, 'loopjes'),
-      reasonText({ code: 'unavailableMetric', metric: 'noSteadyBlock' }, 'loopjes'), reasonText({ code: 'noMatch' }, 'tochten'),
+      reasonText({ code: 'temperature', diffC: -9 }, 'runs'), reasonText({ code: 'legsTired' }, 'runs'), reasonText({ code: 'heartRateSource' }, 'runs'),
+      reasonText({ code: 'unavailableMetric', metric: 'noSteadyBlock' }, 'runs'), reasonText({ code: 'noMatch' }, 'hikes'),
     ];
     expect(all[0]).toBe('het was 9 graden kouder');
     for (const t of all) expect(t).not.toMatch(/[–—]/);

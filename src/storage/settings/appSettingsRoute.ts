@@ -74,6 +74,10 @@ export interface RouteSettings {
   // Lays the altitude map next to a run with a track (engine/route/routeClimbPlan.ts#resolveHeightCheckMode), with the
   // line in the profile and the margin in the route sheet. Absent = 'on'.
   routeHeightCheck?: 'on' | 'noMargin' | 'off';
+  // Reads after a run from the map how much was paved and unpaved (storage/running/runGround.ts). Absent = on.
+  runGround?: boolean;
+  // Asks where you ran when the surface is not known. Absent = on.
+  askGround?: boolean;
   // Where a proposed loop starts (engine/route/routeStart.ts): where you are now, asked once per search ('here',
   // absent = here), your own fixed point ('exact'), or your place rounded to a kilometre ('approx'). The fixed point
   // itself is never a setting (storage/route/routeStart.ts).

@@ -9,11 +9,12 @@ import { logSport } from '../../history/sports';
 import { idHasRole, idIsTestOrRace } from '../../planning/templateRoles';
 import { pacingLine, type PacingLineKind } from '../runDetailRules';
 import { isStaleRunDetail } from '../detail/buildRunDetail';
+import { runCompareText } from '../../../text/runCompare';
 import { addDays } from '../../../utils/dates';
 import { formatPace } from '../aerobicTrend';
 import { resolveRunInsight, type InsightTopicSwitch } from '../runInsightSettings';
-import { isEasyPlanned, type ComparisonContext, type InsightTopic, type NotComparable } from '../runComparison';
-import { LONG_RUN_SEC, EFFICIENCY_BLOCK, steadyBlock } from '../runMetrics';
+import { MIN_BASELINE, isEasyPlanned, type ComparisonContext, type InsightTopic, type NotComparable } from '../runComparison';
+import { LONG_RUN_SEC, EFFICIENCY_BLOCK, steadyBlock, whyNoBlock } from '../runMetrics';
 import { minutesText } from '../../integrations/activityText';
 import { num, rounded, type TopicResult, efficiencyTopic, driftTopic, climbTopic, descentTopic, formTopic } from './insightTopics';
 import type { InsightLine, RunInsightInput, RunInsight } from './insightModel';
@@ -48,84 +49,75 @@ export function topicsFor(log: SessionLog, ctx: Pick<ComparisonContext, 'templat
 
 // Words.
 
-export function reasonText(reason: NotComparable, noun: string): string {
+export type Trainings = 'runs' | 'hikes';
+
+/** With a count the reason is about the trainings before this one, and the words say so. */
+export function reasonText(reason: NotComparable, kind: Trainings): string {
+  const { own, earlier } = runCompareText;
+  const n = reason.count;
+  const trainings = runCompareText[kind];
   switch (reason.code) {
     case 'temperature': {
-      const d = reason.diffC ?? 0;
-      return `het was ${Math.abs(d)} graden ${d >= 0 ? 'warmer' : 'kouder'}`;
+      const d = reason.diffC;
+      if (d === undefined) return runCompareText.otherWeather;
+      return d >= 0 ? runCompareText.warmer(d) : runCompareText.colder(-d);
     }
-    case 'windy':
-      return 'het woei veel';
-    case 'rainy':
-      return 'het regende veel';
-    case 'legsTired':
-      switch (reason.cause) {
-        case 'legDay':
-          return 'je had twee dagen ervoor een zware beendag';
-        case 'descent':
-          return 'je liep twee dagen ervoor veel bergaf';
-        case 'pain':
-          return 'je had pijn in je benen';
-        default:
-          return 'je benen waren niet uitgerust';
-      }
-    case 'heartRateSource':
-      return 'je hartslag kwam niet altijd van dezelfde bron';
     case 'tooFew':
-      return reason.count ? `er zijn nog te weinig vergelijkbare ${noun}` : `er zijn nog geen vergelijkbare ${noun}`;
-    case 'treadmill':
-      return 'een loopband heeft zijn eigen cijfers';
-    case 'noDetail':
-      // With a count it is about the trainings before this one.
-      return reason.count ? `van je eerdere ${noun} ontbreken de details` : 'de details van deze training ontbreken';
-    case 'otherKind':
-      return 'dit was een andere soort training';
+      if (!n) return runCompareText.noneYet(trainings);
+      return n === 1 ? runCompareText.onlyOne(kind === 'hikes' ? runCompareText.hike : runCompareText.run, MIN_BASELINE) : runCompareText.tooFew(trainings, n, MIN_BASELINE);
+    case 'heartRateSource':
+      return runCompareText.heartRateSource;
+    // Only ever about the earlier ones.
     case 'noMatch':
-      return 'er is geen eerdere klim op dezelfde helling en met hetzelfde rugzakgewicht';
     case 'otherDistance':
-      return 'je eerdere lopen van deze soort waren korter, langer of heuvelachtiger';
-    case 'unavailableMetric':
-      switch (reason.metric) {
-        case 'noSteadyBlock':
-          return 'er was geen vlak, rustig stuk van 15 minuten';
-        // Also with an average on screen: the comparison needs heart rate along the way.
-        case 'noHeartRate':
-          return 'er is te weinig hartslag van onderweg bewaard';
-        case 'hilly':
-          return 'de route was te heuvelachtig';
-        case 'outsideZone':
-          return 'je hartslag lag buiten zone 2';
-        case 'noStretch':
-          return 'er was geen klim of daling om mee te vergelijken';
-        case 'altitudeDisagrees':
-          return 'de hoogtemeting wijkt te veel af van die van je horloge';
-        case 'noDynamics':
-          return 'je horloge gaf geen loopvorm';
-        case 'paceChanged':
-          return 'je tempo veranderde te veel';
-        default:
-          return 'de loop was te kort';
-      }
+    case 'outdoor':
+      return earlier[reason.code](trainings, n ?? 1);
+    case 'windy':
+    case 'rainy':
+      return own[reason.code];
+    case 'legsTired': {
+      const cause = reason.cause ?? 'index';
+      return n !== undefined ? earlier.legs[cause](trainings, n) : own.legs[cause];
+    }
+    case 'treadmill':
+    case 'noDetail':
+    case 'otherKind':
+      return n !== undefined ? earlier[reason.code](trainings, n) : own[reason.code];
+    case 'unavailableMetric': {
+      const metric = reason.metric === undefined || reason.metric === 'noDetail' ? 'tooShort' : reason.metric;
+      if (metric === 'otherHeartRate') return earlier.otherHeartRate(trainings, n ?? 1);
+      if (metric !== 'noSteadyBlock') return n !== undefined ? earlier[metric](trainings, n) : own[metric];
+      const { minutes, after, within } = reason.flat ?? { minutes: EFFICIENCY_BLOCK.minSec / 60, after: EFFICIENCY_BLOCK.afterSec / 60 };
+      return n !== undefined ? earlier.flatPiece(trainings, n, minutes, after, within) : own.flatPiece(minutes, after, within);
+    }
   }
+}
+
+// One reason for the note. A topic this training was good enough for comes first, the one closest to a comparison:
+// then nothing was wrong with today, and the sentence must not say so.
+function noteReason(all: { reason: NotComparable; text: string; found: number }[]): string | undefined {
+  const ready = all.filter((x) => x.reason.count !== undefined).sort((a, b) => b.found - a.found);
+  return (ready[0] ?? all[0])?.text;
 }
 
 // The choice.
 
-// The dry facts of a long run with no flat, easy stretch of 15 minutes. Undefined when there is one.
+// The dry facts of a long run with no flat, even stretch of 15 minutes. Undefined when there is one.
 function longRunFacts(log: SessionLog): string | undefined {
   const detail = log.detail;
   if (!detail || detail.movingSec < LONG_RUN_SEC) return undefined;
   // Without heart rate no piece is eligible: the reason is then the heart rate, not the route.
   if (detail.quality.heartRateCoveragePct < 80) return undefined;
-  if (steadyBlock(detail, EFFICIENCY_BLOCK)) return undefined;
+  if (steadyBlock(detail, EFFICIENCY_BLOCK) || whyNoBlock(detail, EFFICIENCY_BLOCK) !== 'noSteadyBlock') return undefined;
   // Distance and time from the same profile, so the pace fits.
   const km = detail.slices.reduce((n, x) => n + x.distanceM, 0) / 1000;
   if (!(km > 0)) return undefined;
-  const parts = [`Je liep ${num(km, 1)} km in ${minutesText(detail.movingSec / 60)} zonder stilstaan`, `gemiddeld ${formatPace(detail.movingSec / km)} per km`];
   const withHr = detail.slices.filter((x) => x.heartRate !== undefined);
   const hrSec = withHr.reduce((n, x) => n + x.sec, 0);
-  if (hrSec > 0) parts.push(`hartslag gemiddeld ${rounded(withHr.reduce((n, x) => n + (x.heartRate as number) * x.sec, 0) / hrSec)}`);
-  return `${parts.join(', ')}. Een vlak, rustig stuk van 15 minuten zat er niet in, dus geen vergelijking met je laatste lopen.`;
+  const heartRate = hrSec > 0 ? rounded(withHr.reduce((n, x) => n + (x.heartRate as number) * x.sec, 0) / hrSec) : undefined;
+  const facts = runCompareText.longFacts(num(km, 1), minutesText(detail.movingSec / 60), formatPace(detail.movingSec / km), heartRate);
+  const why = runCompareText.own.flatPiece(EFFICIENCY_BLOCK.minSec / 60, EFFICIENCY_BLOCK.afterSec / 60);
+  return `${facts} ${runCompareText.note(runCompareText.runs, why)}`;
 }
 
 // The brake: the same topic and tone only after 14 days and half a noise unit further.
@@ -163,7 +155,8 @@ export function runInsight(input: RunInsightInput): RunInsight {
   };
   const topics = topicsFor(input.log, ctx).filter((t) => s.topics[TOPIC_SWITCH[t]]);
   if (topics.length === 0) return pacing ? { pacing } : {};
-  const noun = logSport(input.log) === 'hiking' ? 'tochten' : 'lopen';
+  const which: Trainings = logSport(input.log) === 'hiking' ? 'hikes' : 'runs';
+  const noun = runCompareText[which];
 
   const results = new Map<InsightTopic, TopicResult>();
   for (const t of topics) {
@@ -192,13 +185,14 @@ export function runInsight(input: RunInsightInput): RunInsight {
 
   const notCompared = topics.flatMap((t) => {
     const reason = results.get(t)?.reason;
-    return reason ? [{ topic: t, reason, text: reasonText(reason, noun) }] : [];
+    return reason ? [{ topic: t, reason, text: reasonText(reason, which) }] : [];
   });
   if (notCompared.length > 0) out.notCompared = notCompared;
 
   if (!better && !watch && !fact) {
-    // A long run without a flat easy stretch gets its own figures, only when nothing was compared.
-    const own = topics.includes('drift') && !topics.some((t) => results.get(t)?.compared) ? longRunFacts(input.log) : undefined;
+    // A long run without a flat easy stretch gets its own figures, only when nothing was compared and no topic was
+    // held up by the earlier runs alone.
+    const own = topics.includes('drift') && !topics.some((t) => results.get(t)?.compared) && !notCompared.some((x) => x.reason.count !== undefined) ? longRunFacts(input.log) : undefined;
     if (own) {
       out.note = own;
       return out;
@@ -206,7 +200,10 @@ export function runInsight(input: RunInsightInput): RunInsight {
     const weather = topics.map((t) => results.get(t)?.weather).find((w) => !!w);
     if (weather) out.note = weather;
     else if (topics.some((t) => results.get(t)?.compared)) out.note = `Gelijk aan je laatste ${noun}.`;
-    else if (notCompared.length > 0) out.note = `Niet te vergelijken met je laatste ${noun}: ${notCompared[0].text}.`;
+    else {
+      const why = noteReason(notCompared.map((x) => ({ ...x, found: results.get(x.topic)?.found ?? 0 })));
+      if (why) out.note = runCompareText.note(runCompareText[which], why);
+    }
   }
   return out;
 }

@@ -9,6 +9,8 @@ import type { SessionLog } from '../../models/training';
 const { templates, program } = buildDefaultProgramData();
 const run = (id: string, templateId: string, date: string, km: number, minutes: number, bpm: number, climb = 0): SessionLog => ({
   id, templateId, type: templates.find((t) => t.id === templateId)!.type, completedDate: date, completedAt: `${date}T17:00:00Z`, variant: 'full', durationMinutes: minutes, source: 'manual', sport: 'running',
+  // Only road runs count; where a run was has its own tests below.
+  groundAnswer: 'road',
   cardioData: { durationMinutes: minutes, distanceKm: km, avgHeartRate: bpm, elevationGainM: climb, source: 'manual' },
 });
 const hr = { lthr: 168 }; // zone 2: 136-150, reference 143
@@ -63,10 +65,12 @@ describe('aerobicTrend: flat pace and climb', () => {
   });
 
   it('counts the same run with the flat pace per km', () => {
+    // Shown among the hill runs, so not in the line.
     const t = pace(hilly());
-    expect(t.runs).toBe(1);
+    expect(t.runs).toBe(0);
+    expect(t.measurements[0]).toMatchObject({ ground: 'hills', climbM: 133 });
     const plain = pace(run('p', 'tpl_long_run', '2026-10-18', 8.84, 80, 143, 0));
-    expect(t.points[0].paceSec / plain.points[0].paceSec).toBeCloseTo(0.95, 2);
+    expect(t.measurements[0].paceSec / plain.points[0].paceSec).toBeCloseTo(0.95, 2);
   });
 
   it('calculates with the normal pace if no km has a corrected pace (no elevation data)', () => {
@@ -114,9 +118,9 @@ describe('aerobicTrend: flat pace and climb', () => {
 
   it('flat: an own count well above the watch but less than 20 m apart keeps the watch', () => {
     // Watch 31 m (10 m per km), own count 50 m (161%, 19 m apart): the watch holds and the run counts.
-    expect(pace(short(31, 17, 50)).runs).toBe(1);
+    expect(pace(short(31, 17, 50)).measurements).toHaveLength(1);
     // 20 m or more apart: the own count of 17 m per km, too hilly.
-    expect(pace(short(30, 17, 51)).runs).toBe(0);
+    expect(pace(short(30, 17, 51)).measurements).toHaveLength(0);
   });
 
   it('without a number from the watch the own climb counts, not zero', () => {
@@ -241,7 +245,7 @@ describe('aerobicTrend: steady pieces', () => {
   });
 
   it('counts nothing more after a hard repeat above zone 3', () => {
-    const l = pieceRun('a', '2026-10-15', [piece({ startSec: 700, endSec: 1100, sec: 400 }), piece({ startSec: 1800, endSec: 2400, sec: 600 })], { templateId: 'tpl_hill_intervals' });
+    const l = pieceRun('a', '2026-10-15', [piece({ startSec: 700, endSec: 1100, sec: 900 }), piece({ startSec: 1800, endSec: 2400, sec: 900 })], { templateId: 'tpl_hill_intervals' });
     const above = zoneBpm(3, hr)![1] + 5;
     const timeSec = Array.from({ length: 100 }, (_, k) => k * 30);
     l.runDetail = { version: 1, wholeKm: 8, wholeMinutes: 48, builtAt: '', totalM: 8000, movingSec: 2880, pauseSec: 0, kms: [], line: { n: 100, distM: timeSec.map((t) => t * 3), timeSec, paceSecKm: timeSec.map(() => 333), hr: timeSec.map((t) => (t >= 1200 && t <= 1400 ? above : 141)), altitudeM: timeSec.map(() => null) } };
@@ -250,9 +254,10 @@ describe('aerobicTrend: steady pieces', () => {
   });
 
   // Made-up heart line of one sample per 30 s; `hard` are [from, to] seconds above zone 3.
+  // Every piece weighs 15 minutes, so that the minimum per run stays out of these tests.
   // `at` sets single readings afterwards: 'limit' is the top of zone 3, null is a dropout.
   const hardRun = (hard: [number, number][], starts: number[], at: Record<number, 'limit' | null> = {}) => {
-    const l = pieceRun('a', '2026-10-15', starts.map((startSec) => piece({ startSec, endSec: startSec + 300, sec: 300 })));
+    const l = pieceRun('a', '2026-10-15', starts.map((startSec) => piece({ startSec, endSec: startSec + 300, sec: 900 })));
     const above = zoneBpm(3, hr)![1] + 5;
     const timeSec = Array.from({ length: 101 }, (_, k) => k * 30);
     l.runDetail = { version: 1, wholeKm: 8, wholeMinutes: 48, builtAt: '', totalM: 8000, movingSec: 2880, pauseSec: 0, kms: [], line: { n: 101, distM: timeSec.map((t) => t * 3), timeSec, paceSecKm: timeSec.map(() => 333), hr: timeSec.map((t) => (hard.some(([a, b]) => t >= a && t <= b) ? above : 141)), altitudeM: timeSec.map(() => null) } };
@@ -476,14 +481,62 @@ describe('the setting Tempo uit stabiele stukken', () => {
     expect(off.measurements.map((m) => [m.logId, m.from])).toEqual([['e', 'whole']]);
     expect(trendVerdict(off)).toMatch(/^Eerste schatting/);
     expect(zone2Criteria(off, false)[0]).toContain('gemiddelde hartslag van de hele loop');
-    expect(zone2Criteria(on, true)[0]).toContain('stabiel in zone 2 op vlak terrein');
+    expect(zone2Criteria(on, true)[0]).toContain('op de weg, stukken van minstens 5 minuten stabiel in zone 2 op vlak terrein, samen minstens 15 minuten');
     expect(tempoPiecesOn(undefined)).toBe(true);
     expect(tempoPiecesOn({ tempoStablePieces: false })).toBe(false);
   });
 
-  it('the big number says what it is: the line, the first estimate or the last week', () => {
+  it('the big number is the first estimate or the line today, and absent without a road run', () => {
     const one = aerobicTrend([withPieces('e', 'tpl_easy_run')], templates, program, hr, '2026-10-19');
-    expect(trendHeadline(one)?.label).toBe('eerste schatting');
-    expect(trendHeadline({ statement: undefined, points: [{ label: '', value: -300, paceSec: 300, runs: 1 }] })).toEqual({ paceSec: 300, label: 'laatste week' });
+    expect(trendHeadline(one)).toBeCloseTo(333, 5);
+    expect(trendHeadline({ statement: undefined })).toBeUndefined();
+  });
+});
+
+describe('road apart from hills and trail', () => {
+  const TODAY = '2026-10-19';
+  const DATES = ['2026-08-26', '2026-09-01', '2026-09-07', '2026-09-13', '2026-09-19', '2026-09-25', '2026-10-01', '2026-10-07', '2026-10-13', '2026-10-19'];
+  const piece = (paceSecKm: number, sec = 1200): Zone2Piece => ({ from: 'stream', startSec: 700, endSec: 700 + sec, sec, distanceM: 3600, hr: 143, paceSecKm, flat: true, gradePct: 0 });
+  const at = (id: string, date: string, over: Partial<SessionLog> = {}, climb = 0, pieces = [piece(400)]): SessionLog => {
+    const l: SessionLog = { ...run(id, 'tpl_easy_run', date, 8, 48, 141, climb), externalId: `intervals.icu:${id}`, zone2Pieces: { version: 1, wholeKm: 8, wholeMinutes: 48, builtAt: '', pieces } };
+    delete l.groundAnswer;
+    return { ...l, ...over };
+  };
+  const ground = (paved: number, unpaved: number) => ({ ground: { version: 1 as const, wholeKm: 8, wholeMinutes: 48, builtAt: '', paved, unpaved } });
+  const trend = (logs: SessionLog[]) => aerobicTrend(logs, templates, program, hr, TODAY);
+
+  it('hill runs that got slower do not touch the line: the same statement with and without them', () => {
+    const road = DATES.map((d, i) => at(`r${i}`, d, ground(0.9, 0.05), 0, [piece(360)]));
+    const hills = ['2026-10-04', '2026-10-11', '2026-10-18'].map((d, i) => at(`h${i}`, d, ground(0.3, 0.6), 120, [piece(480 + i * 20)]));
+    const without = trend(road);
+    const all = trend([...road, ...hills]);
+    expect(all.statement).toEqual(without.statement);
+    expect(all.runs).toBe(road.length);
+    expect(all.points).toEqual(without.points);
+    // They are shown, with their climb, and each has its reason.
+    expect(all.measurements.filter((m) => m.ground === 'hills').map((m) => [m.counts, m.climbM])).toEqual([[false, 120], [false, 120], [false, 120]]);
+    expect(all.leftOut.map((r) => r.reason)).toEqual(['hills', 'hills', 'hills']);
+  });
+
+  it('a run nobody knows the ground of is shown and does not count, until you answer', () => {
+    const t = trend([at('a', '2026-10-15')]);
+    expect(t.measurements[0]).toMatchObject({ ground: 'unknown', counts: false });
+    expect(t.leftOut).toEqual([{ logId: 'a', date: '2026-10-15', reason: 'unknownGround' }]);
+    expect(t.statement).toBeUndefined();
+    expect(trend([at('a', '2026-10-15', { groundAnswer: 'road' })]).runs).toBe(1);
+    expect(trend([at('a', '2026-10-15', { groundAnswer: 'trail' })]).measurements[0].ground).toBe('hills');
+  });
+
+  it('under 15 minutes in pieces an easy run counts with its whole kilometres, another run not at all', () => {
+    const kms = Array.from({ length: 8 }, (_, i) => ({ index: i + 1, startM: i * 1000, endM: (i + 1) * 1000, distanceM: 1000, sec: 360, paceSecKm: 360, gapSecKm: 350, hrAvg: 143 }));
+    const runDetail = { version: 1, wholeKm: 8, wholeMinutes: 48, builtAt: '', totalM: 8000, movingSec: 2880, pauseSec: 0, kms, line: { n: 0, distM: [], timeSec: [], paceSecKm: [], hr: [], altitudeM: [] } } as SessionLog['runDetail'];
+    const short = at('s', '2026-10-15', { ...ground(1, 0), runDetail }, 0, [piece(300, 899)]);
+    const t = trend([short]);
+    expect(t.measurements[0]).toMatchObject({ from: 'rest', pieces: 0 });
+    expect(t.measurements[0].paceSec).toBeCloseTo(350, 5);
+    expect(trend([at('l', '2026-10-15', { ...ground(1, 0), runDetail }, 0, [piece(300, 900)])]).measurements[0].from).toBe('stream');
+    expect(trend([{ ...short, templateId: 'tpl_hill_intervals' }]).leftOut[0].reason).toBe('unsteady');
+    // Without kilometres there is nothing to fall back on.
+    expect(trend([{ ...short, runDetail: undefined }]).leftOut[0].reason).toBe('unsteady');
   });
 });
