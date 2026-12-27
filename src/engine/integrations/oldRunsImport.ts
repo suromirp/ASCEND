@@ -197,7 +197,7 @@ export function oldRunEditPrint(log: SessionLog): string {
   return JSON.stringify([
     log.templateId, log.type, log.sport, log.completedDate, log.completedAt, log.variant, log.durationMinutes, log.rpe ?? null,
     log.notes ?? null, log.subjectiveFeel ?? null, log.painAreas ?? null, log.painReports ?? null, log.cardioData ?? null,
-    log.outdoorData ?? null, log.manualMeasured ?? null, log.trim ?? null, log.exerciseCorrections ?? null,
+    log.outdoorData ?? null, log.manualMeasured ?? null, log.trim ?? null, log.exerciseCorrections ?? null, ...(log.groundAnswer ? [log.groundAnswer] : []),
   ]);
 }
 

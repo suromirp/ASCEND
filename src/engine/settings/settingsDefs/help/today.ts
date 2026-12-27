@@ -270,6 +270,16 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
       { head: 'Wat het kost', text: 'één zoektocht duurt hoogstens een halve minuut: één vraag aan OpenStreetMap en Open-Meteo en hoogstens drie aanroepen van de routeplanner per soort lus, en voor de hoogtetegels zes seconden per lus. Bij Waar je nu bent ook één keer je plek.' },
     ],
   },
+  'loop-ondergrond': {
+    title: settingsText.runGround.title,
+    lead: settingsText.runGround.lead,
+    points: settingsText.runGround.points,
+  },
+  'loop-waar': {
+    title: settingsText.askGround.title,
+    lead: settingsText.askGround.lead,
+    points: settingsText.askGround.points,
+  },
   'route-grote-wegen': {
     title: 'Grote wegen mijden',
     lead: 'Een voorgestelde lus mijdt grote wegen en knooppunten van snelwegen. Het advies is aan.',

@@ -162,7 +162,7 @@ export function applyAlignment(log: SessionLog, activity: ExternalActivity, now:
     ...(clearedProgressIds.length > 0 ? { clearedProgressIds } : {}),
   };
   // With the fingerprint of the numbers, a later correction at the source is recognised.
-  return { ...log, durationMinutes, [key]: block, externalId: activity.externalId, source: activity.source, manualMeasured, sourceSync: { seen: sourceNumbers(activity), externalId: activity.externalId } };
+  return { ...log, durationMinutes, [key]: block, externalId: activity.externalId, source: activity.source, ...(activity.trail ? { trailRun: true as const } : {}), manualMeasured, sourceSync: { seen: sourceNumbers(activity), externalId: activity.externalId } };
 }
 
 /** Sets back only the fields that the takeover touched. What was added to the log later (feel, effort, pain) stays. */
@@ -181,6 +181,8 @@ export function restoreManual(log: SessionLog): SessionLog {
   if (m.blockAdded) delete next[m.block];
   else (next as unknown as Record<string, unknown>)[m.block] = { ...block, source: m.blockSource ?? 'manual' };
   delete next.externalId;
+  // Came with the watch.
+  delete next.trailRun;
   delete next.manualMeasured;
   // A log made by hand again, so there is no source to follow.
   delete next.sourceSync;
