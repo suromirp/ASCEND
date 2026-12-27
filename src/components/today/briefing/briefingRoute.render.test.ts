@@ -37,15 +37,15 @@ const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden 
 const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
-const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object }));
+const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, update: vi.fn(async () => undefined as void) }));
 vi.mock('../../../state/AppDataContext', () => ({
-  useAppData: () => ({ settings: fake.settings, sessionLogs: [], plannedSessions: [], templates, program, weather: {}, leavePeriods: [], injuryNotes: [], updateSettings: async () => undefined, goals: [], trainingGoals: [], goalMilestones: [], strengthExternal: [], strengthProgramStrategies: [] }),
+  useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.none, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),
 }));
 vi.mock('../../core/Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../../core/motion', () => ({ useMotionMode: () => fake.motion }));
 vi.mock('../../../storage/route/trainingPlace', () => ({ peekTrainingPlaces: () => (fake.place ? { p1: fake.place } : {}), getTrainingPlace: async () => fake.place, getTrainingPlaces: async () => (fake.place ? { p1: fake.place } : {}), onTrainingPlaceChange: () => () => undefined }));
 vi.mock('../../route/usePlaceAdvice', () => ({ usePlaceAdvice: () => fake.advice }));
-vi.mock('../../route/search/useRouteSearch', () => ({ useRouteSearch: () => fake.model }));
+vi.mock('../../route/search/useRouteSearch', () => ({ useRouteSearch: (o: { enabled?: boolean }) => { fake.enabled = o.enabled; return fake.model; } }));
 
 function model(over: Partial<RouteSearchModel> = {}): RouteSearchModel {
   return {
@@ -71,6 +71,7 @@ const bar = (html: string) => html.split('data-briefing-bar')[1] ?? '';
 beforeEach(() => {
   fake.motion = 'full';
   fake.settings = {};
+  fake.update.mockReset().mockResolvedValue(undefined);
 });
 
 describe('the map behind the panel', () => {
@@ -349,5 +350,70 @@ describe('the bar', () => {
   });
   it('never holds more than two buttons', () => {
     for (const byHand of [true, false]) expect((bar(render(model(), { byHand })).match(/<(button|a) /g) ?? []).length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('without a route', () => {
+  const own = { withoutRoute: [EASY.id] };
+  const mount = async (template = EASY) => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    fake.model = model();
+    fake.advice = undefined;
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    await act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session: row(template.id), date: TODAY, program, onClose: () => undefined, onManual: () => undefined }))));
+    const tap = async (word: string) => act(async () => { [...box.querySelectorAll('button')].find((b) => b.textContent?.includes(word))?.click(); });
+    return { box, tap, done: async () => { await act(async () => root.unmount()); box.remove(); vi.unstubAllGlobals(); } };
+  };
+
+  it('no map and no search: the training stands there, with a way back and the stop rules', () => {
+    fake.settings = own;
+    const html = render(model(), { template: EASY });
+    expect(fake.enabled).toBe(false);
+    expect(html).toContain('data-without-route');
+    expect(html).not.toContain('data-briefing-map');
+    expect(html).toContain(briefingText.without.search);
+    expect(html).toContain(`aria-label="${briefingText.toStopRules}"`);
+    expect(html).toContain('data-panel-block="stop"');
+    // The numbers stand once, and none of them comes from a loop.
+    expect(html).not.toContain('data-figures');
+    expect(html).not.toContain('7,2');
+    expect(bar(html)).toContain(briefingText.words.doneButton);
+    expect(bar(html)).not.toContain(routeStartText.gpx);
+  });
+  it('holds for this kind of training only, and a hill training looks for a slope', () => {
+    fake.settings = own;
+    expect(kindOfMap(render())).toBe('route');
+    fake.settings = { withoutRoute: [HILLS.id] };
+    const html = render();
+    expect(html).toContain(briefingText.without.searchHill);
+    expect(html).toContain(`aria-label="${briefingText.stepsLabel}"`);
+  });
+  it('is chosen in the sheet behind the start, and remembered', async () => {
+    const x = await mount();
+    await x.tap(routeStartText.openWhere);
+    expect(x.box.textContent).toContain(briefingText.without.title(true));
+    await x.tap(briefingText.without.name);
+    expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [EASY.id] });
+    expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+    await x.done();
+  });
+  it('one tap goes back to a route and forgets the choice', async () => {
+    fake.settings = { withoutRoute: [HILLS.id, EASY.id] };
+    const x = await mount();
+    await x.tap(briefingText.without.search);
+    expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [HILLS.id] });
+    expect(fake.enabled).toBe(true);
+    expect(x.box.querySelector('[data-briefing-map]')).not.toBeNull();
+    await x.done();
+  });
+  it('when storing fails the choice holds here and a line says so', async () => {
+    fake.settings = own;
+    fake.update.mockRejectedValue(new Error('full'));
+    const x = await mount();
+    await x.tap(briefingText.without.search);
+    expect(x.box.querySelector('[data-briefing-map]')).not.toBeNull();
+    expect(x.box.textContent).toContain(briefingText.without.notKept);
+    await x.done();
   });
 });

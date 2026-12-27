@@ -24,7 +24,7 @@ export { migrateLeavePeriods, readWeekShape, migratePlanChangeProposal, migrateD
 export { migrateNightJudgments, migrateLegEaseDays, migrateSweatEntries, migrateSweatPre, migrateInjuryNote, migrateWeeklyHealthCheck, migrateMornings, migrateExternalOneRm, migrateWeightEntries, dedupeInfluencesByPlace, migrateInfluences } from './migrationsBody';
 export { migrateManualMeasured, migrateLogManualMeasured, migrateLogGymProfile, migrateLogFileDuration, migrateLogLinkedLater, migrateLogExerciseCorrections, migrateLogGymCorrection, migrateLogDayCorrection, migrateLogForgeLog, migrateLogLeftOut, migrateLogBestEffort, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateLogSetTimes, migrateLogSets, migrateLogSetAsked, migrateLogSetSkill, migrateLogSetRow, migrateLogSetSuperset } from './migrationsLogs';
 export { cleanNavigationSettings, migrateCardsAboveMission, migrateDataSettings, migrateAutoBackupSettings, migrateHealthConnectState, migrateShortTestSeries, migrateFirstSheet, migrateHolidaySettings } from './migrationsSettings';
-export { migrateLongerForDrive } from './migrationsSettings';
+export { migrateLongerForDrive, migrateWithoutRoute } from './migrationsSettings';
 export { migrateWatchLeads } from './migrationsSettings';
 export { migrateOldRunsMonths } from './migrationsSettings';
 export { migrateSportHandling, migrateSportCounting, migrateLogCountedSport, migratePlannedFixed, migrateKindAmount, migratePlannedAmount, migrateCustomSports, migrateLogCustomSport, migrateLogRpeAssumed } from './migrationsSports';

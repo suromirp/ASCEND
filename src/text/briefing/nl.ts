@@ -62,6 +62,17 @@ export const nl = {
     line: 'Je plek gaat naar kaartdiensten buiten ASCEND, zonder naam of adres.',
     details: 'Wat gaat waarheen',
   },
+  // Your own way, without a route of ASCEND.
+  without: {
+    title: (today: boolean): string => (today ? 'Hoe loop je vandaag?' : 'Hoe loop je deze training?'),
+    name: 'Zonder route',
+    line: 'je loopt je eigen rondje',
+    more: 'Meer plekken en de kaart',
+    search: 'Zoek een lus',
+    searchHill: 'Zoek een helling',
+    notKept: 'Je keuze geldt nu wel, maar bewaren lukte niet. De volgende keer kies je het opnieuw.',
+  },
+  zone: (n: number) => `Zone ${n}`,
   exercises: (n: number) => `${n} ${n === 1 ? 'oefening' : 'oefeningen'}`,
   sentSince: (day: string) => `Staat erop sinds ${day}`,
   // The fixed words, also for Vandaag, Week and the sheets of the Briefing.

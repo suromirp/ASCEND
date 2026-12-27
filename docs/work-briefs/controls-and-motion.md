@@ -67,6 +67,7 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
   chosen once per `moment` (what you did), never by a search.
 - The stop rules stand whole. What a search brings goes below what you can tap,
   offers only when it is done. The bar holds at most two buttons.
+- "Zonder route" (`engine/route/withoutRoute.ts`, per template) means no map and no request: `searchOn` stays false.
 
 ### Text
 - When you shorten text, never remove a sentence that explains what a number or line on the screen means.

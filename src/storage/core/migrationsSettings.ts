@@ -14,6 +14,7 @@ import type { ShortTestSeries } from '../../models/shortTest';
 import { readFirstSheet, type FirstSheetMap } from '../../engine/today/adviceFirst';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '../../engine/week/publicHolidays';
 import { parseLongerDeclines } from '../../engine/route/longerForDrive';
+import { parseWithoutRoute } from '../../engine/route/withoutRoute';
 import { brokenLightWeeks, cleanForgePlan, type ForgePlanEntry } from '../../engine/forge/program/strengthSettings/forgePlan';
 import { cleanBudgetChanges, type BudgetChange } from '../../engine/forge/program/strengthSettings/budgetChange';
 import { cleanLevelAsked, cleanLevelHistory, LEVEL_MODES, type LevelEntry, type LevelMode } from '../../engine/forge/program/strengthSettings/levelHistory';
@@ -190,6 +191,13 @@ export function migrateHolidaySettings(raw: { publicHolidayOffers?: unknown; pub
     else skipped++;
   }
   return { value, skipped };
+}
+
+// Reads `withoutRoute`, the kinds of training you do without a route. A backup from before it has none, so the Briefing
+// searches as it did; what is no id is dropped and counted.
+export function migrateWithoutRoute(raw: unknown): { value: string[] | undefined; skipped: number } {
+  const { list, skipped } = parseWithoutRoute(raw);
+  return { value: list, skipped };
 }
 
 // Reads `routeLongerForDrive` and `routeLongerDeclined`: an unknown value is dropped and the advice then holds; a
