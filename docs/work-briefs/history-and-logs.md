@@ -1,7 +1,6 @@
 # History and logs
 
-History is append-only: what a log is, the nine exceptions on request of the owner, how a log is saved, and what a
-backup may write.
+What a log is, the nine exceptions on request of the owner, how a log is saved, and what a backup may write.
 
 ## Files
 - `engine/history/sessionStatus.ts#deriveSessionStatus` derives done from the presence of a `SessionLog`, never from a
@@ -19,8 +18,7 @@ backup may write.
 - `engine/history/logDay.ts#logDay` says on which day a log is shown;
   `engine/history/trainingDay.ts#trainingDay` which day a new one gets, through `finishDayDefault` in Forge.
 - `engine/history/dayCorrection.ts#correctDay` and `undoDayCorrection` are "Dag wijzigen" and its way back.
-- `engine/history/valueCorrection.ts#correctValues` and `undoValueCorrection` correct the duration and rating of a log
-  made by hand, and undo it; `canCorrectValues` says for which log.
+- `engine/history/valueCorrection.ts#correctValues` and `undoValueCorrection`: duration and rating of a hand-made log.
 - `storage/goals/milestoneClearing.ts#recordClearedMilestones` adds the line of a cleared milestone.
 - In `storage/integrations/`: `backupFile.ts#backupFileText` writes a backup, `backupOpen.ts#openBackupText` reads one and
   `backupApply.ts#applyImportPlan` imports it.
@@ -38,7 +36,6 @@ backup may write.
 - Never write new source numbers over a trimmed log: they are only offered.
 - Never let load, leg index or planning read the shown day of `logDay`: they keep `completedDate`.
 - Never let a deleted activity at the source change a log.
-- Never put a backup of the owner in the repository.
 
 ## Traps
 ### Saving a log
@@ -52,7 +49,7 @@ backup may write.
   (`onLate`), so close or clear nothing.
 - Write a new log through `add`, never with `getAll` and then `put`: the lists in memory are not shared between two tabs.
   Wait inside that transaction only for IndexedDB, or it closes.
-- Do not put a read-only check before `add`: it reads all logs twice and guarantees nothing extra.
+- No read-only check before `add`: it guarantees nothing extra.
 - A loose training has a key only while an attempt runs (`looseInFlight`: same training, same day). Keep its button off
   until saving is done, and free the key only when the row is still its own, or a third attempt writes beside the second.
 - An activity of the watch that is on its way is held on `externalId`, also with a `plannedSessionId`; otherwise it lands
@@ -68,19 +65,18 @@ backup may write.
   `useSheetClose`).
 - No without a write error on a planned training means still running, never failed: say `LOG_STILL_RUNNING_NOTE` or the
   sentence of the limit, not an advice to try again.
-- A notice that suggests tapping again needs a visible outcome for that second tap. When the log lands after all,
-  `withdrawStorageNotice` takes the waiting notice back.
+- A notice that suggests tapping again needs a visible outcome for that tap. When the log lands after all,
+  `withdrawStorageNotice` takes it back.
 - Leaving while saving never clears a draft (`closeClearsDraft`), because the late answer can be no. A late yes clears it
   only when it did not change (`utils/loggerDraft.ts#clearDraftIfSame`).
-- Never tell a form to close the app: the draft does not survive that. The way out is Sluiten, and Opslaan goes on again
-  by itself (`state/logSave.ts#waitForEarlierSave`), also in `components/forge/session/forgeFinishLog.ts`.
-- Switching the kind of a loose training keeps the draft of the first one and never writes a second log
+- Never tell a form to close the app: that loses the draft. The way out is Sluiten, and Opslaan goes on again by itself
+  (`state/logSave.ts#waitForEarlierSave`), also in `components/forge/session/forgeFinishLog.ts`.
+- Switching the kind of a loose training keeps the first draft and never writes a second log
   (`components/history/AdHocLogSheet.tsx#AdHocLogFlow`).
 
 ### Reading a log
 - Reading `strengthData` or `gymProfileId` straight from a log misses the corrections. Use the selectors, or stand with a
-  reason in `exerciseCorrection.scan.test.ts` or `gymCorrection.scan.test.ts`. An import of the selector does not prove
-  that the rest of the file uses it.
+  reason in `exerciseCorrection.scan.test.ts` or `gymCorrection.scan.test.ts`. Importing one proves nothing.
 - The sport that counts comes from `engine/history/sportOfLog.ts#sportOfLog`. `countedSport` or `customSport` alone misses
   older logs that name their sport only in the `templateId`.
 - The template of a loose sport comes from `withCountingSports`, never from storage, or the sentence after Gedaan does not
@@ -118,10 +114,8 @@ backup may write.
 - The fixed id of a milestone line belongs to the milestone, not to the log. Write with `addOnce` and
   `milestoneProgressId`, delete with `deleteIfFromLog`, or you delete another log's line.
 
-- `durationMinutes` stands on the log and in its `cardioData` or `outdoorData`: change and undo both.
-- A correction of duration or rating writes no milestone row: the ladder reads the log itself. A row from before
-  stays, also when the corrected numbers no longer reach it.
-- A closed goal holds its own copy of the time of its log (`engine/goals/goalClosing.ts`): a correction does not reach it.
+- `durationMinutes` also stands in `cardioData` or `outdoorData`: change both. A milestone row and the time of a closed
+  goal do not follow a correction of duration or rating.
 
 ### Backup and stored shape
 - The copy made before an import is plain and whole (`createPreImportSnapshot`); only the file is compact.
@@ -138,7 +132,7 @@ backup may write.
 - A start step runs again at every version. Turn one back with a new step that replaces it, and put the old one in
   `engine/core/bootWatch.ts#RETIRED_BOOT_MIGRATIONS`; two side by side undo each other.
 - A new state that does not count as missed must pass every total of past without a log: see the brief on Week.
-- Test data is made up. Make data that shows the same fault, and name the test after the case.
+- Test data is made up: show the same fault, and name the test after the case.
 
 ## Testing
 - While working: `npx vitest run engine/history/ storage/history/ state/log logForm trimLog watchAlign sourceCorrection`
@@ -146,7 +140,6 @@ backup may write.
 - For a backup: `npx vitest run storage/integrations/ storage/core/`
 - `storage/planning/planGolden.test.ts` does not move for this topic; only a planning change moves it (reason in the
   commit), never scenarios A or C.
-- `npm run app-map:compare` when a screen changes.
 
 ## Read more
 - `docs/architecture/history-and-logs.md`
