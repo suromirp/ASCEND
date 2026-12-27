@@ -152,6 +152,16 @@ export function steadyBlock(detail: ActivityDetail, opts: BlockOptions): SteadyB
   return blockOf(detail, best.from, best.to);
 }
 
+/** Why `steadyBlock` found nothing, for the words: a short run or a gap in the heart rate says nothing about the route. */
+export function whyNoBlock(detail: ActivityDetail, opts: BlockOptions): 'tooShort' | 'noHeartRate' | 'noSteadyBlock' {
+  const starts = startsOf(detail.slices);
+  // Whole slices after the warm start only, as steadyBlock reads them.
+  const usable = detail.slices.reduce((n, s, i) => (starts[i] < opts.afterSec - 1 ? n : n + s.sec), 0);
+  if (usable < opts.minSec) return 'tooShort';
+  const filled = { ...detail, slices: detail.slices.map((s) => ({ ...s, heartRate: s.heartRate ?? 1 })) };
+  return steadyBlock(filled, opts) ? 'noHeartRate' : 'noSteadyBlock';
+}
+
 function blockOf(detail: ActivityDetail, from: number, to: number): SteadyBlock {
   const part = detail.slices.slice(from, to);
   const sec = part.reduce((n, s) => n + s.sec, 0);
