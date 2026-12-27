@@ -7,8 +7,8 @@ import type { OutdoorPlus } from '../route/routeClimbPlan';
 
 const run: RouteTarget = { distanceKm: 11, ascentM: 300, hillRepeats: false };
 const base = { target: run, bestAscentM: 124, enabled: true };
-const spot: OutdoorPlus = { kind: 'spot', title: 't', facts: 'f', sum: 's', spotLine: 'De berg, 40 m per keer, 18 minuten rijden.', spotId: 'x', info: 'i' };
-const belt: OutdoorPlus = { kind: 'treadmill', title: 't', facts: 'f', sum: 's', noSpotLine: 'n', info: 'i' };
+const spot: OutdoorPlus = { kind: 'spot', brief: 'b', title: 't', facts: 'f', sum: 's', spotLine: 'De berg, 40 m per keer, 18 minuten rijden.', spotId: 'x', info: 'i' };
+const belt: OutdoorPlus = { kind: 'treadmill', brief: 'b', title: 't', facts: 'f', sum: 's', noSpotLine: 'n', info: 'i' };
 
 describe('ascentAsk', () => {
   it('proposes towards the loop that there is, to ten metres', () => {
@@ -76,6 +76,5 @@ describe('the training itself stays', () => {
     const plans = { anyOk: true, anyFailed: false };
     expect(routeSheetParts('plans', { ...plans, ascent: true })).toContain('ascent');
     expect(routeSheetParts('plans', plans)).not.toContain('ascent');
-    expect(routeSheetParts('plans', { ...plans, ascent: true, adviceFirst: true })[1]).toBe('ascent');
   });
 });

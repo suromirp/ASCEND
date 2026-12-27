@@ -36,7 +36,7 @@ const REAL_DESCENT_M = 300;
 // A closer hill: at most this drive one way, about a quarter of an hour.
 const NEARER_MAX_MIN = 15;
 // Real hills to drive to: this much climb per climb, or a place for a long trip.
-const DRIVE_CLIMB_M = 30;
+export const DRIVE_CLIMB_M = 30;
 // Up to here it is a small hill, and the advice says what you miss there.
 const SMALL_HILL_M = 15;
 // Rule E looks this far back for logged pain, the same window as wellbeing.ts.

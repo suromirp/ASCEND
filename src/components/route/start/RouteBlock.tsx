@@ -1,5 +1,5 @@
-// The chosen route in the panel of the start screen: its kind, its numbers, every answer and status line directly under
-// them, Korter and Langer, its height line and only the warnings as text.
+// The chosen route in the panel of the start screen: its kind, its numbers, safety and one message directly under them,
+// Korter and Langer and its height line.
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
@@ -8,7 +8,7 @@ import { Eyebrow, SecondaryButton, Segmented } from '../../core/ui';
 import { haptics } from '../../../utils/haptics';
 import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { keptFacts, steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
+import { cardScroll, keptFacts, steerToTime, trayFacts, type CardMessage, type RouteLike } from '../../../engine/route/startTray';
 import { elevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
@@ -54,35 +54,69 @@ export function Facts({ proposal, target, short = false, calm = false }: { propo
   );
 }
 
-// The small height line of the route: ink with amber where it is steep, never mint, which is the route on the map.
-function MiniProfile({ proposal }: { proposal: RouteProposal }) {
+// The small height line of the route with its words under it, so it reads as a button: steep in ink, the rest dimmed.
+// No mint, which is the route on the map, and no amber, which asks for attention. A tap opens the details under the
+// card. Without a drawing (a flat loop or no heights) the words stand alone.
+function ProfileButton({ proposal, open, onClick }: { proposal: RouteProposal; open: boolean; onClick: () => void }) {
   const profile = elevationProfile(proposal);
-  if (profile?.kind !== 'profile') return null;
+  if (profile?.kind !== 'profile') return <TextButton tone="dim" icon="omlaag" className="whitespace-nowrap" flipped={open} aria-expanded={open} onClick={onClick}>{text.about}</TextButton>;
   return (
-    <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" role="img" aria-label={`${text.profile}. ${profile.line}`} className="block h-8 w-20 shrink-0">
-      {profile.segments.map((s, i) => (
-        <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-warning)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      ))}
-    </svg>
+    <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${text.about}. ${text.profile}. ${profile.line}`} className="flex min-h-[44px] min-w-[44px] flex-col items-end justify-center rounded-lg" style={{ color: 'var(--color-ink-dim)' }}>
+      <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" aria-hidden className="block h-4 w-24">
+        {profile.segments.map((s, i) => (
+          <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-ink)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium">
+        {text.about}
+        <span className="transition-transform" style={{ transform: open ? 'rotate(180deg)' : undefined }}><Icon name="omlaag" size={14} /></span>
+      </span>
+    </button>
   );
 }
 
-// The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, what there is to
-// say, Korter and Langer, the height line, and only the warnings as text. `said`: the answer to a wish of yours.
+// The chosen route in one block, top down so nothing important ends under the main button: which kind (a tap switches)
+// with another loop beside it, the numbers, safety in amber, one message (engine: cardMessage), then Korter, Langer and
+// the height line. `said`: the answer to your last tap; `climb`: the climb choice; `status`: the one quiet line.
 // `stays`: the way back to the kept route.
-export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean }; stays?: ReactNode; rhythm?: string }) {
-  // An answer to your tap comes into sight, also when you tapped further down the panel.
-  const answered = useRef<HTMLDivElement>(null);
+export function RouteBlock({ model, style, proposal, date, said, stays, status, climb, climbWaits = false, message, details, onDetails, onSources }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean; undo?: () => void }; stays?: ReactNode;
+  status?: string; climb?: ReactNode; message: CardMessage | undefined;
+  // The choice gave way to another message and the panel is open: it waits in this card, under the buttons.
+  climbWaits?: boolean;
+  // Whether the details under the card are open; a tap on the height line opens them.
+  details: boolean; onDetails: () => void;
+  // Without a map the "i" is gone, so the sources are reached from here.
+  onSources?: () => void }) {
+  // An answer to your tap comes into sight, also when you tapped further down the panel: the row under it, Korter and
+  // Langer, so the answer stands right above them and neither is cut.
+  const steering = useRef<HTMLDivElement>(null);
   const news = `${said?.line ?? ''}|${model.takeBetter ? 'better' : ''}`;
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (news !== '|') answered.current?.scrollIntoView?.({ block: 'nearest' });
+    const card = box.current;
+    // After the answer, the card as a whole: its last row, Korter and Langer included, never ends under the button.
+    const show = () => {
+      const panel = card?.closest<HTMLElement>('.overflow-y-auto');
+      if (!card || !panel) return;
+      const seen = panel.getBoundingClientRect();
+      const at = card.getBoundingClientRect();
+      const tile = card.querySelector('[data-climb-tile]')?.getBoundingClientRect();
+      const to = cardScroll({ height: at.height, bottom: at.bottom - seen.top }, panel.clientHeight, panel.scrollTop, tile && tile.bottom - seen.top + 4);
+      if (to !== panel.scrollTop) panel.scrollTop = to;
+    };
+    if (news !== '|') steering.current?.scrollIntoView?.({ block: 'nearest' });
+    show();
+    if (!card || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(show);
+    watch.observe(card);
+    return () => watch.disconnect();
   }, [news]);
   const { target, okStyles, order, other } = model;
   // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
   // warning about the road itself, and a miss without a number, stay as a sentence.
   const facts = trayFacts(proposal, target);
   const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
-  // Safety in the card itself, so nobody needs "Alle opties" for it: back after dark, and no map of the area.
+  // Safety in the card itself: back after dark, a main road, and no map of the area.
   const dark = useBackLine(proposal, target, date);
   const noMap = model.mapRetry;
   const styles = order.filter((s) => okStyles.includes(s));
@@ -90,48 +124,63 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }
   const lead = steerToTime(facts);
   return (
     // As high as the steps of a search (RouteSearching compact), so the panel keeps its size.
-    <div className="flex min-h-[150px] shrink-0 flex-col gap-1 rounded-xl border px-3 py-2" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
+    <div ref={box} className="flex min-h-[150px] shrink-0 flex-col gap-1 rounded-xl border px-3 py-2 [@media(max-height:700px)]:gap-0.5 [@media(max-height:700px)]:py-1" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
       <div className="flex min-h-[44px] items-center justify-between gap-2">
         {styles.length > 1
           // Quiet, as the ways switch: the mint is the main button.
           ? <div className="quiet-form min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
           : <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>}
+        {/* Another route, not this one turned round: that is "Andersom" among the wishes. */}
         {other.available && (
-          <button type="button" aria-label={text.other} title={text.other} disabled={other.busy} onClick={() => other.pick('otherSide')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>
-            <Icon name="ruilen" size={20} />
+          <button type="button" disabled={other.busy} onClick={() => other.pick('otherSide')} className="flex min-h-[44px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 text-xs leading-tight disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>
+            <Icon name="verplaatst" size={16} />
+            <span className="whitespace-nowrap">{text.other}</span>
           </button>
         )}
       </div>
       <Facts proposal={proposal} target={target} />
-      {rhythm && <p className="text-sm leading-snug" style={dim}>{rhythm}</p>}
-      <div ref={answered} className="flex scroll-my-2 flex-col gap-1 empty:hidden" data-said="">
-        {said?.line && <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>}
-        {noMap && (
-          <div className="flex items-center justify-between gap-2">
-            <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
-            <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
-          </div>
+      {(dark || warnings.length > 0 || noMap) && (
+        <div className="flex flex-col gap-1" data-safety="">
+          {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}
+          {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
+          {noMap && (
+            <div className="flex items-center justify-between gap-2">
+              <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
+              <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="flex flex-col gap-1 empty:hidden" data-said="">
+        {message === 'answer' && said && (
+          <>
+            <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>
+            {other.retry && !!other.failLine && <div><TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={other.busy} onClick={other.retry}>{text.again}</TextButton></div>}
+            {said.undo && <div><TextButton tone="ink" onClick={said.undo}>{text.backToProposal}</TextButton></div>}
+          </>
         )}
-        {model.more && <p role="status" className="text-sm leading-snug" style={dim}>{text.stillSearching}</p>}
-        {model.takeBetter && (
+        {message === 'climb' && climb}
+        {message === 'better' && model.takeBetter && (
           <div className="flex items-center justify-between gap-2">
             <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.better}</p>
             <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.takeBetter}>{text.see}</TextButton>
           </div>
         )}
-        {stays}
+        {message === 'searching' && <p role="status" className="text-sm leading-snug" style={dim}>{text.stillSearching}</p>}
+        {message === 'status' && <p role="status" className="text-sm leading-snug" style={dim}>{status}</p>}
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div ref={steering} className="flex scroll-my-2 flex-wrap items-center justify-between gap-x-3">
         {/* Longer and shorter search again, so they wait until this search is done. */}
         <div role="group" aria-label={text.length} className="flex gap-2">
           {(['shorter', 'longer'] as const).map((dir) => (
             <SecondaryButton key={dir} tone="ink" strong={lead === dir} disabled={model.more || other.busy} onClick={() => { haptics.tap(); model.stepLength(dir); }}>{text.wish[dir]}</SecondaryButton>
           ))}
         </div>
-        <MiniProfile proposal={proposal} />
+        <div className="ml-auto"><ProfileButton proposal={proposal} open={details} onClick={onDetails} /></div>
       </div>
-      {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
-      {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}
+      {climbWaits && climb}
+      {stays}
+      {onSources && <div><TextButton tone="dim" onClick={onSources}>{text.sources}</TextButton></div>}
     </div>
   );
 }

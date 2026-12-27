@@ -37,7 +37,7 @@ const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden 
 const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
-type ScreenProps = { onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } };
+interface ScreenProps { onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } }
 const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, weather: undefined as unknown, routes: [] as unknown[], screen: undefined as ScreenProps | undefined, update: vi.fn(async () => undefined as void) }));
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.none, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),

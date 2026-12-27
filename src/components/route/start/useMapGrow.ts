@@ -67,7 +67,7 @@ function drive(ms: number, step: number, frame: (p: number) => void, failed: () 
   return () => cancelAnimationFrame(next);
 }
 
-export function useMapGrow(share: MapShare | undefined, screen: RefObject<HTMLDivElement | null>, again: boolean) {
+export function useMapGrow(share: MapShare | undefined, screen: RefObject<HTMLDivElement | null>, again = false) {
   const full = useMotionMode() === 'full';
   // Decided as the screen opens: is there a map to grow from. Coming back from a sheet does not grow again.
   const [from] = useState(() => (full && !again ? share?.origin(viewport(), floor()) : undefined));

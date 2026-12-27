@@ -141,7 +141,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     return [0, -(high > 0 ? Math.min(cover, Math.max(0, high - MIN_FIT_ROOM)) : cover) / 2];
   }
 
-  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece), sketch: sketchFeatures(latest.sketch) });
+  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece, latest.pieceAvoided), sketch: sketchFeatures(latest.sketch) });
   const allPoints = (data = latest) => {
     const loops = fitRoutes(data.routes, data.dots.start);
     // While there is no loop yet, what the search aims for stays in view.
@@ -362,10 +362,12 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       // Dragging around the world a few times: wrap back to -180 to 180.
       const p = typeof e.lngLat.wrap === 'function' ? e.lngLat.wrap() : e.lngLat;
       const second = tapTimer !== undefined;
-      if (hit) events.onRouteTap(hit);
+      // On the chosen loop there is nothing to choose: there the tap means that spot, when the screen asks for it.
+      const other = latest.tapOnLoop && hit === latest.chosen ? undefined : hit;
+      if (other) events.onRouteTap(other);
       // A map without zoom has no double tap to wait for.
       else if (deps.still) return events.onMapTap({ lat: p.lat, lon: p.lng });
-      waitForSecondTap(hit || second ? undefined : { lat: p.lat, lon: p.lng });
+      waitForSecondTap(other || second ? undefined : { lat: p.lat, lon: p.lng });
     }) as Listener);
     // The second tap has begun, or two fingers or a held second tap zoom: no choice of a point.
     const noTap = (() => {

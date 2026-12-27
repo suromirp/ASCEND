@@ -59,7 +59,7 @@ describe('the Briefing with advice for home', () => {
     expect(html).not.toContain('Je mist hoogtemeters.');
   });
   it('back to the advice forgets the tap as well', () => {
-    expect(briefingSource).toContain('onBack={() => { model.setChosen(undefined); backToAdvice(); }}');
+    expect(briefingSource).toContain('model.setChosen(undefined); backToAdvice();');
   });
 });
 

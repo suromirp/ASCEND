@@ -3,6 +3,24 @@
 export const nl = {
   screen: 'Route kiezen op de kaart',
   back: 'Terug',
+  choosePlace: 'Kies je plaats',
+  firstAsk: 'Om een lus te zoeken gaat je startpunt naar de routediensten, zonder naam of adres.',
+  firstInfo: 'Wat er meegaat',
+  // What goes where, behind that button: a short block per start and one list of the services.
+  sent: {
+    here: 'Bij elke zoektocht wordt je plek één keer gevraagd en niet als startpunt bewaard. Die gaat precies naar de routeplanner, en op ongeveer 100 m naar OpenStreetMap en Open-Meteo.',
+    home: 'Tik een punt zoals je deur aan op de kaart en kies Bewaar als plek, dan gaat dat punt op dezelfde manier mee als je plek. Het wordt op dit toestel bewaard en gaat mee in je back-up, en zonder Thuis begint de lus waar je nu bent.',
+    approx: 'Je plek gaat, afgerond op ongeveer een kilometer, naar de routeplanner, OpenStreetMap en Open-Meteo. De lus begint dan tot ongeveer 700 m van je deur.',
+    services: 'Deze diensten',
+    list: [
+      'BRouter, anders Valhalla van FOSSGIS, plant de route.',
+      'OpenStreetMap zoekt heuvels, paden, water en bos.',
+      'Open-Meteo geeft de hoogte van heuvels.',
+      'Mapterhorn geeft de hoogte langs de lus, in tegels van ongeveer 3 km. Na een loop met spoor komen ook de tegels van dat gebied, zonder je spoor.',
+      'PDOK meet in Nederland twee punten van de lus na.',
+      'OpenFreeMap, anders OpenStreetMap, levert de kaarttegels rond je plek.',
+    ],
+  },
   grip: {
     strip: 'Paneel groter maken',
     half: 'Paneel helemaal openen',
@@ -32,6 +50,7 @@ export const nl = {
     longer: 'Langer',
     shorter: 'Korter',
     reverse: 'Andersom',
+    direction: 'Richting',
   },
   fromHere: 'Vanaf hier',
   again: 'Opnieuw',
@@ -100,7 +119,25 @@ export const nl = {
   minutesShort: (minutes: number) => `${minutes} min`,
   go: { walk: 'Route erheen', drive: 'Rijd erheen' },
   backToProposal: 'Terug naar het voorstel',
-  more: 'Alle opties',
+  // The climb the loop cannot give: the question, what holds after Akkoord and its two answers.
+  climbGives: (got: string, asked: string) => `Deze lus klimt ${got} van de ${asked}\u00a0m.`,
+  climbHere: 'Hier, met minder klimmen',
+  climbInstead: (to: string) => `Dan ${to}\u00a0m klimmen`,
+  climbLowered: (to: string, from: string) => `De training vraagt voor nu ${to}\u00a0m in plaats van ${from}\u00a0m.`,
+  later: 'Niet nu',
+  undo: 'Terugzetten',
+  climbOrDistance: 'Hoogtemeters of afstand',
+  // Under the name of a place: the way there, and how often you go up for the climb asked.
+  climbWay: (min: number, mode: 'walk' | 'drive') => `${min}\u00a0min ${mode === 'drive' ? 'rijden' : 'lopen'}`,
+  climbTimes: (times: number) => (times === 1 ? 'in één klim' : `${times}\u00a0keer omhoog`),
+  // Two more buttons for a tapped spot on the map.
+  via: 'Hierlangs',
+  avoid: 'Vermijd dit stuk',
+  noVia: 'Zonder punt',
+  tapHint: 'Je kunt ook op de kaart tikken voor een punt of een stuk.',
+  about: 'Over deze route',
+  sources: 'Bronnen en licenties',
+  sourcesTitle: 'Bronnen',
 };
 
 export type RouteStartText = typeof nl;

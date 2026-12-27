@@ -6,7 +6,7 @@
 import { routeWayText } from '../../../text/routeWay';
 import { isFlatWay } from '../../../data/modalities';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
+import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 import { useAppData } from '../../../state/AppDataContext';
 import { judgmentOptions, pacesFromLogs } from '../../../engine/running/testJudgment';
 import { loadBodyKg } from '../../../engine/body/weightTrend';
@@ -38,9 +38,9 @@ import { withTimeout } from '../../../utils/withTimeout';
 import { resolveMapBase, resolveMapPhoto } from '../../../engine/route/routeMap';
 import { INITIAL_SEARCH_STATE, answerFor, currentAdjust, failLineFor, needsSearch, pendingStale, searchKey, searchReducer } from '../../../engine/route/routeSearchState';
 import { adjustKey, adjustSummary, avoidPiece, canReverse, isAdjusted, searchTarget, stepDistance, type AdjustAction, type LoopAdjust, type LoopPiece } from '../../../engine/route/routeAdjust';
-import { loopStep, type AdjustedFrom } from '../../../engine/route/loopStep';
+import { loopStep, stepFits, type AdjustedFrom } from '../../../engine/route/loopStep';
 import { isTimedRun } from '../../../engine/route/planner/loopBand';
-import { loopSize } from '../../../engine/route/planner/runTime';
+import { askedSize, loopSize } from '../../../engine/route/planner/runTime';
 import { reverseLoop, type OtherLoopChoice } from '../../../engine/route/routeOtherLoop';
 import { windLine } from '../../../engine/route/routeWind';
 import type { RouteSearchFor, RouteSearchModel } from './routeSearchModel';
@@ -286,11 +286,17 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     keyNow.current = key;
   });
 
+  // While Langer or Korter searches, the loop on the screen sets the bar for what may show.
+  const stepping = searchState.pending?.key === key ? searchState.pending : undefined;
+  const from = stepping?.from;
+  const dir = stepping?.action === 'longer' || stepping?.action === 'shorter' ? stepping.action : undefined;
+  const accept = from && dir && isTimedRun(from.target) ? (p: RouteProposal) => stepFits(dir, from, p) : undefined;
+
   const running = useSearchRun({
     may: maySearch({ closing, enabled, asked, ready, searchNeeded, hasPlace: lat !== undefined && lon !== undefined }),
     key, keyNow, dispatch, attempt, choice: `${startPicked}|${startPlace?.key}|${mapStart?.lat}|${mapStart?.lon}`, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, named: tap?.style ?? first,
     question: JSON.stringify([target, advisedPriority, driveLimit ?? 'free', lengthFactor, ascentLean, avoidBigRoads, adjusted]),
-    options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}) },
+    options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}), ...(accept ? { accept } : {}) },
   });
   // The first loop stands in for the answer until the search is done.
   const search: RouteSearch | 'busy' = answer === 'busy' && running.plans ? { kind: 'plans', plans: running.plans } : answer;
@@ -338,6 +344,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   };
   const stepLength = (dir: 'longer' | 'shorter') => {
     setStepped(tapBase);
+    // A walk and a fixed distance step along the lengths and take what is found; only a run on time is judged on the
+    // loop on the screen.
     if (!isTimedRun(trainingTarget)) {
       const next = stepDistance(trainingTarget.distanceKm, adjust.deltaKm, dir, trainingTarget.plannedWalk === true);
       return next.ok ? startAdjust({ ...adjust, deltaKm: next.deltaKm }, dir) : setAdjustFail(next.line);
@@ -359,7 +367,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     // Back at a length where you once tapped or took another loop: that no longer decides, the step does.
     if (variant && variant.key === searchKey(keyBase, to)) setVariant(undefined);
     if (tap && !chosen?.here && tap.adjusted === adjustKey(to)) setTap({ ...tap, adjusted: undefined });
-    startAdjust(to, dir, { sizeM: loopSize(shown, trainingTarget), target: searchTarget(trainingTarget, next.deltaKm), named: chosen?.style ?? first, lean: ascentLean, priority });
+    startAdjust(to, dir, { sizeM: loopSize(shown, trainingTarget), trainingM: askedSize(trainingTarget), target: searchTarget(trainingTarget, next.deltaKm), named: chosen?.style ?? first, lean: ascentLean, priority });
   };
   const avoidStretch = (piece: LoopPiece) => {
     const start = pickedRoute?.points[0];
@@ -369,6 +377,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     startAdjust({ ...adjust, avoid: [...adjust.avoid, next.area] }, 'avoid');
   };
   const resetAdjust = () => {
+    // "Terug naar het voorstel" is also back to climbing or distance as advised.
+    setPriorityPick(undefined);
     setStepped(undefined);
     setVariant(undefined);
     setOtherFail(undefined);
@@ -408,10 +418,13 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // foot of the hill.
   const yourPlace = exactPoint ?? (lat !== undefined && lon !== undefined ? roundStart({ lat, lon }) : undefined);
   const okProposals = plans ? okStyles.flatMap((s) => { const o = plans[s]; return o.ok ? [o.proposal] : []; }) : [];
-  const plusRow = plans && !more && yourPlace && guide.status !== 'loading'
-    ? outdoorPlus({ outdoor: [...okProposals].sort((x, y) => y.ascentM - x.ascentM)[0], target: trainingTarget, from: yourPlace, spots: guide.spots, spotsIncomplete: guide.status === 'failed', driveLimitMin: driveLimit })
+  const plusFor = (preferId?: string) => plans && !more && yourPlace && guide.status !== 'loading'
+    ? outdoorPlus({ outdoor: [...okProposals].sort((x, y) => y.ascentM - x.ascentM)[0], target: trainingTarget, from: yourPlace, spots: guide.spots, spotsIncomplete: guide.status === 'failed', driveLimitMin: driveLimit, ...(preferId ? { preferId } : {}) })
     : undefined;
-  const plus = plusRow ? { ...plusRow, href: template ? spotsPageFor(template.id) : '/plekken' } : undefined;
+  const plusRow = plusFor();
+  const linked = <T extends object>(row: T) => ({ ...row, href: template ? spotsPageFor(template.id) : '/plekken' });
+  const plus = plusRow ? linked(plusRow) : undefined;
+  const plusAt = (spotId: string) => { const row = plusFor(spotId); return row ? linked(row) : undefined; };
   // A proposal for less climb when the loops do not meet the demand.
   const bestAscentM = !more && okProposals.length > 0 ? Math.max(...okProposals.map((p) => p.ascentM)) : undefined;
   // The flat version asks no climb, so there is nothing to lower.
@@ -506,7 +519,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     heightFromTiles,
     heightPairs,
     nearby,
-    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: !more && order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, ascent: !!ascent, plus: !!plus } : undefined),
+    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: !more && order.some((s) => { const o = plans[s]; return !o.ok && !o.unstepped; }), mapMissing: showMapRetry, priority: choiceRows.length > 0, ascent: !!ascent, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,
     askCenter: start.ask ? askMapCenter({ rough: hereFound && !hereFound.ok ? hereFound.rough : undefined, home: saved, town: lat !== undefined && lon !== undefined ? { lat, lon } : undefined }) : undefined,
@@ -550,6 +563,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     },
     loopChoice: { rows: choiceRows, pick: (next) => { setAdjustFail(''); setPriorityPick(next); } },
     plus,
+    plusAt,
     ...(ascent ? { ascent } : {}),
     ...(bestAscentM !== undefined ? { bestAscentM } : {}),
     ...(ascentChoice ? { ascentChoice } : {}),

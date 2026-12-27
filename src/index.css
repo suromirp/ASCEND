@@ -260,6 +260,11 @@ select {
   border: 0;
 }
 
+/* The page itself is where Chrome reads this for "pull to reload": the app never reloads on a swipe. */
+html {
+  overscroll-behavior-y: none;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-ink);

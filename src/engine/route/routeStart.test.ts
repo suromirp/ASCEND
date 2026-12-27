@@ -54,3 +54,21 @@ describe('Waar je nu bent', () => {
     expect(roundHere({ lat: 52.123456, lon: 5.654321 })).toEqual({ lat: 52.123, lon: 5.654 });
   });
 });
+
+describe('the middle of the map while the position is awaited', () => {
+  // A made-up home with many decimals.
+  const home = { lat: 52.4081234, lon: 6.8905678 };
+  it('never gives the exact home: it is rounded like a rough position', async () => {
+    const { waitMapCenter } = await import('./routeStart');
+    const centre = waitMapCenter({ home });
+    expect(centre).toEqual(roundHere(home));
+    expect(centre).not.toEqual(home);
+  });
+  it('takes the asked centre first and the town last', async () => {
+    const { waitMapCenter } = await import('./routeStart');
+    const town = { lat: 52.41, lon: 6.89 };
+    expect(waitMapCenter({ ask: { kind: 'device', point: { lat: 52.5, lon: 6.5 }, line: '' }, home, town })).toEqual({ lat: 52.5, lon: 6.5 });
+    expect(waitMapCenter({ ask: { kind: 'overview', line: '' }, town })).toEqual(town);
+    expect(waitMapCenter({})).toBeUndefined();
+  });
+});
