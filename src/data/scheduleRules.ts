@@ -38,6 +38,13 @@ export const SCHEDULE_RULES = {
   mostlyEasy: { verdict: 'within', checked: true, sources: [pubmed('Rosenblat', 2025, 39888556), pubmed('Lenk', 2025, 40976973)] },
   intervals: { verdict: 'within', checked: true, sources: [pubmed('Helgerud', 2007, 17414804), pubmed('Wen', 2019, 30733142)] },
   blocks: { verdict: 'craft', checked: true, sources: [] },
+  // The runs toward a race (engine/running/steadyRuns.ts). Fewer kilometres with the same number of runs is measured with
+  // athletes; the day of the last run is not.
+  lastRun: { verdict: 'within', checked: true, sources: [pubmed('Bosquet', 2007, 17762369), pubmed('Wang', 2023, 37163550)] },
+  keepHard: { verdict: 'within', checked: true, sources: [pubmed('Hickson', 1981, 7219129), pubmed('Spiering', 2021, 33629972)] },
+  // The study is about running faster and faster, not about more blocks.
+  moreBlocks: { verdict: 'craft', checked: true, sources: [pubmed('McNicol', 2009, 18762454)] },
+  spread: { verdict: 'craft', checked: true, sources: [pubmed('McGawley', 2017, 28659826), pubmed('Wang', 2025, 40025365)] },
   day: { verdict: 'craft', checked: true, sources: [] },
   runsPerWeek: { verdict: 'craft', checked: true, sources: [pubmed('Fokkema', 2020, 32421886), pubmed('Spiering', 2021, 33629972)] },
   hikeLength: { verdict: 'craft', checked: true, sources: [] },
@@ -54,7 +61,7 @@ export const SCHEDULE_RULES = {
 export type RuleId = keyof typeof SCHEDULE_RULES;
 
 /** The rules a proposal names as its source; the first source of the rule is the one it links. */
-export type AdviceRule = Extract<RuleId, 'afterBreak'>;
+export type AdviceRule = Extract<RuleId, 'afterBreak' | 'lastRun' | 'keepHard' | 'moreBlocks' | 'spread'>;
 
 export const ruleRecord = (id: RuleId): RuleRecord => SCHEDULE_RULES[id];
 

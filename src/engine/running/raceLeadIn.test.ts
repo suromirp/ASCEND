@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyRaceBlocks, raceBlocks } from './raceBlock';
 import { parseRaceLeadIn, setRaceLeadIn } from './raceLeadIn';
+import { prepTempoBlocks } from './racePrep';
 import { raceLeadInAdvice, raceLeadInOfferId } from './raceLeadInOffer';
 import { racePrepText } from '../../text/racePrep';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
@@ -150,7 +151,7 @@ describe('step 3: the lead-up to the race block', () => {
     it('starts in the next whole week, with an id per goal and date', () => {
       const [a] = offer();
       expect(a.id).toBe(raceLeadInOfferId('race', '2027-03-13'));
-      expect(a.raceLeadIn).toEqual({ goalId: 'race', raceDate: '2027-03-13', from: '2026-12-21', choice: 'opbouw', km: 10 });
+      expect(a.raceLeadIn).toEqual({ goalId: 'race', raceDate: '2027-03-13', from: '2026-12-21', choice: 'opbouw', km: 10, steady: true });
       expect(a.brief).toContain('Je eerste tempoloop is op za 26 dec');
       expect(a.effect).toContain(racePrepText.keeps);
       expect(offer({ today: '2026-12-21' })[0].raceLeadIn?.from).toBe('2026-12-21');
@@ -180,5 +181,18 @@ describe('step 3: the lead-up to the race block', () => {
     it('does not come when nothing would change', () => {
       expect(offer({ planned: [] })).toEqual([]);
     });
+  });
+
+  it('the mark for better days counts only on a whole preparation, and an older one keeps its blocks', () => {
+    const prep = { goalId: 'race', raceDate: '2027-03-13', from: '2026-12-21', choice: 'opbouw' as const, km: 10 };
+    expect(parseRaceLeadIn({ ...prep, steady: true })).toEqual({ ...prep, steady: true });
+    expect(parseRaceLeadIn({ ...prep, steady: 'ja' })).toEqual(prep);
+    expect(parseRaceLeadIn({ ...LEAD_IN, steady: true })).toEqual(LEAD_IN);
+    setRaceLeadIn(prep);
+    expect(prepTempoBlocks('2027-01-13')).toBeUndefined();
+    setRaceLeadIn({ ...prep, steady: true });
+    const blocksOf = ['2026-12-24', '2026-12-31', '2027-01-14', '2027-02-25'].map(prepTempoBlocks);
+    expect(blocksOf).toEqual([2, 2, 3, 3]);
+    expect([prepTempoBlocks('2026-12-20'), prepTempoBlocks('2027-03-13')]).toEqual([undefined, undefined]);
   });
 });

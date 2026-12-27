@@ -14,6 +14,7 @@ import { calmWeekOf, currentCalmStart, currentRaceLadder, LADDER_SATURDAY } from
 import { LONG_CAP_SHORT_RACE, SHORT_RACE_KM } from './calmGoalDays';
 import { free, RACE_TEMPLATE_ID } from './ladderRaceDays';
 import { currentRaceLeadIn, isRunTemplate, leadInWaveOn, RACE_LEAD_IN_MIN_RUNS, type RaceLeadIn } from './raceLeadIn';
+import { RACE_BLOCK_WEEKS, TEST_WEEKS_BEFORE_RACE } from './runKinds';
 
 const LONG = 'tpl_long_run';
 const EASY = 'tpl_easy_run';
@@ -25,12 +26,11 @@ const HILLS_DESCENT = 'tpl_hills_descent';
 const STRIDES = 'tpl_strides_run';
 const HARD = new Set([TEMPO, TEST, INTERVALS, HILLS, HILLS_DESCENT]);
 
-const BLOCK_WEEKS = 8;
 // From this many runs a second hard run fits, when it stands well clear of the first.
 const TWO_HARD_MIN_RUNS = 4;
 const DAYS_BEFORE_TEST = 3;
 // The last days before the race without a hard run.
-const LAST_DAYS = 6;
+export const PREP_LAST_DAYS = 6;
 // Two hard runs in one week stand at least this many days apart.
 const DAYS_BETWEEN_HARD = 3;
 // What a day costs that is only taken when the week has no other, and one that is never taken.
@@ -75,9 +75,26 @@ type HardKind = typeof TEMPO | typeof INTERVALS | typeof HILLS;
 function prepKindOn(monday: string, prep: RaceLeadIn): HardKind | undefined {
   const weeksToGo = Math.round(daysBetween(monday, mondayOfWeek(prep.raceDate)) / 7);
   if (monday < prep.from || weeksToGo < 1) return undefined;
-  if (weeksToGo <= BLOCK_WEEKS) return weeksToGo % 2 === 0 ? TEMPO : INTERVALS;
+  if (weeksToGo <= RACE_BLOCK_WEEKS) return weeksToGo % 2 === 0 ? TEMPO : INTERVALS;
   const wave = leadInWaveOn(monday, prep);
   return wave === 'drempel' ? TEMPO : wave === 'heuvels' ? HILLS : undefined;
+}
+
+// Blocks of the first threshold runs, and from which one on there is one more.
+const FEWER_BLOCKS = 2;
+const MORE_BLOCKS = 3;
+const MORE_FROM = 2;
+
+/** How many blocks a threshold run on this day has before your time shortens it: never fewer than the one before. The
+ * numbers are coaching judgement, no study compares them. Undefined leaves them to the week of the wave. */
+export function prepTempoBlocks(date: string): number | undefined {
+  const prep = currentRacePrep();
+  if (!prep?.steady || date < prep.from || date >= prep.raceDate) return undefined;
+  const raceWeek = mondayOfWeek(prep.raceDate);
+  const tests = new Set(TEST_WEEKS_BEFORE_RACE.map((n) => addDays(raceWeek, -7 * n)));
+  let earlier = 0;
+  for (let week = prep.from; week < mondayOfWeek(date); week = addDays(week, 7)) if (!tests.has(week) && prepKindOn(week, prep) === TEMPO) earlier++;
+  return earlier < MORE_FROM ? FEWER_BLOCKS : MORE_BLOCKS;
 }
 
 interface Sessions {
@@ -122,17 +139,19 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
     const legs = kind === TEMPO || kind === TEST ? 5 : POOR + 10;
     // The week check wants nothing heavy on the day after a test and would move the long run, and the test after it.
     const longAfter = kind === TEST ? POOR : 1;
+    // With the runs spread over the week a test never moves to tired legs: a long run after it does it less harm.
+    const longBefore = kind === TEST && prep.steady ? POOR + 1 : POOR;
     return around().reduce((sum, o) => {
       if (o.id === s.id || skip.has(o.id)) return sum;
       // A leg day that swapped for a tempo run goes back once that run is gone.
       const before = daysBetween((isLegs(o) && o.raceBlock?.from) || o.scheduledDate, s.scheduledDate);
       // Another race asks the same rest as this one.
-      if (o.templateId === RACE_TEMPLATE_ID) return sum + (before >= -LAST_DAYS && before <= AFTER.noRun ? NEVER : 0);
+      if (o.templateId === RACE_TEMPLATE_ID) return sum + (before >= -PREP_LAST_DAYS && before <= AFTER.noRun ? NEVER : 0);
       if (isHardRow(o)) return sum + (Math.abs(before) <= 1 ? NEVER : Math.abs(before) === 2 ? POOR : 0);
-      if (isLong(o)) return sum + (before === 0 ? 2 * POOR : before === 1 ? POOR : before === -1 ? longAfter : 0);
+      if (isLong(o)) return sum + (before === 0 ? 2 * POOR : before === 1 ? longBefore : before === -1 ? longAfter : 0);
       // Of two days that are as good, the hard run takes the one that does not lead straight into the only strength day.
       return sum + (isLegs(o) && before >= 0 && before <= 1 ? legs : before === -1 && o.templateId === 'tpl_full_body' ? 0.5 : 0);
-    }, toRace <= LAST_DAYS ? NEVER : 0);
+    }, toRace <= PREP_LAST_DAYS ? NEVER : 0);
   };
 
   // Intervals take more than a tempo run, so a test that follows closely gets strides before it.
@@ -149,7 +168,7 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
     // The test may have moved to another day than the plan gave it. That row keeps the memory, also once its day is past.
     const test = week.some((s) => s.templateId === TEST || s.raceEase?.templateId === TEST);
     const raced = week.some((s) => s.templateId === RACE_TEMPLATE_ID && s.status !== 'skipped');
-    const inBlock = monday >= addDays(raceWeek, -7 * BLOCK_WEEKS);
+    const inBlock = monday >= addDays(raceWeek, -7 * RACE_BLOCK_WEEKS);
     const planned: HardKind | typeof TEST | undefined = raced ? undefined : test ? TEST : runs >= (inBlock ? 2 : RACE_LEAD_IN_MIN_RUNS) ? prepKindOn(monday, prep) : undefined;
     const slotIds = new Set(slots.map((s) => s.id));
     const best = (kind: string, clearOf: readonly PlannedSession[] = []) => slots
@@ -182,7 +201,7 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
     }
   }
 
-  const lastDays = addDays(prep.raceDate, -LAST_DAYS);
+  const lastDays = addDays(prep.raceDate, -PREP_LAST_DAYS);
   // The last days: one short run with strides keeps the pace in the legs, not in the last two days.
   const opener = mine.map(now)
     .filter((s) => s.scheduledDate >= lastDays && daysBetween(s.scheduledDate, prep.raceDate) >= 2 && isSlot(s))

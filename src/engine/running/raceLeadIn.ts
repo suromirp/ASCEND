@@ -31,6 +31,8 @@ export interface RaceLeadIn {
   choice: 'drempel' | 'opbouw';
   /** The distance you accepted it for, only with 'opbouw'. */
   km?: number;
+  /** The rules of steadyRuns.ts hold too, with your Akkoord: only with 'opbouw'. */
+  steady?: true;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,7 +47,7 @@ export function parseRaceLeadIn(raw: unknown): RaceLeadIn | undefined {
   if (typeof r.goalId !== 'string' || r.goalId === '' || (r.choice !== 'drempel' && r.choice !== 'opbouw')) return undefined;
   if (typeof r.raceDate !== 'string' || !DATE.test(r.raceDate) || typeof r.from !== 'string' || !DATE.test(r.from) || !isMonday(r.from)) return undefined;
   const km = r.choice === 'opbouw' && typeof r.km === 'number' && Number.isFinite(r.km) && r.km > 0 ? { km: r.km } : {};
-  return { goalId: r.goalId, raceDate: r.raceDate, from: r.from, choice: r.choice, ...km };
+  return { goalId: r.goalId, raceDate: r.raceDate, from: r.from, choice: r.choice, ...km, ...(r.choice === 'opbouw' && r.steady === true ? { steady: true as const } : {}) };
 }
 
 // The register as stored, or as a proposal would set it.

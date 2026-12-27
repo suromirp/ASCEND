@@ -69,6 +69,10 @@ export const en: WhyText = {
     title: 'Advice from ASCEND',
     said: {
       afterBreak: 'A guideline for college athletes in the United States advises training less at first after a break of two weeks or longer. That is the experience of experts, not proof, so the exact steps and a gentle start after a shorter break are a choice of ASCEND.',
+      lastRun: 'Training shorter before a race, but as often and as fast, improves performance. That was measured mostly with competitive athletes, and which day is best for your last run is a choice.',
+      keepHard: 'You keep your fitness as long as part of your training stays hard. Your test run counts as hard too, so the difference is probably small.',
+      moreBlocks: 'Doing a little more step by step is a common way to train. A study on running faster each time found a higher threshold pace but no faster 5 km, and about the number of blocks we found nothing.',
+      spread: 'Hard training spread out or close together gave young cross-country skiers the same gains. Spreading does give your legs rest after your long run.',
     },
   },
   source: {
@@ -175,6 +179,30 @@ export const en: WhyText = {
       said: 'Running hard in pieces works. How many pieces and how long they are is a choice.',
       who: '',
       unknown: 'Whether another split works better for you.',
+    },
+    lastRun: {
+      title: 'Keep running until just before your race',
+      said: 'Training shorter but as often and as fast gives a better performance in the race.',
+      who: 'Mostly competitive athletes, in 27 and in 14 studies.',
+      unknown: 'Whether your last run is better two or three days before the race.',
+    },
+    keepHard: {
+      title: 'Keep something hard in your weeks',
+      said: 'People who trained less often but as hard kept their fitness for weeks.',
+      who: 'Twelve young adults who first trained six days a week for ten weeks.',
+      unknown: 'How big the difference is when there is a test run in between.',
+    },
+    moreBlocks: {
+      title: 'One block more, step by step',
+      said: 'Running a little faster each time gave a higher threshold pace, but no faster 5 km than staying the same.',
+      who: '28 healthy people without training, for six weeks.',
+      unknown: 'Whether more blocks work better than the same number every time.',
+    },
+    spread: {
+      title: 'Your runs over the week',
+      said: 'Hard training close together or spread out gave the same gains. After a half marathon the legs had recovered within two days.',
+      who: 'Twenty young cross-country skiers, and recreational runners on a treadmill.',
+      unknown: 'Whether spreading your runs makes you faster.',
     },
     day: {
       title: 'The day in your week',

@@ -6,6 +6,8 @@ import type { StoredResponse } from '../planning/learning';
 import { currentRaceLadder } from '../today/calmStart';
 import type { AfterGoalWindow } from './afterGoalWindows';
 import { applyRaceBlocks, type RaceBlock } from './raceBlock';
+import { steadyCardLine, steadyMoves, type SteadyFacts } from './steadyRuns';
+import { applyPlanChangeItems } from '../planning/proposalEngine';
 import { isRunTemplate, RACE_LEAD_IN_MIN_RUNS, withRaceLeadIn, type RaceLeadIn, type RaceLeadInMode } from './raceLeadIn';
 import { calmGoalDaysConsent } from './calmGoalDays';
 import { GOAL_DAYS_ID } from './calmGoalDaysOffer';
@@ -22,6 +24,8 @@ import { racePrepText } from '../../text/racePrep';
 const MIN_DAYS_BEFORE_RACE_WEEK = 14;
 export const RACE_LEAD_IN_RULE = 'RACE-LEAD-IN';
 export const raceLeadInOfferId = (goalId: string, raceDate: string): string => `opbouw:${goalId}:${raceDate}`;
+/** The question for a preparation you accepted before the rules of steadyRuns.ts. */
+export const steadyOfferId = (goalId: string, raceDate: string): string => `opbouw-verdeeld:${goalId}:${raceDate}`;
 export const raceLeadInExplanation = (): string => inDutch(() => racePrepText.explanation(PROPOSAL_LINE));
 
 const HARD: ReadonlySet<string> = new Set(['tpl_tempo_run', 'tpl_intervals', 'tpl_hill_intervals', 'tpl_hills_descent', 'tpl_test_run']);
@@ -111,12 +115,12 @@ export const RACE_BUILD_UP_ID = 'race-build-up';
 
 /** The other questions that the answer to this advice settles. The calm days around a race ride along with both the
  * build-up and the preparation, so one race asks one question. */
-export const alsoAnswered = (advice: Pick<Advice, 'raceBuildUpToo' | 'raceLeadIn' | 'planUpdate'>): string[] => [
-  ...(advice.raceBuildUpToo ? [RACE_BUILD_UP_ID] : []), ...(advice.raceLeadIn || advice.planUpdate === 'races' ? [GOAL_DAYS_ID] : []),
+export const alsoAnswered = (advice: Pick<Advice, 'raceBuildUpToo' | 'raceLeadIn' | 'raceSpread' | 'planUpdate'>): string[] => [
+  ...(advice.raceBuildUpToo ? [RACE_BUILD_UP_ID] : []), ...((advice.raceLeadIn && !advice.raceSpread) || advice.planUpdate === 'races' ? [GOAL_DAYS_ID] : []),
 ];
 
 /** The stored answers with this one, under every question it settles. Only its own kind of advice learns from it. */
-export const withAnswer = <T extends StoredResponse>(stored: Record<string, T>, advice: Pick<Advice, 'id' | 'raceBuildUpToo' | 'raceLeadIn' | 'planUpdate'>, answer: T): Record<string, T | StoredResponse> => ({
+export const withAnswer = <T extends StoredResponse>(stored: Record<string, T>, advice: Pick<Advice, 'id' | 'raceBuildUpToo' | 'raceLeadIn' | 'raceSpread' | 'planUpdate'>, answer: T): Record<string, T | StoredResponse> => ({
   ...stored, [advice.id]: answer, ...Object.fromEntries(alsoAnswered(advice).map((id) => [id, { response: answer.response, at: answer.at, with: advice.id }])),
 });
 
@@ -129,14 +133,18 @@ export function withRaceBuildUp(leadIn: Advice, races: number): Advice {
 }
 
 /** What Akkoord on the preparation asks of the planning run, with the consent for the build-up when it rides along. */
-export const raceAdviceChange = (advice: Pick<Advice, 'raceBuildUpToo'>, leadIn: RaceLeadIn) => ({
-  settings: { raceLeadIn: leadIn, ...calmGoalDaysConsent, ...(advice.raceBuildUpToo ? raceBuildUpConsent : {}) }, leadIn,
+export const raceAdviceChange = (advice: Pick<Advice, 'raceBuildUpToo' | 'raceSpread' | 'raceMoves'>, leadIn: RaceLeadIn) => ({
+  // Better days for a preparation you have already ask nothing else.
+  settings: { raceLeadIn: leadIn, ...(advice.raceSpread ? {} : calmGoalDaysConsent), ...(advice.raceBuildUpToo ? raceBuildUpConsent : {}) }, leadIn,
+  ...(advice.raceMoves?.length ? { startItems: advice.raceMoves } : {}),
 });
 
 /** One question per race on Vandaag: the build-up around your races goes into the preparation when both are open. While
  * you are ill the build-up waits like the preparation, or it would ask alone what is one question once you are better. */
 export function oneRaceQuestion(input: { updates: Advice[]; leadIn: Advice[]; buildUp: () => Advice | undefined; races: number; ill: boolean }): { updates: Advice[]; leadIn: Advice[] } {
   const { updates, leadIn, races, ill } = input;
+  // Better days for a preparation you have already settle no other question, so they wait for the others.
+  if (leadIn.some((a) => a.raceSpread)) return { updates, leadIn: ill || updates.length > 0 ? [] : leadIn };
   const without = updates.filter((a) => a.planUpdate !== 'races' && a.planUpdate !== 'goalDays');
   if (ill) return { updates: without, leadIn };
   if (leadIn.length === 0) return { updates, leadIn };
@@ -157,6 +165,8 @@ export function raceLeadInAdvice(input: {
   responded?: (id: string) => boolean;
   /** The recovery after your races (afterGoalWindows.ts), as the planning round has it. */
   after?: readonly AfterGoalWindow[];
+  /** What can stand in the way of another day for a run. */
+  days?: Pick<SteadyFacts, 'logs' | 'leave' | 'illness' | 'restDay'>;
 }): Advice[] {
   if (input.mode === 'plan' || input.anchor || currentRaceLadder()) return [];
   const block = input.blocks
@@ -164,7 +174,19 @@ export function raceLeadInAdvice(input: {
     .sort((a, b) => a.raceDate.localeCompare(b.raceDate))[0];
   if (!block) return [];
   const { register } = input;
-  if (register?.choice === 'opbouw' && register.goalId === block.goalId && register.raceDate === block.raceDate && register.km === block.distanceKm) return [];
+  const movesFor = (entry: RaceLeadIn) => steadyMoves(entry, { ...input.days, planned: input.planned, templates: input.templates, today: input.today });
+  if (register?.choice === 'opbouw' && register.goalId === block.goalId && register.raceDate === block.raceDate && register.km === block.distanceKm) {
+    const id = steadyOfferId(block.goalId, block.raceDate);
+    if (register.steady || input.responded?.(id)) return [];
+    const entry: RaceLeadIn = { ...register, steady: true };
+    const raceMoves = movesFor(entry);
+    if (raceMoves.length === 0) return [];
+    return inDutch(() => {
+      const text = racePrepText.steady;
+      const line = steadyCardLine(entry, block.name, raceMoves, input);
+      return [{ id, trigger: 'plan_update', ruleId: RACE_LEAD_IN_RULE, title: text.title, brief: line, effect: `${line} ${racePrepText.keeps}`, why: text.why, priority: 2, raceLeadIn: entry, raceMoves, raceSpread: true }];
+    });
+  }
   // One preparation at a time: the taper of an earlier race and the week after it come first.
   if (register?.choice === 'opbouw' && register.raceDate < block.raceDate && input.today <= addDays(register.raceDate, PREP_DAYS_AFTER)) return [];
   // And accepting an earlier race would take the preparation off the later one.
@@ -172,10 +194,12 @@ export function raceLeadInAdvice(input: {
   const id = raceLeadInOfferId(block.goalId, block.raceDate);
   if (input.responded?.(id)) return [];
   const entry: RaceLeadIn = {
-    goalId: block.goalId, raceDate: block.raceDate, from: startOf(block, input.planned, input.templates, input.today), choice: 'opbouw',
+    goalId: block.goalId, raceDate: block.raceDate, from: startOf(block, input.planned, input.templates, input.today), choice: 'opbouw', steady: true,
     ...(block.distanceKm !== undefined ? { km: block.distanceKm } : {}),
   };
-  const after = afterRound(entry, input.blocks, input.planned, input.templates, input.today, input.after);
+  const raceMoves = movesFor(entry);
+  const start = applyPlanChangeItems(raceMoves, [...input.planned], undefined, { by: 'proposal', at: '' }).sessions;
+  const after = afterRound(entry, input.blocks, start, input.templates, input.today, input.after);
   // A proposal is Dutch in the English app too, so it never holds two languages.
   const lines = inDutch(() => racePrepLines(entry, block.name, input.planned, after, input.templates));
   if (lines.length === 0) return [];
@@ -189,5 +213,6 @@ export function raceLeadInAdvice(input: {
     why: racePrepText.why,
     priority: 2,
     raceLeadIn: entry,
+    ...(raceMoves.length > 0 ? { raceMoves } : {}),
   }]);
 }

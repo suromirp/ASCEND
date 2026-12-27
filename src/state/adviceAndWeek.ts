@@ -209,8 +209,9 @@ export function useAdviceAndWeek(deps: {
     return raceLeadInAdvice({
       blocks: raceBlocks(trainingGoals, mainGoalId, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
       register: acceptedLeadIn(settings.raceLeadIn, trainingGoals, today), planned: plannedSessions, templates, after: afterGoalWindows(trainingGoals, mainGoalId, anchor, today, settings), responded: (id) => adviceResponses[id]?.response === 'declined',
+      days: { logs: sessionLogs, leave: settings.leavePeriods, illness: settings.illnessEpisodes, restDay: settings.restDay },
     });
-  }, [trainingGoals, goalMilestones, settings, plannedSessions, templates, adviceResponses, addsRun]);
+  }, [trainingGoals, goalMilestones, settings, sessionLogs, plannedSessions, templates, adviceResponses, addsRun]);
   // One question per race: the build-up around your races goes into the preparation.
   const { updates: updateOffer, leadIn: leadInOffer } = useMemo(() => oneRaceQuestion({
     updates: planUpdates, leadIn: preparation, ill: !mayPropose(todayISO(), settings.illnessEpisodes), races: racesAhead(updateFacts).length,

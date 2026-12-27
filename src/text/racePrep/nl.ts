@@ -66,6 +66,17 @@ export const nl = {
     after: 'Na je wedstrijd of tocht train je eerst korter en lichter, en de eerste twee dagen hooguit een half uur.',
     longest: (minutes: number) => `Je lange loop duurt hooguit ${minutes} minuten, want meer heb je voor een wedstrijd tot 10 km niet nodig.`,
   },
+  // Better days for the runs toward a race (engine/running/steadyRuns.ts).
+  steady: {
+    title: 'Je loopjes beter verdeeld tot je wedstrijd',
+    why: 'Je benen krijgen rust na je lange loop, en je loopt door tot vlak voor je wedstrijd. Dat je er sneller van wordt, is niet bewezen.',
+    reason: 'Je loopjes beter verdeeld tot je wedstrijd.',
+    lastRun: (name: string, now: string, was: string) => `Je laatste loop voor ${name} is op ${now} in plaats van ${was}.`,
+    keepHard: (now: number, was: number) => `Tussen twee stevige trainingen zitten hooguit ${now} dagen in plaats van ${was}, je testloop niet meegeteld.`,
+    spread: (weeks: number) => (weeks === 1 ? 'In één week loop je niet meer op de dag na je lange loop.' : `In ${weeks} weken loop je niet meer op de dag na je lange loop.`),
+    moreBlocks: (now: string, was: string) => `Je tempolopen krijgen ${now} blokken in plaats van ${was}.`,
+    blocks: (now: string) => `Je tempolopen krijgen ${now} blokken.`,
+  },
   // On race day, when the goal time is out of reach for now.
   startCalmer: 'Loop de eerste helft op je verwachte tempo en versnel daarna als het goed gaat.',
   setting: {

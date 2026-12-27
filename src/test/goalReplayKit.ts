@@ -102,6 +102,7 @@ async function questions(today: string): Promise<Advice[]> {
   const leadIn = updates.some((a) => a.planUpdate === 'run') ? [] : raceLeadInAdvice({
     blocks: raceBlocks(goals, mainId, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
     register: acceptedLeadIn(settings.raceLeadIn, goals, today), planned, templates, after: afterGoalWindows(goals, mainId, anchor, today, settings),
+    days: { logs: f.logs, leave: settings.leavePeriods, illness: settings.illnessEpisodes, restDay: settings.restDay },
   });
   const one = oneRaceQuestion({ updates, leadIn, ill: false, races: racesAhead(all as never).length, buildUp: () => raceCard(all as never)[0] });
   return [...one.updates, ...one.leadIn];
