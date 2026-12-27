@@ -280,7 +280,6 @@ function candidates(input: FullWeekInput, ctx: Ctx, pick: (s: PlannedSession) =>
       || b.session.scheduledDate.localeCompare(a.session.scheduledDate) || a.session.id.localeCompare(b.session.id));
 }
 
-
 // One sentence, however the day fell away.
 function lostText(lost: WeekLoss[]): string {
   const days = new Set(lost.map((l) => l.date)).size;
