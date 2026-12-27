@@ -264,7 +264,7 @@ final class HeartStrap {
         @Override
         public void onConnectionStateChange(BluetoothGatt from, int status, int now) {
             if (isOld(from)) return;
-            if (status != BluetoothGatt.GATT_SUCCESS || now == BluetoothProfile.STATE_DISCONNECTED) retry();
+            if (status != BluetoothGatt.GATT_SUCCESS || now == BluetoothProfile.STATE_DISCONNECTED) again.run();
             else if (now == BluetoothProfile.STATE_CONNECTED && !guarded(() -> { if (!from.discoverServices()) retry(); })) retry();
         }
 
@@ -336,7 +336,7 @@ final class HeartStrap {
         // First, so that a fault below does not end it.
         handler.postDelayed(tick, TICK_MS);
         if (!needed.now()) {
-            // Nobody looks and nothing runs: free the strap. wake() starts it again.
+            // Nobody looks and nothing runs: free the strap. look() starts it again.
             letGo();
             fresh();
             show("searching");
@@ -506,12 +506,12 @@ final class HeartStrap {
             public void onScanFailed(int error) {
                 if (scan != this) return;
                 scan = null;
-                failed.run();
+                guarded(failed);
             }
         };
         scan = mine;
         long now = SystemClock.elapsedRealtime();
-        handler.postDelayed(() -> {
+        handler.postDelayed(() -> guarded(() -> {
             if (scan != mine) return;
             BluetoothLeScanner scanner = isRadioOn() ? adapter().getBluetoothLeScanner() : null;
             boolean good = scanner != null && guarded(() -> scanner.startScan(
@@ -523,7 +523,7 @@ final class HeartStrap {
                 scan = null;
                 failed.run();
             }
-        }, timing.searchWaitMs(now));
+        }), timing.searchWaitMs(now));
     }
 
     private void endSearch() {
@@ -540,7 +540,7 @@ final class HeartStrap {
      * False when the phone refused: the permission went, or the radio did, between the check and here. Every fault counts,
      * because one that gets out stops the whole app, and with it the cues of a run.
      */
-    private static boolean guarded(Runnable work) {
+    static boolean guarded(Runnable work) {
         try {
             work.run();
             return true;

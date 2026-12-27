@@ -1,5 +1,5 @@
 // Your pace while you run, against what your training asks. With a chest strap your heart rate stands beside it and the
-// same bar shows your zones; without one, or while it is away, the bar is that of your pace. Without either only the figure stands there.
+// same bar shows your zones; without one, or while it is away, the bar is that of your pace. Without a pace to aim for only the figure stands there, and a strap that dropped out keeps its place.
 
 import { zoneBar, type ZoneBar } from '../../../engine/body/liveZone';
 import type { HeartRateSettings } from '../../../engine/body/heartRateZones';
@@ -72,7 +72,7 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
           <p className="whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight">{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
         </div>
         {bpm !== undefined || away ? (
-          <div className="text-right" role="img" aria-label={bpm === undefined ? heartStrapText.lost : heartStrapText.picture(bpm, zone === undefined ? '' : zone === 0 ? heartStrapText.below : heartStrapText.zone(zone))}>
+          <div className="text-right" role="img" aria-label={bpm === undefined ? `${guideText.heart}: ${heartStrapText.notConnected}` : heartStrapText.picture(bpm, zone === undefined ? '' : zone === 0 ? heartStrapText.below : heartStrapText.zone(zone))}>
             <p className="text-[13px] leading-[18px]" style={dim}>{guideText.heart}</p>
             <p className="flex items-center justify-end gap-2 whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight" style={unsure || away ? dim : undefined}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill={zone && !unsure ? EFFORT_COLOR[zone] : 'var(--color-ink-dim)'}><path d="M12 21C5.500 16 2 12.500 2 8.500A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22 8.500C22 12.500 18.500 16 12 21z" /></svg>
