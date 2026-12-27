@@ -255,6 +255,8 @@ export interface HorizonRun {
   anchor?: string;
   // Without an end day: the first day on which the rolling plan has no rows of the system any more.
   rollEnd?: string;
+  // A goal steers from here, so the Akkoord on waves without a goal is used up (noGoalWaves.ts).
+  wavesSpent?: boolean;
   // What the week check could not put right, to decide on.
   toDecide?: Finding[];
 }
@@ -307,7 +309,8 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   const today = todayISO();
   const ctx = await patternContext(templates, undefined, { settings, goals, milestones, ...(given ? { logs } : {}) }, program);
   // Once a goal steers, that Akkoord is spent, or the plan goes back into waves by itself after a race.
-  if (!dryRun && wavesConsentSpent(settings, ctx.free)) await SettingsRepo.set({ noGoalWaves: undefined });
+  const wavesSpent = wavesConsentSpent(settings, ctx.free);
+  if (!dryRun && wavesSpent) await SettingsRepo.set({ noGoalWaves: undefined });
   const mainGoalId = mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id;
   const blocks = raceBlocks(goals, mainGoalId, ctx.anchor, today, settings);
   // The days behind you stay, because the long training after a trek grows from the weeks around it.
@@ -594,6 +597,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
     program: next,
     anchor: ctx.anchor,
     ...(rollEnd ? { rollEnd } : {}),
+    ...(wavesSpent ? { wavesSpent } : {}),
     toDecide: pass.toDecide,
   };
 }
