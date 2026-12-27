@@ -440,7 +440,7 @@ public class RouteCueService extends Service implements LocationListener {
         if (state.phase.equals("on")) title = label(now, key) + ", " + far(now, state.nextM);
         else title = state.phase.equals("waiting") ? now.waiting : label(now, key);
         String text = null;
-        if (state.saver && !state.phase.equals("done")) text = now.saver;
+        if (state.saver && !now.saver.isEmpty() && !state.phase.equals("done")) text = now.saver;
         else if (state.found && !state.phase.equals("done")) {
             text = now.left.replace("{km}", kilometres(now, now.follower.totalM() - state.alongM));
             if (state.backAtMs > 0) text += ", " + now.back.replace("{time}", new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date(state.backAtMs)));

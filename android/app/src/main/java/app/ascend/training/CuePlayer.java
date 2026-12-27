@@ -140,7 +140,7 @@ final class CuePlayer {
             to.heard(key, "quiet", null);
             return;
         }
-        if (vibrate) buzz(key);
+        if (vibrate && !key.equals("roundStraight")) buzz(key);
         if (sound == null || (sound.wav == null && sound.say == null)) {
             to.heard(key, vibrate ? "buzz" : sounds.isEmpty() ? "muted" : "failed", null);
             return;

@@ -6,11 +6,11 @@ import type { RoutePoint } from './route';
 export interface TurnHint {
   at: number;
   kind: 'straight' | 'turn' | 'keep' | 'around' | 'roundabout';
-  /** For a turn or a fork; a roundabout takes it from the angle. */
+  /** For a turn or a fork. A roundabout takes it from the angle, or when its place is known has it here, and none for straight on. */
   side?: 'left' | 'right';
   /** Degrees, left is negative. For a roundabout from the way in to the way out. */
   angle: number;
-  /** Only for a roundabout whose place is known: how much further you are past it, and the bend where you leave it. */
+  /** Only for a roundabout whose place is known: how much further its last bend is, and the bend where you leave it. */
   untilM?: number;
   exit?: { at: number; side: 'left' | 'right' };
 }

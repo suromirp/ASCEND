@@ -34,7 +34,8 @@ const ASK_MS = 60_000;
 const START_MS = 15_000;
 
 export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | undefined, quiet: boolean, templateId?: string) {
-  const [known] = useState(() => running ?? foundTurns(loop));
+  const [kept] = useState(() => (running ? undefined : foundTurns(loop)));
+  const known = running ?? (kept?.whole ? kept.line : undefined);
   const [line, setLine] = useState(known);
   const [stage, setStage] = useState<GuideStage>(running ? 'running' : known ? 'ready' : 'reading');
   const [busy, setBusy] = useState(false);
@@ -77,10 +78,14 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         if (answer.ok) {
           const line = rings ? withRoundabouts(answer.line, rings) : answer.line;
           // Without the roundabouts it is good enough for now; the next time asks again.
-          if (rings) keepFoundTurns(loop, line);
+          keepFoundTurns(loop, line, !!rings);
           setLine(line);
           setStage('ready');
           return setProblem(undefined);
+        }
+        if (kept) {
+          setLine(kept.line);
+          return setStage('ready');
         }
         setStage('unread');
         setProblem(answer.reason === 'offline' || navigator.onLine === false ? guideText.offline : answer.reason === 'busy' ? guideText.busy : guideText.noTurns);
@@ -88,7 +93,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     return () => {
       current = false;
     };
-  }, [loop, known, attempt, quiet]);
+  }, [loop, known, kept, attempt, quiet]);
 
   useEffect(() => {
     if (stage !== 'ready' && stage !== 'reading' && stage !== 'running') return;

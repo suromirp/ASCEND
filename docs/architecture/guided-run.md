@@ -31,10 +31,13 @@ too close means only the turn. The first cue of a run never has metres, because 
 
 ## When a cue sounds
 
-`RouteFollower.java#leadM` starts from the lead you chose and adds up to 25 m: what you run while the place gets old, and part of how
-unsure it is. It never reaches back over the turn before it. When places stay away the follower goes on at your last speed, so the
-turn still sounds; it says "gps lost" only when there is a turn it could miss, or after two minutes. The log writes how old each
+`RouteFollower.java#leadM` starts from the lead you chose and adds up to 30 m: the width of a street, what you run while the
+place gets old, and part of how unsure it is. It never reaches back over the turn before it. When places stay away the follower goes on at your last speed, so the
+turn still sounds, for eight seconds, because you may have stopped; it says "gps lost" only when there is a turn it could miss, or after two minutes. The log writes how old each
 place was and how late the phone handled it, because that is where a late cue comes from.
+
+Off the route comes after ten seconds 35 m away, or after five seconds 25 m away when the place is sure and you run another way than
+the route: past a turn you did not take, the line stays near for a long time.
 
 Power saving can slow down gps with the screen off (`getLocationPowerSaveMode`). `check()` tells the page, which warns before the
 start and during the run and opens the setting of the phone. The app never changes that setting itself.
@@ -44,14 +47,14 @@ A cue stays on the screen for a moment after it sounded ("Net gehoord"), because
 ## Roundabouts
 
 A roundabout is one choice for a runner. `src/engine/route/turns/roundabouts.ts` lays the rings of the map on the line and compares
-the road you come in by with the road you leave by; the small bends in between go away. You hear left, right or straight on
+the way of the line before the first bend with that after the last; the small bends in between go away. A real turn may never go away: straight
+on only when the bends undo each other and the line crosses the ring, one bend keeps its own side. You hear left, right or straight on
 ahead of it, and a second short cue where you leave it when that is another bend. Straight on has no tone, only a word when the voice is on.
 
 - The planner's own angle for a roundabout adds up the bends on the ring only: a right turn at the first exit comes as about -81.
   `src/integrations/brouter.ts#acrossRing` makes the real turn of it. Read as it stands, right sounds as left.
 - On foot the planner mostly takes the path beside the road and names no roundabout, so the rings come from Overpass. Only the
-  rounded corners of the area go out, never the loop. No answer in four seconds: the loop goes on with its separate bends, and that line is not kept.
-- The direction of a road is taken 25 m outside the ring: beside it the path can change sides.
+  rounded corners of the area go out, never the loop. No answer in some seconds: the loop goes on with its separate bends, and the next start asks again.
 - An app that does not know these cues (`roundabouts` missing in `check()`) gets plain left and right (`withoutRounds`).
 
 ## Sounds

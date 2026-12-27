@@ -40,9 +40,38 @@ describe('a roundabout', () => {
     expect(keys(path([5, -200], [5, -26], [200, -26]))).toEqual(['roundRight']);
   });
 
-  it('says it too where the path bends without a hint', () => {
+  it('a bend that the planner gives no hint stays silent, because there is no other way there', () => {
     const wide = path([5, -200], [5, -40], [15, -20], [40, -5], [200, -5]);
-    expect(keys({ ...wide, hints: [] })).toEqual(['roundRight']);
+    expect(keys({ ...wide, hints: [] })).toEqual([]);
+  });
+
+  it('never takes away a real turn beside or just after it', () => {
+    const deg = (d: number, from: number[], m: number) => [from[0] + Math.sin((d * Math.PI) / 180) * m, from[1] + Math.cos((d * Math.PI) / 180) * m];
+    for (const radiusM of [10, 15, 20, 25, 30]) {
+      for (let past = 0; past <= 22; past += 2) {
+        for (const angle of [-120, -90, -75, -60, -45, 45, 60, 75, 90, 120]) {
+          for (const x of [0, 5, radiusM + 8, radiusM + 20]) {
+            const corner = [x, radiusM + past];
+            const line = path([x, -200], corner, deg(angle, corner, 200));
+            const said = turnCues(withRoundabouts(line, [{ ...at([0, 0]), radiusM }]));
+            expect(said.map((c) => [c.key.toLowerCase().replace('round', ''), Math.round(c.atM)])).toEqual([[angle < 0 ? 'left' : 'right', Math.round(200 + corner[1])]]);
+          }
+        }
+      }
+    }
+  });
+
+  it('across and then a real turn right after it still says the turn', () => {
+    const line = path([5, -200], [5, -26], [24, -10], [24, 10], [5, 26], [5, 36], [200, 36]);
+    const said = keys(line);
+    expect(said[0]).toBe('roundRight');
+    expect(said[said.length - 1]).toBe('exitRight');
+  });
+
+  it('along the outside, over a bend back and on to the right, is right and not straight on', () => {
+    // The way out lies only some forty degrees from the way in, and there is an arm ahead.
+    const line = path([-120, 160], [-21, 28], [10, 20], [2, -180]);
+    expect(keys(line)).toEqual(['roundRight']);
   });
 
   it('stays silent straight across without a bend, and for a street that only comes near', () => {

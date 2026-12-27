@@ -19,6 +19,8 @@ export function moveOf(hint: TurnHint): Move | undefined {
   if (hint.kind === 'straight') return undefined;
   if (hint.kind === 'around') return 'around';
   if (hint.kind === 'keep') return hint.side;
+  // Its place is known, so the side is that of the line itself.
+  if (hint.kind === 'roundabout' && hint.untilM !== undefined) return hint.side;
   if (Math.abs(hint.angle) < MIN_TURN_DEG) return undefined;
   if (hint.kind === 'roundabout') return Math.abs(hint.angle) > AROUND_DEG ? 'around' : hint.angle < 0 ? 'left' : 'right';
   return hint.side;
@@ -55,5 +57,5 @@ export function turnCues(line: TurnLine): TurnCue[] {
 
 /** For an installed app from before roundabouts: it knows only the turns. */
 export function withoutRounds(cues: readonly TurnCue[]): TurnCue[] {
-  return cues.flatMap((cue): TurnCue[] => (cue.key === 'roundStraight' ? [] : [{ ...cue, key: cue.key === 'roundLeft' || cue.key === 'exitLeft' ? 'left' : cue.key === 'roundRight' || cue.key === 'exitRight' ? 'right' : cue.key }]));
+  return cues.flatMap((cue): TurnCue[] => (cue.key === 'roundStraight' ? [] : [{ ...cue, key: cue.key === 'roundLeft' || cue.key === 'exitLeft' ? 'left' : cue.key === 'roundRight' || cue.key === 'exitRight' ? 'right' : cue.key, lastM: cue.key.startsWith('round') ? cue.atM : cue.lastM }]));
 }

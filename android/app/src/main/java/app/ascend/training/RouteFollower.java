@@ -18,6 +18,11 @@ final class RouteFollower {
     // Off the route: this far away for this long. Back on it: this close, a few places in a row.
     private static final double OFF_M = 35;
     private static final long OFF_MS = 10_000;
+    // Past a turn you did not take: a sure place, already this far away, and running another way than the route.
+    private static final double WRONG_WAY_M = 25;
+    private static final double WRONG_WAY_SURE_M = 10;
+    private static final double WRONG_WAY_DEG = 50;
+    private static final long WRONG_WAY_MS = 5000;
     private static final double BACK_M = 20;
     private static final int BACK_FIXES = 3;
     private static final double SAME_SPOT_M = 40;
@@ -28,6 +33,7 @@ final class RouteFollower {
     // The begin and the end of a loop are the same place; at the first match the end does not count.
     private static final double NOT_THE_END_M = 200;
     private static final double END_M = 15;
+    private static final double MOST_DONE = 0.8;
     // The route further on that a cut corner may skip without a sound.
     private static final double SKIP_M = 500;
     private static final double MIN_LEAD_M = 12;
@@ -35,12 +41,14 @@ final class RouteFollower {
     // A place tells where you were: the gps smooths, and gives one each second at best. In a pocket it is less sure too.
     private static final double PLACE_LATE_SEC = 1.5;
     private static final double UNSURE_SHARE = 0.4;
-    private static final double MAX_EARLIER_M = 25;
+    // The turn on the line is where the paths cross; you leave the straight on before that, by the width of a street.
+    private static final double STREET_M = 6;
+    private static final double MAX_EARLIER_M = 30;
     // Earlier only when the turn before is this far behind you: waiting at it, a place can jump past it.
     private static final double WELL_PAST_M = 25;
     // Places that stay away for a moment: you run on, so the next turn comes closer. Longer is a guess.
     private static final long GUESS_FROM_MS = 1500;
-    private static final long GUESS_TO_MS = 15_000;
+    private static final long GUESS_TO_MS = 8_000;
     // Without a place, straight on stays right until a turn can be this close; then you hear that the place is gone.
     private static final double LOST_BEFORE_M = 60;
     private static final double LOST_SPEED = 2.5;
@@ -86,6 +94,9 @@ final class RouteFollower {
             this.lastM = lastM;
         }
 
+        /** Two turns in one word. A roundabout has a length too, but is one choice. */
+        boolean two() { return key.indexOf('-') >= 0; }
+
         /** Between two turns that were one cue only the second is left. */
         Cue second() {
             int dash = key.indexOf('-');
@@ -125,6 +136,7 @@ final class RouteFollower {
     private double toTurnM = Double.NaN;
     /** Of this cue the first turn is behind you without a word: only its second half may still sound. */
     private int half = -1;
+    private long wrongWaySinceMs = -1;
     private long startMs = -1;
     private long lastFixMs = -1;
     private long lastOnMs = -1;
@@ -224,6 +236,12 @@ final class RouteFollower {
         return next < cues.size() ? sound(alongM + speed * since / 1000.0) : null;
     }
 
+    private boolean justAfterACue(double atM) {
+        if (next == 0) return false;
+        Cue last = cues.get(next - 1);
+        return atM >= last.atM - PAST_M && atM <= last.lastM + AT_TURN_M;
+    }
+
     private boolean onlyStraightOn(long nowMs) {
         if (!matched || off || awaySinceMs >= 0 || nowMs - lastFixMs > LOST_QUIET_MS) return false;
         double turn = next < cues.size() ? ahead().atM : totalM();
@@ -259,6 +277,16 @@ final class RouteFollower {
         if (!off) {
             double expected = alongM + speed * dt;
             Match here = best(px, py, alongM - 20, Math.min(reachM(), expected + speed * dt + 50), expected, 0.1, Double.MAX_VALUE, Double.NaN, OTHER_WAY_DEG);
+            boolean wrongWay = here.distance > WRONG_WAY_M && accuracyM <= WRONG_WAY_SURE_M && speedMs >= MOVING && !Double.isNaN(bearing)
+                && turnDeg(pieceAt(here.alongM + 1), bearing) > WRONG_WAY_DEG && justAfterACue(here.alongM);
+            if (!wrongWay) wrongWaySinceMs = -1;
+            else if (wrongWaySinceMs < 0) wrongWaySinceMs = nowMs;
+            else if (nowMs - wrongWaySinceMs >= WRONG_WAY_MS && !nearEnd()) {
+                wrongWaySinceMs = -1;
+                if (awaySinceMs < 0) awaySinceMs = nowMs;
+                off = true;
+                return OFF;
+            }
             if (here.distance <= limit) {
                 double from = alongM;
                 alongM = Math.max(alongM, here.alongM);
@@ -315,7 +343,7 @@ final class RouteFollower {
     /** What lies behind you is not said any more, except in the first metres of the route. */
     private void skipPassed(double firstM, double pastM) {
         while (next < cues.size() && cues.get(next).atM < alongM - pastM && cues.get(next).atM > firstM) {
-            if (cues.get(next).lastM > alongM) {
+            if (cues.get(next).two() && cues.get(next).lastM > alongM) {
                 half = next;
                 return;
             }
@@ -360,9 +388,10 @@ final class RouteFollower {
         }
     }
 
-    // At the start of a loop you are at its end as well. That counts only when you were already near the end.
+    // At the start of a loop you are at its end as well. That counts only when most of it is behind you: whoever lost the
+    // place or the route on the last stretch comes home, and does not begin again.
     private double reachM() {
-        return alongM >= Math.max(totalM() / 2, startAgainM - NOT_THE_END_M) ? totalM() : Math.max(alongM, startAgainM);
+        return alongM >= Math.max(totalM() / 2, Math.min(startAgainM - NOT_THE_END_M, totalM() * MOST_DONE)) ? totalM() : Math.max(alongM, startAgainM);
     }
 
     private void still(double px, double py, long nowMs) {
@@ -438,7 +467,7 @@ final class RouteFollower {
             skipPassed(0, PAST_M);
         }
         while (next < cues.size() && ahead().atM < alongM - LATE_M) {
-            if (next != half && cues.get(next).lastM > alongM) half = next;
+            if (next != half && cues.get(next).two() && cues.get(next).lastM > alongM) half = next;
             else next++;
         }
         return next < cues.size() ? sound(alongM) : null;
@@ -462,7 +491,7 @@ final class RouteFollower {
     /** What you chose, and earlier by what the phone runs behind, so that you hear it that far before the turn. */
     private double leadM(double roomM) {
         double chosen = Math.max(MIN_LEAD_M, Math.min(MAX_LEAD_M, speed * leadSec));
-        double earlier = Math.min(MAX_EARLIER_M, speed * (PLACE_LATE_SEC + lateSec) + unsureM * UNSURE_SHARE);
+        double earlier = Math.min(MAX_EARLIER_M, STREET_M + speed * (PLACE_LATE_SEC + lateSec) + unsureM * UNSURE_SHARE);
         return Math.max(chosen, Math.min(chosen + earlier, roomM));
     }
 
