@@ -245,6 +245,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     : <PrimaryButton fullWidth={false} disabled>{finalWord}</PrimaryButton>;
   const outcome = actions.line && <p role="status" className="pt-1 text-xs leading-snug" style={actions.line.warn ? amber : dim}>{actions.line.text}</p>;
   const shared = showKept ? kept.route : proposal ?? old?.route;
+  // After sharing to a watch app the file has its button under the main button.
+  const fileBelow = !!outcome && !!model.sender && !!shared;
   const iconButton = 'flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40';
   const iconStyle = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
 
@@ -269,7 +271,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       {/* The way there is the main button, and the start stays beside it: the phone does not always know you arrived. */}
       {away && actions.canRun && <SecondaryButton onClick={actions.run}>{guideText.open}</SecondaryButton>}
       {outcome}
-      {outcome && model.sender && shared && <GpxFallback key={shared.distanceM} points={shared.points} style={showKept ? kept.route.style : old?.style ?? picked ?? 'simple'} distanceM={shared.distanceM} date={date} />}
+      {fileBelow && <GpxFallback key={shared.distanceM} points={shared.points} style={showKept ? kept.route.style : old?.style ?? picked ?? 'simple'} distanceM={shared.distanceM} date={date} />}
       {keep?.failed && !showKept && <p role="status" className="text-xs leading-snug" style={amber}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
     </>
   );
@@ -392,7 +394,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       <div className="flex flex-col gap-2">
         {placeRow}
         <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!failedTap || !other.busy, ...(avoided && said === avoided ? { undo: model.resetAdjust } : {}) }} stays={stays} message={message} {...(status ? { status } : {})} climb={climbNode} climbWaits={size === 'open' && message !== 'climb'} details={detailsOpen} onDetails={openDetails} {...(model.noMap ? { onSources: () => setSources(true) } : {})} />
-        {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} style={picked} {...(tiles?.places[0] ? { offered: tiles.places[0] } : {})} />}
+        {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} style={picked} fileBelow={fileBelow} {...(tiles?.places[0] ? { offered: tiles.places[0] } : {})} />}
         {size === 'open' && (
           <div className="flex flex-col gap-2">
             {rhythmLine && <p className="text-sm leading-snug" style={dim}>{rhythmLine}</p>}

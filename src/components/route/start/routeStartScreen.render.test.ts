@@ -18,11 +18,13 @@ vi.mock('../../forge/session/useFreeRotation', () => ({ useFreeRotation: () => u
 vi.mock('../../../utils/useSheetClose', () => ({ useSheetClose: (close: () => void) => ({ closing: false, requestClose: close }) }));
 vi.mock('../../../integrations/routeCues', () => ({ routeCues: () => null }));
 vi.mock('./useMapGrow', () => ({ useMapGrow: () => ({ closeMs: 0, shrink: () => undefined, fade: () => '' }) }));
+vi.mock('../../../storage/route/routeSend', () => ({ sendRouteGpx: vi.fn() }));
 // The map draws on a canvas; here only what it gets.
 const mapProps = vi.hoisted(() => ({ last: undefined as Record<string, unknown> | undefined }));
 vi.mock('../RouteMap', () => ({ RouteMap: (p: Record<string, unknown>) => { mapProps.last = p; return createElement('div', { 'data-map': '' }); } }));
 
 import { RouteStartScreen } from './RouteStartScreen';
+import { sendRouteGpx } from '../../../storage/route/routeSend';
 import { findModalityByKey } from '../../../data/modalities';
 import { todayISO } from '../../../utils/dates';
 
@@ -432,6 +434,13 @@ describe('the climb the loop cannot give', () => {
     show(model(short({ sender: {} as never })));
     act(() => (document.querySelector('[data-route-card] button[aria-label^="Over deze route"]') as HTMLButtonElement ?? button('Over deze route')!).click());
     expect([...document.querySelector('[data-route-details]')!.querySelectorAll('button')].map((b) => b.textContent)).toContain('GPX downloaden');
+  });
+  it('after sharing to a watch app "GPX downloaden" stands once, with the details open too', async () => {
+    vi.mocked(sendRouteGpx).mockResolvedValue({ kind: 'offered' } as never);
+    show(model(short({ sender: {} as never })));
+    await act(async () => { (document.querySelector('button[aria-label="Route naar je horloge of als bestand"]') as HTMLButtonElement ?? button('Route delen')!).click(); });
+    act(() => (document.querySelector('[data-route-card] button[aria-label^="Over deze route"]') as HTMLButtonElement ?? button('Over deze route')!).click());
+    expect([...document.querySelectorAll('button')].filter((b) => b.textContent === 'GPX downloaden')).toHaveLength(1);
   });
   it('the climbing you can add elsewhere waits behind "Over deze route"', () => {
     const extra = { plus: { kind: 'treadmill', title: 'Buiten plus de loopband', brief: 'Feiten.', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
