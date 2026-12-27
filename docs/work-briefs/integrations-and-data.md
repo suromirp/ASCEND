@@ -8,7 +8,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - `src/integrations/types.ts#DataSourceAdapter` the one shape behind which every source sits.
 - `integrations/intervals/activities.ts#ACTIVITY_FIELDS` the fields the request asks for, plus the time limits of the source.
 - `src/integrations/healthConnect.ts` the only file that knows the plugin; `storage/integrations/healthConnect.ts` a round.
-- `integrations/heartStrap.ts` and `HeartStrap.java` the chest strap over Bluetooth; `state/heartStrap.ts#useHeartStrap` for a screen.
+- `integrations/heartStrap.ts` the chest strap over Bluetooth.
 - `engine/integrations/sourcePrecedence.ts#isSameMoment` one training from two sources is one moment.
 - `storage/integrations/externalActivities.ts` activities from outside, on this device only.
 - `integrations/activityFile/fileAdapter.ts` a `.fit` file; `engine/integrations/activityFilePlan.ts` what it becomes.
@@ -85,15 +85,6 @@ Android shell and updating it, and what ASCEND learns from that data.
 - A walk or Stair Stepper from the watch fits a run with the StairMaster chosen, on that day only
   (`activityImport/plannedMatch.ts#fitsChosenWay`, `engine/history/looseLog.ts#fitsChosenWayLog`). Who links
   activities passes `places` along.
-
-### Chest strap
-
-- Android ignores a sixth search within 30 seconds without an error: every search goes through `StrapTiming.java`.
-- A strap that another app holds no longer calls out, so a search misses it: `HeartStrap.java` asks the phone too.
-- Reconnect to the search result, never to a bare address: that hangs with a strap that uses a random address.
-- In the phase bluetooth or permission nothing tries again by itself: every way that can lift it (radio, permission, turning on,
-  back on the screen) calls `HeartStrap.wake()`.
-- Without a listener the strap is let go. With the screen off it stays only while the guided run runs.
 
 ### Backup
 

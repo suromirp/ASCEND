@@ -74,7 +74,7 @@ export function GuidedRunHost() {
   return (
     <GuideBoundary>
       <Suspense fallback={null}>
-        <GuideScreen loop={open.loop} running={open.line} onClose={closeGuidedRun} />
+        <GuideScreen loop={open.loop} running={open.line} templateId={open.templateId} onClose={closeGuidedRun} />
       </Suspense>
     </GuideBoundary>
   );

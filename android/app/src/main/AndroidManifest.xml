@@ -89,6 +89,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Its notification may stay on top and in the status bar (Android 16 and newer); granted without a question. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- The chest strap (HeartStrap.java): asked only when you look for one. Android 12 and newer has permissions of its own,
          and neverForLocation says that a search never becomes a place. Before that, searching needs the precise place. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />

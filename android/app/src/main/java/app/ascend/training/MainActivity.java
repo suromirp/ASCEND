@@ -1,7 +1,11 @@
 package app.ascend.training;
 
+import android.app.KeyguardManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.os.SystemClock;
+import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 
@@ -11,6 +15,7 @@ import com.getcapacitor.WebViewListener;
 public class MainActivity extends BridgeActivity {
     private static final long AGAIN_MS = 30_000;
     private static long goneMs = -AGAIN_MS;
+    private boolean aboveLock;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -30,7 +35,21 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null) getBridge().addWebViewListener(new WebViewListener() {
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) { return keepRunning(); }
+
+            // A fresh page opens on the app itself, and that stays behind the lock screen.
+            @Override
+            public void onPageStarted(WebView view) { overLock(false); }
         });
+    }
+
+    /** Only the screen of a guided run asks for this (RouteCuesPlugin). */
+    void overLock(boolean on) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setShowWhenLocked(on);
+        else if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        // Android can leave a screen that already stood above the lock there until something else happens.
+        if (aboveLock && !on && getSystemService(KeyguardManager.class).isKeyguardLocked() && getSystemService(PowerManager.class).isInteractive()) moveTaskToBack(true);
+        aboveLock = on;
     }
 
     // Android may end the page when memory is short, and then ends the whole app unless told otherwise. During a guided

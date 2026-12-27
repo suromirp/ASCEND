@@ -8,7 +8,7 @@ const KEY = 'ascend.foundTurns';
 const KEPT = 5;
 
 // Goes up when the way the turns are found changes, so that an old line is not followed any longer.
-const VERSION = 2;
+const VERSION = 4;
 // Paths change.
 const KEPT_MS = 30 * 24 * 3_600_000;
 
@@ -17,6 +17,8 @@ interface Found {
   at: number;
   route: string;
   line: TurnLine;
+  /** The roundabouts did not answer: good enough without a network, asked again with one. */
+  noRings?: boolean;
 }
 
 // About a metre: the same route read back from storage is the same.
@@ -46,15 +48,16 @@ function read(): Found[] {
   }
 }
 
-export function foundTurns(loop: readonly RoutePoint[]): TurnLine | undefined {
+export function foundTurns(loop: readonly RoutePoint[]): { line: TurnLine; whole: boolean } | undefined {
   const route = routeKey(loop);
-  return read().find((f) => f.route === route)?.line;
+  const found = read().find((f) => f.route === route);
+  return found && { line: found.line, whole: !found.noRings };
 }
 
-export function keepFoundTurns(loop: readonly RoutePoint[], line: TurnLine): void {
+export function keepFoundTurns(loop: readonly RoutePoint[], line: TurnLine, withRings = true): void {
   const route = routeKey(loop);
   try {
-    localStorage.setItem(KEY, JSON.stringify([{ version: VERSION, at: Date.now(), route, line }, ...read().filter((f) => f.route !== route)].slice(0, KEPT)));
+    localStorage.setItem(KEY, JSON.stringify([{ version: VERSION, at: Date.now(), route, line, ...(withRings ? {} : { noRings: true }) }, ...read().filter((f) => f.route !== route)].slice(0, KEPT)));
   } catch {
     // Without it the route planner is asked again the next time.
   }

@@ -57,11 +57,20 @@ installed app has the plugin. Android 12 and newer asks for nearby devices and n
 
 Another screen connects here, and nowhere else:
 
-- `state/heartStrap.ts#useHeartStrap(on)` gives the phase, the heart rate, and whether the strap is away or loose. The strap
+- `state/heartStrap.ts#useHeartStrap` gives the phase, the heart rate, and whether the strap is away or loose. The strap
   is let go after the last screen that follows it.
 - `components/running/HeartNow.tsx` draws the heart rate on the bar of your zones; `engine/body/liveZone.ts#zoneBar` is the
   same as data, with the zone borders that also count your time per zone.
 - `HeartStrap.bpmNow()` in Java gives the number to the guided run with the screen off; 0 when it is older than five seconds.
+
+Traps:
+
+- Android ignores a sixth search within 30 seconds without an error: every search goes through `StrapTiming.java`.
+- A strap that another app holds no longer calls out, so a search misses it: `HeartStrap.java` asks the phone too.
+- Reconnect to the search result, never to a bare address: that hangs with a strap that uses a random address.
+- In the phase bluetooth or permission nothing tries again by itself: every way that can lift it (radio, permission, turning on,
+  back on the screen) calls `HeartStrap.wake()`.
+- Without a listener the strap is let go. With the screen off it stays only while the guided run runs.
 
 ## Safety net for the source
 

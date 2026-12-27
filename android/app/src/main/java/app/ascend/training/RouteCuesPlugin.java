@@ -1,6 +1,7 @@
 package app.ascend.training;
 
 import android.Manifest;
+import android.app.KeyguardManager;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -11,7 +12,9 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Base64;
 
 import androidx.core.app.NotificationManagerCompat;
@@ -47,6 +50,8 @@ public class RouteCuesPlugin extends Plugin {
     private boolean visible = true;
     // With the screen off nobody looks; the screen asks for `status` when it is back.
     private final RouteCueService.Listener listener = state -> {
+        // The run is over, so the lock screen comes back in front.
+        if (!RouteCueService.isRunning()) main.post(() -> overLock(false));
         if (visible || state == null) notifyListeners("state", describe(state));
     };
 
@@ -77,9 +82,13 @@ public class RouteCuesPlugin extends Plugin {
         out.put("gps", places != null && places.isProviderEnabled(LocationManager.GPS_PROVIDER));
         out.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
         out.put("earbuds", earbuds());
+        PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        out.put("saver", power != null && power.isPowerSaveMode());
         // What an app from before these parts leaves out.
         out.put("testMode", true);
         out.put("spokenMetres", true);
+        out.put("changeSound", true);
+        out.put("roundabouts", true);
         call.resolve(out);
     }
 
@@ -111,6 +120,24 @@ public class RouteCuesPlugin extends Plugin {
         });
     }
 
+    /** Another choice of sound while you run; empty sounds without vibration are silence. */
+    @PluginMethod
+    public void change(PluginCall call) {
+        Map<String, CuePlayer.Sound> sounds;
+        try {
+            sounds = sounds(call.getObject("sounds", new JSObject()));
+        } catch (JSONException | IllegalArgumentException e) {
+            call.reject("unreadable sound", "sound");
+            return;
+        }
+        boolean vibrate = Boolean.TRUE.equals(call.getBoolean("vibrate", false));
+        String language = call.getString("language", "nl-NL");
+        main.post(() -> {
+            if (RouteCueService.change(sounds, vibrate, language)) call.resolve();
+            else call.reject("nothing runs", "none");
+        });
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
         main.post(() -> {
@@ -118,6 +145,56 @@ public class RouteCuesPlugin extends Plugin {
             call.resolve();
         });
     }
+
+    /** Opens the page of the phone where power saving goes off. */
+    @PluginMethod
+    public void openSaver(PluginCall call) {
+        try {
+            // A task of its own: when that page crashes, Android closes the screen that opened it along with it.
+            getActivity().startActivity(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("no such page", "settings");
+        }
+    }
+
+    /** Shows the screen of the run above the lock screen, for as long as the run goes on. */
+    @PluginMethod
+    public void overLock(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        main.post(() -> {
+            overLock(on && RouteCueService.isRunning());
+            call.resolve();
+        });
+    }
+
+    private void overLock(boolean on) {
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(on);
+    }
+
+    /** Asks for the code of the phone when it is locked; `unlocked` is false when you do not give it. */
+    @PluginMethod
+    public void unlock(PluginCall call) {
+        main.post(() -> {
+            if (!lockScreen().isKeyguardLocked()) {
+                unlocked(call, true);
+                return;
+            }
+            lockScreen().requestDismissKeyguard(getActivity(), new KeyguardManager.KeyguardDismissCallback() {
+                @Override public void onDismissSucceeded() { unlocked(call, true); }
+                @Override public void onDismissCancelled() { unlocked(call, false); }
+                @Override public void onDismissError() { unlocked(call, false); }
+            });
+        });
+    }
+
+    private static void unlocked(PluginCall call, boolean good) {
+        JSObject out = new JSObject();
+        out.put("unlocked", good);
+        call.resolve(out);
+    }
+
+    private KeyguardManager lockScreen() { return (KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE); }
 
     @PluginMethod
     public void status(PluginCall call) { call.resolve(describe(RouteCueService.current())); }
@@ -276,6 +353,17 @@ public class RouteCuesPlugin extends Plugin {
         guide.stop = texts.getString("stop", "Stop");
         guide.waiting = texts.getString("waiting", "");
         guide.distance = texts.getString("distance", "{m} m");
+        guide.distanceKm = texts.optString("distanceKm", "{km} km");
+        guide.left = texts.optString("left", "{km} km");
+        guide.back = texts.optString("back", "{time}");
+        guide.saver = texts.optString("saver", "");
+        guide.signs = new HashMap<>();
+        JSObject signs = call.getObject("signs", new JSObject());
+        for (Iterator<String> keys = signs.keys(); keys.hasNext(); ) {
+            String key = keys.next();
+            JSONObject sign = signs.getJSONObject(key);
+            guide.signs.put(key, new TurnPicture.Sign(sign.getString("d"), sign.optBoolean("mirrored")));
+        }
         guide.labels = new HashMap<>();
         JSONObject labels = texts.optJSONObject("labels");
         if (labels != null) for (Iterator<String> keys = labels.keys(); keys.hasNext(); ) {
@@ -297,12 +385,21 @@ public class RouteCuesPlugin extends Plugin {
         return out;
     }
 
-    private static JSObject describe(RouteCueService.State state) {
+    private JSObject describe(RouteCueService.State state) {
         JSObject out = new JSObject();
         out.put("phase", state == null ? "none" : state.phase);
         if (state == null) return out;
         out.put("found", state.found);
         out.put("alongM", state.alongM);
+        out.put("locked", lockScreen().isDeviceLocked());
+        if (state.speedMps > 0) out.put("speedMps", state.speedMps);
+        if (state.backAtMs > 0) out.put("backAtMs", state.backAtMs);
+        if (state.saver) out.put("saver", true);
+        if (state.silent) out.put("silent", true);
+        if (state.heardKey != null) {
+            out.put("heardKey", state.heardKey);
+            out.put("heardSec", (SystemClock.elapsedRealtime() - state.heardMs) / 1000.0);
+        }
         if (state.log != null) out.put("log", state.log);
         if (state.nextKey != null) {
             out.put("nextKey", state.nextKey);

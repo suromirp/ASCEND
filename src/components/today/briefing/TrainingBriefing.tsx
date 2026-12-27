@@ -358,9 +358,9 @@ export function TrainingBriefing({
   const shareInBar = !byHand && canRun !== !!away;
   const watchIcon = shareInBar && <button type="button" aria-label={shareLabel} title={shareLabel} disabled={send.busy} onClick={shareRoute} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="horloge" size={20} /></button>;
   // At the place itself you want to run it: that is the icon then, and sending is behind the three dots.
-  const runIcon = !byHand && !!away && canRun && sendable && <button type="button" aria-label={guideText.open} title={guideText.open} onClick={() => openGuidedRun(sendable.proposal.points)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="lopen" size={20} /></button>;
+  const runIcon = !byHand && !!away && canRun && sendable && <button type="button" aria-label={guideText.open} title={guideText.open} onClick={() => openGuidedRun(sendable.proposal.points, template.id)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="lopen" size={20} /></button>;
   const routeButton = away ? <AwayLink away={away} />
-    : canRun && sendable ? <PrimaryButton fullWidth={false} onClick={() => openGuidedRun(sendable.proposal.points)}>{guideText.open}</PrimaryButton>
+    : canRun && sendable ? <PrimaryButton fullWidth={false} onClick={() => openGuidedRun(sendable.proposal.points, template.id)}>{guideText.open}</PrimaryButton>
     : <PrimaryButton fullWidth={false} disabled={send.busy} onClick={shareRoute}>{shareLabel}</PrimaryButton>;
   // As long as a route can still come, "Gedaan" is the quiet button, also with nothing beside it.
   // While a search runs the button is there with its final word, so nothing jumps under the thumb.
@@ -448,7 +448,7 @@ export function TrainingBriefing({
   const menu: { key: string; title: string; run: () => void; sheet?: boolean }[] = [
     ...(canAnother ? [{ key: 'where', title: routeStartText.openWhere, run: openWhere, sheet: true }] : []),
     ...(sendable && footerKind === 'route' && !shareInBar && (canRun || away) ? [{ key: 'share', title: shareLabel, run: () => { setSheet(undefined); shareRoute(); } }] : []),
-    ...(byHand && away && canRun && sendable ? [{ key: 'run', title: guideText.open, run: () => { setSheet(undefined); openGuidedRun(sendable.proposal.points); } }] : []),
+    ...(byHand && away && canRun && sendable ? [{ key: 'run', title: guideText.open, run: () => { setSheet(undefined); openGuidedRun(sendable.proposal.points, template.id); } }] : []),
     ...(manual && !resultMode && !byHand ? [{ key: 'manual', title: view.state.kind === 'watch' ? view.state.manualLabel : BRIEFING_TEXT.manual, run: manual }] : []),
     ...(weatherRow ? [{ key: 'weather', title: text.weatherPage, run: () => openRow(weatherRow) }] : []),
   ];

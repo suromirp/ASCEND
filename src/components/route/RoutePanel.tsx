@@ -52,7 +52,7 @@ const styleLine = (style: RouteStyle, target: Pick<RouteTarget, 'hillRepeats'>):
 
 // The main button for the chosen loop, with only the outcome of a tap below it. `climbMarked`:
 // the slope is highlighted on the map (no piece chosen in "Per stuk").
-export function ChosenLoop({ style, proposal, date, target, sender, climbMarked = true }: { style: RouteStyle; proposal: RouteProposal; date: string; target: RouteTarget; sender: FileSender | null; climbMarked?: boolean }) {
+export function ChosenLoop({ style, proposal, date, target, sender, templateId, climbMarked = true }: { style: RouteStyle; proposal: RouteProposal; date: string; target: RouteTarget; sender: FileSender | null; templateId?: string; climbMarked?: boolean }) {
   // The last outcome of one of the two buttons; 'busy' while one runs.
   const brand = useWatchBrand();
   const [done, setDone] = useState<{ send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | undefined>();
@@ -83,7 +83,7 @@ export function ChosenLoop({ style, proposal, date, target, sender, climbMarked 
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="empty:hidden pb-2"><RunLoopButton telling points={proposal.points} /></div>
+      <div className="empty:hidden pb-2"><RunLoopButton telling points={proposal.points} templateId={templateId} /></div>
       <div>
         {sender
           ? <PrimaryButton disabled={done === 'busy'} onClick={() => void send()}>{watchText.route.label}</PrimaryButton>
@@ -352,7 +352,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
       case 'chosen':
         return picked && pickedOutcome?.ok ? (
           <div key={`chosen-${picked}`} className="flex flex-col gap-1">
-            <ChosenLoop style={picked} proposal={pickedOutcome.proposal} date={date} target={target} sender={sender} climbMarked={selected === undefined} />
+            <ChosenLoop style={picked} proposal={pickedOutcome.proposal} date={date} target={target} sender={sender} templateId={model.templateId} climbMarked={selected === undefined} />
             {!advice && picked === 'adventure' && <LoopFallback proposal={pickedOutcome.proposal} target={target} simpleOk={plans?.simple.ok === true} onSimple={() => model.setChosen('simple')} />}
             {!advice && <OtherLoop model={model} />}
           </div>
