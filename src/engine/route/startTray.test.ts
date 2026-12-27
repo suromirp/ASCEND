@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, panelLines, cardScroll, cardMessage, detailLines } from './startTray';
+import { SWIPE_STEP_PX, heldHeight, releasedSize, sizeAtHeight, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, panelLines, cardScroll, cardMessage, detailLines } from './startTray';
 import { sessionRouteFacts } from './sessionRoute';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
@@ -186,5 +186,38 @@ describe('what the open panel keeps saying', () => {
   it('says nothing twice and nothing the chosen card shows', () => {
     expect(panelLines({ ...i, inCard: i.why })).toEqual([i.startLine]);
     expect(panelLines({ startLine: i.usual[0], usual: i.usual, inCard: undefined })).toEqual([]);
+  });
+});
+
+describe('the panel under the finger', () => {
+  const rest = { strip: 100, half: 400, open: 560 };
+  it('follows the finger between the strip and open, never further', () => {
+    expect(heldHeight(400, -60, rest)).toBe(460);
+    expect(heldHeight(400, 500, rest)).toBe(100);
+    expect(heldHeight(400, -500, rest)).toBe(560);
+  });
+  it('shows the content of the nearest size on the way', () => {
+    expect(sizeAtHeight(120, rest)).toBe('strip');
+    expect(sizeAtHeight(260, rest)).toBe('half');
+    expect(sizeAtHeight(470, rest)).toBe('half');
+    expect(sizeAtHeight(490, rest)).toBe('open');
+  });
+  it('a trembling finger at the middle switches nothing', () => {
+    // The middle between half and open is 480.
+    expect(sizeAtHeight(485, rest, 'half')).toBe('half');
+    expect(sizeAtHeight(475, rest, 'open')).toBe('open');
+    expect(sizeAtHeight(501, rest, 'half')).toBe('open');
+    expect(sizeAtHeight(459, rest, 'open')).toBe('half');
+    // And between the strip and half, at 250.
+    expect(sizeAtHeight(260, rest, 'strip')).toBe('strip');
+    expect(sizeAtHeight(240, rest, 'half')).toBe('half');
+    expect(sizeAtHeight(271, rest, 'strip')).toBe('half');
+    expect(sizeAtHeight(229, rest, 'half')).toBe('strip');
+  });
+  it('a short drag that reached no other size still steps one', () => {
+    expect(releasedSize('half', 'half', -60)).toBe('open');
+    expect(releasedSize('half', 'half', 60)).toBe('strip');
+    expect(releasedSize('half', 'open', -200)).toBe('open');
+    expect(releasedSize('half', 'half', 5)).toBe('half');
   });
 });
