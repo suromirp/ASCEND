@@ -53,6 +53,7 @@ import { briefingEntry, missionButton } from '../../engine/today/briefing/briefi
 import { useWatchLink } from '../integrations/useWatchLink';
 import { TrainingBriefing } from './briefing/TrainingBriefing';
 import { useBriefingReturn } from '../../utils/briefingReturn';
+import { WhyMinutes } from './why/WhyMinutes';
 import { HowDidItGoSheet } from '../history/HowDidItGoSheet';
 
 // "40 minuten": the number is shown large and its unit small beside it.
@@ -209,10 +210,7 @@ export function TodayMissionCard({
         )}
 
         <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3" aria-label="Kerngetallen">
-          <div className="flex flex-col gap-1">
-            <span className="font-sans text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums" style={{ color: 'var(--color-ink)' }}>{fullDuration}</span>
-            <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>minuten</span>
-          </div>
+          <WhyMinutes template={template} sessionId={session?.id} minutes={fullDuration} />
           {numeric.map(({ chip, value, unit }) => (
             <div key={chip.text} className="flex flex-col gap-1">
               <span className="whitespace-nowrap font-sans text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums" style={{ color: 'var(--color-ink)' }}>

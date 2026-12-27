@@ -27,6 +27,7 @@ Not in the index: `docs/app-map/` (the text map of the app, `npm run app-map`), 
 
 - Work brief: [work-briefs/running-and-tests.md](../work-briefs/running-and-tests.md)
 - [architecture/guided-run.md](../architecture/guided-run.md): The guided run in full: what the test mode keeps and how a log runs again on a computer, when a cue sounds and when the voice says metres, roundabouts, power saving, the lock screen, and how turns are found.
+- [architecture/reasons.md](../architecture/reasons.md): Why a training is what it is: the register of rules with their sources, the three marks and what a sentence may claim.
 - [architecture/running-and-tests.md](../architecture/running-and-tests.md): How a run is read, how a test sets the paces, how climb is counted and how the route for a run is chosen.
 - [work-briefs/navigatie.md](../work-briefs/navigatie.md): Work brief: a guided run, with cues at a turn, the full map, the height graph and the Android part.
 
@@ -39,6 +40,7 @@ Not in the index: `docs/app-map/` (the text map of the app, `npm run app-map`), 
 
 - Work brief: [work-briefs/planning.md](../work-briefs/planning.md)
 - [architecture/planning.md](../architecture/planning.md): How the planning works: main goal, scheduler, the planning run, who may touch a session, free days and treks, the return after a pause and no goal.
+- [architecture/reasons.md](../architecture/reasons.md): Why a training is what it is: the register of rules with their sources, the three marks and what a sentence may claim.
 
 ## Week
 

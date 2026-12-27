@@ -7,6 +7,8 @@ import { MODALITIES_BY_TEMPLATE } from '../../data/modalities';
 import { EVIDENCE_REGISTRY } from '../../data/evidenceRegistry';
 import { ALGORITHM_RULES } from '../../data/algorithmRules';
 import { RESEARCH_SOURCES } from '../../data/researchSources';
+import { ruleRecord, SCHEDULE_RULES, type RuleId } from '../../data/scheduleRules';
+import { whyText } from '../../text/why';
 import { placesText } from '../../text/places';
 import { AHN_SOURCE, OSM_SOURCE } from '../route/openPlaces';
 import type { PublicationType } from '../../models/evidence';
@@ -134,6 +136,9 @@ export function buildSourceLibrary(templateName: (id: string) => string): Librar
   }
   add(placesText.open.osmSource, OSM_SOURCE.url, placesText.title);
   add(placesText.open.ahnSource, AHN_SOURCE.url, placesText.title);
+  for (const id of Object.keys(SCHEDULE_RULES) as RuleId[]) {
+    for (const s of ruleRecord(id).sources) add(s.label, s.url, `${whyText.title}: ${whyText.rules[id].title}`);
+  }
   for (const r of RESEARCH_SOURCES) {
     const key = normalizeUrl(r.url);
     const existing = byKey.get(key);
