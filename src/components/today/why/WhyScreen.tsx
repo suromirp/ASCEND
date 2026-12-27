@@ -123,7 +123,7 @@ export function WhyScreen({ why, start, onClose }: { why: WhyOfTraining; start?:
                 </>
               )}
               {page === 'source' && <WhySource question={question} />}
-              {page === 'kinds' && <WhyKinds date={why.date} sessions={plannedSessions} templates={templates} />}
+              {page === 'kinds' && <WhyKinds date={why.date} sessions={plannedSessions} logs={sessionLogs} templates={templates} today={today} />}
               {page === 'climb' && <WhyClimb start={climbGoalOf(trainingGoals, today, sport === 'hiking')} />}
               {page === 'goals' && goals && <WhyGoals data={goals} />}
               <div className="mt-2"><PeakLegend /></div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTemplates } from '../../../data/defaultProgram';
 import type { TrainingGoal } from '../../../models/goals';
-import type { PlannedSession } from '../../../models/training';
+import type { PlannedSession, SessionLog } from '../../../models/training';
 import { raceEasingOn } from './raceEasing';
 import { climbGoalOf, runKindsOfWeek, twoGoals } from './whyMore';
 
@@ -14,15 +14,22 @@ const trek = goal('trek', 'trek_hut', '2027-06-20');
 
 describe('the runs of a week', () => {
   it('every counted run stands in a row, also a test, and a skipped one in none', () => {
-    const { rows, runs } = runKindsOfWeek(TODAY, [planned('2027-03-08', 'tpl_easy_run'), planned('2027-03-09', 'tpl_test_run'), planned('2027-03-13', 'tpl_long_run', { status: 'skipped' }), planned('2027-03-15', 'tpl_long_run')], TEMPLATES);
+    const { rows, runs } = runKindsOfWeek(TODAY, { sessions: [planned('2027-03-08', 'tpl_easy_run'), planned('2027-03-09', 'tpl_test_run'), planned('2027-03-13', 'tpl_long_run', { status: 'skipped' }), planned('2027-03-15', 'tpl_long_run')], logs: [], templates: TEMPLATES, today: '2027-03-08' });
     expect(runs).toBe(2);
     expect(rows.filter((r) => r.times > 0).map((r) => r.kind)).toEqual(['easy', 'test']);
     expect(rows).toHaveLength(9);
   });
 
+  it('a missed run is no run of this week, and one done on another day counts there', () => {
+    const missed = { sessions: [planned('2027-03-08', 'tpl_tempo_run'), planned('2027-03-12', 'tpl_easy_run')], logs: [], templates: TEMPLATES, today: TODAY };
+    expect(runKindsOfWeek(TODAY, missed).runs).toBe(1);
+    const log = { plannedSessionId: '2027-03-08 tpl_tempo_run', completedDate: '2027-03-09' } as unknown as SessionLog;
+    expect(runKindsOfWeek(TODAY, { ...missed, logs: [log] }).runs).toBe(2);
+  });
+
   it('knows the kind of every running template, so the count and the rows agree', () => {
     for (const t of TEMPLATES) {
-      const { rows, runs } = runKindsOfWeek(TODAY, [planned(TODAY, t.id)], TEMPLATES);
+      const { rows, runs } = runKindsOfWeek(TODAY, { sessions: [planned(TODAY, t.id)], logs: [], templates: TEMPLATES, today: TODAY });
       expect(rows.reduce((n, r) => n + r.times, 0), t.id).toBe(runs);
     }
   });

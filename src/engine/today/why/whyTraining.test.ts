@@ -78,6 +78,8 @@ describe('why this many minutes', () => {
     expect(question(ask('tpl_long_run', 62, { logs: longest, taperRace: '2027-03-14' }), 'length').rule).toBe('longestRun');
     expect(question(ask('tpl_long_run', 45, { logs: longest, returning: 'break' }), 'length')).toMatchObject({ rule: 'afterBreak', mark: 'choice' });
     expect(question(ask('tpl_long_run', 45, { logs: longest, returning: 'illness' }), 'length').say).toContain('huisarts');
+    expect(question(ask('tpl_long_run', 90, { logs: longest, returning: 'break' }), 'length').rule).toBe('longestRun');
+    expect(question(ask('tpl_long_run', 90, { logs: longest, returning: 'illness' }), 'length').picture).toMatchObject({ limit: 66 });
   });
 
   it('the picture always holds the longest run the sentence names', () => {
@@ -128,6 +130,16 @@ describe('why on this day', () => {
     }
     expect(question(ask('tpl_long_run', 60, { sessions: [planned('other', '2027-03-13', 'tpl_lower_a', 60)] }), 'day').say).toBe(free);
     expect(question(ask('tpl_long_run', 60, { sessions: [planned('other', '2027-03-11', 'tpl_hill_intervals', 40)] }), 'day').say).toBe(free);
+  });
+
+  it('heavy legs and a long run on one day say so, and the picture then points at no earlier leg day', () => {
+    for (const [own, other] of [['tpl_long_run', 'tpl_lower_a'], ['tpl_lower_a', 'tpl_long_run']]) {
+      expect(question(ask(own, 60, { sessions: [planned('other', TODAY, other, 90)] }), 'day').say).toContain('Op deze dag');
+    }
+    const legs = { ...log('2027-03-08', 60, 'tpl_lower_a'), type: 'strength', sport: undefined } as unknown as SessionLog;
+    const q = question(ask('tpl_long_run', 60, { logs: [legs], sessions: [planned('other', '2027-03-12', 'tpl_lower_b', 60)] }), 'day');
+    expect(q.say).toContain('Vlak erna');
+    expect(q.picture).not.toHaveProperty('heavyDay');
   });
 
   it('counts heavy legs on the day they were done, not on the day they were planned', () => {

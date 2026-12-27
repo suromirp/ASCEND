@@ -28,7 +28,7 @@ export const nl = {
     firstRuns: 'Je begint met korte stukken joggen. Zo krijgen je pezen en spieren de tijd om aan het lopen te wennen.',
     taper: (days: number) => `Over ${count(days, 'dag', 'dagen')} loop je je wedstrijd. Je loopt nu korter, zodat je uitgerust aan de start staat.`,
     returning: 'Je komt terug na een pauze, dus je bouwt eerst rustig weer op.',
-    afterIllness: 'Je bent ziek geweest, dus je loopt eerst korter. Krijg je pijn op je borst, hartkloppingen of duizelingen of ben je erg benauwd, stop dan en bel je huisarts.',
+    afterIllness: 'Je bent ziek geweest, dus begin rustig. Krijg je pijn op je borst, hartkloppingen of duizelingen of ben je erg benauwd, stop dan en bel je huisarts.',
     noRuns: 'In de 30 dagen voor deze loop staat geen andere loop. Er is dus niets om deze lengte mee te vergelijken.',
     above: (longest: number, limit: number, ahead: boolean) => `${longestIs(longest, ahead)} Deze is meer dan een tiende langer, dus stop gerust rond ${limit} minuten.`,
     rounded: (longest: number, limit: number, ahead: boolean) => `${longestIs(longest, ahead)} Een tiende erbij is ${limit}, dus een paar minuten eerder stoppen mag.`,
@@ -54,7 +54,8 @@ export const nl = {
   strength: 'Je kunt sterk blijven terwijl je hardloopt. Zware krachttraining helpt je ook om zuiniger te lopen.',
   day: {
     free: 'Er is geen beste dag voor deze training. Past een andere dag beter, dan kun je hem verschuiven.',
-    near: (what: 'legs' | 'run') => `${what === 'legs' ? 'Vlak erna train je je benen zwaar' : 'Vlakbij staat een lange of harde training'}. Verschuif je deze training, houd dan liefst twee dagen ertussen.`,
+    sameDay: (what: 'legs' | 'run') => `Op deze dag doe je ook een ${what === 'legs' ? 'zware beentraining' : 'lange of harde training'}. Kan een van de twee naar een andere dag, dan krijgen je benen meer rust.`,
+    near: (what: 'legs' | 'run') => `${what === 'legs' ? 'Vlak erna train je je benen zwaar' : 'Vlak bij deze dag doe je een lange of harde training'}. Verschuif je deze training, houd dan liefst twee dagen ertussen.`,
     legsYesterday: 'De dag ervoor train je je benen zwaar. Voelen ze nog moe, verschuif deze training dan een dag.',
     legsBefore: (days: number) => `Je zware beentraining is dan ${days} dagen geleden. Je benen hebben dus al even kunnen rusten.`,
   },

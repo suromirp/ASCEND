@@ -87,6 +87,7 @@ function plannedRows(input: WhyInput): Row[] {
   });
 }
 
+const isOwn = (input: WhyInput, r: Row) => (input.sessionId ? r.session.id === input.sessionId : r.template.id === input.template.id && r.date === input.date);
 const minutesOf = ({ session, template }: Row, program: WhyInput['program']) => Math.round(plannedRowMinutes(session, template, program));
 
 // What was done before this day, and for a day ahead also what the plan has until then.
@@ -137,7 +138,10 @@ function runLength(input: WhyInput, rows: readonly Row[]): WhyQuestion {
   // The easing is the reason only when this same training is shorter than it was.
   const usual = Math.max(0, ...recent.filter((r) => r.templateId === template.id).map((r) => r.minutes));
   if (input.taperRace && minutes < usual) return make('taper', text.length.taper(daysBetween(date, input.taperRace)));
-  if (input.returning) return make('afterBreak', input.returning === 'illness' ? text.length.afterIllness : text.length.returning);
+  // The signs to stop at come first after an illness, with your limit in the picture when the run is longer than you did.
+  if (input.returning === 'illness') return make('afterBreak', text.length.afterIllness, minutes > longest && longest > 0 ? { limit } : {});
+  // A run longer than any of the last weeks is no gentle return, whatever the plan calls it.
+  if (input.returning && (longest === 0 || minutes <= longest)) return make('afterBreak', text.length.returning);
   if (longest === 0) return make('exactLength', text.length.noRuns);
   if (minutes > limit) return make('longestRun', minutes - limit < ROUNDING ? text.length.rounded(longest, limit, ahead) : text.length.above(longest, limit, ahead), { limit, mark: 'choice' });
   if (minutes < longest * NEAR_LONGEST) return make('exactLength', text.length.within(longest, ahead));
@@ -265,24 +269,23 @@ function sinceHeavyLegs(input: WhyInput, rows: readonly Row[]): number | undefin
 const isHeavyLegs = (t: SessionTemplate) => t.type === 'strength' && isLegHeavyTemplate(t);
 const isLongOrHard = (t: SessionTemplate) => !!templateSport(t) && (hasRole(t, 'long') || toneOf(t) === 'hard');
 
-// Heavy legs and a long or hard run ask for two days between them, so the days around it are not free then. Two demanding runs
-// after each other can stand together on purpose.
-function closeBy(input: WhyInput, rows: readonly Row[]): 'legs' | 'run' | undefined {
+// Heavy legs and a long or hard run ask for two days between them, so the days around it are not free then. Two demanding
+// runs after each other can stand together on purpose.
+function closeBy(input: WhyInput, rows: readonly Row[]): { what: 'legs' | 'run'; sameDay: boolean } | undefined {
   const legs = isHeavyLegs(input.template);
   if (!legs && !isLongOrHard(input.template)) return undefined;
-  const found = rows.some((r) => {
-    const days = daysBetween(input.date, r.date);
-    // Heavy legs yesterday have their own sentence.
-    return days !== 0 && days <= 2 && days >= (legs ? -2 : 1) && (legs ? isLongOrHard(r.template) : isHeavyLegs(r.template));
-  });
-  return found ? (legs ? 'run' : 'legs') : undefined;
+  const days = rows
+    .filter((r) => !isOwn(input, r) && (legs ? isLongOrHard(r.template) : isHeavyLegs(r.template)))
+    .map((r) => daysBetween(input.date, r.date))
+    // Heavy legs in the days before have their own sentence.
+    .filter((n) => n <= 2 && n >= (legs ? -2 : 0));
+  return days.length > 0 ? { what: legs ? 'run' : 'legs', sameDay: days.includes(0) } : undefined;
 }
 
 function day(input: WhyInput, rows: readonly Row[]): WhyQuestion {
   const days: WhyBlock[][] = Array.from({ length: 7 }, () => []);
   for (const r of weekRows(input, rows)) {
-    const now = input.sessionId ? r.session.id === input.sessionId : r.template.id === input.template.id && r.date === input.date;
-    days[isoWeekday(r.date) - 1].push({ tone: toneOf(r.template), minutes: minutesOf(r, input.program), now });
+    days[isoWeekday(r.date) - 1].push({ tone: toneOf(r.template), minutes: minutesOf(r, input.program), now: isOwn(input, r) });
   }
   const today = isoWeekday(input.date) - 1;
   const onLegs = MOVES.has(templateSport(input.template) ?? '');
@@ -290,8 +293,8 @@ function day(input: WhyInput, rows: readonly Row[]): WhyQuestion {
   const since = onLegs ? sinceHeavyLegs(input, rows) : undefined;
   return {
     id: 'day', rule: 'day', mark: markOf('day'), ask: text.ask.day(weekdayLongNL(input.date)),
-    say: near ? text.day.near(near) : since === undefined ? text.day.free : since === 1 ? text.day.legsYesterday : text.day.legsBefore(since),
-    picture: { kind: 'week', days, today, ...(since !== undefined && since <= today ? { heavyDay: today - since } : {}) },
+    say: near ? (near.sameDay ? text.day.sameDay(near.what) : text.day.near(near.what)) : since === undefined ? text.day.free : since === 1 ? text.day.legsYesterday : text.day.legsBefore(since),
+    picture: { kind: 'week', days, today, ...(!near && since !== undefined && since <= today ? { heavyDay: today - since } : {}) },
   };
 }
 

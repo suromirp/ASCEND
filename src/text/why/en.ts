@@ -25,7 +25,7 @@ export const en: WhyText = {
     firstRuns: 'You start with short stretches of jogging. That gives your tendons and muscles time to get used to running.',
     taper: (days: number) => `You race in ${count(days, 'day', 'days')}. You run shorter now, so you stand at the start rested.`,
     returning: 'You are coming back after a break, so you build up gently first.',
-    afterIllness: 'You have been ill, so you run shorter at first. If you get chest pain, palpitations, dizziness or bad shortness of breath, stop and call your doctor.',
+    afterIllness: 'You have been ill, so start gently. If you get chest pain, palpitations, dizziness or bad shortness of breath, stop and call your doctor.',
     noRuns: 'There is no other run in the 30 days before this one. So there is nothing to compare this length with.',
     above: (longest: number, limit: number, ahead: boolean) => `${longestIs(longest, ahead)} This one is more than a tenth longer, so feel free to stop around ${limit} minutes.`,
     rounded: (longest: number, limit: number, ahead: boolean) => `${longestIs(longest, ahead)} A tenth more is ${limit}, so you may stop a few minutes earlier.`,
@@ -51,7 +51,8 @@ export const en: WhyText = {
   strength: 'You can stay strong while you run. Heavy strength training also helps you run more economically.',
   day: {
     free: 'There is no best day for this workout. If another day suits you better, you can move it.',
-    near: (what: 'legs' | 'run') => `${what === 'legs' ? 'You train your legs heavily right after' : 'A long or hard workout is close by'}. If you move this workout, try to keep two days in between.`,
+    sameDay: (what: 'legs' | 'run') => `You also do a ${what === 'legs' ? 'heavy leg workout' : 'long or hard workout'} on this day. If one of the two can go to another day, your legs get more rest.`,
+    near: (what: 'legs' | 'run') => `${what === 'legs' ? 'You train your legs heavily right after' : 'You do a long or hard workout close to this day'}. If you move this workout, try to keep two days in between.`,
     legsYesterday: 'You train your legs heavily the day before. If they still feel tired, move this workout by a day.',
     legsBefore: (days: number) => `Your heavy leg workout is ${days} days ago by then. So your legs have had some rest already.`,
   },

@@ -1,6 +1,5 @@
 import { markOf } from '../../../data/scheduleRules';
 import { runKindsOfWeek, type RunKind } from '../../../engine/today/why/whyMore';
-import type { PlannedSession, SessionTemplate } from '../../../models/training';
 import { whyText as text } from '../../../text/why';
 import { Card } from '../../core/ui';
 import { PeakMark } from './PeakMark';
@@ -27,14 +26,14 @@ const SHAPE: Record<RunKind, { seconds: number; intensity: number }[]> = {
 };
 const FULL = 20;
 
-export function WhyKinds({ date, sessions, templates }: { date: string; sessions: readonly PlannedSession[]; templates: readonly SessionTemplate[] }) {
-  const { rows, runs } = runKindsOfWeek(date, sessions, templates);
+export function WhyKinds({ date, ...plan }: { date: string } & Parameters<typeof runKindsOfWeek>[1]) {
+  const { rows, runs } = runKindsOfWeek(date, plan);
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
         {rows.map((r) => (
           <div key={r.kind} className="flex flex-col rounded-2xl border p-3" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-card)' }}>
-            <span className="wrap-anywhere text-base font-semibold">{text.kinds.name[r.kind]}</span>
+            <span className="wrap-anywhere hyphens-auto text-base font-semibold">{text.kinds.name[r.kind]}</span>
             <div className="my-2" style={{ width: `${Math.max(45, (SHAPE[r.kind].reduce((n, p) => n + p.seconds, 0) / FULL) * 100)}%` }}><Pieces pieces={SHAPE[r.kind]} height={40} /></div>
             <span className="mt-auto flex items-center justify-between gap-1 text-xs" style={{ color: r.times > 0 ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>
               <span className={r.times > 0 ? 'font-semibold' : ''}>{text.kinds.times(r.times)}</span>

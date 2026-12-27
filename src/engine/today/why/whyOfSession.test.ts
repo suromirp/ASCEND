@@ -28,7 +28,7 @@ describe('the reasons of a planned training', () => {
     const ill = why({ settings: { illnessEpisodes: [{ id: 'i', kind: 'fever', startDate: '2027-03-03', endDate: '2027-03-09' }] as never } });
     expect(ill?.questions[0]).toMatchObject({ rule: 'afterBreak', mark: 'choice' });
     expect(ill?.questions[0].say).toContain('huisarts');
-    const back = why({ settings: { reentryWeeks: [{ from: '2027-03-08', until: '2027-03-14', factor: 0.75 }] } });
+    const back = why({ settings: { reentryWeeks: [{ from: '2027-03-08', until: '2027-03-14', factor: 0.75 }] }, plannedSessions: [{ ...session, plannedMinutes: 45 }] });
     expect(back?.questions[0].rule).toBe('afterBreak');
     expect(back?.questions[0].say).not.toContain('ziek');
   });

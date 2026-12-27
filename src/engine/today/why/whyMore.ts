@@ -24,13 +24,16 @@ const WHEN_PLANNED: readonly RunKind[] = ['walkJog', 'test', 'race'];
 
 export interface KindRow { kind: RunKind; mark: WhyMark; times: number }
 
-/** Every kind the app knows, those of this week first. `runs` counts all runs of the week. */
-export function runKindsOfWeek(date: string, sessions: readonly PlannedSession[], templates: readonly SessionTemplate[]): { rows: KindRow[]; runs: number } {
+/** Every kind the app knows, those of this week first. `runs` counts all runs of the week, done or still to come. */
+export function runKindsOfWeek(date: string, { sessions, logs, templates, today }: { sessions: readonly PlannedSession[]; logs: readonly SessionLog[]; templates: readonly SessionTemplate[]; today: string }): { rows: KindRow[]; runs: number } {
   const byId = new Map(templates.map((t) => [t.id, t]));
   const monday = mondayOfWeek(date);
+  const done = new Map(logs.map((l) => [l.plannedSessionId, l.completedDate]));
   const week = sessions.filter((s) => {
     const t = byId.get(s.templateId);
-    return !!t && s.status !== 'skipped' && mondayOfWeek(s.scheduledDate) === monday && templateSport(t) === 'running';
+    const day = done.get(s.id) ?? s.scheduledDate;
+    if (!t || s.status === 'skipped' || templateSport(t) !== 'running') return false;
+    return mondayOfWeek(day) === monday && (day >= today || done.has(s.id));
   });
   const times = (kind: RunKind) => week.filter((s) => KIND_OF[s.templateId] === kind).length;
   const rows = [...ALL, ...WHEN_PLANNED.filter((k) => times(k) > 0)].map((kind) => ({ kind, mark: RESEARCHED.includes(kind) ? markOf('mostlyEasy') : markOf('blocks'), times: times(kind) }));
