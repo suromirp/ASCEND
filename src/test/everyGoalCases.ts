@@ -39,6 +39,8 @@ export const RACES: readonly GoalCase[] = [
   one('10 km on a Wednesday from the start', 'average', start({ goal: 'race', race: '10k', goalDate: inWeek(11, WEDNESDAY) }),
     { 'I-823 second card': 1, 'I-824 unasked': 2 }),
   one('10 km on a Friday from the start', 'trained', start({ goal: 'race', race: '10k', goalDate: inWeek(11, FRIDAY) })),
+  one('10 km from the start, a run on the day after the long one', 'average', start({ goal: 'race', race: '10k', goalDate: inWeek(12), allowedDays: [1, 3, 5, 7], daysPerWeek: 4 }),
+    { 'I-958 hard run after long run': 2 }),
   one('10 km without a date from the start', 'average', start({ goal: 'race', race: '10k' }),
     { 'I-824 unasked': 3 }),
 ];
@@ -113,7 +115,7 @@ export const BREAKS: readonly GoalCase[] = [
   one('half marathon with fever in the last two weeks', 'average', form(race('half', inWeek(15, SATURDAY))),
     { 'I-825 undo': 1, 'I-823 second card': 1 }, { life: { ill: [{ from: 91, days: 4, kind: 'below_neck' }] } }),
   one('marathon with a holiday of sixteen days', 'average', form(race('marathon', inWeek(19))),
-    { 'I-825 undo': 1, 'I-823 second card': 1, 'I-873 three trainings on a day': 1, 'I-875 sheet of a break': 2 }, { life: { away: [{ from: 33, days: 16, kind: 'no_training' }], calm: true } }),
+    { 'I-825 undo': 1, 'I-823 second card': 1, 'I-875 sheet of a break': 1 }, { life: { away: [{ from: 33, days: 16, kind: 'no_training' }], calm: true } }),
   one('half marathon with six missed weeks and a calmer return', 'trained', form(race('half', inWeek(20))),
     { 'I-825 undo': 1, 'I-823 second card': 1, 'I-942 week jump': 1 }, { life: { missed: [{ from: 28, days: 42 }], calm: true } }),
   one('marathon with six missed weeks and no to the calmer return', 'average', form(race('marathon', inWeek(24))),
@@ -129,7 +131,7 @@ export const BREAKS: readonly GoalCase[] = [
   one('four days of huts with two weeks without a gym', 'beginner', form(trek('hut', 4, inWeek(17, SATURDAY))),
     { 'I-825 undo': 1, 'I-823 second card': 1 }, { life: { away: [{ from: 33, days: 14, kind: 'no_gym' }] } }),
   one('stronger with a holiday of nine days', 'average', start({ goal: 'stronger' }),
-    { 'I-873 week jump': 1 }, { life: { away: [{ from: 33, days: 9, kind: 'no_training' }] } }),
+    {}, { life: { away: [{ from: 33, days: 9, kind: 'no_training' }] } }),
 ];
 /** Sports the app has no build-up for: it has to say so. */
 export const NO_BUILD_UP: readonly GoalCase[] = [

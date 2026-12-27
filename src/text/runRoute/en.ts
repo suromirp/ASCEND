@@ -26,4 +26,9 @@ export const en: RunRouteText = {
   chooseLoop: (name, difference) => `Choose ${name}: ${difference}`,
   searchedFor: (time) => `searched for ${time}`,
   asks: (time, size) => `${time}, about ${size}`,
+  nearToFar: (near, far) => `${near} to ${far}`,
+  distance: (km, pace) => `That is about ${km} km${pace}.`,
+  distanceWithClimb: (metres, km, pace) => `With ${metres} m of climb that is about ${km} km${pace}.`,
+  paceOfLastRun: ', at the pace of your last easy run',
+  paceOfLastRuns: ', at the pace of your last easy runs',
 };

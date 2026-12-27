@@ -1,11 +1,13 @@
 // With a test run the pace from that test replaces the general hint ("Praten kan"). Without a test the general fact
 // stays and no pace is made up.
 
+import { runRouteText } from '../../text/runRoute';
 import type { BriefFact, SessionBrief } from './sessionBrief';
 import { formatPace, paceForTemplate, type PaceRange, type RacePaces } from '../running/racePaces';
 import { formatDateNL } from '../../utils/dates';
 import { kmWithClimb } from '../route/planner/runTime';
 import { idHasRole } from '../planning/templateRoles';
+import { indoorText } from '../../text/indoor';
 
 // 'duur' and 'kern' stand on the card of every training; the others only on a card without a Briefing.
 type MissionChipKind = 'duur' | 'kern' | 'zone' | 'tempo' | 'overig';
@@ -56,8 +58,10 @@ export function distanceLine(minutes: number | undefined, range: PaceRange, from
   const near = Math.max(1, Math.round(kmWithClimb((minutes * 60) / range.slow, climbM)));
   const far = Math.round(kmWithClimb((minutes * 60) / range.fast, climbM));
   if (far <= 0) return undefined;
-  const tail = fromRuns === 1 ? ', op het tempo van je laatste rustige loop' : fromRuns ? ', op het tempo van je laatste rustige lopen' : '';
-  return near === far ? `Dat is ongeveer ${far} km${tail}.` : `Dat is ongeveer ${near} tot ${far} km${tail}.`;
+  const pace = fromRuns === 1 ? runRouteText.paceOfLastRun : fromRuns ? runRouteText.paceOfLastRuns : '';
+  const size = near === far ? String(far) : runRouteText.nearToFar(near, far);
+  // The climb is named, or minutes, pace and kilometres seem not to add up.
+  return climbM > 0 ? runRouteText.distanceWithClimb(Math.round(climbM), size, pace) : runRouteText.distance(size, pace);
 }
 
 // Without a test run only the distance from recent easy runs, if there are any; never a made-up pace.
@@ -73,9 +77,9 @@ export function trainingPace(templateId: string, paces: RacePaces | undefined, m
   return { range, note: `Tempo uit je testloop van ${formatDateNL(paces.test.date)}.${km ? ` ${km}` : ''}` };
 }
 
-// "6:45 tot 7:40", without a unit.
+// "6:45 tot 7:40", without a unit, in the language of the app.
 export function paceRangeText(range: PaceRange): string {
-  return `${formatPace(range.fast)} tot ${formatPace(range.slow)}`;
+  return indoorText.paceRange(formatPace(range.fast), formatPace(range.slow));
 }
 
 export function missionFacts(templateId: string, brief: SessionBrief, paces: RacePaces | undefined, minutes?: number, recentPace?: PaceRange, recentRuns?: number, climbM = 0): MissionFacts {

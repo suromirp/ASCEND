@@ -128,11 +128,13 @@ export async function proposeAdventure(input: PlanInput, route: RouteFn, shape: 
     if (anchored.gapM >= START_GAP_NOTE_M) made.startGapM = anchored.gapM;
     const clean = isCleanLoop(made.points, { maxRepeat, allowTip: keepTip });
     const attempt: LoopTry = { p: made, clean, repeat: loopRepeatedShare(made.points), order: call };
-    if (!tooTiny(made) && touches(made) && betterLoop(attempt, best, input.target, leanOf(input))) best = attempt;
+    const usableTry = !tooTiny(made) && touches(made);
+    if (usableTry && betterLoop(attempt, best, input.target, leanOf(input))) best = attempt;
     // When the training asks ascent, a loop with too little climb is not done: try another
     // direction.
     const climbs = noHills || !asksAscent(input.target) || made.ascentM >= input.target.ascentM * SHORT_ASCENT;
     const inBand = fits(made);
+    if (usableTry && best === attempt && isRealLoop(attempt)) input.onLoop?.('adventure', made, clean && inBand && climbs);
     if (clean && inBand && (climbs || !ringed)) break;
     // Own points, unclean but on length: nothing to scale or turn, and the same points give the
     // same.

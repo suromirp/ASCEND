@@ -16,12 +16,12 @@ Zo 1 november · Basis, week 1 van 4 · wennen
 minuten totaal
 6:55 tot 7:55
 per km
-Tempo uit je testloop van 10 oktober. Dat is ongeveer 6 km, op het tempo van je laatste rustige lopen.
+Tempo uit je testloop van 10 oktober. Met 300 m klimmen is dat ongeveer 6 km, op het tempo van je laatste rustige lopen.
 [button: Z1Z2Z3Z4Z5Zone 2. Je moet nog hele zinnen kunnen praten.] (aria: Alle zones. Zone 2)
 [button: Kies waar je traint]
 [notice]
-Je koos zelf: Hardlopen, loopband.
-Als het niet anders kan. Zelfde geplande duur en RPE 3-4/10, alleen bij slecht weer of wanneer buiten niet haalbaar is.
+Je doet het deze keer zo: Hardlopen, loopband.
+Loop op de band even lang als buiten en houd de helling laag. Je loopt rustig, je kunt blijven praten.
 
 --- card 2 ---
 [button: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)

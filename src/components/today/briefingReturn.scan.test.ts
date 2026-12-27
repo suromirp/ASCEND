@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import briefingScreen from './briefing/TrainingBriefing.tsx?raw';
 import missionCard from './TodayMissionCard.tsx?raw';
+import eveningCard from './EveningBeforeCard.tsx?raw';
 import actionSheet from './SessionActionSheet.tsx?raw';
 import todayPageMain from '../../pages/Today.tsx?raw';
 import todayPageSheets from '../../pages/TodaySheets.tsx?raw';
@@ -18,6 +19,8 @@ describe('Terug naar de Briefing', () => {
   it('the mission card and the sheet say which layer opened the Briefing', () => {
     expect(missionCard).toContain('origin="mission"');
     expect(missionCard).toContain("useBriefingReturn('mission'");
+    expect(eveningCard).toContain('origin="evening"');
+    expect(eveningCard).toContain("useBriefingReturn('evening'");
     expect(actionSheet).toContain('origin="sheet"');
     expect(actionSheet).toContain('useState(openBriefing)');
   });

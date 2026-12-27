@@ -18,7 +18,7 @@ minuten totaal
 omhoog als het kan
 6:55 tot 7:55
 per km
-Tempo uit je testloop van 10 oktober. Dat is ongeveer 6 km, op het tempo van je laatste rustige lopen.
+Tempo uit je testloop van 10 oktober. Met 300 m klimmen is dat ongeveer 6 km, op het tempo van je laatste rustige lopen.
 [button: Z1Z2Z3Z4Z5Zone 2. Je moet nog hele zinnen kunnen praten.] (aria: Alle zones. Zone 2)
 Een lus begint bij je plaats. Die heb je nog niet gekozen.
 [button: Kies je plaats]

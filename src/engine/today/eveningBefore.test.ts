@@ -8,6 +8,7 @@ import { buildTemplates } from '../../data/defaultProgram';
 import { addDays } from '../../utils/dates';
 import { makeForecast } from '../../test/fixtures/weatherFixture';
 import { climbHikes } from '../../test/fixtures/climbLogs';
+import { dayOrder } from '../week/dayOrder';
 import { routeTarget, walkShortText } from '../route/routeTarget';
 import {
   DEFAULT_EVENING_TIME,
@@ -242,26 +243,28 @@ describe('the parts the card draws', () => {
     expect(view.lines).toContain('Heuvelintervallen: dun shirt met lange mouwen en korte broek. Warm op met een jack aan en trek dat uit voor de eerste serie.');
     expect(view.lines.some((l) => l.startsWith('Rustige duurloop: dun shirt met lange mouwen en lange tight.'))).toBe(true);
   });
-  it('the sentence behind the tap of the second run says how long to wait', () => {
-    expect(two().parts![1].lines[0]).toBe('Begin hier liefst 5 uur na Heuvelintervallen aan en houd het kort.');
-    const templateById = new Map(buildTemplates().map((t) => [t.id, t]));
-    const long = two({ planned: [plan('a', 'tpl_easy_run', TOMORROW, 0), plan('b', 'tpl_long_run', TOMORROW, 1)], templateById });
-    expect(long.parts![1].lines[0]).toMatch(/^Begin hier liefst 5 uur na .* aan\.$/);
+  it('the second training says how many hours after the first', () => {
+    expect(two().parts!.map((p) => p.gapHours)).toEqual([undefined, 5]);
+    expect(two().tooMuch).toBeUndefined();
   });
-  it('no sentence behind a tap says "morgen" or tells you to move the race', () => {
+  it('for every pair the card follows the day plan: the hours between, and a warning when it is too much', () => {
     const all = buildTemplates();
     const templateById = new Map(all.map((t) => [t.id, t]));
-    const dayAfter = addDays(TOMORROW, 1);
-    let advised = 0;
-    for (const hardAfter of [false, true]) for (const a of all) for (const b of all) {
-      const planned = [plan('a', a.id, TOMORROW, 0), plan('b', b.id, TOMORROW, 1), ...(hardAfter ? [plan('c', HILLS.id, dayAfter)] : [])];
-      const parts = two({ planned, templateById, forecast: undefined })?.parts;
-      if (parts?.length !== 2) continue;
-      const said = parts.flatMap((p) => p.lines);
-      if (said.some((l) => /^(Begin hier|Doe deze training na|Dit is te veel)/.test(l))) advised++;
-      expect(said.filter((l) => /morgen|vandaag|verplaats deze/i.test(l))).toEqual([]);
+    let gaps = 0;
+    let warned = 0;
+    for (const a of all) for (const b of all) {
+      const planned = [plan('a', a.id, TOMORROW, 0), plan('b', b.id, TOMORROW, 1)];
+      const view = two({ planned, templateById, forecast: undefined });
+      if (view?.parts?.length !== 2) continue;
+      const advice = dayOrder(planned, [], templateById);
+      expect(view.tooMuch === true, `${a.id} ${b.id}`).toBe(advice?.avoid === true);
+      if (advice) expect(view.parts.map((p) => p.session.id)).toEqual(advice.order);
+      expect(view.parts[1].gapHours).toBe(advice?.gapHours);
+      if (view.parts[1].gapHours !== undefined) gaps++;
+      if (view.tooMuch) warned++;
     }
-    expect(advised).toBeGreaterThan(100);
+    expect(gaps).toBeGreaterThan(10);
+    expect(warned).toBeGreaterThan(5);
   });
   it('a run before seven in the morning has a sky too', () => {
     const logs = ['2026-11-03', '2026-11-05', '2026-11-10'].map((d, i) => ({ id: `l${i}`, templateId: 'tpl_easy_run', type: 'cardio', variant: 'full', durationMinutes: 40, completedDate: d, completedAt: at(d, 6, 40).toISOString() }) as SessionLog);
@@ -296,11 +299,10 @@ describe('the parts the card draws', () => {
     expect(long.parts![0].drink).toEqual({});
     expect(long.lines).toEqual(['Drinken mee voor 100 min.']);
   });
-  it('the climb of a saved route stands on the card and in its sentence', () => {
+  it('the climb of a saved route stands on the card', () => {
     const points = [{ lat: 0, lon: 0 }, { lat: 0.01, lon: 0.01 }];
     const view = two({ routeOn: true, routeOf: () => ({ points, distanceM: 6000, ascentM: 212 }) });
     expect(view.parts![0].route?.ascentM).toBe(210);
-    expect(view.parts![0].lines).toContain('Je gekozen route van 6 km met 210 hoogtemeters staat in de Briefing.');
   });
   it('another place gives that training its own weather, so nothing is shared', () => {
     const there = makeForecast(TODAY, () => ({ tempC: 2, feelsC: 2 }), { sunrise: '07:52', sunset: '23:00' });

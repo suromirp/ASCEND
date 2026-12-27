@@ -13,6 +13,7 @@ import { calmStrengthCap, currentRaceLadder, LADDER_SATURDAY, raceLadderMinutes,
 import { isHike } from './ladderHikes';
 import { longRunCapAfterRace } from './runGrowth';
 
+const TEST_TEMPLATE_ID = 'tpl_test_run';
 const LONG_RUN_TEMPLATE_ID = 'tpl_long_run';
 const EASY_RUN_TEMPLATE_ID = 'tpl_easy_run';
 const STRIDES_TEMPLATE_ID = 'tpl_strides_run';
@@ -47,6 +48,10 @@ function templateBefore(now: string, before: string): string {
   return !hikes.planned && isHike(before) ? slot : before;
 }
 
+/** Only a quiet run or the test of a week stands in for the hard Saturday run, and keeps the mark (`blockQuiet`) that
+ * brings that run back. */
+export const keepsSaturdayMark = (templateId: string): boolean => [STRIDES_TEMPLATE_ID, LADDER_SATURDAY, TEST_TEMPLATE_ID].includes(templateId);
+
 /** Free sessions as they were before the days around a race made them lighter, so that every run decides again. */
 export function withoutEase(s: PlannedSession, known: ReadonlySet<string>): PlannedSession {
   return free(s) ? beforeEase(s, known) : s;
@@ -61,8 +66,7 @@ export function beforeEase(s: PlannedSession, known: ReadonlySet<string>): Plann
   const { plannedMinutes: _minutes, ...rest } = row;
   void _minutes;
   const templateId = templateBefore(s.templateId, raceEase.templateId);
-  // Only a quiet run stands in for the Saturday training.
-  if (![STRIDES_TEMPLATE_ID, LADDER_SATURDAY].includes(templateId)) delete rest.blockQuiet;
+  if (!keepsSaturdayMark(templateId)) delete rest.blockQuiet;
   return { ...rest, templateId, ...(raceEase.plannedMinutes !== undefined ? { plannedMinutes: raceEase.plannedMinutes } : {}) };
 }
 

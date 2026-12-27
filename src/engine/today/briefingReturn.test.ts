@@ -24,6 +24,12 @@ describe('briefingReturnFor: Terug from the page opens the Briefing again', () =
   it('the sheet of a training without a planned training cannot open', () => {
     expect(briefingReturnFor({ ...MARK, sessionId: undefined }, here()).open).toBeUndefined();
   });
+  it('the evening card opens only its own marker, with a planned training', () => {
+    const evening: BriefingReturn = { ...MARK, origin: 'evening' };
+    expect(briefingReturnFor(evening, here({ origin: 'evening' })).open).toBe(evening);
+    for (const origin of ['mission', 'sheet'] as const) expect(briefingReturnFor(evening, here({ origin }))).toEqual({ open: undefined, keep: true });
+    expect(briefingReturnFor({ ...evening, sessionId: undefined }, here({ origin: 'evening' })).open).toBeUndefined();
+  });
   it('no marker: nothing', () => {
     expect(briefingReturnFor(undefined, here())).toEqual({ open: undefined, keep: false });
   });

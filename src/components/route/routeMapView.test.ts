@@ -425,12 +425,12 @@ describe('taps and camera', () => {
     const m = t.map();
     const opts = () => (m.fits.at(-1) as unknown[])[1];
     // The first fit already knows the panel.
-    expect(opts()).toMatchObject({ padding: { top: 60, bottom: 348, left: 36, right: 60 } });
+    expect(opts()).toMatchObject({ padding: { top: 84, bottom: 348, left: 36, right: 60 } });
     const n = m.fits.length;
     t.view.setCover(300);
     expect(m.fits).toHaveLength(n);
     t.view.setCover(120);
-    expect(opts()).toMatchObject({ padding: { top: 60, bottom: 168, left: 36, right: 60 } });
+    expect(opts()).toMatchObject({ padding: { top: 84, bottom: 168, left: 36, right: 60 } });
     // A panel over nearly all of the map still leaves room to fit in.
     t.view.setCover(620);
     expect(opts()).toMatchObject({ padding: { top: 8, bottom: 536, left: 36, right: 60 } });
@@ -695,5 +695,38 @@ describe('what lies over the map', () => {
     expect(t.view.otherAt(1, 1)).toBe('simple');
     t.map().hit = undefined;
     expect(t.view.otherAt(1, 1)).toBeUndefined();
+  });
+});
+
+describe('growing into another box', () => {
+  it('waits with fitting until the screen lets go', async () => {
+    const s = setup();
+    await flush();
+    const map = FakeMap.made[0]!;
+    s.view.hold();
+    const before = map.fits.length;
+    s.view.fitAll();
+    s.view.setCover(200);
+    expect(map.fits.length).toBe(before);
+    s.view.release();
+    expect(map.fits.length).toBe(before + 1);
+  });
+
+  it('shows a given view at once, at a place of the map', async () => {
+    const s = setup();
+    await flush();
+    const map = FakeMap.made[0]!;
+    s.view.place({ lon: 5.02, lat: 51.05, zoom: 12 }, { x: 10, y: 20 });
+    expect(map.eases.at(-1)).toMatchObject({ center: [5.02, 51.05], zoom: 12, duration: 0 });
+  });
+
+  it('drops a waiting tap when the map goes to another box', async () => {
+    const t = setup();
+    await flush();
+    const map = FakeMap.made[0]!;
+    map.emit('click', { point: {}, lngLat: { lat: 51.05, lng: 5.02 } });
+    t.view.adopt();
+    t.c.advance(DOUBLE_TAP_MS);
+    expect(t.taps.map).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@
 
 import { MetaRepo } from '../core/database';
 import { forgetFoundTurns } from './foundTurns';
+import { forgetSearches } from './searchMemory';
 import { clearExactTerrain } from './nearbyTerrain';
 import { OLD_START_POINT_KEY, clearHome, loadPlaces, setHomePoint } from './places';
 import { homeOf, placePoint } from '../../engine/route/places';
@@ -48,6 +49,7 @@ export async function clearRouteStartPoint(): Promise<boolean> {
   // Also the hills saved around this point, which carry it to four decimals.
   await clearExactTerrain();
   forgetFoundTurns();
+  forgetSearches();
   return (await getRouteStartPoint()) === undefined;
 }
 

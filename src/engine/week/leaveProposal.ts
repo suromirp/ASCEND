@@ -94,7 +94,7 @@ export function planLeaveChange(input: LeavePlanInput): LeavePlan {
   let drafts = 0;
   const passContext = { ...input.context(periodsAfter), newId: () => `leave-draft-${++drafts}`, leaveReshuffle: mode === 'add' && (period.kind === 'no_training' || period.kind === 'no_gym'), leaveLimit: windowEnd,
     // Akkoord fixes what this period moves, but not what comes back when it goes.
-    ...(mode === 'add' ? { stoodOn: new Map(start.map((s) => [s.id, ownDay(s)])) } : {}) };
+    ...(mode === 'add' ? { stoodOn: new Map(start.map((s) => [s.id, ownDay(s)])), ownDays: new Map(start.filter((s) => s.leave?.role !== 'placed' && (s.status !== 'skipped' || s.leave)).map((s) => [s.id, s.leave?.from ?? s.scheduledDate])) } : {}) };
   const result = settledPass(start, passContext);
   const reasonFor = (session: PlannedSession | undefined, date: string, what: 'remove' | 'move' | 'add', back = false): string => {
     if (back) return what === 'remove' ? `Hoorde bij ${former} zoals die was: ${dayText(date)} vervalt.` : `Terug naar ${dayText(date)}, ${former} ligt nu anders.`;
