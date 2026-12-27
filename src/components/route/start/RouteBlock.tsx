@@ -54,19 +54,23 @@ export function Facts({ proposal, target, short = false, calm = false }: { propo
   );
 }
 
-// The small height line of the route: ink with amber where it is steep, never mint, which is the route on the map. A tap
-// opens the details under the card. Without a drawing (a flat loop or no heights) the button says what it opens.
+// The small height line of the route with its words under it, so it reads as a button: steep in ink, the rest dimmed.
+// No mint, which is the route on the map, and no amber, which asks for attention. A tap opens the details under the
+// card. Without a drawing (a flat loop or no heights) the words stand alone.
 function ProfileButton({ proposal, open, onClick }: { proposal: RouteProposal; open: boolean; onClick: () => void }) {
   const profile = elevationProfile(proposal);
   if (profile?.kind !== 'profile') return <TextButton tone="dim" icon="omlaag" className="whitespace-nowrap" flipped={open} aria-expanded={open} onClick={onClick}>{text.about}</TextButton>;
   return (
-    <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${text.about}. ${text.profile}. ${profile.line}`} className="flex min-h-[44px] min-w-[44px] items-center justify-end gap-1 rounded-lg" style={{ color: 'var(--color-ink-dim)' }}>
-      <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" aria-hidden className="block h-8 w-20 min-w-0 shrink">
+    <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${text.about}. ${text.profile}. ${profile.line}`} className="flex min-h-[44px] min-w-[44px] flex-col items-end justify-center rounded-lg" style={{ color: 'var(--color-ink-dim)' }}>
+      <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" aria-hidden className="block h-4 w-24">
         {profile.segments.map((s, i) => (
-          <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-warning)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-ink)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      <span className="transition-transform" style={{ transform: open ? 'rotate(180deg)' : undefined }}><Icon name="omlaag" size={16} /></span>
+      <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium">
+        {text.about}
+        <span className="transition-transform" style={{ transform: open ? 'rotate(180deg)' : undefined }}><Icon name="omlaag" size={14} /></span>
+      </span>
     </button>
   );
 }

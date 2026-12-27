@@ -443,6 +443,13 @@ describe('the climb the loop cannot give', () => {
 });
 
 describe('the details behind the height line', () => {
+  it('a loop with a drawing still says what the button opens, without amber', () => {
+    const hill = { ...loop, points: loop.points.map((p, i) => ({ ...p, ele: i === 1 ? 60 : 20 })), ascentM: 40 };
+    show(model({ pickedOutcome: { ok: true, proposal: hill } }));
+    const about = document.querySelector('[data-route-card] button[aria-label^="Over deze route"]')!;
+    expect(about.textContent).toContain('Over deze route');
+    expect(about.innerHTML).not.toContain('--color-warning');
+  });
   it('a tap opens the panel fully and shows them; the line with more wishes is there too', () => {
     show(model({ foundLines: ['Twee hellingen.', 'Ook een trap.'], other: { available: true, busy: false, failLine: '', note: '', windLine: 'Wind.', pick: vi.fn(), viaActive: true, clearVia: vi.fn() } as never }));
     expect(document.querySelector('[data-route-details]')).toBeNull();
