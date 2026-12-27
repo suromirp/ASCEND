@@ -153,7 +153,7 @@ describe('Slopes without a known height', () => {
     const unknownOnly = terrain(feature('hill', 20, 700), feature('hill', 100, 800));
     const plans = await proposeRoutes({ start: START, target, terrain: unknownOnly }, landRoute());
     expect(plans.found).toEqual({ hills: 0, unknown: 2, lower: 0, radiusM: 3000 });
-    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen helling met een bekende hoogte binnen 3 km. Deze lus stijgt 0 m; de training vraagt 200 m.');
+    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen helling met een bekende hoogte op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 200 m.');
     expect(plans.adventure.ok && plans.adventure.proposal.hills).toBe(0);
   });
 });
@@ -354,7 +354,7 @@ describe('After the review', () => {
     expect(failureLine('simple', atStart, false)).toBe('Geen lus zonder pad bij je startpunt.');
     expect(failureLine('adventure', atStart, true)).toBe('Geen lus zonder pad bij je startpunt.');
     // The other sentences stay as they were.
-    expect(failureLine('simple', { ok: false, reason: 'nothing' }, false)).toBe('Geen helling gevonden die bij je training past.');
+    expect(failureLine('simple', { ok: false, reason: 'nothing' }, false)).toBe('Geen helling op loopafstand gevonden die bij je training past.');
     expect(failureLine('simple', { ok: false, reason: 'nothing' }, true)).toBe('Geen pad gevonden vanaf je plek.');
     expect(failureLine('adventure', { ok: false, reason: 'unmapped' }, false)).toBe('Geen lus gevonden vanaf je plek.');
     expect(failureLine('adventure', { ok: false, reason: 'timeout' }, false)).toBe('De routeplanner antwoordde niet op tijd.');
@@ -430,7 +430,7 @@ describe('A route without elevation', () => {
     expect(plans.simple).toEqual({ ok: false, reason: 'noElevation' });
     const line = failureLine('simple', plans.simple as Extract<typeof plans.simple, { ok: false }>, false, target);
     expect(line).toBe('De route geeft geen hoogte door, dus de app vindt geen helling.');
-    expect(line).not.toContain('Geen helling gevonden');
+    expect(line).not.toContain('Geen helling op loopafstand gevonden');
   });
 
   it('without a choice (proposeSimple) the same reason', async () => {

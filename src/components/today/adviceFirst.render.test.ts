@@ -117,7 +117,7 @@ describe('the Briefing for a hill training: the advice line above one quiet card
     const m = model({ plans: { adventure: { ok: false, reason: 'network' }, simple: { ok: false, reason: 'nothing' } } as unknown as RouteSearchModel['plans'], okStyles: [], picked: undefined, pickedOutcome: undefined });
     const html = render(undefined, m);
     expect(html).toContain('De routeplanner antwoordde niet.');
-    expect(html).not.toContain('Geen helling gevonden');
+    expect(html).not.toContain('Geen helling op loopafstand gevonden');
     expect(html).not.toContain('Rondje:');
   });
   it('the line itself carries the i that opens the sheet Waarom dit advies', () => {
