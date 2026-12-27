@@ -50,7 +50,7 @@ app asks. So a sleeping phone with a silent gps is woken (`StayAwake.java`). It 
 falls silent again as soon as it sleeps; one recovery proves nothing, because after an underpass the gps comes back by itself.
 Its own sensor keeps the screen dark in a pocket, and dark by that sensor it still counts as awake. It stays locked. Put it to sleep yourself and
 it is woken again some seconds later when the gps stops again. Without gps in half a minute, as in a tunnel, it may sleep and is tried again after three
-minutes, one with power saving.
+minutes, one with power saving. In a pocket it sleeps only once it is out of it: until then it stays awake with a dark screen, which costs little.
 The log says when it woke, whether that helped, and how many satellites there were: none for some seconds is a tunnel, no word at all a gps that was stopped.
 
 The phone can go on on another way during a run (`goOn` in `RouteCuesPlugin.java`, `goOnFrom` in `RouteFollower.java`): the new line is the
