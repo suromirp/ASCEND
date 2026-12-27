@@ -107,6 +107,9 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
 
   // Read here and not in the screen, so that a beat every second does not draw the map again.
   const strap = useHeartStrap(pace !== undefined);
+  // Without a pace to aim for a strap that drops out keeps its place, so that the sheet and the map do not jump.
+  const [beaten, setBeaten] = useState(false);
+  if (strap.bpm !== undefined && !beaten) setBeaten(true);
   const back = backAtMs === undefined ? undefined : formatClock(new Date(backAtMs));
   const ground = groundAt(terrain, alongM);
   const climb = climbLeft(points, along, alongM);
@@ -129,7 +132,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
         </button>
       ) : <div className="h-4" />}
       {pace && (
-        <div className="mb-3 flex pt-0.5"><PaceNow speedMps={pace.speedMps} aim={pace.aim} back={back} bpm={strap.bpm} unsure={strap.loose === true} hr={hr} /></div>
+        <div className="mb-3 flex pt-0.5"><PaceNow speedMps={pace.speedMps} aim={pace.aim} back={back} bpm={strap.bpm} beaten={beaten} unsure={strap.loose === true} hr={hr} /></div>
       )}
       {asking ? (
         <div className="flex min-h-14 items-center gap-2" data-still>
@@ -141,7 +144,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
       ) : (
         <div className="flex min-h-14 items-center gap-5">
           <Fact label={guideText.left} value={formatNumberNL(Math.max(0, terrain.totalM - alongM) / 1000, 1)} unit="km" />
-          {back !== undefined && (!pace || pace.aim || strap.bpm !== undefined) && <Fact label={guideText.backAround} value={back} />}
+          {back !== undefined && (!pace || pace.aim || beaten) && <Fact label={guideText.backAround} value={back} />}
           <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{locked && <Icon name="slot" size={18} />}{guideText.stop}</RunButton></span>
         </div>
       )}

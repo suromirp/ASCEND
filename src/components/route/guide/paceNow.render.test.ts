@@ -7,7 +7,7 @@ import { PaceNow } from './PaceNow';
 const HR = { lthr: 170, maxHr: 190 };
 const EASY: PaceAim = { range: { fast: 350, slow: 380 }, zone: 2, whole: true };
 const show = (props: object) => {
-  const html = renderToStaticMarkup(createElement(PaceNow, { speedMps: 2.74, aim: EASY, back: '15:42', bpm: undefined, unsure: false, hr: HR, ...props }));
+  const html = renderToStaticMarkup(createElement(PaceNow, { speedMps: 2.74, aim: EASY, back: '15:42', bpm: undefined, beaten: false, unsure: false, hr: HR, ...props }));
   return { html, text: html.replace(/<[^>]+>/g, '') };
 };
 
@@ -39,4 +39,12 @@ it('lights no zone while the strap does not feel skin', () => {
   const lit = (html: string) => html.match(/(fill="|background:)var\(--color-effort-2\)/g)?.length ?? 0;
   expect(lit(show({ bpm: 146 }).html)).toBe(2);
   expect(lit(show({ bpm: 146, unsure: true }).html)).toBe(0);
+});
+
+it('a strap that dropped out keeps its place only where no other bar takes over', () => {
+  const { html, text } = show({ aim: undefined, beaten: true });
+  expect(text).toContain('Hartslag--');
+  expect(text).toContain('12345');
+  expect(html).not.toContain('guide-pin');
+  expect(show({ beaten: true }).text).toBe(show({}).text);
 });

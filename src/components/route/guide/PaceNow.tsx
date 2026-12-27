@@ -18,7 +18,7 @@ const Pin = ({ at }: { at: number }) => (
 );
 
 /** Five parts of one width: the one you are in is lit, the one of your training has the rim. */
-function ZonesNow({ bar, aim, unsure }: { bar: ZoneBar; aim: PaceAim | undefined; unsure: boolean }) {
+function ZonesNow({ bar, aim, unsure, away }: { bar: ZoneBar; aim: PaceAim | undefined; unsure: boolean; away: boolean }) {
   return (
     <div className="relative mt-3 flex h-6 gap-0.5 leading-6" aria-hidden="true">
       {bar.parts.map(({ zone }) => {
@@ -28,7 +28,7 @@ function ZonesNow({ bar, aim, unsure }: { bar: ZoneBar; aim: PaceAim | undefined
           <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{zone}</span>
         );
       })}
-      <Pin at={bar.evenAt} />
+      {!away && <Pin at={bar.evenAt} />}
     </div>
   );
 }
@@ -45,21 +45,25 @@ function PaceBar({ aim, pace }: { aim: PaceAim; pace: number | undefined }) {
   );
 }
 
-export function PaceNow({ speedMps, aim, back, bpm, unsure, hr }: {
+export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
   speedMps: number | undefined;
   aim: PaceAim | undefined;
   /** Stands there when there is no pace to aim for and no heart rate. */
   back: string | undefined;
   /** Only a heart rate of now. */
   bpm: number | undefined;
+  /** There was a heart rate during this run. */
+  beaten: boolean;
   /** The strap does not feel skin, so the figure stands back. */
   unsure: boolean;
   hr: HeartRateSettings | undefined;
 }) {
   const pace = paceOfSpeed(speedMps);
-  const zones = bpm === undefined ? undefined : zoneBar(bpm, hr);
+  // With a pace to aim for that bar takes over; without one an empty bar and dashes hold the place.
+  const away = bpm === undefined && beaten && !aim;
+  const zones = bpm === undefined && !away ? undefined : zoneBar(bpm ?? 0, hr);
   const beside = aim ? { label: aim.whole ? guideText.paceAim : guideText.paceAimBlocks, value: paceRangeText(aim.range) } : back === undefined ? undefined : { label: guideText.backAround, value: back };
-  const zone = zones?.zone;
+  const zone = away ? undefined : zones?.zone;
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-start justify-between gap-3">
@@ -67,12 +71,12 @@ export function PaceNow({ speedMps, aim, back, bpm, unsure, hr }: {
           <p className="text-[13px] leading-[18px]" style={dim}>{guideText.paceNow}</p>
           <p className="whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight">{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
         </div>
-        {bpm !== undefined ? (
-          <div className="text-right" role="img" aria-label={heartStrapText.picture(bpm, zone === undefined ? '' : zone === 0 ? heartStrapText.below : heartStrapText.zone(zone))}>
+        {bpm !== undefined || away ? (
+          <div className="text-right" role="img" aria-label={bpm === undefined ? heartStrapText.lost : heartStrapText.picture(bpm, zone === undefined ? '' : zone === 0 ? heartStrapText.below : heartStrapText.zone(zone))}>
             <p className="text-[13px] leading-[18px]" style={dim}>{guideText.heart}</p>
-            <p className="flex items-center justify-end gap-2 whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight" style={unsure ? dim : undefined}>
+            <p className="flex items-center justify-end gap-2 whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight" style={unsure || away ? dim : undefined}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill={zone && !unsure ? EFFORT_COLOR[zone] : 'var(--color-ink-dim)'}><path d="M12 21C5.500 16 2 12.500 2 8.500A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22 8.500C22 12.500 18.500 16 12 21z" /></svg>
-              {bpm}
+              {bpm ?? '--'}
             </p>
           </div>
         ) : beside && (
@@ -82,7 +86,7 @@ export function PaceNow({ speedMps, aim, back, bpm, unsure, hr }: {
           </div>
         )}
       </div>
-      {zones ? <ZonesNow bar={zones} aim={aim} unsure={unsure} /> : aim && <PaceBar aim={aim} pace={pace} />}
+      {zones ? <ZonesNow bar={zones} aim={aim} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} />}
     </div>
   );
 }

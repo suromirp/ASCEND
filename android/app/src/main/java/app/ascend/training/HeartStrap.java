@@ -85,8 +85,8 @@ final class HeartStrap {
         return one;
     }
 
-    /** For a guided run, from any thread: the heart rate of now, or 0. */
-    static int bpmNow() { return StrapTiming.isFresh(lastBpmMs, SystemClock.elapsedRealtime()) ? lastBpm : 0; }
+    /** The heart rate of now, or 0. */
+    private static int bpmNow() { return StrapTiming.isFresh(lastBpmMs, SystemClock.elapsedRealtime()) ? lastBpm : 0; }
 
     private final Context context;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -112,11 +112,12 @@ final class HeartStrap {
     /** The last message of the strap, or the moment it was asked to send them. */
     private long heardMs;
 
-    private final Runnable step = this::step;
-    private final Runnable tick = this::tick;
-    private final Runnable again = this::retry;
-    private final Runnable findOver = () -> endFind(null);
-    private final Runnable nextProbe = this::probeNext;
+    // The cues of a run live in the same app: whatever goes wrong here may cost the heart rate, never the run.
+    private final Runnable step = () -> guarded(this::step);
+    private final Runnable tick = () -> guarded(this::tick);
+    private final Runnable again = () -> guarded(this::retry);
+    private final Runnable findOver = () -> guarded(() -> endFind(null));
+    private final Runnable nextProbe = () -> guarded(this::probeNext);
 
     private HeartStrap(Context context) {
         this.context = context;
@@ -125,7 +126,7 @@ final class HeartStrap {
         // Exported because Bluetooth does not always run as the system itself. Only the system may send this message.
         ContextCompat.registerReceiver(context, new BroadcastReceiver() {
             @Override
-            public void onReceive(Context c, Intent intent) { radioChanged(); }
+            public void onReceive(Context c, Intent intent) { guarded(() -> radioChanged()); }
         }, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED);
     }
 
@@ -194,12 +195,17 @@ final class HeartStrap {
         show("none");
     }
 
-    /** The screen is back, or a permission was given. */
+    /** The radio is back, or a permission was given. */
     void wake() {
         if (wanted && gatt == null && scan == null) {
             failures = 0;
             step();
         }
+    }
+
+    /** The screen is back: looks at once, but a strap that was away stays searched calmly. */
+    void look() {
+        if (wanted && gatt == null && scan == null) step();
     }
 
     private String address() { return kept.getString("address", null); }
@@ -280,12 +286,12 @@ final class HeartStrap {
         }
 
         @Override
-        public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic part, byte[] value) { heard(from, part, value); }
+        public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic part, byte[] value) { guarded(() -> heard(from, part, value)); }
 
         // Android 12 and older.
         @Override
         @SuppressWarnings("deprecation")
-        public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic part) { heard(from, part, part.getValue()); }
+        public void onCharacteristicChanged(BluetoothGatt from, BluetoothGattCharacteristic part) { guarded(() -> heard(from, part, part.getValue())); }
 
         private boolean isOld(BluetoothGatt from) {
             if (from == gatt) return false;
@@ -327,6 +333,8 @@ final class HeartStrap {
     private void tick() {
         handler.removeCallbacks(tick);
         if (!wanted) return;
+        // First, so that a fault below does not end it.
+        handler.postDelayed(tick, TICK_MS);
         if (!needed.now()) {
             // Nobody looks and nothing runs: free the strap. wake() starts it again.
             letGo();
@@ -343,7 +351,6 @@ final class HeartStrap {
             // An old number goes from the screen by itself.
             if (state.bpm > 0 && bpmNow() == 0) show("on");
         }
-        handler.postDelayed(tick, TICK_MS);
     }
 
     private void retry() {
@@ -396,7 +403,7 @@ final class HeartStrap {
         next.loose = phase.equals("on") && loose;
         next.lost = phase.equals("searching") && had;
         state = next;
-        if (listener != null) listener.onState(next);
+        if (listener != null) guarded(() -> listener.onState(next));
     }
 
     // --- Finding a strap to choose -------------------------------------------------------------------------------------

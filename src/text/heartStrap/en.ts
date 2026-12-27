@@ -10,7 +10,7 @@ export const en: HeartStrapText = {
   help: {
     watchHead: 'Your watch',
     watchText: 'it keeps reading your strap as before when it is connected over ANT+.',
-    keepHead: 'Keeping',
+    keepHead: 'Storage',
     keepText: 'your heart rate is only on the screen and is not stored.',
     planHead: 'Your plan',
     planText: 'does not change because of it.',

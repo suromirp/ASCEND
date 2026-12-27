@@ -45,7 +45,7 @@ public class HeartStrapPlugin extends Plugin {
     protected void handleOnStart() {
         visible = true;
         notifyListeners("state", describe(strap.state()));
-        strap.wake();
+        strap.look();
     }
 
     // Not in handleOnPause: the question of Android for a permission pauses the app too.

@@ -471,7 +471,7 @@ it('says which cue you just heard, for half a minute', async () => {
 const BACK = new Date(2026, 11, 27, 15, 42).getTime();
 const beat = (s: object) => act(async () => strap.send(s));
 
-it('shows your heart rate from the strap, and goes back to what stood there when it drops out', async () => {
+it('shows your heart rate from the strap, and never lets the last one stand when it drops out', async () => {
   phone.check.mockResolvedValue(FULL_APP);
   strap.there = true;
   await render();
@@ -480,8 +480,7 @@ it('shows your heart rate from the strap, and goes back to what stood there when
   await tap('Start');
   await send({ ...HERE, speedMps: 2.5, backAtMs: BACK });
   expect(strap.follow).toHaveBeenCalled();
-  const without = text();
-  expect(without).not.toContain('Hartslag');
+  expect(text()).not.toContain('Hartslag');
   await beat({ phase: 'on', bpm: 146 });
   expect(text()).toContain('Hartslag146');
   expect(text()).toContain('12345');
@@ -491,7 +490,9 @@ it('shows your heart rate from the strap, and goes back to what stood there when
   for (const away of [{ phase: 'searching', lost: true }, { phase: 'on' }, { phase: 'bluetooth' }, { phase: 'permission' }, { phase: 'none' }]) {
     await beat({ phase: 'on', bpm: 146 });
     await beat(away);
-    expect(text()).toBe(without);
+    expect(text()).toContain('Hartslag--');
+    expect(text()).toContain('Tempo nu6:40/km');
+    expect(text()).toContain('120m');
   }
   await tap('Stoppen');
   await tap('Stoppen');
