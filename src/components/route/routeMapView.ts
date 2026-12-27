@@ -141,7 +141,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     return [0, -(high > 0 ? Math.min(cover, Math.max(0, high - MIN_FIT_ROOM)) : cover) / 2];
   }
 
-  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece), sketch: sketchFeatures(latest.sketch) });
+  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece, latest.pieceAvoided), sketch: sketchFeatures(latest.sketch) });
   const allPoints = (data = latest) => {
     const loops = fitRoutes(data.routes, data.dots.start);
     // While there is no loop yet, what the search aims for stays in view.

@@ -514,6 +514,7 @@ describe('a tap on the map', () => {
     act(() => actions()!({ lat: 50.005, lon: 5 })[1].run());
     show(model({ other: other as never, avoidStretch, resetAdjust, adjust: { deltaKm: 0, avoid: [{ lat: 50.005, lon: 5, radiusM: 150 }], reversed: [] }, adjustLine: 'Bijgestuurd: 1 stuk vermeden.' }));
     expect(mapProps.last?.piece).toBeDefined();
+    expect(mapProps.last?.pieceAvoided).toBe(true);
     expect(document.querySelector('[data-route-card] [data-said]')!.textContent).toContain('Deze lus gaat om het stuk heen dat je koos.');
     act(() => button('Terug naar het voorstel')!.click());
     expect(resetAdjust).toHaveBeenCalled();

@@ -151,6 +151,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   // The stretches you asked to avoid, in order, so the map can show the last one that holds.
   const [avoidedLines, setAvoidedLines] = useState<RoutePoint[][]>([]);
   const avoidCount = model.adjust?.avoid.length ?? 0;
+  // The stretch of the old loop you tapped, as long as that holds.
+  const avoidedStretch = avoidCount > 0 ? avoidedLines[avoidCount - 1] : undefined;
   const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
@@ -456,7 +458,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 onPhoto={model.setPhoto}
                 // At a place you travel to, where you are now is far off the map of the route.
                 me={away ? undefined : model.mePoint}
-                piece={showKept || old ? undefined : (avoidCount > 0 ? avoidedLines[avoidCount - 1] : undefined) ?? (searching ? undefined : piece)}
+                piece={showKept || old ? undefined : avoidedStretch ?? (searching ? undefined : piece)}
+                pieceAvoided={!!avoidedStretch}
                 share={share}
                 tapped={showKept ? undefined : model.tapPoint}
                 hasHome={model.hasHome}

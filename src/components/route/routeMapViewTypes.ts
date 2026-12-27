@@ -43,6 +43,8 @@ export interface MapViewData {
   dots: Partial<Record<MapDot, RoutePoint>>;
   // The piece chosen in "Per stuk".
   piece?: RoutePoint[];
+  // The piece is a stretch you avoided, drawn quietly.
+  pieceAvoided?: boolean;
   // What a running search knows.
   sketch?: MapSketch;
   // The centre without loop or start (your position failed): for the camera only, no ring or

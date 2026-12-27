@@ -81,7 +81,7 @@ const GRIP_OVER_PX = 20;
 // The height a lone button above the panel takes.
 const LONE_ROW_PX = 54;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false, tapActions, onInfo }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, pieceAvoided = false, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false, tapActions, onInfo }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -119,6 +119,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   onOpen?: () => void;
   // The piece chosen in "Per stuk": an outline around that part of the loop.
   piece?: RoutePoint[];
+  pieceAvoided?: boolean;
   // What a running search knows: faint, and gone with its answer.
   sketch?: MapSketch;
   // Keeping a point as a place of your own: the tapped point, or `spot`, your position. Only a name is asked.
@@ -201,9 +202,9 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const alive = useRef(true);
   // What the map needs, also inside its own callbacks.
   const tapOnLoop = !!tapActions;
-  const latest = useRef({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, tapOnLoop, motion, onChoose, photo });
+  const latest = useRef({ routes, chosen, dots: { start, me, pick, bail }, piece, pieceAvoided, sketch, center, tapOnLoop, motion, onChoose, photo });
   useEffect(() => {
-    latest.current = { routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, tapOnLoop, motion, onChoose, photo };
+    latest.current = { routes, chosen, dots: { start, me, pick, bail }, piece, pieceAvoided, sketch, center, tapOnLoop, motion, onChoose, photo };
   });
   // The choice shows at once; saving (onPhoto) follows, and if it fails the map switches anyway.
   const [picked, setPicked] = useState<MapPhoto>(photo);
@@ -260,8 +261,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   }, [base, restart, share]);
 
   useEffect(() => {
-    view.current?.update({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, tapOnLoop });
-  }, [routes, chosen, start, me, pick, bail, piece, sketch, center, tapOnLoop]);
+    view.current?.update({ routes, chosen, dots: { start, me, pick, bail }, piece, pieceAvoided, sketch, center, tapOnLoop });
+  }, [routes, chosen, start, me, pick, bail, piece, pieceAvoided, sketch, center, tapOnLoop]);
 
   // Rotating or resizing the enlarged map recalculates it and brings the loop back into view.
   useEffect(() => {
