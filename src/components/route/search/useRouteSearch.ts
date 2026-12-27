@@ -418,10 +418,13 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // foot of the hill.
   const yourPlace = exactPoint ?? (lat !== undefined && lon !== undefined ? roundStart({ lat, lon }) : undefined);
   const okProposals = plans ? okStyles.flatMap((s) => { const o = plans[s]; return o.ok ? [o.proposal] : []; }) : [];
-  const plusRow = plans && !more && yourPlace && guide.status !== 'loading'
-    ? outdoorPlus({ outdoor: [...okProposals].sort((x, y) => y.ascentM - x.ascentM)[0], target: trainingTarget, from: yourPlace, spots: guide.spots, spotsIncomplete: guide.status === 'failed', driveLimitMin: driveLimit })
+  const plusFor = (preferId?: string) => plans && !more && yourPlace && guide.status !== 'loading'
+    ? outdoorPlus({ outdoor: [...okProposals].sort((x, y) => y.ascentM - x.ascentM)[0], target: trainingTarget, from: yourPlace, spots: guide.spots, spotsIncomplete: guide.status === 'failed', driveLimitMin: driveLimit, ...(preferId ? { preferId } : {}) })
     : undefined;
-  const plus = plusRow ? { ...plusRow, href: template ? spotsPageFor(template.id) : '/plekken' } : undefined;
+  const plusRow = plusFor();
+  const linked = <T extends object>(row: T) => ({ ...row, href: template ? spotsPageFor(template.id) : '/plekken' });
+  const plus = plusRow ? linked(plusRow) : undefined;
+  const plusAt = (spotId: string) => { const row = plusFor(spotId); return row ? linked(row) : undefined; };
   // A proposal for less climb when the loops do not meet the demand.
   const bestAscentM = !more && okProposals.length > 0 ? Math.max(...okProposals.map((p) => p.ascentM)) : undefined;
   // The flat version asks no climb, so there is nothing to lower.
@@ -559,6 +562,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     },
     loopChoice: { rows: choiceRows, pick: (next) => { setAdjustFail(''); setPriorityPick(next); } },
     plus,
+    plusAt,
     ...(ascent ? { ascent } : {}),
     ...(bestAscentM !== undefined ? { bestAscentM } : {}),
     ...(ascentChoice ? { ascentChoice } : {}),

@@ -186,3 +186,14 @@ export function fellBackLine(first: 'simple' | 'adventure', picked: 'simple' | '
   if (!picked || picked === first || firstOk) return undefined;
   return ADVICE_TEXT.loopFellBack(names[first], names[picked]);
 }
+
+/**
+ * What "Over deze route" leaves unsaid about the hills around you. With a place offered nothing may claim there is no
+ * hill, and under a round loop the numbers and the plan with a hill say it already.
+ */
+export function detailsAround(i: { notice: string | undefined; notes: readonly string[]; around: readonly string[]; round: boolean; offered: boolean; plan: boolean }): { notes: string[]; around: string[] } {
+  return {
+    notes: i.offered || i.round ? i.notes.filter((n) => n !== i.notice) : [...i.notes],
+    around: i.offered || (i.round && i.plan) ? [] : [...i.around],
+  };
+}

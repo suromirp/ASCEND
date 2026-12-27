@@ -8,6 +8,7 @@ import { metersBetween } from './routeGeometry';
 import { NEAR_PLACE_M } from './places';
 import { DRIVE_CLIMB_M } from './placeAdvice';
 import { MAX_REPEATS } from './planner/planInput';
+import { timesUp } from './routeClimbPlan';
 import { driveMinutes, filterForTraining, roadKm, spotsForTraining, straightKm, walkMinutes, WALKABLE_ROAD_KM, type HomeLocation } from './trainingSpots';
 
 /** More cards than this beside "where you are" and the row is a list again. */
@@ -176,7 +177,8 @@ export type ClimbPlace = StartPlaceCard & { times: number };
 
 /**
  * Which places of the row give the climb the loop near you cannot: a real hill (no stairs) of `DRIVE_CLIMB_M` or more,
- * within your drive limit, where `MAX_REPEATS` times up is enough. The fewest times up first, then the shortest way.
+ * within your drive limit, where `MAX_REPEATS` times up is enough. The fewest times up first, then on foot before
+ * driving, then the shortest way.
  * `driveLimitMin` 0 means you do not drive, so only walking distance; undefined is no limit. The one the route starts at
  * is no offer. It chooses nothing and changes no training.
  */
@@ -185,9 +187,9 @@ export function placesWithClimb(i: { cards: readonly StartPlaceCard[]; askedM: n
   return cards
     .filter((c) => !c.origin && !c.home && !c.chosen && !c.stairs && (c.climbM ?? 0) >= DRIVE_CLIMB_M)
     .filter((c) => c.travel && (c.travel.mode === 'walk' || driveLimitMin === undefined || (driveLimitMin > 0 && c.travel.minutes <= driveLimitMin)))
-    .map((c) => ({ ...c, advised: false, times: Math.max(1, Math.ceil(askedM / (c.climbM as number))) }))
+    .map((c) => ({ ...c, advised: false, times: timesUp(askedM, c.climbM as number) }))
     .filter((c) => c.times <= MAX_REPEATS)
-    .sort((a, b) => a.times - b.times || (a.travel?.minutes ?? 0) - (b.travel?.minutes ?? 0) || a.key.localeCompare(b.key))
+    .sort((a, b) => a.times - b.times || Number(a.travel?.mode === 'drive') - Number(b.travel?.mode === 'drive') || (a.travel?.minutes ?? 0) - (b.travel?.minutes ?? 0) || a.key.localeCompare(b.key))
     .slice(0, CLIMB_PLACES_MAX);
 }
 

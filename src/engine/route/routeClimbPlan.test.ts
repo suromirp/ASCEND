@@ -218,6 +218,17 @@ describe('outdoors plus a slope, stairs or the treadmill', () => {
     expect(row.spotLine).toMatch(/^Heuvel B, 40 m per keer, \d+ minuten rijden\.$/);
   });
 
+  it('says the plan in two sentences about the offered hill, with the times up of its tile for all the climb', () => {
+    const run: RouteTarget = { distanceKm: 6, ascentM: 110, run: { paceSecKm: 360, flatKm: 6, minutes: 36 } };
+    const near = { ...spot('heuvel-b', 'Stuwwal', 90, 1, 30, ['bergop']), name: 'Heuvel B', climbs: [{ lengthM: 1400 }] as never };
+    const row = outdoorPlus({ outdoor: { distanceM: 5_000, ascentM: 0 }, target: run, from: START, spots: [TRAP, near], driveLimitMin: 30, preferId: 'heuvel-b' });
+    expect(row?.kind === 'spot' && row.spotId).toBe('heuvel-b');
+    expect(row?.brief).toMatch(/^Eerst [\d,]+ km buiten, dan 1\u00a0keer omhoog bij Heuvel B\. In je 36 minuten haal je zo 30 van de 110\u00a0m; voor alle 110\u00a0m ga je er 4\u00a0keer op\.$/);
+  });
+  it('with room enough the second sentence only says what you get', () => {
+    const row = outdoorPlus({ outdoor: flat, target: TARGET, from: START, spots: [HILL], driveLimitMin: 30 });
+    expect(row?.brief).toBe('Eerst 10 km buiten, dan 5\u00a0keer omhoog bij Heuvel B. Je haalt dan 310 van de 300\u00a0m.');
+  });
   it('without a slope: the stairs', () => {
     const row = outdoorPlus({ outdoor: flat, target: TARGET, from: START, spots: [TRAP], driveLimitMin: 30 });
     expect(row?.kind === 'spot' && row.title).toBe('Buiten plus een trap');

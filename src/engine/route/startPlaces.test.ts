@@ -200,6 +200,14 @@ describe('a place that does have the climb', () => {
     expect(offered([spot('farther', 16, { climbM: 60 }), spot('nearer', 4, { climbM: 60 })])).toEqual(['nearer 5', 'farther 5']);
     expect(offered([spot('alp', 16, { climbM: 320 })])).toEqual(['alp 1']);
   });
+  it('takes a walk before a drive when the times up are equal, also a shorter drive', () => {
+    const walk = { ...spot('afoot', 2, { climbM: 60 }) };
+    const row = rowOf([walk, spot('wheels', 3, { climbM: 60 })]);
+    const afoot = row.find((c) => c.key === 'afoot')!;
+    const wheels = row.find((c) => c.key === 'wheels')!;
+    const cards = [{ ...wheels, travel: { mode: 'drive' as const, minutes: 8, roadKm: 4 } }, { ...afoot, travel: { mode: 'walk' as const, minutes: 25, roadKm: 2 } }];
+    expect(placesWithClimb({ cards, askedM: 300, driveLimitMin: 30 }).map((c) => c.key)).toEqual(['afoot', 'wheels']);
+  });
   it('asks a real hill of 30 m or more, no stairs, and at most 20 times up', () => {
     expect(offered([spot('low', 4, { climbM: 29 }), spot('stairs', 6, { climbM: 60, stairs: true })])).toEqual([]);
     expect(offered([spot('a', 4, { climbM: 30 })], 600)).toEqual(['a 20']);

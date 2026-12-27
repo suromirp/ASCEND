@@ -47,7 +47,7 @@ export function RouteOutdoorPlus({ plus, short = false }: { plus: OutdoorPlus & 
     return (
       <div className="flex flex-col gap-1" data-plus="">
         <Eyebrow tone="var(--color-ink-dim)">{plus.title}</Eyebrow>
-        <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{plus.facts}</p>
+        <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{plus.brief}</p>
         {link}
       </div>
     );

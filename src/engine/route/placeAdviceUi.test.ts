@@ -3,7 +3,7 @@ import type { RouteProposal, RouteTarget } from '../../models/route';
 import type { PlaceAdvice } from './placeAdvice';
 import { proposalNotes } from './planner/proposalText';
 import { MIN_ASCENT_TARGET_M } from './planner/planInput';
-import { ownLoop, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, nearbyAllowed, showsLoop, showsIndoorNote, showsPlanning, splitLoopNotes } from './placeAdviceUi';
+import { ownLoop, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, nearbyAllowed, showsLoop, showsIndoorNote, showsPlanning, splitLoopNotes, detailsAround } from './placeAdviceUi';
 
 const target: RouteTarget = { distanceKm: 10, ascentM: 200 };
 const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [], distanceM: 10_000, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
@@ -197,5 +197,19 @@ describe('a loop you tapped yourself', () => {
     expect(ownLoop(undefined, 'simple', 'simple')).toBeUndefined();
     // A drive or a closer hill keeps the map, so its advice stays too.
     for (const state of ['drive', 'nearer'] as const) expect(ownLoop({ ...away, state }, 'simple', 'simple')).toBeUndefined();
+  });
+});
+
+describe('what "Over deze route" leaves unsaid', () => {
+  const notes = ['Geen helling met een bekende hoogte op loopafstand.', 'Iets anders.'];
+  const said = (over: { round?: boolean; offered?: boolean; plan?: boolean }) => detailsAround({ notice: notes[0], notes, around: ['Geen trap.'], round: false, offered: false, plan: false, ...over });
+  it('says what there is not when nothing is offered', () => {
+    expect(said({})).toEqual({ notes, around: ['Geen trap.'] });
+  });
+  it('claims no missing hill once a place has a tile', () => {
+    expect(said({ offered: true })).toEqual({ notes: ['Iets anders.'], around: [] });
+  });
+  it('leaves it to the numbers and the plan under a round loop', () => {
+    expect(said({ round: true, plan: true })).toEqual({ notes: ['Iets anders.'], around: [] });
   });
 });

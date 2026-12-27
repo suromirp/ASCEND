@@ -12,7 +12,7 @@ const dim = { color: 'var(--color-ink-dim)' };
 // `compact` is the Briefing, with the map low so it stays above the fold: only the lines. The
 // bail point is then the number next to the distance.
 // `band`: the surface also as a bar, unpaved in ink and paved in the track colour.
-export function RouteInfo({ proposal, target, date, compact = false, noBack = false, band = false }: { proposal: RouteProposal; target: RouteTarget; date: string; compact?: boolean; noBack?: boolean; band?: boolean }) {
+export function RouteInfo({ proposal, target, date, compact = false, noBack = false, band = false, flatLine = true }: { proposal: RouteProposal; target: RouteTarget; date: string; compact?: boolean; noBack?: boolean; band?: boolean; flatLine?: boolean }) {
   const dark = useBackLine(proposal, target, date);
   const back = noBack ? undefined : dark;
   const profile = compact ? undefined : elevationProfile(proposal);
@@ -47,7 +47,7 @@ export function RouteInfo({ proposal, target, date, compact = false, noBack = fa
           ))}
         </svg>
       )}
-      {profile && <p className="text-xs leading-snug" style={dim}>{profile.line}</p>}
+      {profile && (flatLine || profile.kind === 'profile') && <p className="text-xs leading-snug" style={dim}>{profile.line}</p>}
       {unpaved !== undefined && (
         <span aria-hidden data-surface-band="" className="flex h-2 overflow-hidden rounded-full" style={{ background: 'var(--color-track)' }}>
           <span style={{ width: `${unpaved}%`, background: 'var(--color-ink-dim)' }} />

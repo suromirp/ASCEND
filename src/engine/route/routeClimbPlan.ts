@@ -132,9 +132,13 @@ function travelText(from: RoutePoint, spot: TrainingSpot): string {
   return routeWayText.plus.travel(minutes, walks);
 }
 
+/** How often you go up a hill for all the climb asked: the number on a place tile and in the words about it. */
+export const timesUp = (askedM: number, climbM: number): number => Math.max(1, Math.ceil(askedM / climbM));
+
+// `brief` says the plan in at most two sentences, for inside another card.
 export type OutdoorPlus =
-  | { kind: 'spot'; title: string; facts: string; sum: string; spotLine: string; spotId: string; info: string }
-  | { kind: 'treadmill'; title: string; facts: string; sum: string; noSpotLine: string; info: string };
+  | { kind: 'spot'; brief: string; title: string; facts: string; sum: string; spotLine: string; spotId: string; info: string }
+  | { kind: 'treadmill'; brief: string; title: string; facts: string; sum: string; noSpotLine: string; info: string };
 
 export interface OutdoorPlusInput {
   // The loop outdoors now chosen.
@@ -145,6 +149,15 @@ export interface OutdoorPlusInput {
   // Not every place could be read, so "there is none" is not known.
   spotsIncomplete?: boolean;
   driveLimitMin: number | undefined;
+  // The place offered as a tile: the words are then about that place, as long as it can be climbed here.
+  preferId?: string;
+}
+
+// Where you go up and what that gives; short of the climb asked, also how often all of it takes, as on the tile.
+function briefSpot(i: { outsideKm: string | undefined; reps: number; full: number; name: string; got: string; short: boolean; asked: string; time: string | undefined }): string {
+  const say = routeWayText.plus;
+  const plan = say.briefPlan(i.outsideKm, i.reps, i.name);
+  return `${plan} ${i.short && i.reps < i.full ? say.briefShort(i.time, i.got, i.asked, i.full) : say.briefGot(i.got, i.asked)}`;
 }
 
 // Only when climb is asked and the outdoor loop falls under SHORT_ASCENT: a real slope within
@@ -163,7 +176,8 @@ export function outdoorPlus(i: OutdoorPlusInput): OutdoorPlus | undefined {
     .filter((s) => climbable(s) && spotReachable(i.from, s, i.driveLimitMin))
     .map((s) => ({ s, dist: straightKm(i.from, s), reps: Math.ceil(missing / (s.climbM as number)) }))
     .sort((a, b) => Number(isStair(a.s)) - Number(isStair(b.s)) || Number(a.reps > MAX_SPOT_REPEATS) - Number(b.reps > MAX_SPOT_REPEATS) || a.dist - b.dist || a.s.id.localeCompare(b.s.id));
-  const pick = candidates[0];
+  const pick = candidates.find((c) => c.s.id === i.preferId) ?? candidates[0];
+  const metres = (m: number) => formatNumberNL(round10(m), 0);
   if (pick) {
     // Keeps the total near the training distance: the walk there and back and the repeats come
     // off, the rest is outdoors. If the gap does not fit, fewer repeats and an honest line.
@@ -191,6 +205,7 @@ export function outdoorPlus(i: OutdoorPlusInput): OutdoorPlus | undefined {
     const shortText = targetM > 0 && reps < pick.reps && shortM >= SHORT_LINE_M ? say.short(runTime === undefined ? km(targetM) : minutesText(runTime), hm(shortM)) : '';
     return {
       kind: 'spot',
+      brief: briefSpot({ outsideKm: keepOutside ? km(outsideM) : undefined, reps, full: timesUp(asked, pick.s.climbM as number), name: pick.s.name, got: metres(outsideUp + up), short: round10(outsideUp + up) < asked, asked: metres(asked), time: runTime === undefined ? undefined : minutesText(runTime) }),
       title: isStair(pick.s) ? say.stairs : say.hill,
       facts: `${say.facts(outsideText, then, pick.s.name, reps, hm(up))}${walkText}${shortText}`,
       sum: say.sum(km((keepOutside ? outsideM : 0) + walkM + climbM), hm(outsideUp + up)),
@@ -204,6 +219,7 @@ export function outdoorPlus(i: OutdoorPlusInput): OutdoorPlus | undefined {
   const limit = i.driveLimitMin;
   return {
     kind: 'treadmill',
+    brief: say.briefTreadmill(i.outdoor ? km(outKm) : undefined, minutes, TREADMILL_GRADE_PCT, metres(outUp + missing), metres(asked)),
     title: say.treadmill,
     facts: say.onTreadmill(outside, minutes, TREADMILL_GRADE_PCT, hm(missing)),
     sum: say.treadmillSum(km(outKm), hm(outUp + missing)),

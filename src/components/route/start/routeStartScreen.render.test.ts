@@ -421,7 +421,7 @@ describe('the climb the loop cannot give', () => {
   });
   it('"Over deze route" says nothing of what is not around you once a place is offered, and holds no card in a card', () => {
     guide.spots = spots(['Zandrug', 12, 40]);
-    show(model(short({ foundLines: ['Geen heuvels op loopafstand, binnen 3 km.'], plus: { kind: 'treadmill', title: 'T', facts: 'F.', sum: 'S', noSpotLine: 'N', info: 'i', href: '/plekken' } as never })));
+    show(model(short({ foundLines: ['Geen heuvels op loopafstand, binnen 3 km.'], plus: { kind: 'treadmill', title: 'T', brief: 'F.', facts: 'F.', sum: 'S', noSpotLine: 'N', info: 'i', href: '/plekken' } as never })));
     act(() => (document.querySelector('[data-route-card] button[aria-label^="Over deze route"]') as HTMLButtonElement ?? button('Over deze route')!).click());
     const details = document.querySelector('[data-route-details]')!;
     expect(details.textContent).not.toContain('Geen heuvels');
@@ -434,7 +434,7 @@ describe('the climb the loop cannot give', () => {
     expect([...document.querySelector('[data-route-details]')!.querySelectorAll('button')].map((b) => b.textContent)).toContain('GPX downloaden');
   });
   it('the climbing you can add elsewhere waits behind "Over deze route"', () => {
-    const extra = { plus: { kind: 'treadmill', title: 'Buiten plus de loopband', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
+    const extra = { plus: { kind: 'treadmill', title: 'Buiten plus de loopband', brief: 'Feiten.', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
     show(model(short(extra)));
     expect(said()).not.toContain('Buiten plus de loopband');
     act(() => (document.querySelector('[data-route-card] button[aria-label^="Over deze route"]') as HTMLButtonElement ?? button('Over deze route')!).click());

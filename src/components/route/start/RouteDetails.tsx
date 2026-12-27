@@ -6,21 +6,22 @@ import { useEffect, useRef } from 'react';
 import type { RouteProposal, RouteStyle } from '../../../models/route';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { loopTitle } from '../../../engine/route/routeSheet';
-import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
+import { detailsAround, splitLoopNotes } from '../../../engine/route/placeAdviceUi';
 import { detailLines, trayFacts } from '../../../engine/route/startTray';
 import { routeCues } from '../../../integrations/routeCues';
 import { RunLoopButton } from '../guide/RunLoopButton';
 import { LoopMark } from '../LoopMark';
 import { RouteInfo } from '../RouteInfo';
 import { RouteOutdoorPlus } from '../RouteClimbRows';
+import type { ClimbPlace } from '../../../engine/route/startPlaces';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import { GpxFallback } from './GpxFallback';
 
 const dim = { color: 'var(--color-ink-dim)' };
 
-// `proposal`: absent when there is no loop, and then only the climbing elsewhere shows. `placesOffered`: a hill further
-// away stands on this screen, so nothing here says what there is not around you.
-export function RouteDetails({ model, proposal, date, style, placesOffered = false }: { model: RouteSearchModel; proposal?: RouteProposal; date: string; style?: RouteStyle; placesOffered?: boolean }) {
+// `proposal`: absent when there is no loop, and then only the climbing elsewhere shows. `offered`: the first place with
+// a hill that has a tile on this screen; the plan with a hill is then about that place and nothing here says there is none.
+export function RouteDetails({ model, proposal, date, style, offered }: { model: RouteSearchModel; proposal?: RouteProposal; date: string; style?: RouteStyle; offered?: ClimbPlace }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView?.({ block: 'nearest' });
@@ -32,21 +33,24 @@ export function RouteDetails({ model, proposal, date, style, placesOffered = fal
   const shown = proposal ? splitLoopNotes(proposal, target, notes, { covered: facts?.off !== undefined || !!facts?.climb?.short }).amber[0] : undefined;
   // Amber here only for the road: a missed goal already stands in amber in the numbers, so its sentence is plain.
   const split = proposal ? splitLoopNotes(proposal, target, notes, { covered: true }) : { amber: [], quiet: [] };
-  const amber = split.amber.filter((n) => n !== shown);
-  const plain = notes.filter((n) => !split.amber.includes(n) && !split.quiet.includes(n) && n !== shown);
-  const lines = detailLines({ wind: model.other.windLine, map: model.mapLine, around: placesOffered ? [] : model.foundLines, loop: [...split.quiet, ...plain] });
+  const plus = (offered && model.plusAt?.(offered.key)) || model.plus;
+  const round = proposal?.style === 'adventure';
+  const said = detailsAround({ notice: proposal?.notice, notes, around: model.foundLines, round, offered: !!offered, plan: !!plus });
+  const amber = split.amber.filter((n) => n !== shown && said.notes.includes(n));
+  const plain = said.notes.filter((n) => !split.amber.includes(n) && !split.quiet.includes(n) && n !== shown);
+  const lines = detailLines({ wind: model.other.windLine, map: model.mapLine, around: said.around, loop: [...split.quiet.filter((n) => said.notes.includes(n)), ...plain] });
   return (
     <div ref={box} className="flex flex-col gap-2 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)' }} data-route-details="">
       {proposal && (
         <>
           <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(proposal, target, notes)}<LoopMark proposal={proposal} target={target} /></p>
           {/* The line about the dark stands in the card itself. */}
-          <RouteInfo proposal={proposal} target={target} date={date} noBack band />
+          <RouteInfo proposal={proposal} target={target} date={date} noBack band flatLine={!round} />
         </>
       )}
       {amber.map((n) => <p key={n} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{n}</p>)}
       {lines.map((n) => <p key={n} className="text-xs leading-snug" style={dim}>{n}</p>)}
-      {model.plus && <RouteOutdoorPlus plus={model.plus} short />}
+      {plus && <RouteOutdoorPlus plus={plus} short />}
       {/* With a watch app the main way sends the route; the file itself comes straight from here, nothing sent. */}
       {proposal && model.sender && <GpxFallback key={proposal.distanceM} points={proposal.points} style={style ?? 'simple'} distanceM={proposal.distanceM} date={date} />}
       {/* An app from before the cues: here it says where the new one is. */}
