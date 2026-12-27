@@ -12,7 +12,9 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Base64;
 
 import androidx.core.app.NotificationManagerCompat;
@@ -80,10 +82,13 @@ public class RouteCuesPlugin extends Plugin {
         out.put("gps", places != null && places.isProviderEnabled(LocationManager.GPS_PROVIDER));
         out.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
         out.put("earbuds", earbuds());
+        PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        out.put("saver", power != null && power.isPowerSaveMode());
         // What an app from before these parts leaves out.
         out.put("testMode", true);
         out.put("spokenMetres", true);
         out.put("changeSound", true);
+        out.put("roundabouts", true);
         call.resolve(out);
     }
 
@@ -139,6 +144,17 @@ public class RouteCuesPlugin extends Plugin {
             RouteCueService.stop(getContext());
             call.resolve();
         });
+    }
+
+    /** Opens the page of the phone where power saving goes off. */
+    @PluginMethod
+    public void openSaver(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS));
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("no such page", "settings");
+        }
     }
 
     /** Shows the screen of the run above the lock screen, for as long as the run goes on. */
@@ -339,6 +355,7 @@ public class RouteCuesPlugin extends Plugin {
         guide.distanceKm = texts.optString("distanceKm", "{km} km");
         guide.left = texts.optString("left", "{km} km");
         guide.back = texts.optString("back", "{time}");
+        guide.saver = texts.optString("saver", "");
         guide.signs = new HashMap<>();
         JSObject signs = call.getObject("signs", new JSObject());
         for (Iterator<String> keys = signs.keys(); keys.hasNext(); ) {
@@ -376,6 +393,12 @@ public class RouteCuesPlugin extends Plugin {
         out.put("locked", lockScreen().isDeviceLocked());
         if (state.speedMps > 0) out.put("speedMps", state.speedMps);
         if (state.backAtMs > 0) out.put("backAtMs", state.backAtMs);
+        if (state.saver) out.put("saver", true);
+        if (state.silent) out.put("silent", true);
+        if (state.heardKey != null) {
+            out.put("heardKey", state.heardKey);
+            out.put("heardSec", (SystemClock.elapsedRealtime() - state.heardMs) / 1000.0);
+        }
         if (state.log != null) out.put("log", state.log);
         if (state.nextKey != null) {
             out.put("nextKey", state.nextKey);

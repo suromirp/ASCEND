@@ -86,7 +86,7 @@ describe('tracedLine', () => {
   it('says one thing on a roundabout', async () => {
     const round = path([0, 0], [100, 0], [115, -15], [130, 0], [130, 100]);
     const named = [turn([100, 0], -90, 90, 100, { kind: 'roundabout', side: undefined, lengthM: 45 })];
-    expect(heard(await trace(round, named, paths(round, [[100, 0], [115, -15], [130, 0]])))).toEqual([['left', 100]]);
+    expect(heard(await trace(round, named, paths(round, [[100, 0], [115, -15], [130, 0]])))).toEqual([['roundLeft', 100]]);
   });
   it('keeps a fork on a straight piece of a saved route, which has no points there', async () => {
     const saved = simplifyTrack(path([0, 0], [600, 0], [600, 600]).map((p) => ({ ...p, ele: 5 })));

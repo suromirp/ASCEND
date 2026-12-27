@@ -24,8 +24,12 @@ const AROUND = 'M15.5 20V7.5a3.5 3.5 0 0 0-7 0V19M4.5 15l4 4 4-4';
 const STRAIGHT = 'M12 20V5M5.5 11.5 12 5l6.5 6.5';
 const FINISH = 'M6.5 21V4h11l-3 4 3 4h-11';
 
+// Half a roundabout with your way through it.
+const ROUND_RIGHT = { d: 'M9.5 22.5v-4a6 6 0 0 0 6-6h7M19 9l3.5 3.5L19 16', behind: 'M9.5 6.5a6 6 0 1 0 0 12a6 6 0 1 0 0-12' };
+const ROUND_STRAIGHT = { d: 'M12 23v-4a6 6 0 0 0 0-12V1.5M8.5 5 12 1.5 15.5 5', behind: 'M12 7a6 6 0 1 0 0 12a6 6 0 1 0 0-12' };
+
 /** In a box of 24 by 24, drawn as a line. The notification of the phone draws the same ones. */
-export const SIGNS: Partial<Record<CueSound | 'straight', { d: string; mirrored?: boolean }>> = {
+export const SIGNS: Partial<Record<CueSound | 'straight', { d: string; mirrored?: boolean; /** Lies faint behind it. */ behind?: string }>> = {
   straight: { d: STRAIGHT },
   right: { d: RIGHT },
   left: { d: RIGHT, mirrored: true },
@@ -33,6 +37,11 @@ export const SIGNS: Partial<Record<CueSound | 'straight', { d: string; mirrored?
   'left-right': { d: RIGHT_LEFT, mirrored: true },
   'right-right': { d: RIGHT_RIGHT },
   'left-left': { d: RIGHT_RIGHT, mirrored: true },
+  roundRight: ROUND_RIGHT,
+  roundLeft: { ...ROUND_RIGHT, mirrored: true },
+  roundStraight: ROUND_STRAIGHT,
+  exitRight: { d: RIGHT },
+  exitLeft: { d: RIGHT, mirrored: true },
   around: { d: AROUND },
   end: { d: FINISH },
   // Turned toward the line by TurnStrip.

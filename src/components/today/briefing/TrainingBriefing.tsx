@@ -342,7 +342,7 @@ export function TrainingBriefing({
       : canRun
       ? (
         <div className="flex items-stretch gap-2">
-          <PrimaryButton onClick={() => openGuidedRun(sendable.proposal.points)}>{guideText.open}</PrimaryButton>
+          <PrimaryButton onClick={() => openGuidedRun(sendable.proposal.points, template.id)}>{guideText.open}</PrimaryButton>
           {watchIcon}
         </div>
       )
@@ -442,7 +442,7 @@ export function TrainingBriefing({
               {showSaved && saved && session ? (
                 <>
                   <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={() => { otherRoute(); openRoute(); }} />
-                  <BriefingKeptRoute route={saved} target={routeMap?.target} base={model.base} photo={model.photo} onOpen={openWhere} share={mapShare} noRun={runInBar} />
+                  <BriefingKeptRoute route={saved} templateId={template.id} target={routeMap?.target} base={model.base} photo={model.photo} onOpen={openWhere} share={mapShare} noRun={runInBar} />
                   {placeNote && <p role="status" className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{placeNote}</p>}
                 </>
               ) : (

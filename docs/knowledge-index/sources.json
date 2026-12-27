@@ -62,7 +62,7 @@
     "running-and-tests",
     "integrations-and-data"
    ],
-   "core": "The guided run in full: what the test mode keeps and how a log runs again on a computer, when the voice says metres, and how turns are found.",
+   "core": "The guided run in full: what the test mode keeps and how a log runs again on a computer, when a cue sounds and when the voice says metres, roundabouts, power saving, the lock screen, and how turns are found.",
    "state": "holds"
   },
   "docs/architecture/history-and-logs.md": {

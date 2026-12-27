@@ -189,7 +189,7 @@ function LoopPlace({ model, onBigger, date, covered, noRun, share }: { model: Ro
           {model.more && <p role="status" className="text-xs leading-snug" style={dim}>{routeStartText.stillSearching}</p>}
         </div>
       )}
-      {proposal && !noRun && <RunLoopButton points={proposal.points} />}
+      {proposal && !noRun && <RunLoopButton points={proposal.points} templateId={model.templateId} />}
       {date && proposal && <RouteInfo proposal={proposal} target={target} date={date} compact />}
       {/* A missing map of the area shows as an icon beside the distance; the explanation is in the sheet "Route". */}
     </div>

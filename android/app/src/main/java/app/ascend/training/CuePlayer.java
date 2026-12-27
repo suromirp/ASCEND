@@ -39,7 +39,7 @@ final class CuePlayer {
         String words(int metres) { return sayAt == null || metres <= 0 ? say : sayAt.replace("{m}", String.valueOf(metres)); }
     }
 
-    /** For the log of the test mode: `how` is voice, tone, buzz, muted, refused or failed. */
+    /** For the log of the test mode: `how` is voice, tone, buzz, muted, quiet, refused or failed. */
     interface Heard { void heard(String key, String how, String said); }
 
     private static final long[] LEFT = {0, 550};
@@ -51,6 +51,8 @@ final class CuePlayer {
     // Once it speaks it may finish: with the metres it is a longer sentence.
     private static final long FINISH_LIMIT_MS = 8000;
     private static final double BEFORE_NUMBER_SEC = 0.3;
+    private static final double TONE_START_SEC = 0.6;
+    private static final double MAX_START_SEC = 2;
 
     private final Context context;
     private final Handler handler;
@@ -122,12 +124,23 @@ final class CuePlayer {
     /** From the cue to the number, as long as it took the last time. */
     double voiceWaitSec() { return waitSec; }
 
+    /** Nothing to hear and nothing to feel. */
+    boolean silent() { return sounds.isEmpty() && !vibrate; }
+
+    /** From the call to the first sound you hear in wireless earbuds. */
+    double startSec() { return voiceReady ? Math.min(MAX_START_SEC, waitSec) : TONE_START_SEC; }
+
     /** `metres` to the turn, or 0 when that is not sure. */
     void play(String key, int metres) {
         if (released) return;
         playing = key;
-        if (vibrate) buzz(key);
         Sound sound = sounds.get(key);
+        // Straight across a roundabout is only a word; a vibration or a tone would say that you turn.
+        if (key.equals("roundStraight") && (sound == null || sound.say == null || !voiceReady)) {
+            to.heard(key, "quiet", null);
+            return;
+        }
+        if (vibrate) buzz(key);
         if (sound == null || (sound.wav == null && sound.say == null)) {
             to.heard(key, vibrate ? "buzz" : sounds.isEmpty() ? "muted" : "failed", null);
             return;
@@ -216,8 +229,8 @@ final class CuePlayer {
         Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
         if (vibrator == null || !vibrator.hasVibrator()) return;
         long[] pattern = SHORT;
-        if (key.startsWith("left")) pattern = LEFT;
-        else if (key.startsWith("right")) pattern = RIGHT;
+        if (key.startsWith("left") || key.endsWith("Left")) pattern = LEFT;
+        else if (key.startsWith("right") || key.endsWith("Right")) pattern = RIGHT;
         else if (key.equals("around") || key.equals(RouteFollower.OFF) || key.equals(RouteFollower.LOST) || key.equals(RouteFollower.STOP)) pattern = ATTENTION;
         // As an alarm it also comes through with the screen off and in the quiet mode of the phone.
         vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1),

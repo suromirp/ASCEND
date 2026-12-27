@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { TurnHint, TurnLine } from '../../../models/turnCue';
+import { withRoundabouts } from './roundabouts';
+import { turnCues, withoutRounds } from './turnCues';
+
+const M = 1 / 111_195;
+const K = Math.cos((52 * Math.PI) / 180);
+const at = ([x, y]: number[]) => ({ lat: 52 + y * M, lon: 5 + (x * M) / K });
+const RING = { ...at([0, 0]), radiusM: 15 };
+
+/** A path beside the road, from the south; each corner in the middle gets the hint the planner gives a bend there. */
+function path(...corners: number[][]): TurnLine {
+  const heading = (i: number) => (Math.atan2(corners[i + 1][0] - corners[i][0], corners[i + 1][1] - corners[i][1]) * 180) / Math.PI;
+  const hints = corners.slice(1, -1).map((_, i): TurnHint => {
+    const angle = ((heading(i + 1) - heading(i) + 540) % 360) - 180;
+    return { at: i + 1, kind: Math.abs(angle) < 20 ? 'straight' : 'turn', side: angle < 0 ? 'left' : 'right', angle };
+  });
+  return { points: corners.map(at), hints };
+}
+const keys = (line: TurnLine, rings = [RING]) => turnCues(withRoundabouts(line, rings)).map((c) => c.key);
+
+const ACROSS = path([5, -200], [5, -26], [24, -10], [24, 10], [5, 26], [5, 200]);
+// By the outside of the ring, past the arm to the right and the one ahead.
+const LEFT = path([5, -200], [5, -26], [25, -12], [25, 12], [5, 26], [-26, 5], [-200, 5]);
+
+describe('a roundabout', () => {
+  it('straight across is one cue instead of a string of bends', () => {
+    expect(turnCues(ACROSS).length).toBeGreaterThan(1);
+    expect(keys(ACROSS)).toEqual(['roundStraight']);
+  });
+
+  it('says ahead of it which way, and again where you leave it', () => {
+    const cues = turnCues(withRoundabouts(LEFT, [RING]));
+    expect(cues.map((c) => c.key)).toEqual(['roundLeft', 'exitLeft']);
+    expect(cues[1].atM - cues[0].atM).toBeGreaterThan(60);
+    expect(cues[0].lastM).toBeLessThan(cues[1].atM);
+  });
+
+  it('a right turn just before the ring is one cue', () => {
+    expect(keys(path([5, -200], [5, -26], [200, -26]))).toEqual(['roundRight']);
+  });
+
+  it('says it too where the path bends without a hint', () => {
+    const wide = path([5, -200], [5, -40], [15, -20], [40, -5], [200, -5]);
+    expect(keys({ ...wide, hints: [] })).toEqual(['roundRight']);
+  });
+
+  it('stays silent straight across without a bend, and for a street that only comes near', () => {
+    expect(keys({ ...path([5, -200], [5, 0], [5, 200]), hints: [] })).toEqual([]);
+    expect(keys(path([-200, -45], [0, -45], [0, -200]))).toEqual(['right']);
+  });
+
+  it('leaves turning back, the start and a large ring alone', () => {
+    const back: TurnLine = { points: [[5, -200], [5, -20], [5, -200]].map(at), hints: [{ at: 1, kind: 'around', angle: 180 }] };
+    expect(keys(back)).toEqual(['around']);
+    const start = path([5, -20], [24, 0], [5, 26], [5, 200]);
+    expect(keys(start)).toEqual(turnCues(start).map((c) => c.key));
+    expect(keys(ACROSS, [{ ...RING, radiusM: 80 }])).toEqual(turnCues(ACROSS).map((c) => c.key));
+  });
+
+  it('two rings beside each other do not take the same bends twice', () => {
+    expect(keys(ACROSS, [RING, { ...at([0, 20]), radiusM: 12 }])).toEqual(['roundStraight']);
+  });
+
+  it('an app from before this hears only the side', () => {
+    expect(withoutRounds(turnCues(withRoundabouts(LEFT, [RING]))).map((c) => c.key)).toEqual(['left', 'left']);
+    expect(withoutRounds(turnCues(withRoundabouts(ACROSS, [RING])))).toEqual([]);
+  });
+});

@@ -29,6 +29,10 @@ interface RouteCuesCheck {
   testMode?: boolean;
   spokenMetres?: boolean;
   changeSound?: boolean;
+  /** Knows the cues for a roundabout. */
+  roundabouts?: boolean;
+  /** The phone saves power, and may then stop the gps with the screen off. */
+  saver?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -49,7 +53,7 @@ interface GuidedRun {
   language: string;
   /** The test mode keeps the run, with this on top of it. */
   log?: Record<string, unknown>;
-  texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; /** With "{km}". */ distanceKm: string; left: string; /** With "{time}". */ back: string; labels: Record<CueSound, string> };
+  texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; /** With "{km}". */ distanceKm: string; left: string; /** With "{time}". */ back: string; saver: string; labels: Record<CueSound, string> };
   /** The arrows of the notification, as lines in a box of 24 by 24. */
   signs: Partial<Record<CueSound | 'straight', { d: string; mirrored?: boolean }>>;
 }
@@ -71,6 +75,13 @@ export interface GuidedState {
   backAtMs?: number;
   /** The phone is locked and shows the run above its lock screen. */
   locked?: boolean;
+  /** The last cue that sounded, and how long ago. */
+  heardKey?: CueSound;
+  heardSec?: number;
+  /** The phone saves power. */
+  saver?: boolean;
+  /** You chose silence for this run. */
+  silent?: boolean;
   /** Only in the test mode: whether the run is being kept. */
   log?: 'on' | 'failed';
 }
@@ -83,6 +94,7 @@ interface RouteCuesPlugin {
   status(): Promise<GuidedState>;
   overLock(options: { on: boolean }): Promise<void>;
   unlock(): Promise<{ unlocked: boolean }>;
+  openSaver(): Promise<void>;
   preview(options: { key: CueSound; sounds: CueSounds; vibrate: boolean; language: string; metres: number }): Promise<{ voice?: boolean } | undefined>;
   logs(): Promise<{ logs: RunLogFile[] }>;
   shareLog(options: { name: string }): Promise<void>;
@@ -102,6 +114,8 @@ export interface RouteCues {
   overLock(on: boolean): Promise<void>;
   /** Asks for the code when the phone is locked. False when you do not give it. */
   unlock(): Promise<boolean>;
+  /** The page of the phone where power saving goes off. */
+  openSaver(): Promise<void>;
   /** False when the phone has no voice for this language, so that you heard the tone. */
   preview(key: CueSound, sound: CueAudio, options: { vibrate: boolean; language: string; metres: number }): Promise<boolean>;
   logs(): Promise<RunLogFile[]>;
@@ -133,6 +147,7 @@ export function routeCues(): RouteCues | 'missing' | null {
     overLock: (on) => native.overLock({ on }).catch(() => undefined),
     // An app without this never shows anything above the lock screen, so there is nothing to unlock.
     unlock: () => native.unlock().then((answer) => answer.unlocked, () => true),
+    openSaver: () => native.openSaver().catch(() => undefined),
     preview: async (key, sound, options) => (await native.preview({ key, sounds: { [key]: sound }, ...options }))?.voice !== false,
     logs: async () => (await native.logs()).logs,
     shareLog: (name) => native.shareLog({ name }),

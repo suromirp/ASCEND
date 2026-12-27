@@ -8,7 +8,7 @@ const KEY = 'ascend.foundTurns';
 const KEPT = 5;
 
 // Goes up when the way the turns are found changes, so that an old line is not followed any longer.
-const VERSION = 2;
+const VERSION = 3;
 // Paths change.
 const KEPT_MS = 30 * 24 * 3_600_000;
 

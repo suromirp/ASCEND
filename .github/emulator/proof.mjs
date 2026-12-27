@@ -170,6 +170,22 @@ try {
   const status = () => p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'status', {}));
   const now = await status(); log('status:', JSON.stringify(now)); check('the pace right now is there', now.speedMps > 3 && now.speedMps < 5, now.speedMps);
   log('notice:', notice()); log(sh('dumpsys notification --noredact').split('\n').filter((l) => /flags=|requestPromoted|shortCritical|android.text=|android.title=/.test(l)).slice(0, 12).join(' ## '));
+  check('the pace is on the screen, with what the training asks when it is known', /Tempo nu/.test(await text()));
+  // Another sound while running.
+  await click('Geluid wisselen', 1000); png('m1-sound');
+  await p.getByRole('radio', { name: 'Stil', exact: true }).click(); await sleep(2500);
+  check('silence from the screen: the phone knows it', (await status()).silent === true, JSON.stringify(await status()).slice(-120));
+  await click('Geluid wisselen', 1000); await p.getByRole('radio', { name: 'Toon', exact: true }).click(); await sleep(3500);
+  check('sound again from the screen', !(await status()).silent);
+  // Power saving comes on during the run.
+  sh('dumpsys battery unplug'); sh('cmd power set-mode 1'); await sleep(3500); png('m2-saver');
+  check('power saving on: the screen says it', /Spaarstand staat aan/.test(await text()), (await text()).slice(0, 200));
+  check('power saving on: the log says it, with what it does to the gps', rows().some((l) => /power saving on/.test(l)), rows().filter((l) => /power saving/.test(l)).join(' '));
+  log('notice with power saving:', sh('dumpsys notification --noredact').split('\n').filter((l) => /android.text=/.test(l)).slice(0, 2).join(' '));
+  await click(/^Spaarstand/, 3000); png('m3-saver-page'); log('page:', sh('dumpsys activity activities | grep topResumedActivity').trim());
+  check('one tap opens the page of the phone', /settings/i.test(sh('dumpsys activity activities | grep topResumedActivity')));
+  sh('input keyevent KEYCODE_BACK'); await sleep(1500); sh('cmd power set-mode 0'); sh('dumpsys battery reset'); await sleep(3500);
+  check('power saving off: the notice is gone', !/Spaarstand/.test(await text()));
   await lockOn();
   sh('input keyevent KEYCODE_SLEEP'); await sleep(3000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(3000); png('l1-above-lock');
   check('locked: the run stands above the lock screen', occluded(), lockState()); log('screen:', (await text()).slice(-200));
@@ -270,7 +286,15 @@ try {
   sh('input keyevent KEYCODE_SLEEP'); await sleep(2500); sh('input keyevent KEYCODE_WAKEUP'); await sleep(2500); const above = occluded();
   await p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'stop', {})); await sleep(3000); png('l10-ended-locked');
   check('the run ends while locked: the lock screen is back', above && !occluded(), lockState());
-  await lockOff(); await click('Klaar', 2000, { exact: true });
+  await lockOff(); sh(`am start -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3000);
+  check('unlocked again: the app says the cues stopped', /Seintjes gestopt/.test(await text()));
+  await click('Klaar', 2000, { exact: true });
+  // The same with the screen off, as in a pocket.
+  m = 0; geo(at(0)); await click('Loop deze route', 3000); await press(); await go(40); await lockOn();
+  sh('input keyevent KEYCODE_SLEEP'); await sleep(2500);
+  await p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'stop', {})); await sleep(3000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(3000); png('l11-ended-dark');
+  check('the run ends with the screen off: the lock screen is back', !occluded(), lockState());
+  await lockOff(); sh(`am start -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3000); await click('Klaar', 2000, { exact: true });
   const more = logs().length;
   // Killed halfway: what was written stays.
   m = 0; geo(at(0)); await click('Loop deze route', 3000); await press(); await go(60);

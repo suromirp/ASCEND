@@ -90,7 +90,7 @@ public class RouteFollowerTest {
     public void saysEachTurnOnceJustBeforeItAndThenTheEnd() {
         Run run = new Run(follower(SQUARE, RIGHTS)).along(SQUARE);
         assertEquals(Arrays.asList("right", "right", "right", "end"), run.heard);
-        for (int i = 0; i < 3; i++) assertEquals((i + 1) * 1000 - 21, run.atM.get(i), 3);
+        for (int i = 0; i < 3; i++) assertEquals((i + 1) * 1000 - 29, run.atM.get(i), 3);
         assertTrue(run.follower.isDone());
         assertNull(run.follower.nextCue());
     }
@@ -140,7 +140,7 @@ public class RouteFollowerTest {
         Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 940}, new double[] {60, 1000}, new double[] {1000, 1000});
         assertEquals("right", run.heard.get(run.heard.size() - 1));
         assertFalse(run.heard.contains("off"));
-        assertEquals(1979, run.atM.get(run.atM.size() - 1), 4);
+        assertEquals(1971, run.atM.get(run.atM.size() - 1), 4);
     }
 
     @Test
@@ -180,18 +180,73 @@ public class RouteFollowerTest {
 
     @Test
     public void saysOnceThatThePlaceIsGoneAndGoesOnAfterwards() {
-        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 500}).silence(60);
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 900}).silence(60);
         assertEquals(Collections.singletonList("lost"), run.heard);
         assertTrue(run.follower.isLost());
-        run.along(new double[] {0, 660}, new double[] {0, 1000});
+        run.along(new double[] {0, 940}, new double[] {0, 1000});
         assertEquals(Arrays.asList("lost", "right"), run.heard);
     }
 
     @Test
+    public void aLossOnALongStraightPieceIsSaidOnlyWhenATurnComesNear() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 700}).silence(80);
+        assertEquals(Collections.emptyList(), run.heard);
+        assertTrue(run.follower.isLost());
+        run.silence(10);
+        assertEquals(Collections.singletonList("lost"), run.heard);
+        // Never longer than two minutes, however far the next turn is.
+        run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 100}).silence(119);
+        assertEquals(Collections.emptyList(), run.heard);
+        assertEquals(Collections.singletonList("lost"), run.silence(3).heard);
+    }
+
+    @Test
+    public void aTurnSoundsInTimeWhenThePlacesComeInFits() {
+        for (int gap = 2; gap <= 14; gap++) {
+            Run run = new Run(follower(SQUARE, RIGHTS));
+            double soundedM = Double.NaN;
+            for (int sec = 0; sec * SPEED < 1000; sec++) {
+                int before = run.heard.size();
+                if (sec % gap == 0) run.place(0, sec * SPEED, SPEED, 0);
+                else run.silence(1);
+                if (run.heard.size() > before) soundedM = 1000 - sec * SPEED;
+            }
+            assertEquals("gap " + gap, Collections.singletonList("right"), run.heard);
+            assertEquals("gap " + gap, 28, soundedM, 6);
+        }
+    }
+
+    @Test
+    public void aRoundaboutSoundsAheadOfItAndAtTheExit() {
+        // The exit 50 m further; a straight one of 80 m does not hold up the turn behind it.
+        Run run = new Run(follower(SQUARE, Arrays.asList(cue("roundLeft", 400), cue("exitLeft", 450), new RouteFollower.Cue("roundStraight", 700, 780), cue("right", 1000))));
+        run.accuracy = 10;
+        run.along(new double[] {0, 0}, new double[] {0, 990});
+        assertEquals(Arrays.asList("roundLeft", "exitLeft", "roundStraight", "right"), run.heard);
+        assertEquals(370, run.atM.get(0), 12);
+        assertTrue("after the first bend, before the exit: " + run.atM.get(1), run.atM.get(1) > 405 && run.atM.get(1) < 440);
+    }
+
+    @Test
+    public void standingStillWithoutPlacesDoesNotBringTheTurnCloser() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 950}).stand(0, 950, 3).silence(15);
+        assertEquals(Collections.emptyList(), run.heard);
+    }
+
+    @Test
+    public void anUnsureOrLatePlaceSoundsEarlier() {
+        Run run = new Run(follower(SQUARE, RIGHTS));
+        run.accuracy = 25;
+        run.follower.late(2);
+        run.along(new double[] {0, 0}, new double[] {0, 1000});
+        assertEquals(1000 - 42, run.atM.get(0), 3);
+    }
+
+    @Test
     public void aVaguePlaceCountsAsNone() {
-        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 500});
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 900});
         run.accuracy = 80;
-        run.stand(300, 500, 25);
+        run.stand(300, 900, 25);
         assertEquals(Collections.singletonList("lost"), run.heard);
         assertFalse(run.follower.isOff());
     }
@@ -299,7 +354,7 @@ public class RouteFollowerTest {
 
     @Test
     public void aSecondLossOfThePlaceIsSaidLater() {
-        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 100}).silence(30).stand(0, 100, 2).silence(60);
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 900}).silence(30).stand(0, 900, 2).silence(60);
         assertEquals(Collections.singletonList("lost"), run.heard);
         run.silence(120);
         assertEquals(Arrays.asList("lost", "lost"), run.heard);
@@ -366,7 +421,7 @@ public class RouteFollowerTest {
 
     @Test
     public void aLossAfterACueIsSaidAtOnce() {
-        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 940}).silence(25).along(new double[] {0, 970}, new double[] {0, 990}).silence(25);
+        Run run = new Run(follower(SQUARE, Arrays.asList(cue("right", 1000), cue("left", 1080)))).along(new double[] {0, 0}, new double[] {0, 900}).silence(25).along(new double[] {0, 940}, new double[] {0, 990}).silence(25);
         assertEquals(Arrays.asList("lost", "right", "lost"), run.heard);
     }
 

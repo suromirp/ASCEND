@@ -11,8 +11,9 @@ import { RouteMap } from '../../route/RouteMap';
 import { RunLoopButton } from '../../route/guide/RunLoopButton';
 import type { MapShare } from '../../route/mapShare';
 
-export function BriefingKeptRoute({ route, target, base, photo, onOpen, share, noRun }: {
+export function BriefingKeptRoute({ route, templateId, target, base, photo, onOpen, share, noRun }: {
   route: SessionRoute;
+  templateId: string;
   // What the training asks of a loop, for the words about the climb.
   target?: RouteTarget;
   base: MapBase;
@@ -37,7 +38,7 @@ export function BriefingKeptRoute({ route, target, base, photo, onOpen, share, n
         share={share}
       />
       <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{ROUTE_STYLE_NAME[route.style]} · {sessionRouteFacts(route, target)}</p>
-      {!noRun && <RunLoopButton points={route.points} />}
+      {!noRun && <RunLoopButton points={route.points} templateId={templateId} />}
     </div>
   );
 }

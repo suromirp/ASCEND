@@ -6,9 +6,9 @@ import { Icon, type IconName } from '../../core/icons';
 import { CLIMB_COLOR, GROUND_COLOR } from './guideLook';
 
 /** A round button on the map: 56 px, because you tap it while running. */
-export function MapRound({ label, onClick, icon, children }: { label: string; onClick: () => void; icon?: IconName; children?: ReactNode }) {
+export function MapRound({ label, onClick, icon, on, children }: { label: string; onClick: () => void; icon?: IconName; /** For a button that opens something. */ on?: boolean; children?: ReactNode }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full border text-[17px] font-bold" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }}>
+    <button type="button" aria-label={label} aria-expanded={on} onClick={onClick} className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full border text-[17px] font-bold" style={{ background: on ? 'var(--color-ink)' : 'var(--color-bg)', borderColor: 'var(--color-card-border)', color: on ? 'var(--color-bg)' : 'var(--color-ink)' }}>
       {icon ? <Icon name={icon} size={24} /> : children}
     </button>
   );

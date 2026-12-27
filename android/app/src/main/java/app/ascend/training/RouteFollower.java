@@ -32,6 +32,19 @@ final class RouteFollower {
     private static final double SKIP_M = 500;
     private static final double MIN_LEAD_M = 12;
     private static final double MAX_LEAD_M = 45;
+    // A place tells where you were: the gps smooths, and gives one each second at best. In a pocket it is less sure too.
+    private static final double PLACE_LATE_SEC = 1.5;
+    private static final double UNSURE_SHARE = 0.4;
+    private static final double MAX_EARLIER_M = 25;
+    // Earlier only when the turn before is this far behind you: waiting at it, a place can jump past it.
+    private static final double WELL_PAST_M = 25;
+    // Places that stay away for a moment: you run on, so the next turn comes closer. Longer is a guess.
+    private static final long GUESS_FROM_MS = 1500;
+    private static final long GUESS_TO_MS = 15_000;
+    // Without a place, straight on stays right until a turn can be this close; then you hear that the place is gone.
+    private static final double LOST_BEFORE_M = 60;
+    private static final double LOST_SPEED = 2.5;
+    private static final long LOST_QUIET_MS = 120_000;
     // Below this speed the direction of the place means nothing.
     private static final double MOVING = 1.5;
     private static final double OTHER_WAY_DEG = 100;
@@ -104,6 +117,8 @@ final class RouteFollower {
     private boolean lostUnsaid;
     private double alongM;
     private double speed;
+    private double unsureM;
+    private double lateSec;
     private int next;
     private Cue heard;
     private long holdUntilMs;
@@ -182,18 +197,37 @@ final class RouteFollower {
     /** How long you have stayed in one place, on the route or beside it. */
     long stillMs(long nowMs) { return stillSinceMs < 0 ? 0 : nowMs - stillSinceMs; }
 
+    /** How long it takes before you hear a cue: the age of the place and the start of the sound together. */
+    void late(double sec) { lateSec = Math.max(0, sec); }
+
     /** Time went by without a usable place. Gives the sound to play, or null. */
     String tick(long nowMs) {
         if (startMs < 0) startMs = nowMs;
         if (done || (lost && !lostUnsaid)) return null;
+        toTurnM = Double.NaN;
+        String guessed = guess(nowMs);
+        if (guessed != null) return guessed;
         boolean silent = lastFixMs >= 0 ? nowMs - lastFixMs >= LOST_MS : nowMs - startMs >= WAIT_MS;
         if (!silent) return null;
         lost = true;
         // Too soon after the last time: said later, because silence would mean straight on.
-        lostUnsaid = nowMs - lostSaidMs < LOST_AGAIN_MS;
+        lostUnsaid = nowMs - lostSaidMs < LOST_AGAIN_MS || onlyStraightOn(nowMs);
         if (lostUnsaid) return null;
         lostSaidMs = nowMs;
         return LOST;
+    }
+
+    /** The cue of a turn you reach while the places stay away. Too early does less harm than after the turn. */
+    private String guess(long nowMs) {
+        long since = nowMs - lastFixMs;
+        if (!matched || off || awaySinceMs >= 0 || holdUntilMs > 0 || speed < MOVING || since < GUESS_FROM_MS || since > GUESS_TO_MS) return null;
+        return next < cues.size() ? sound(alongM + speed * since / 1000.0) : null;
+    }
+
+    private boolean onlyStraightOn(long nowMs) {
+        if (!matched || off || awaySinceMs >= 0 || nowMs - lastFixMs > LOST_QUIET_MS) return false;
+        double turn = next < cues.size() ? ahead().atM : totalM();
+        return turn - alongM - Math.max(speed, LOST_SPEED) * (nowMs - lastFixMs) / 1000.0 > LOST_BEFORE_M;
     }
 
     /** A new place. `speedMs` and `bearing` are NaN when the phone does not know them. Gives the sound, or null. */
@@ -211,6 +245,7 @@ final class RouteFollower {
         if (!(accuracyM <= MAX_ACCURACY_M)) return tick(nowMs);
         double dt = lastFixMs < 0 ? 0 : Math.max(0, (nowMs - lastFixMs) / 1000.0);
         lastFixMs = nowMs;
+        unsureM = accuracyM;
         lost = false;
         lostUnsaid = false;
         double px = (lon - lon0) * kx;
@@ -406,19 +441,29 @@ final class RouteFollower {
             if (next != half && cues.get(next).lastM > alongM) half = next;
             else next++;
         }
-        if (next >= cues.size()) return null;
+        return next < cues.size() ? sound(alongM) : null;
+    }
+
+    /** The next cue when its turn is close enough from here. */
+    private String sound(double hereM) {
         Cue ahead = ahead();
-        double lead = Math.max(MIN_LEAD_M, Math.min(MAX_LEAD_M, speed * leadSec));
         // First finish the turn before, or the word is about the wrong corner.
         if (next > 0) {
             double before = cues.get(next - 1).lastM;
             // Never longer than half the piece between the two, or the word comes after its own turn.
-            if (alongM < before + Math.min(CLEAR_M, (ahead.atM - before) / 2)) return null;
+            if (hereM < before + Math.min(CLEAR_M, (ahead.atM - before) / 2)) return null;
         }
-        if (ahead.atM - alongM > lead) return null;
-        toTurnM = ahead.atM - alongM;
+        if (ahead.atM - hereM > leadM(next > 0 ? ahead.atM - cues.get(next - 1).lastM - WELL_PAST_M : Double.MAX_VALUE)) return null;
+        toTurnM = ahead.atM - hereM;
         heard = cues.get(next++);
         return ahead.key;
+    }
+
+    /** What you chose, and earlier by what the phone runs behind, so that you hear it that far before the turn. */
+    private double leadM(double roomM) {
+        double chosen = Math.max(MIN_LEAD_M, Math.min(MAX_LEAD_M, speed * leadSec));
+        double earlier = Math.min(MAX_EARLIER_M, speed * (PLACE_LATE_SEC + lateSec) + unsureM * UNSURE_SHARE);
+        return Math.max(chosen, Math.min(chosen + earlier, roomM));
     }
 
     // The place on the line between two distances that fits best: close by, and near where you should be by now. With a
