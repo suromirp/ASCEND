@@ -53,13 +53,17 @@ function visits(points: readonly RoutePoint[], along: readonly number[], ring: R
 }
 
 /** How far the line itself turns along the roundabout, and how far aside of the way in it goes on. */
-function turnOver(points: readonly RoutePoint[], along: readonly number[], { fromM, toM }: Visit, bends: readonly TurnHint[]): { turned: number; asideM: number } {
+function turnOver(points: readonly RoutePoint[], along: readonly number[], { fromM, toM }: Visit, bends: readonly TurnHint[], hints: readonly TurnHint[]): { turned: number; asideM: number } {
   const place = (m: number) => pointAt(points, along, Math.min(along[along.length - 1], Math.max(0, m)));
-  const wayIn = bearing(place(fromM - ARM_M), place(fromM));
-  const between = signedAngle(wayIn, bearing(place(toM), place(toM + ARM_M)));
+  // Another bend just outside belongs to another choice: the way in begins after it, and the way out ends before it.
+  const others = hints.filter((h) => moveOf(h) !== undefined && !bends.includes(h)).map((h) => along[h.at]);
+  const inM = Math.max(fromM - ARM_M, ...others.filter((m) => m < fromM));
+  const outM = Math.min(toM + ARM_M, ...others.filter((m) => m > toM));
+  const wayIn = bearing(place(inM), place(Math.max(inM + STEP_M, fromM)));
+  const between = signedAngle(wayIn, bearing(place(Math.min(outM - STEP_M, toM)), place(outM)));
   // Two directions cannot tell 200 degrees right from 160 left; the bends themselves can.
   const summed = bends.reduce((sum, h) => sum + (h.kind === 'around' ? 0 : h.angle), 0);
-  const [from, to] = [place(fromM), place(toM + ARM_M)];
+  const [from, to] = [place(inM), place(outM)];
   const aside = (signedAngle(wayIn, bearing(from, to)) * Math.PI) / 180;
   return { turned: between + 360 * Math.round((summed - between) / 360), asideM: Math.abs(Math.sin(aside)) * metersBetween(from, to) };
 }
@@ -80,7 +84,7 @@ export function withRoundabouts(line: TurnLine, rings: readonly Roundabout[]): T
       if (heard.length === 0) continue;
       const first = heard[0];
       const last = heard[heard.length - 1];
-      const { turned, asideM } = turnOver(points, along, visit, inside);
+      const { turned, asideM } = turnOver(points, along, visit, inside, hints);
       const straight = Math.abs(turned) < STRAIGHT_DEG;
       const side = turned < 0 ? 'left' : 'right';
       // A real turn may never disappear: straight on only where the bends undo each other and you do cross the roundabout,

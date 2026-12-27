@@ -80,6 +80,33 @@ describe('a roundabout', () => {
     }
   });
 
+  it('three bends: the side is that of the bends it took together, also with another bend just outside', () => {
+    let merged = 0;
+    for (const radiusM of [12, 20, 30]) {
+      for (const start of [[-52, -2], [-42, -22], [-32, -12], [-12, -52], [8, -32]]) {
+        for (const angles of [[45, 45, 60], [45, -45, 60], [90, -120, 90], [90, -90, 90], [-90, 45, 60], [-45, 90, -90], [90, 90, -45]]) {
+          for (const lengths of [[15, 15], [30, 30], [30, 50]]) {
+            const corners = [[start[0], start[1] - 200], start];
+            let way = 0;
+            [...lengths, 200].forEach((m, i) => {
+              way += (angles[i] * Math.PI) / 180;
+              const [x, y] = corners[corners.length - 1];
+              corners.push([x + Math.sin(way) * m, y + Math.cos(way) * m]);
+            });
+            const line = path(...corners);
+            const { hints } = withRoundabouts(line, [{ ...at([0, 0]), radiusM }]);
+            const round = hints.find((h) => h.untilM !== undefined);
+            if (!round) continue;
+            merged += 1;
+            const sum = line.hints.filter((h) => !hints.some((k) => k !== round && k.at === h.at)).reduce((all, h) => all + h.angle, 0);
+            expect([start, angles, lengths, round.side]).toEqual([start, angles, lengths, Math.abs(sum) < 29.9 ? undefined : sum < 0 ? 'left' : 'right']);
+          }
+        }
+      }
+    }
+    expect(merged).toBeGreaterThan(50);
+  });
+
   it('a crossing with a step in it keeps both turns', () => {
     for (const radiusM of [8, 15, 30, 60]) {
       for (const shift of [20, 24, 30, 45]) {
