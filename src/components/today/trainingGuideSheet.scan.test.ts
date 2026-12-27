@@ -8,9 +8,9 @@ import missionCard from './TodayMissionCard.tsx?raw';
 import forgeSheets from '../forge/session/ForgeSheets.tsx?raw';
 import forgeMenus from '../forge/session/ForgeMenus.tsx?raw';
 import briefingMain from './briefing/TrainingBriefing.tsx?raw';
-import briefingMap from './briefing/MapPlace.tsx?raw';
+import briefingGround from './briefing/BriefingGround.tsx?raw';
 
-const briefingScreen = briefingMain + briefingMap;
+const briefingScreen = briefingMain + briefingGround;
 
 // Every sub-sheet goes through Sheet, so that the back button of the phone closes the sub-sheet first and then the
 // sheet. A Fold has no layer for the back button, so it has no place here.

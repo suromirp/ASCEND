@@ -225,7 +225,7 @@ function AscentMarginMark({ ascentM, kind, pairs }: { ascentM: number; kind: Lin
 }
 
 // The first question whether ASCEND may search, with what leaves the phone.
-export function RouteFirstQuestion({ model, onDecline }: { model: RouteSearchModel; onDecline: () => void }) {
+function RouteFirstQuestion({ model, onDecline }: { model: RouteSearchModel; onDecline: () => void }) {
   const dim = { color: 'var(--color-ink-dim)' };
   return (
     <div className="flex flex-col">
