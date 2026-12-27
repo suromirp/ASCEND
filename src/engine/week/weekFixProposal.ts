@@ -15,7 +15,7 @@ import { hasRole, idIsTestOrRace, isTestOrRace, templateRoles } from '../plannin
 import { templateSport } from '../history/sports';
 import { dayName, weekConcerns, type CheckConcern, type WeekConcern } from './weekConcerns';
 import { lockLevel, validateWeeks, type CheckInput } from './weekValidator';
-import { findingKey, repairWeeks } from './weekRepair';
+import { BEFORE_TEST_DAYS, findingKey, repairWeeks } from './weekRepair';
 import { capitalize } from '../../utils/capitalize';
 import { planNoGymFix } from '../forge/exercises/noGymGuard';
 import { plannedMinutesOf } from '../planning/substitutions';
@@ -50,7 +50,8 @@ export function weekFixId(concern: WeekConcern, sessions: PlannedSession[]): str
  * proposals never pull the same training two ways.
  */
 export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart: string, avoid: ReadonlySet<string> = new Set()): Advice | null {
-  const monday = mondayOfWeek(weekStart);
+  // Week also shows legs that are not fresh for a test of next week (`weekConcerns.ts`); the test moves in its own week.
+  const monday = mondayOfWeek(concern.rule === 'TEST-FRESH' ? concern.finding.date : weekStart);
   const byTemplate = new Map(input.templates.map((t) => [t.id, t]));
   const logged = new Set(input.logs.map((l) => l.plannedSessionId).filter(Boolean));
   const level = (s: PlannedSession) => lockLevel(s, logged, input.today);
@@ -230,7 +231,7 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
     }
     case 'TEST-FRESH': {
       const test = sessionById(concern.finding.subjectId);
-      const near = input.sessions.filter((s) => level(s) === 1 && test && s.scheduledDate < test.scheduledDate && s.scheduledDate >= addDays(test.scheduledDate, -7)).map((s) => s.id);
+      const near = input.sessions.filter((s) => (level(s) === 1 || level(s) === 3) && test && s.scheduledDate < test.scheduledDate && s.scheduledDate >= addDays(test.scheduledDate, -BEFORE_TEST_DAYS)).map((s) => s.id);
       push(viaCheck(near));
       // When nothing before the test can change, the test itself goes to a day of the same week with fresh legs, as for
       // TEST-REST. Only a test, never a race.
@@ -416,12 +417,23 @@ export function adviceSessionIds(advice: Advice[]): Set<string> {
   return ids;
 }
 
+// Legs for a test of next week stand in this week only when a training of this week can make them fresher and Vandaag has
+// no proposal for it. Moving the test itself can wait for its own week: the legs are often fresh by then.
+function shownConcerns(input: CheckInput, weekStart: string, taken: ReadonlySet<string>): CheckConcern[] {
+  const next = addDays(mondayOfWeek(weekStart), 7);
+  const helpsNow = (c: CheckConcern) => {
+    const changes = planWeekFix(input, c, weekStart)?.proposal?.changes ?? [];
+    return changes.length > 0 && changes.every((x) => !!x.fromDate && x.fromDate < next && !taken.has(x.plannedSessionId ?? ''));
+  };
+  return weekConcerns(input, weekStart).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
+}
+
 /**
  * The cheap half of `weekNotice`: the concerns with what a proposal on Vandaag already covers, and no proposals.
  * Week draws this at once, and the proposals follow when you ask for them.
  */
 export function weekNoticeConcerns(input: CheckInput, weekStart: string, taken: Set<string> = new Set()): WeekNotice {
-  const concerns = weekConcerns(input, weekStart);
+  const concerns = shownConcerns(input, weekStart, taken);
   const covered = concerns.filter((c) => [...c.finding.sessionIds, c.finding.subjectId].some((id) => taken.has(id))).map((c) => c.key);
   return { concerns, fixes: {}, covered };
 }
@@ -445,7 +457,7 @@ function clearOf(fix: Advice | null, touches: (ids: Iterable<string>) => boolean
 }
 
 export function weekNotice(input: CheckInput, weekStart: string, proposals: boolean, taken: Set<string> = new Set()): WeekNotice {
-  const concerns = weekConcerns(input, weekStart);
+  const concerns = shownConcerns(input, weekStart, taken);
   const fixes: Record<string, Advice> = {};
   const covered: string[] = [];
   const touches = (ids: Iterable<string>) => [...ids].some((id) => taken.has(id));

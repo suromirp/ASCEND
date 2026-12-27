@@ -143,6 +143,8 @@ export interface CheckInput {
   // Changing the length after a sport: absent or 'propose' leaves a repair with a sport in its finding to a proposal
   // with Akkoord, 'auto' makes it.
   sportChange?: 'propose' | 'auto';
+  // The rows as stored before this run (`weekRepair.ts#cameByItself`). Absent: everything may be repaired.
+  stood?: ReadonlyMap<string, PlannedSession>;
 }
 
 /**
