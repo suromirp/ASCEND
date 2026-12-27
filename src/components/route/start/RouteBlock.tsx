@@ -58,7 +58,7 @@ export function Facts({ proposal, target, short = false, calm = false }: { propo
 // opens the details under the card. Without a drawing (a flat loop or no heights) the button says what it opens.
 function ProfileButton({ proposal, open, onClick }: { proposal: RouteProposal; open: boolean; onClick: () => void }) {
   const profile = elevationProfile(proposal);
-  if (profile?.kind !== 'profile') return <TextButton tone="dim" icon="omlaag" flipped={open} aria-expanded={open} onClick={onClick}>{text.about}</TextButton>;
+  if (profile?.kind !== 'profile') return <TextButton tone="dim" icon="omlaag" className="whitespace-nowrap" flipped={open} aria-expanded={open} onClick={onClick}>{text.about}</TextButton>;
   return (
     <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${text.about}. ${text.profile}. ${profile.line}`} className="flex min-h-[44px] min-w-[44px] items-center justify-end gap-1 rounded-lg" style={{ color: 'var(--color-ink-dim)' }}>
       <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" aria-hidden className="block h-8 w-20 min-w-0 shrink">

@@ -499,6 +499,16 @@ describe('no map to look at yet', () => {
     act(() => button('Vanaf hier')!.click());
     expect(choose).toHaveBeenCalledWith('here');
   });
+  it('without a place the card has a button that sets it here', () => {
+    show(model({ stage: 'no-place', lat: undefined, lon: undefined, mapStartPoint: undefined, searchAt: undefined, mePoint: undefined, homePoint: undefined, picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
+    act(() => button('Kies je plaats')!.click());
+    expect(document.querySelector('input')).not.toBeNull();
+  });
+  it('without a map the sources and licences are still reached from the card', () => {
+    show(model({ noMap: true }));
+    act(() => button('Bronnen en licenties')!.click());
+    expect(said()).toContain('Licentie van OpenStreetMap');
+  });
   it('without a place the card says so', () => {
     show(model({ stage: 'no-place', lat: undefined, lon: undefined, mapStartPoint: undefined, searchAt: undefined, mePoint: undefined, homePoint: undefined, picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
     expect(document.querySelector('[data-route-card]')!.textContent).toContain('Kies eerst een plaats');

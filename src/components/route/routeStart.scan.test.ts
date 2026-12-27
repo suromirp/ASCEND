@@ -62,3 +62,12 @@ describe('Start bij in the direction and on the screen', () => {
     expect(map).toContain('inline-flex min-h-[44px] min-w-[44px] max-w-[85%] items-end justify-end');
   });
 });
+
+describe('the route screen at large letters', () => {
+  it('keeps every way button 44 wide and "Over deze route" on one line', () => {
+    expect(css).toContain('[data-ways] .st-seg { grid-auto-columns: minmax(44px, auto); }');
+    expect(css).toContain('[data-ways] .st-seg button { min-width: 44px;');
+    const block = nodeFs.readFileSync(new URL('./start/RouteBlock.tsx', import.meta.url), 'utf8');
+    expect(block).toContain('className="whitespace-nowrap" flipped={open}');
+  });
+});
