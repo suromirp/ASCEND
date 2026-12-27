@@ -139,11 +139,12 @@ public class RouteCuesPlugin extends Plugin {
         });
     }
 
-    /** Another way chosen while you run. The line is the same as the one before up to `sameM`. */
+    /** Another way chosen while you run. The line is the same as the one before up to `sameM`, from the very same first point. */
     @PluginMethod
     public void goOn(PluginCall call) {
         RouteCueService.Guide other = new RouteCueService.Guide();
         try {
+            if (!call.getData().has("leadSec")) throw new IllegalArgumentException("leadSec");
             route(call, other);
         } catch (JSONException | IllegalArgumentException e) {
             call.reject("unreadable route", "route");
@@ -152,7 +153,7 @@ public class RouteCuesPlugin extends Plugin {
         double sameM = call.getDouble("sameM", 0.0);
         main.post(() -> {
             if (RouteCueService.goOn(other, sameM)) call.resolve();
-            else call.reject("nothing runs", "none");
+            else call.reject("another run, or none", RouteCueService.isRunning() ? "other" : "none");
         });
     }
 

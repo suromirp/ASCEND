@@ -46,9 +46,10 @@ until the gps is back, only a fresh and sure place that keeps up with you (`Spar
 "gps lost" comes as soon as the eight seconds are over. The log writes this down (`src`), with the screen going on and off.
 
 Asking again does not help on a phone that stops the gps as long as it sleeps: Android then waits until the phone is awake, whatever an
-app asks. So a sleeping phone with a silent gps is woken (`StayAwake.java`) and stays awake when the gps came back, until you put it to
-sleep yourself. Its own sensor keeps the screen dark in a pocket, and dark by that sensor it still counts as awake. It stays locked. Without gps
-in half a minute, as in a tunnel, it may sleep again and is tried after three minutes. A phone that keeps its gps going is never woken.
+app asks. So a sleeping phone with a silent gps is woken (`StayAwake.java`). It stays awake when power saving is the cause, or when the gps
+falls silent again soon after it went back to sleep; one recovery proves nothing, because after an underpass the gps comes back by itself.
+Its own sensor keeps the screen dark in a pocket, and dark by that sensor it still counts as awake. It stays locked. Put it to sleep yourself and
+it is woken again some seconds later when the gps stops again. Without gps in half a minute, as in a tunnel, it may sleep and is tried after three minutes.
 The log says when it woke, whether that helped, and how many satellites there were: none for some seconds is a tunnel, no word at all a gps that was stopped.
 
 The phone can go on on another way during a run (`goOn` in `RouteCuesPlugin.java`, `goOnFrom` in `RouteFollower.java`): the new line is the

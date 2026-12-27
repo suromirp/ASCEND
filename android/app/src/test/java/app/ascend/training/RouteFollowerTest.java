@@ -109,7 +109,16 @@ public class RouteFollowerTest {
     public void aWayChosenJustPastItsCrossingIsFoundByThePlaces() {
         Run before = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 510).to(0, 510, 40, 500);
         Run run = goOn(before, 500).to(40, 500, 1000, 500).along(new double[] {1000, 500}, new double[] {1000, 0}, new double[] {0, 0});
-        assertEquals(Arrays.asList("on", "right", "right", "end"), run.heard);
+        assertEquals(Arrays.asList("right", "right", "end"), run.heard);
+    }
+
+    @Test
+    public void aWayChosenTooLateSaysThatYouAreNotOnIt() {
+        for (double at : new double[] {515, 530, 560}) {
+            Run before = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, at);
+            Run run = goOn(before, 500).to(0, at, 0, 1000);
+            assertEquals("chosen at " + at, Collections.singletonList("off"), run.heard);
+        }
     }
 
     @Test

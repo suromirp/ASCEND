@@ -229,6 +229,7 @@ public class RouteCueService extends Service implements LocationListener {
         now.lat = other.lat;
         now.lon = other.lon;
         now.cues = other.cues;
+        now.leadSec = other.leadSec;
         if (log != null) log.route(SystemClock.elapsedRealtime() - startedMs, sameM, now.lat, now.lon, now.cues, now.leadSec);
         after(now, null, null, SystemClock.elapsedRealtime());
         return true;
@@ -411,13 +412,17 @@ public class RouteCueService extends Service implements LocationListener {
     /** With a sleeping phone the gps may stop, and then only waking it helps (StayAwake). */
     private void stayAwake(long ms) {
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
-        switch (stay.at(ms, power.isInteractive(), ms - Math.max(gpsMs, startedMs))) {
+        switch (stay.at(ms, power.isInteractive(), gpsMs > 0, ms - Math.max(gpsMs, startedMs), stopsGpsAsleep(power))) {
             case WAKE:
                 event("phone woken for the gps");
                 hold(power);
                 break;
-            case HELPED:
+            case HOLD:
                 event("waking helped, phone stays awake");
+                break;
+            case HELPED:
+                event("gps back after waking, phone may sleep");
+                letSleep();
                 break;
             case LET_GO:
                 event("phone may sleep");
@@ -425,6 +430,14 @@ public class RouteCueService extends Service implements LocationListener {
                 break;
             default:
         }
+    }
+
+    /** Power saving that takes the gps away as long as the phone sleeps. */
+    private boolean stopsGpsAsleep(PowerManager power) {
+        if (!saver || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false;
+        int mode = power.getLocationPowerSaveMode();
+        return mode == PowerManager.LOCATION_MODE_GPS_DISABLED_WHEN_SCREEN_OFF || mode == PowerManager.LOCATION_MODE_ALL_DISABLED_WHEN_SCREEN_OFF
+            || mode == PowerManager.LOCATION_MODE_THROTTLE_REQUESTS_WHEN_SCREEN_OFF;
     }
 
     // A window flag cannot do this: the screen of the run may be gone, and the phone is locked in a pocket.

@@ -127,6 +127,8 @@ final class RouteFollower {
 
     private boolean matched;
     private boolean off;
+    /** On another way you may have missed already: heard only when you turn out to be on neither. */
+    private boolean offUnsaid;
     private boolean done;
     private boolean lost;
     private boolean lostUnsaid;
@@ -208,10 +210,13 @@ final class RouteFollower {
         stillX = before.stillX;
         stillY = before.stillY;
         stillSinceMs = before.stillSinceMs;
-        alongM = Math.min(before.alongM, sameM);
+        double sharedM = Math.min(sameM, totalM());
+        alongM = Math.min(before.alongM, sharedM);
         stillAlongM = alongM;
-        off = before.off || before.alongM > sameM;
+        offUnsaid = before.offUnsaid || (!before.off && before.alongM > sharedM);
+        off = before.off || offUnsaid;
         awaySinceMs = off ? lastFixMs : before.awaySinceMs;
+        holdUntilMs = off ? 0 : before.holdUntilMs;
         // The word you just heard may still hold, and another one for the same place has to sound.
         Cue said = before.next > 0 ? before.cues.get(before.next - 1) : null;
         for (int i = 0; said != null && i < cues.size(); i++) {
@@ -220,13 +225,13 @@ final class RouteFollower {
             next = i + 1;
             heard = cue;
         }
-        skipPassed(0, 0);
+        skipPassed(0, holdUntilMs > 0 ? PAST_M : 0);
     }
 
     double totalM() { return along[along.length - 1]; }
     double alongM() { return alongM; }
     boolean isMatched() { return matched; }
-    boolean isOff() { return off; }
+    boolean isOff() { return off && !offUnsaid; }
     boolean isLost() { return lost; }
     boolean isDone() { return done; }
     /** How far the turn of the last sound still is; NaN when that sound was not about a turn. */
@@ -345,8 +350,9 @@ final class RouteFollower {
             if (awaySinceMs < 0) awaySinceMs = nowMs;
         }
         if (back(px, py, heading, accuracyM)) {
-            boolean said = off;
+            boolean said = isOff();
             off = false;
+            offUnsaid = false;
             onRoute(nowMs);
             // A cue you heard just before a short step aside does not sound again.
             if (said) {
@@ -359,9 +365,10 @@ final class RouteFollower {
             holdUntilMs = said && maybeTaken(heading) ? nowMs + HOLD_MS : 0;
             return said ? ON : cue();
         }
-        if (!off && nowMs - awaySinceMs >= OFF_MS && stillMs(nowMs) < STILL_MS) {
+        if (!isOff() && nowMs - awaySinceMs >= OFF_MS && stillMs(nowMs) < STILL_MS) {
             if (nearEnd()) return finish();
             off = true;
+            offUnsaid = false;
             return OFF;
         }
         return null;
