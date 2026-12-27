@@ -172,8 +172,8 @@ export function TrainingBriefing({
   const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'why' | 'how' | undefined>();
   // Your own way: no map and no search for this kind of training. A route you kept with this one training still stands.
   const ownWay = useWithoutRoute(template.id);
-  // Not while you look at the map: the route screen always needs a search.
-  const onMap = sheet === 'route';
+  // Not while you look for a route on the map: that screen needs a search. Only removing a kept route there asks none.
+  const onMap = sheet === 'route' && (tapped || changing);
   const without = !!routeMap && ownWay.on && !saved && !onMap;
   const searchOn = !!routeMap && !without && !declined && !showSaved && (routeMap.search === 'open' || tapped || changing);
   const searched = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id, modalityKey: homeView?.place });
@@ -258,7 +258,7 @@ export function TrainingBriefing({
     setChanging(false);
     setSaveState(undefined);
     // A search ran on the map, so a loop is wanted again. Indoors, or with the first question left open, your choice stays.
-    if (searchOn && ownWay.on && model.stage !== 'first-question') ownWay.choose(false);
+    if (searchOn && ownWay.on && !['first-question', 'reading', 'no-place'].includes(model.stage)) ownWay.choose(false);
   }
 
   function choosePlace(key: string) {
@@ -387,7 +387,7 @@ export function TrainingBriefing({
     changing,
     onOther: otherRoute,
     onStay: () => { setChanging(false); setSaveState(undefined); },
-    onRemove: () => { setPlaceNote(undefined); return removeSessionRoute(session); },
+    onRemove: () => { setPlaceNote(undefined); if (ownWay.on) { setTapped(false); setChanging(false); } return removeSessionRoute(session); },
   } : undefined;
   // One line opens the screen where you choose. With a route to look for, opening it starts the search: a map that
   // waits for a search that never starts is a dead end. A kept route stays, and the screen then only chooses the way.

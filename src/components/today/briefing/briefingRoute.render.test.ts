@@ -37,7 +37,7 @@ const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden 
 const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
-interface ScreenProps { onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } }
+interface ScreenProps { kept?: { onRemove: () => unknown }; onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } }
 const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, weather: undefined as unknown, routes: [] as unknown[], screen: undefined as ScreenProps | undefined, update: vi.fn(async () => undefined as void) }));
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.none, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),
@@ -369,9 +369,10 @@ describe('without a route', () => {
     fake.advice = undefined;
     const box = document.body.appendChild(document.createElement('div'));
     const root = createRoot(box);
-    await act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session: row(template.id), date: TODAY, program, onClose: () => undefined, onManual: () => undefined }))));
+    const redraw = () => act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session: row(template.id), date: TODAY, program, onClose: () => undefined, onManual: () => undefined }))));
+    await redraw();
     const tap = async (word: string) => act(async () => { [...box.querySelectorAll('button')].find((b) => b.textContent?.includes(word))?.click(); });
-    return { box, tap, done: async () => { await act(async () => root.unmount()); box.remove(); vi.unstubAllGlobals(); } };
+    return { box, tap, redraw, done: async () => { await act(async () => root.unmount()); box.remove(); vi.unstubAllGlobals(); } };
   };
 
   it('no map and no search: the training stands there, with a way back and the stop rules', () => {
@@ -471,6 +472,27 @@ describe('without a route', () => {
       await act(async () => { fake.screen?.onDecline(); fake.screen?.onClose(); });
       expect(fake.update).not.toHaveBeenCalled();
       expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      await x.done();
+    });
+    it('removing a kept route there starts no search and keeps the choice', async () => {
+      fake.settings = own;
+      fake.routes = [{ plannedSessionId: 'p1', style: 'simple', source: 'brouter', distanceM: 5_000, ascentM: 20, points: a.points, chosenAt: TODAY }];
+      const x = await mount();
+      await openMap(x);
+      await act(async () => { fake.routes = []; await Promise.resolve(fake.screen?.kept?.onRemove()).catch(() => undefined); });
+      await x.redraw();
+      expect(fake.enabled).toBe(false);
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).not.toHaveBeenCalled();
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      await x.done();
+    });
+    it('without a place there is nothing to search, so the choice stays', async () => {
+      fake.settings = own;
+      const x = await mount(EASY, model({ stage: 'no-place', ...NO_LOOP }));
+      await openMap(x);
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).not.toHaveBeenCalled();
       await x.done();
     });
     it('from indoors to outdoors on it searches, and staying indoors keeps the choice', async () => {
