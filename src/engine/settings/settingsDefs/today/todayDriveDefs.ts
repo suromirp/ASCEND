@@ -322,7 +322,7 @@ export const TODAY_DRIVE: SettingDef[] = [
     page: 'app',
     place: { in: 'bundel-weer' },
     title: 'Ondergrond van de kaart',
-    note: 'Wat er onder de lussen op de kaart in Route voorstellen ligt: Donker (advies), Licht, Luchtfoto of Geen (geen kaarttegels). Op de kaart zelf wissel je tussen kaart en luchtfoto.',
+    note: 'Wat er onder de lussen op de kaart van je route ligt: Donker (advies), Licht, Luchtfoto of Geen (geen kaarttegels). Op de kaart zelf wissel je tussen kaart en luchtfoto.',
     keywords: ['route', 'kaart', 'ondergrond', 'tegels', 'donker', 'licht', 'luchtfoto', 'satelliet', 'foto', 'pdok', 'ign', 'eox', 'openfreemap', 'openstreetmap', 'lus'],
     help: true,
     helpKey: 'routeKaart',

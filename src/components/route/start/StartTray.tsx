@@ -68,7 +68,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
       {/* The padding is inside the part that scrolls, so a row that runs to the edge of the screen is not cut off. */}
       {/* Above the strip the panel has one height whatever it holds, so the switch at its top stays at one place. */}
       <div data-no-sheet-drag="" className={`flex flex-col gap-2 pt-6 ${HEIGHT[size]}`} style={footer ? undefined : { paddingBottom: under }}>
-        {children && <div className={`overflow-y-auto px-4 pb-2 ${size === 'strip' ? '' : 'min-h-0 flex-1'}`}>{children}</div>}
+        {children && <div className={`overflow-y-auto overscroll-contain px-4 pb-2 ${size === 'strip' ? '' : 'min-h-0 flex-1'}`}>{children}</div>}
         {/* With its own ground: it stays in place while the panel comes up behind it (useMapGrow.ts). */}
         {footer && <div data-grow-foot="" className="relative mt-auto flex shrink-0 flex-col gap-2 px-4" style={{ paddingBottom: under, background: 'var(--color-card)' }}>{footer}</div>}
       </div>

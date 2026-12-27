@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TrainingSpot } from '../../data/trainingSpots';
-import { START_PLACES_MAX, startOrigin, startPlaceCards, wayThere } from './startPlaces';
+import { START_PLACES_MAX, placesWithClimb, startOrigin, startPlaceCards, wayThere } from './startPlaces';
 
 // Made-up places on a line east of a made-up home; a degree of longitude is about 68 km here.
 const home = { name: 'Thuis', label: 'Thuis', lat: 52.4, lon: 6.9 };
@@ -183,5 +183,46 @@ describe('a place you kept', () => {
   });
   it('takes the place of a suggestion at the same spot', () => {
     expect(cards([spot('same', 5), spot('a', 10)], { own }).map((c) => c.key)).toEqual(['origin', 'place_2', 'a']);
+  });
+});
+
+describe('a place that does have the climb', () => {
+  const rowOf = (spots: TrainingSpot[], over: Partial<Parameters<typeof startPlaceCards>[0]> = {}) => cards(spots, { templateId: 'tpl_long_run', ...over });
+  const offered = (spots: TrainingSpot[], askedM = 300, driveLimitMin: number | 'free' = 30, over: Partial<Parameters<typeof startPlaceCards>[0]> = {}) =>
+    placesWithClimb({ cards: rowOf(spots, over), askedM, driveLimitMin: driveLimitMin === 'free' ? undefined : driveLimitMin }).map((c) => `${c.key} ${c.times}`);
+
+  it('takes the hill with the fewest times up, not the two nearest: a real hill further away is offered', () => {
+    // 37 m nearby is nine times up for 300 m; the hill 21 minutes away is five.
+    const row = [spot('small', 3, { climbM: 37 }), spot('middle', 8, { climbM: 45 }), spot('real', 17, { climbM: 70 })];
+    expect(offered(row)).toEqual(['real 5', 'middle 7']);
+  });
+  it('orders equal times up by the way there, and one climb is one time', () => {
+    expect(offered([spot('farther', 16, { climbM: 60 }), spot('nearer', 4, { climbM: 60 })])).toEqual(['nearer 5', 'farther 5']);
+    expect(offered([spot('alp', 16, { climbM: 320 })])).toEqual(['alp 1']);
+  });
+  it('takes a walk before a drive when the times up are equal, also a shorter drive', () => {
+    const walk = { ...spot('afoot', 2, { climbM: 60 }) };
+    const row = rowOf([walk, spot('wheels', 3, { climbM: 60 })]);
+    const afoot = row.find((c) => c.key === 'afoot')!;
+    const wheels = row.find((c) => c.key === 'wheels')!;
+    const cards = [{ ...wheels, travel: { mode: 'drive' as const, minutes: 8, roadKm: 4 } }, { ...afoot, travel: { mode: 'walk' as const, minutes: 25, roadKm: 2 } }];
+    expect(placesWithClimb({ cards, askedM: 300, driveLimitMin: 30 }).map((c) => c.key)).toEqual(['afoot', 'wheels']);
+  });
+  it('asks a real hill of 30 m or more, no stairs, and at most 20 times up', () => {
+    expect(offered([spot('low', 4, { climbM: 29 }), spot('stairs', 6, { climbM: 60, stairs: true })])).toEqual([]);
+    expect(offered([spot('a', 4, { climbM: 30 })], 600)).toEqual(['a 20']);
+    expect(offered([spot('a', 4, { climbM: 30 })], 601)).toEqual([]);
+  });
+  it('keeps to the drive limit, and to walking distance when you never drive', () => {
+    const row = [spot('walk', 1, { climbM: 40 }), spot('far', 30, { climbM: 90 })];
+    expect(offered(row, 300, 30)).toEqual(['walk 8']);
+    expect(offered(row, 300, 'free')).toEqual(['far 4', 'walk 8']);
+    expect(offered(row, 300, 0)).toEqual(['walk 8']);
+  });
+  it('offers only what stands in the row, not the place you start at, and without a star', () => {
+    const at = { lat: 52.4, lon: 6.9 + 12 / 68 };
+    const row = rowOf([spot('here', 12, { climbM: 60 }), spot('other', 16, { climbM: 40 })], { start: at, advised: { lat: 52.4, lon: 6.9 + 16 / 68 } });
+    const got = placesWithClimb({ cards: row, askedM: 300, driveLimitMin: 30 });
+    expect(got.map((c) => [c.key, c.advised])).toEqual([['other', false]]);
   });
 });

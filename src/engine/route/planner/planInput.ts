@@ -74,7 +74,8 @@ export interface LoopOptions {
 
 // `at: 'start'`: no path at the start point itself, so another loop is pointless. `farOff`:
 // there was a loop, but far under the distance while another proposal fits.
-export type PlanOutcome = { ok: true; proposal: RouteProposal } | { ok: false; reason: RouteFailure | 'nothing' | 'noElevation'; at?: 'start'; farOff?: true };
+// `unstepped`: left out after Langer or Korter because it is not clearly longer or shorter; it says nothing.
+export type PlanOutcome = { ok: true; proposal: RouteProposal } | { ok: false; reason: RouteFailure | 'nothing' | 'noElevation'; at?: 'start'; farOff?: true; unstepped?: true };
 
 // What the search area of the map holds. In memory only, for the explanation in the panel.
 export interface TerrainFound {

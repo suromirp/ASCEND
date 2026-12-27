@@ -214,12 +214,14 @@ export interface StyleSpec extends Json {
 
 interface Overlay { routes: ReturnType<typeof routeFeatures>; dots: ReturnType<typeof dotFeatures>; piece?: ReturnType<typeof pieceFeatures>; sketch?: ReturnType<typeof sketchFeatures> }
 
-// The segment picked in the per-segment list gets a light edge.
+// The segment picked in the per-segment list gets a light edge. A stretch you avoided is the old way, which the loop
+// now goes around: thin and in the colour of the other loop, so it never reads as the loop.
 export const PIECE_SOURCE = 'ascend-piece';
 const PIECE_WIDTH = 14;
-export function pieceFeatures(points: RoutePoint[] | undefined): { type: 'FeatureCollection'; features: { type: 'Feature'; properties: Record<string, never>; geometry: { type: 'LineString'; coordinates: [number, number][] } }[] } {
+const AVOIDED_WIDTH = 4;
+export function pieceFeatures(points: RoutePoint[] | undefined, avoided = false): { type: 'FeatureCollection'; features: { type: 'Feature'; properties: { avoided?: true }; geometry: { type: 'LineString'; coordinates: [number, number][] } }[] } {
   if (!points || points.length < 2) return { type: 'FeatureCollection', features: [] };
-  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon, p.lat]) } }] };
+  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: avoided ? { avoided: true } : {}, geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon, p.lat]) } }] };
 }
 
 // What a running search knows: the points the next route aims for, joined by a faint dashed line, and the hills and
@@ -259,7 +261,7 @@ export function overlayLayers(colors: ReturnType<typeof overlayColors>): Json[] 
     { id: 'ascend-route-other-casing', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.otherCasing, 'line-width': OTHER_CASING_WIDTH } },
     { id: 'ascend-route-other', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.other, 'line-width': OTHER_WIDTH } },
     // The picked segment is outlined in ink under the chosen loop, not a second mint.
-    { id: 'ascend-piece', type: 'line', source: PIECE_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.pick, 'line-width': PIECE_WIDTH } },
+    { id: 'ascend-piece', type: 'line', source: PIECE_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['has', 'avoided'], colors.other, colors.pick], 'line-width': ['case', ['has', 'avoided'], AVOIDED_WIDTH, PIECE_WIDTH] } },
     { id: 'ascend-route-casing', type: 'line', source: ROUTE_SOURCE, filter: isChosen, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.casing, 'line-width': 8 } },
     { id: 'ascend-route-chosen', type: 'line', source: ROUTE_SOURCE, filter: isChosen, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.chosen, 'line-width': 4.5 } },
     // The stretch walked twice is dotted over the chosen loop.

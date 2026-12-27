@@ -2,6 +2,7 @@
 // climbing elsewhere and the amber line for a missing area map. All sums come from the engine.
 
 import { Link } from 'react-router-dom';
+import { routeWayText } from '../../text/routeWay';
 import type { LoopPriority } from '../../engine/route/planner/planInput';
 import type { LoopChoiceRow, OutdoorPlus } from '../../engine/route/routeClimbPlan';
 import { pickTransition } from '../../engine/route/routeSheet';
@@ -39,7 +40,18 @@ export function RouteLoopChoice({ rows, onPick, motion }: { rows: LoopChoiceRow[
 
 // The third row is not a choice but a proposal with the sum; the place opens the training places
 // guide.
-export function RouteOutdoorPlus({ plus }: { plus: OutdoorPlus & { href: string } }) {
+// `short`: inside another card, so no card of its own, only what you would do and where.
+export function RouteOutdoorPlus({ plus, short = false }: { plus: OutdoorPlus & { href: string }; short?: boolean }) {
+  const link = <Link to={plus.href} className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-2" style={{ color: 'var(--color-ink)' }}>{routeWayText.plus.spotsLink}</Link>;
+  if (short) {
+    return (
+      <div className="flex flex-col gap-1" data-plus="">
+        <Eyebrow tone="var(--color-ink-dim)">{plus.title}</Eyebrow>
+        <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{plus.brief}</p>
+        {link}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)' }}>
       <Eyebrow tone="var(--color-ink-dim)">{plus.title}</Eyebrow>
@@ -49,7 +61,7 @@ export function RouteOutdoorPlus({ plus }: { plus: OutdoorPlus & { href: string 
         ? <p className="text-sm leading-snug" style={dim}>{plus.spotLine}</p>
         : <p className="text-sm leading-snug" style={dim}>{plus.noSpotLine}</p>}
       <p className="text-xs leading-snug" style={dim}>{plus.info}</p>
-      <Link to={plus.href} className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-2" style={{ color: 'var(--color-ink)' }}>Trainingsplekken</Link>
+      {link}
     </div>
   );
 }

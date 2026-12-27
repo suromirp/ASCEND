@@ -1,9 +1,13 @@
 // Maps and route proposals.
 
 import { settingsText } from '../../../../text/settings';
-import { PHOTO_SOURCES_LINE } from '../../../../integrations/aerialImagery';
+import { inDutch } from '../../../../text/language';
+import { routeWayText } from '../../../../text/routeWay';
 import { B, def } from '../parts';
 import type { SettingDef } from '../types';
+
+// This note is Dutch only, so the sentence about the photo is too.
+const PHOTO_SOURCES_LINE = inDutch(() => routeWayText.photoSources);
 
 export const TODAY_ROUTE_CHOICES = {
   routeSoort: def({

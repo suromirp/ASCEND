@@ -202,3 +202,8 @@ export function askMapCenter(i: { rough?: unknown; home?: unknown; town?: unknow
   if (town) return { kind: 'town', point: { lat: Math.round(town.lat * 100) / 100, lon: Math.round(town.lon * 100) / 100 }, line: ASK_MAP_HINT };
   return { kind: 'overview', line: ASK_MAP_OVERVIEW };
 }
+
+// The middle of the map while the position is read or asked and no start exists yet: the asked centre when there is
+// one, else Thuis rounded (about 100 m, never the door itself), else the town.
+export const waitMapCenter = (i: { ask?: AskMapCenter; home?: RoutePoint; town?: RoutePoint }): RoutePoint | undefined =>
+  (i.ask && i.ask.kind !== 'overview' ? i.ask.point : undefined) ?? (i.home ? roundHere(i.home) : undefined) ?? i.town;

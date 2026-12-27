@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures, besideSearch } from './routeMap';
+import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures, besideSearch, pieceFeatures } from './routeMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 
 // Made-up points at the Drielandenpunt, a public place.
@@ -271,5 +271,15 @@ describe('the loop that stays on the map while a new search runs', () => {
     expect(besideSearch(at, { lat: 52.45, lon: 6.96 })).toBe(false);
     expect(besideSearch(at, undefined)).toBe(false);
     expect(besideSearch(undefined, at)).toBe(false);
+  });
+});
+
+describe('the stretch you avoided on the map', () => {
+  it('follows the stretch you tapped, thin and quiet, unlike the edge around a piece', () => {
+    const points = [{ lat: 52.5, lon: 5.5 }, { lat: 52.501, lon: 5.501 }, { lat: 52.502, lon: 5.502 }];
+    const [avoided] = pieceFeatures(points, true).features;
+    expect(avoided.geometry.coordinates).toEqual(points.map((p) => [p.lon, p.lat]));
+    expect(avoided.properties).toEqual({ avoided: true });
+    expect(pieceFeatures(points).features[0].properties).toEqual({});
   });
 });
