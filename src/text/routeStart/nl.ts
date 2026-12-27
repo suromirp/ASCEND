@@ -107,8 +107,9 @@ export const nl = {
   later: 'Niet nu',
   undo: 'Terugzetten',
   climbOrDistance: 'Hoogtemeters of afstand',
-  climbElsewhere: 'Of kies een plek waar je die hoogtemeters wel haalt.',
-  climbPlace: (name: string, m: string, min: string, mode: 'walk' | 'drive') => `${name}, ${m}\u00a0m per klim, ${min}\u00a0min ${mode === 'drive' ? 'met de auto' : 'lopen'}`,
+  // Under the name of a place: the way there, and how often you go up for the climb asked.
+  climbWay: (min: number, mode: 'walk' | 'drive') => `${min}\u00a0min ${mode === 'drive' ? 'rijden' : 'lopen'}`,
+  climbTimes: (times: number, m: string) => (times === 1 ? 'in één klim' : `${times}\u00a0keer omhoog voor ${m}\u00a0m`),
   // Two more buttons for a tapped spot on the map.
   via: 'Hierlangs',
   avoid: 'Vermijd dit stuk',

@@ -4,7 +4,7 @@
 
 import { MIN_ASCENT_TARGET_M, askedAscent } from '../../../engine/route/planner/planInput';
 import { trayFacts } from '../../../engine/route/startTray';
-import type { StartPlaceCard } from '../../../engine/route/startPlaces';
+import type { ClimbPlace, StartPlaceCard } from '../../../engine/route/startPlaces';
 import type { RouteProposal, RouteStyle } from '../../../models/route';
 import { formatNumberNL } from '../../../utils/number';
 import { routeStartText as text } from '../../../text/routeStart';
@@ -17,7 +17,7 @@ const metres = (m: number) => formatNumberNL(Math.round(m / 10) * 10, 0);
 
 // `hills`: real hills further away that do have the climb asked, the second answer beside less climb. A tap chooses the
 // place like its card in the row does.
-export function ClimbChoice({ model, style, proposal, onPlus, hills, onPlace }: { model: RouteSearchModel; style?: RouteStyle; proposal?: RouteProposal; onPlus: () => void; hills?: (askedM: number) => StartPlaceCard[]; onPlace?: (card: StartPlaceCard) => void }) {
+export function ClimbChoice({ model, style, proposal, onPlus, hills, onPlace }: { model: RouteSearchModel; style?: RouteStyle; proposal?: RouteProposal; onPlus: () => void; hills?: (askedM: number) => ClimbPlace[]; onPlace?: (card: StartPlaceCard) => void }) {
   const { ascent, loopChoice } = model;
   const view = ascent?.view;
   // Only while the climb is short: then there is something to choose.
@@ -37,10 +37,9 @@ export function ClimbChoice({ model, style, proposal, onPlus, hills, onPlace }: 
           </div>
           {places.length > 0 && (
             <div className="flex flex-col" data-climb-places="">
-              <p className="text-sm leading-snug" style={ink}>{text.climbElsewhere}</p>
               {places.map((c) => (
                 <div key={c.key}>
-                  <TextButton tone="ink" icon="verder" className="justify-start text-left" onClick={() => onPlace?.(c)}>{text.climbPlace(c.name, formatNumberNL(c.climbM ?? 0, 0), formatNumberNL(c.travel?.minutes ?? 0, 0), c.travel?.mode ?? 'drive')}</TextButton>
+                  <TextButton tone="ink" icon="verder" className="justify-start text-left" onClick={() => onPlace?.(c)}>{`${c.name}, ${text.climbWay(c.travel?.minutes ?? 0, c.travel?.mode ?? 'drive')}, ${text.climbTimes(c.times, formatNumberNL(view.from, 0))}`}</TextButton>
                 </div>
               ))}
             </div>

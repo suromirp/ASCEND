@@ -6,6 +6,8 @@ import type { TrainingSpot } from '../../data/trainingSpots';
 import type { RoutePoint } from '../../models/route';
 import { metersBetween } from './routeGeometry';
 import { NEAR_PLACE_M } from './places';
+import { DRIVE_CLIMB_M } from './placeAdvice';
+import { MAX_REPEATS } from './planner/planInput';
 import { driveMinutes, filterForTraining, roadKm, spotsForTraining, straightKm, walkMinutes, WALKABLE_ROAD_KM, type HomeLocation } from './trainingSpots';
 
 /** More cards than this beside "where you are" and the row is a list again. */
@@ -51,6 +53,8 @@ export interface StartPlaceCard {
   climbM?: number;
   /** "Stuwwal", "Duinen", "Trap". */
   kind?: string;
+  /** Climbing on stairs, not on a hill. */
+  stairs?: boolean;
 }
 
 const near = (a: RoutePoint, b: RoutePoint): boolean => metersBetween(a, b) <= NEAR_PLACE_M;
@@ -158,38 +162,33 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
       ...(travel ? { travel } : {}),
       ...(s.climbM !== undefined ? { climbM: s.climbM } : {}),
       ...(s.kind ? { kind: s.kind } : {}),
+      ...(s.stairs ? { stairs: true } : {}),
     };
   });
   const first: StartPlaceCard = { key: 'origin', name: origin.label, origin: true, ...(origin.home ? { home: true } : {}), ...(origin.locate ? { locate: true } : {}), chosen: atOrigin, advised: advised === 'origin' && atOrigin, point: { lat: origin.lat, lon: origin.lon } };
   return [first, ...homeCard, ...ownCards, ...cards];
 }
 
-// A real hill, and no more climbs than this to get what the training asks: else it is the same little hill again and
-// again.
-const CLIMB_PLACE_MIN_M = 30;
-const CLIMB_PLACE_TIMES = 10;
 const CLIMB_PLACES_MAX = 2;
 
+/** A place of the row where you can do the climb asked, with how often you then go up. */
+export type ClimbPlace = StartPlaceCard & { times: number };
+
 /**
- * Places where the climb the loop near you cannot give is there: real hills (no stairs) within your drive limit, the
- * nearest first. `driveLimitMin` 0 means you do not drive, so only walking distance; undefined is no limit. The one the
- * route starts at is no offer. It chooses nothing and changes no training.
+ * Which places of the row give the climb the loop near you cannot: a real hill (no stairs) of `DRIVE_CLIMB_M` or more,
+ * within your drive limit, where `MAX_REPEATS` times up is enough. The fewest times up first, then the shortest way.
+ * `driveLimitMin` 0 means you do not drive, so only walking distance; undefined is no limit. The one the route starts at
+ * is no offer. It chooses nothing and changes no training.
  */
-export function placesWithClimb(i: { spots: readonly TrainingSpot[]; origin: Origin | undefined; start: RoutePoint | undefined; askedM: number; driveLimitMin: number | undefined }): StartPlaceCard[] {
-  const { origin, start, askedM, driveLimitMin } = i;
-  if (!origin) return [];
-  const found = i.spots
-    .filter((s) => !s.stairs && (s.climbM ?? 0) >= CLIMB_PLACE_MIN_M && (s.climbM ?? 0) * CLIMB_PLACE_TIMES >= askedM && !near(origin, s) && !(start && near(start, s)))
-    .map((spot) => ({ spot, travel: startTravel(origin, spot) }))
-    .filter(({ travel }) => travel.mode === 'walk' || driveLimitMin === undefined || (driveLimitMin > 0 && travel.minutes <= driveLimitMin))
-    .sort((a, b) => a.travel.roadKm - b.travel.roadKm || (b.spot.climbM ?? 0) - (a.spot.climbM ?? 0) || a.spot.id.localeCompare(b.spot.id));
-  const picked: typeof found = [];
-  for (const next of found) {
-    if (picked.length >= CLIMB_PLACES_MAX) break;
-    // Two climbs of one hill are one place to go to.
-    if (!picked.some((p) => p.spot.name === next.spot.name || near(p.spot, next.spot))) picked.push(next);
-  }
-  return picked.map(({ spot, travel }) => ({ key: spot.id, name: spot.name, origin: false, chosen: false, advised: false, point: { lat: spot.lat, lon: spot.lon }, travel, climbM: spot.climbM ?? 0, ...(spot.kind ? { kind: spot.kind } : {}) }));
+export function placesWithClimb(i: { cards: readonly StartPlaceCard[]; askedM: number; driveLimitMin: number | undefined }): ClimbPlace[] {
+  const { cards, askedM, driveLimitMin } = i;
+  return cards
+    .filter((c) => !c.origin && !c.home && !c.chosen && !c.stairs && (c.climbM ?? 0) >= DRIVE_CLIMB_M)
+    .filter((c) => c.travel && (c.travel.mode === 'walk' || driveLimitMin === undefined || (driveLimitMin > 0 && c.travel.minutes <= driveLimitMin)))
+    .map((c) => ({ ...c, advised: false, times: Math.max(1, Math.ceil(askedM / (c.climbM as number))) }))
+    .filter((c) => c.times <= MAX_REPEATS)
+    .sort((a, b) => a.times - b.times || (a.travel?.minutes ?? 0) - (b.travel?.minutes ?? 0) || a.key.localeCompare(b.key))
+    .slice(0, CLIMB_PLACES_MAX);
 }
 
 /**
