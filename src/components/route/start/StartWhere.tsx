@@ -16,6 +16,9 @@ import { routeStartText as text } from '../../../text/routeStart';
 const dim = { color: 'var(--color-ink-dim)' };
 // The space the row keeps at its sides (px-4).
 const PAD = 16;
+// On a short screen the cards are lower, so the route card below them keeps its buttons above the main button.
+const SHORT_CARD = '[@media(max-height:700px)]:min-h-[52px] [@media(max-height:700px)]:py-1';
+const SHORT_NAME = '[@media(max-height:700px)]:line-clamp-1 [@media(max-height:700px)]:min-h-[1.25em]';
 // Two whole cards, and of the third only its left padding (12 px): a word is never cut. In CSS, so it follows the phone.
 const CARD_WIDTH = 'w-[calc((100%-12px)/2)] shrink-0 snap-start';
 
@@ -31,7 +34,7 @@ export function WaySwitch({ ways, onWay }: { ways: StartWay[]; onWay: (key: stri
           return {
             value: w.key,
             aria: text.placeLabel(text.wayName[w.key] || w.label, undefined, w.advised),
-            label: <span className="flex items-center justify-center gap-1 whitespace-nowrap">{name}{w.advised && <span className="shrink-0"><Icon name="ster" size={12} /></span>}</span>,
+            label: <span className="flex min-w-0 items-center justify-center gap-1"><span className="truncate">{name}</span>{w.advised && <span className="shrink-0"><Icon name="ster" size={12} /></span>}</span>,
           };
         })} />
     </div>
@@ -69,11 +72,11 @@ export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[];
           aria-pressed={c.chosen}
           aria-label={text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
           onClick={() => onPick(c)}
-          className={`flex min-h-[64px] ${CARD_WIDTH} flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left`}
+          className={`flex min-h-[64px] ${SHORT_CARD} ${CARD_WIDTH} flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left`}
           style={{ borderColor: c.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: c.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
         >
           <span className="flex items-start justify-between gap-1">
-            <span className="line-clamp-2 min-h-[2.5em] min-w-0 break-words text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{c.name}</span>
+            <span className={`line-clamp-2 min-h-[2.5em] min-w-0 break-words text-sm font-medium leading-tight ${SHORT_NAME}`} style={{ color: 'var(--color-ink)' }}>{c.name}</span>
             {c.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
           </span>
           <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums" style={dim}>
@@ -84,8 +87,8 @@ export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[];
         </button>
       ))}
       {onSearch && (
-        <button type="button" onClick={onSearch} data-sheet-from="" className={`flex min-h-[64px] ${CARD_WIDTH} flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left`} style={{ borderColor: 'var(--color-card-border)' }}>
-          <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{text.otherPlace}</span>
+        <button type="button" onClick={onSearch} data-sheet-from="" className={`flex min-h-[64px] ${SHORT_CARD} ${CARD_WIDTH} flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left`} style={{ borderColor: 'var(--color-card-border)' }}>
+          <span className={`min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight ${SHORT_NAME}`} style={{ color: 'var(--color-ink)' }}>{text.otherPlace}</span>
           <span style={dim}><Icon name="verder" size={16} /></span>
         </button>
       )}

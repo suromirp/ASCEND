@@ -6,6 +6,9 @@ import type { TrainingSpot } from '../../data/trainingSpots';
 import type { RoutePoint } from '../../models/route';
 import { metersBetween } from './routeGeometry';
 import { NEAR_PLACE_M } from './places';
+import { DRIVE_CLIMB_M } from './placeAdvice';
+import { MAX_REPEATS } from './planner/planInput';
+import { timesUp } from './routeClimbPlan';
 import { driveMinutes, filterForTraining, roadKm, spotsForTraining, straightKm, walkMinutes, WALKABLE_ROAD_KM, type HomeLocation } from './trainingSpots';
 
 /** More cards than this beside "where you are" and the row is a list again. */
@@ -51,6 +54,8 @@ export interface StartPlaceCard {
   climbM?: number;
   /** "Stuwwal", "Duinen", "Trap". */
   kind?: string;
+  /** Climbing on stairs, not on a hill. */
+  stairs?: boolean;
 }
 
 const near = (a: RoutePoint, b: RoutePoint): boolean => metersBetween(a, b) <= NEAR_PLACE_M;
@@ -116,6 +121,11 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
   // A place you can walk to in a few minutes is where you are, and one you kept has its own card.
   const all = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s) && !own.some((p) => near(p, s))) : [];
   const startedOwn = atHere || !start ? undefined : own.filter((p) => near(start, p)).sort((a, b) => metersBetween(start, a) - metersBetween(start, b))[0];
+  // A hill you chose for its climb stands in the row, also when it is not one for this kind of training.
+  if (!atHere && !startedOwn && !nearestTo(start, all)) {
+    const hill = nearestTo(start, spots.filter((s) => s.climbM !== undefined && !near(origin, s)));
+    if (hill) all.push(hill);
+  }
   const started = atHere ? undefined : nearestTo(start, all);
   const fitting = noDrive ? all.filter((s) => s === started || startTravel(origin, s).mode === 'walk') : all;
   const travels = new Map(fitting.map((s) => [s.id, startTravel(origin, s)]));
@@ -153,10 +163,34 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
       ...(travel ? { travel } : {}),
       ...(s.climbM !== undefined ? { climbM: s.climbM } : {}),
       ...(s.kind ? { kind: s.kind } : {}),
+      ...(s.stairs ? { stairs: true } : {}),
     };
   });
   const first: StartPlaceCard = { key: 'origin', name: origin.label, origin: true, ...(origin.home ? { home: true } : {}), ...(origin.locate ? { locate: true } : {}), chosen: atOrigin, advised: advised === 'origin' && atOrigin, point: { lat: origin.lat, lon: origin.lon } };
   return [first, ...homeCard, ...ownCards, ...cards];
+}
+
+const CLIMB_PLACES_MAX = 2;
+
+/** A place of the row where you can do the climb asked, with how often you then go up. */
+export type ClimbPlace = StartPlaceCard & { times: number };
+
+/**
+ * Which places of the row give the climb the loop near you cannot: a real hill (no stairs) of `DRIVE_CLIMB_M` or more,
+ * within your drive limit, where `MAX_REPEATS` times up is enough. The fewest times up first, then on foot before
+ * driving, then the shortest way.
+ * `driveLimitMin` 0 means you do not drive, so only walking distance; undefined is no limit. The one the route starts at
+ * is no offer. It chooses nothing and changes no training.
+ */
+export function placesWithClimb(i: { cards: readonly StartPlaceCard[]; askedM: number; driveLimitMin: number | undefined }): ClimbPlace[] {
+  const { cards, askedM, driveLimitMin } = i;
+  return cards
+    .filter((c) => !c.origin && !c.home && !c.chosen && !c.stairs && (c.climbM ?? 0) >= DRIVE_CLIMB_M)
+    .filter((c) => c.travel && (c.travel.mode === 'walk' || driveLimitMin === undefined || (driveLimitMin > 0 && c.travel.minutes <= driveLimitMin)))
+    .map((c) => ({ ...c, advised: false, times: timesUp(askedM, c.climbM as number) }))
+    .filter((c) => c.times <= MAX_REPEATS)
+    .sort((a, b) => a.times - b.times || Number(a.travel?.mode === 'drive') - Number(b.travel?.mode === 'drive') || (a.travel?.minutes ?? 0) - (b.travel?.minutes ?? 0) || a.key.localeCompare(b.key))
+    .slice(0, CLIMB_PLACES_MAX);
 }
 
 /**
@@ -175,3 +209,6 @@ const TRAVEL_MODE: Record<StartTravel['mode'], string> = { walk: 'walking', driv
 function travelUrl(to: RoutePoint, mode: StartTravel['mode']): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${to.lat},${to.lon}&travelmode=${TRAVEL_MODE[mode]}`;
 }
+
+/** A place from Trainingsplekken: the app knows it already, so there is nothing to keep about it. */
+export const isListedPlace = (spots: readonly TrainingSpot[], point: RoutePoint | undefined): boolean => nearestTo(point, spots) !== undefined;

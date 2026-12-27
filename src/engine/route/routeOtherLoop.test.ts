@@ -1,3 +1,4 @@
+import { routeWayText } from '../../text/routeWay';
 import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../../models/route';
@@ -121,7 +122,7 @@ describe('Andere lus: a direction', () => {
       expect(inner(call).length).toBeGreaterThan(0);
       for (const p of inner(call)) expect(away(bearing(START, p), deg)).toBeLessThanOrEqual(DIRECTION_HALF_WIDTH + 1);
     }
-    if (out.ok) expect(out.note).toBeUndefined();
+    if (out.ok) expect(out.note).toBe(routeWayText.other.heads(routeWayText.other.where[choice]));
   });
 
   it('fills up in that direction when there are too few paths', async () => {
@@ -293,7 +294,7 @@ describe('what a new loop sends', () => {
     expect(otherLoopSourcesLine('here')).toContain('op ongeveer 100 m naar OpenStreetMap');
     expect(otherLoopSourcesLine('home')).toContain('Thuis');
     for (const kind of ['here', 'home', 'tap', 'place', 'approx'] as const) expect(otherLoopSourcesLine(kind)).toContain('Open-Meteo');
-    for (const kind of ['here', 'approx', undefined] as const) expect(otherLoopSourcesLine(kind)).toContain('dan gaat dat punt ook naar de routeplanner');
+    for (const kind of ['here', 'approx', undefined] as const) expect(otherLoopSourcesLine(kind)).toContain('gaat ook naar de routeplanner');
   });
 });
 

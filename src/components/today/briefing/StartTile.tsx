@@ -6,7 +6,6 @@ import type { RouteTarget } from '../../../models/route';
 import { MIN_ASCENT_TARGET_M } from '../../../engine/route/planner/planInput';
 import { loopFailures } from '../../../engine/route/placeAdviceUi';
 import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
-import { PHOTO_SOURCES_LINE } from '../../../integrations/aerialImagery';
 import { briefingText as text } from '../../../text/briefing';
 import { routeStartText } from '../../../text/routeStart';
 import { routeWayText } from '../../../text/routeWay';
@@ -27,7 +26,7 @@ function WhereQuestion({ model, target, onDecline, eyebrow }: { model: RouteSear
   const [details, setDetails] = useState(false);
   const { panel } = routeWayText;
   const modes: { mode: FirstMode; name: string; sub: string; icon: IconName; note: string }[] = [
-    { mode: 'here', name: panel.here, sub: text.start.here, icon: 'locatie', note: panel.hereNote(PHOTO_SOURCES_LINE) },
+    { mode: 'here', name: panel.here, sub: text.start.here, icon: 'locatie', note: panel.hereNote(routeWayText.photoSources) },
     { mode: 'exact', name: panel.home, sub: text.start.home, icon: 'huis', note: panel.homeNote },
     { mode: 'approx', name: panel.approx, sub: text.start.approx, icon: 'inbeeld', note: panel.approxNote },
   ];

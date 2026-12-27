@@ -45,8 +45,8 @@ describe('the sheet Andere plek', () => {
     const src = (await import('./NearbyPlaces.tsx?raw')).default as string;
     expect(src).toContain('noConsent ? <NearbyConsentHint /> : null');
   });
-  it('every way to Andere plek passes In de buurt along, also via Anders kiezen', async () => {
-    for (const src of [(await import('./RoutePanel.tsx?raw')).default, (await import('../planning/AnotherChoiceSheet.tsx?raw')).default] as string[]) {
+  it('every way to Andere plek passes In de buurt along, also from the start screen', async () => {
+    for (const src of [(await import('./RoutePanel.tsx?raw')).default, (await import('./start/RouteStartScreen.tsx?raw')).default] as string[]) {
       const sheets = src.match(/<NewPlaceSheet[\s\S]*?\/>/g) ?? [];
       expect(sheets.length).toBeGreaterThan(0);
       for (const sheet of sheets) expect(sheet).toContain('nearby={');

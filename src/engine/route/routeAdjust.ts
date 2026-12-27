@@ -28,7 +28,7 @@ const AVOID_START_M = 100;
 const kmText = (km: number) => `${formatNumberNL(Math.round(km * 10) / 10, 1)} km`;
 
 // Half a kilometre steps for a short training, else a whole one.
-const adjustStepKm = (trainingKm: number): number => (trainingKm < 5 ? 0.5 : 1);
+export const adjustStepKm = (trainingKm: number): number => (trainingKm < 5 ? 0.5 : 1);
 
 // How far "Langer" may go.
 export const maxLoopKm = (trainingKm: number): number => Math.round(Math.max(trainingKm * (1 + MAX_LONGER_SHARE), trainingKm + MIN_LONGER_KM) * 10) / 10;
@@ -45,8 +45,7 @@ export function searchTarget(training: RouteTarget, deltaKm: number): RouteTarge
 }
 
 // `plannedWalk`: the line then says "deze wandeling".
-export function stepDistance(trainingKm: number, deltaKm: number, dir: 'longer' | 'shorter', plannedWalk = false): { ok: true; deltaKm: number } | { ok: false; line: string } {
-  const step = adjustStepKm(trainingKm);
+export function stepDistance(trainingKm: number, deltaKm: number, dir: 'longer' | 'shorter', plannedWalk = false, step = adjustStepKm(trainingKm)): { ok: true; deltaKm: number } | { ok: false; line: string } {
   return withinLengths(trainingKm, Math.round((deltaKm + (dir === 'longer' ? step : -step)) * 10) / 10, dir, plannedWalk);
 }
 
@@ -183,6 +182,34 @@ export function crossesArea(points: readonly RoutePoint[], area: AvoidArea): boo
 export const crossesAny = (points: readonly RoutePoint[], areas: readonly AvoidArea[] | undefined): boolean => (areas ?? []).some((a) => crossesArea(points, a));
 export const insideAny = (p: RoutePoint, areas: readonly AvoidArea[] | undefined): boolean => (areas ?? []).some((a) => metersBetween(p, a) <= a.radiusM);
 
+// A tap this close to the loop means that part of it: about a finger at the zoom a loop fills.
+const TAP_ON_LOOP_M = 120;
+// The stretch around the tap that "Vermijd dit stuk" avoids, in metres on each side.
+const AROUND_TAP_M = 300;
+
+// The stretch of the loop around a tapped point; undefined when the tap is not on the loop.
+export function pieceAround(points: RoutePoint[], tap: RoutePoint): LoopPiece | undefined {
+  if (points.length < 2) return undefined;
+  const cum = cumulative(points);
+  let best = { away: Infinity, at: 0 };
+  for (let i = 1; i < points.length; i++) {
+    const away = toSegmentM(tap, points[i - 1], points[i]);
+    if (away >= best.away) continue;
+    // Where on this step the tap lies nearest, flat around the tap.
+    const k = Math.cos((tap.lat * Math.PI) / 180);
+    const [ax, ay] = [(points[i - 1].lon - tap.lon) * k, points[i - 1].lat - tap.lat];
+    const [dx, dy] = [(points[i].lon - points[i - 1].lon) * k, points[i].lat - points[i - 1].lat];
+    const along = dx || dy ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy))) : 0;
+    best = { away, at: cum[i - 1] + (cum[i] - cum[i - 1]) * along };
+  }
+  if (!(best.away <= TAP_ON_LOOP_M)) return undefined;
+  const total = cum[cum.length - 1];
+  const fromM = Math.max(0, best.at - AROUND_TAP_M);
+  const toM = Math.min(total, best.at + AROUND_TAP_M);
+  const inner = points.filter((_, i) => cum[i] > fromM && cum[i] < toM);
+  return { index: 0, fromM, toM, distanceM: toM - fromM, ascentM: undefined, points: [pointAt(points, cum, fromM), ...inner, pointAt(points, cum, toM)] };
+}
+
 // A circle around the middle of the piece, or why it cannot.
 export function avoidPiece(piece: LoopPiece, start: RoutePoint, avoided: readonly AvoidArea[]): { ok: true; area: AvoidArea } | { ok: false; line: string } {
   if (avoided.length >= MAX_AVOID) return { ok: false, line: routeWayText.adjust.maxAvoid(MAX_AVOID) };
@@ -211,11 +238,11 @@ export function adjustSummary(a: LoopAdjust, training: RouteTarget, style: Route
   // A run on time says the time: its steps count from the loop you saw, so longer than that can be shorter than the training.
   if (a.deltaKm !== 0 && isTimedRun(training)) parts.push(runRouteText.searchedFor(minutesText(askedRunMinutes(searchTarget(training, a.deltaKm)) ?? 0)));
   else if (a.deltaKm !== 0) parts.push(routeWayText.adjust[a.deltaKm > 0 ? 'longer' : 'shorter'](kmText(training.distanceKm + a.deltaKm)));
-  if (a.avoid.length > 0) parts.push(routeWayText.adjust.avoided(a.avoid.length));
   if (style && a.reversed.includes(style)) parts.push(routeWayText.adjust.otherWay);
-  if (parts.length === 0) return '';
-  const text = parts.join(', ');
-  return routeWayText.adjust.summary(text);
+  // A stretch you avoided is said in a sentence of its own.
+  const avoided = a.avoid.length > 0 ? routeWayText.adjust.avoided(a.avoid.length) : '';
+  const rest = parts.length > 0 ? routeWayText.adjust.summary(parts.join(', ')) : '';
+  return [rest, avoided].filter(Boolean).join(' ');
 }
 
 export type AdjustAction = 'longer' | 'shorter' | 'avoid';

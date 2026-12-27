@@ -124,7 +124,8 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
     const heading = loopHeading(o.proposal.points, input.start);
     const aside = side !== undefined && heading !== undefined && Math.abs(((heading - DIRECTION[side].deg + 540) % 360) - 180) > DIRECTION_HALF_WIDTH;
     const double = (o.proposal.deadEnds ?? 0) > 0 || loopRepeatedShare(o.proposal.points) > LOOP_HALF;
-    return aside || double ? { ok: false, line: runRouteText.noGoodLoop[side ?? 'other'], final: true } : finish(o);
+    // A direction you chose gets an answer: the loop goes that way.
+    return aside || double ? { ok: false, line: runRouteText.noGoodLoop[side ?? 'other'], final: true } : finish(o, side && words.heads(DIRECTION[side].where));
   };
 
   if (choice === 'via') {
