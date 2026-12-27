@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { computeAdvice, type AdviceInputs } from './adviceEngine';
+import { answeredAfterHard } from './adviceLoad';
+import { buildDefaultProgramData } from '../../data/defaultProgram';
+import { isIntentionalBackToBack } from '../planning/scheduler';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { addDays, daysBetween } from '../../utils/dates';
 
@@ -156,6 +159,52 @@ describe('HARD-THEN-SPACE', () => {
     const hard = advice.find((a) => a.ruleId === 'HARD-THEN-SPACE');
     expect(hard?.relatedLogId).toBe('l1');
     expect(hard?.proposal?.changes[0]).toMatchObject({ plannedSessionId: 'next', action: 'move', toDate: '2026-10-02' });
+  });
+
+  const run = (extra: Partial<SessionLog>, planned: PlannedSession[], over: Partial<AdviceInputs> = {}) =>
+    computeAdvice(inputs({ plannedSessions: [ps('done', 'run', asOf), ...planned], logs: [log('l1', 'run', asOf, { plannedSessionId: 'done', ...extra })], ...over })).find((a) => a.ruleId === 'HARD-THEN-SPACE');
+  const legs = [ps('next', 'lower', '2026-10-01')];
+
+  it('says nothing when nothing has to change', () => {
+    expect(run({ rpe: 9 }, [])).toBeUndefined();
+    expect(run({ subjectiveFeel: 'worse' }, [ps('next', 'upper', '2026-10-01')])).toBeUndefined();
+  });
+
+  it('"Slechter" counts with a higher rating or without one, not beside an easy rating', () => {
+    expect(run({ subjectiveFeel: 'worse', rpe: 3 }, legs)).toBeUndefined();
+    expect(run({ subjectiveFeel: 'worse', rpe: 4 }, legs)).toBeUndefined();
+    expect(run({ subjectiveFeel: 'worse', rpe: 5 }, legs)?.title).toBe('Easy Run voelde slechter dan normaal');
+    expect(run({ subjectiveFeel: 'worse' }, legs)?.proposal).toBeDefined();
+  });
+
+  it('says nothing when no later day is free', () => {
+    expect(run({ rpe: 9 }, [...legs, ps('b', 'lower', '2026-10-03')])).toBeUndefined();
+  });
+
+  it('leaves two trainings together that belong back to back', () => {
+    const standard = buildDefaultProgramData().templates;
+    const first = standard.find((t) => t.id === 'tpl_mountain_hike')!;
+    const second = standard.find((t) => t.pairingOverride?.some((o) => o.withTemplateId === first.id && o.verdict === 'prefer'))!;
+    expect(isIntentionalBackToBack(first, second)).toBe(true);
+    const planned = [ps('h', first.id, asOf), ps('l', second.id, '2026-10-01')];
+    const logs = [{ ...log('l1', 'hike', asOf, { plannedSessionId: 'h', rpe: 9 }), templateId: first.id }];
+    expect(computeAdvice(inputs({ templates: [...templates, first, second], plannedSessions: planned, logs })).find((a) => a.ruleId === 'HARD-THEN-SPACE')).toBeUndefined();
+  });
+
+  it('"Slechter" the last time is not a training that felt light twice', () => {
+    const twice = (last: Partial<SessionLog>) => computeAdvice(inputs({ logs: [log('a', 'hike', addDays(asOf, -5), { rpe: 3 }), log('b', 'hike', asOf, { rpe: 3, ...last })] })).map((a) => a.ruleId);
+    expect(twice({})).toContain('LIGHT-TWICE');
+    expect(twice({ subjectiveFeel: 'worse' })).not.toContain('LIGHT-TWICE');
+  });
+
+  it('an answer on Vandaag counts in Week for the same two trainings only', () => {
+    const logs = [log('l1', 'run', asOf, { plannedSessionId: 'done' })];
+    const answered = new Set([run({ rpe: 9 }, legs)!.id]);
+    expect(answeredAfterHard(['done', 'next'], logs, answered)).toBe(true);
+    expect(answeredAfterHard(['next', 'done'], logs, answered)).toBe(true);
+    expect(answeredAfterHard(['done', 'next'], logs, new Set())).toBe(false);
+    expect(answeredAfterHard(['done', 'b'], logs, answered)).toBe(false);
+    expect(answeredAfterHard(['next', 'b'], logs, answered)).toBe(false);
   });
 
   it('gives no load feedback on strength sessions (MacroFactor owns those)', () => {
