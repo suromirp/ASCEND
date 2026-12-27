@@ -5,6 +5,7 @@
 // unless the week keeps another one with the same task.
 
 import { heavyBeforeFixedRace } from '../running/fixedRaceRows';
+import { restoreLegSwaps } from '../running/legSwaps';
 import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange';
 import type { PlannedSession, SessionTemplate, TemplateRole } from '../../models/training';
 import { addDays, isoWeekday, mondayOfWeek, weekdayLongNL, weekdayOf } from '../../utils/dates';
@@ -18,7 +19,7 @@ import { lockLevel, validateWeeks, type CheckInput } from './weekValidator';
 import { BEFORE_TEST_DAYS, findingKey, repairWeeks } from './weekRepair';
 import { capitalize } from '../../utils/capitalize';
 import { planNoGymFix } from '../forge/exercises/noGymGuard';
-import { plannedMinutesOf } from '../planning/substitutions';
+import { plannedMinutesOf, withFixedMinutesOf } from '../planning/substitutions';
 import { countedBudget } from './timeBudget';
 import { dayTakes } from './openDays';
 
@@ -63,16 +64,27 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
   const beforeKeys = new Set(before.map(findingKey));
   const isRecovery = (s: PlannedSession) => templateOf(s)?.type === 'recovery';
 
+  // A test that moves gives a leg day that made room for it its own day and length back on the next planning run
+  // (`legSwaps.ts`). A proposal is judged with that, or Week asks for the same training again a day later.
+  const withLegsBack = (rows: PlannedSession[], changed: ReadonlySet<string>): PlannedSession[] => {
+    if (!rows.some((s) => changed.has(s.id) && isTestOrRace(byTemplate.get(s.templateId) ?? ({} as SessionTemplate)))) return rows;
+    const agreed = rows.map((s): PlannedSession => (changed.has(s.id) ? { ...s, lock: { by: 'proposal', at: input.today } } : s));
+    const open = agreed.filter((s) => level(s) !== 0 && s.status !== 'skipped');
+    const ids = new Set(open.map((s) => s.id));
+    const update = new Map<string, PlannedSession>();
+    restoreLegSwaps(open, update, byTemplate, new Set(), new Set(open.map((s) => s.weekStartDate)), agreed.filter((s) => !ids.has(s.id)), input.today);
+    return rows.map((s) => (changed.has(s.id) ? s : update.get(s.id) ?? s));
+  };
   const apply = (changes: Change[]): PlannedSession[] => {
     const by = new Map(changes.map((c) => [c.id, c]));
-    return input.sessions
+    return withLegsBack(input.sessions
       .filter((s) => !by.get(s.id)?.removed)
       .map((s) => {
         const c = by.get(s.id);
         if (!c) return s;
         const date = c.to ?? s.scheduledDate;
         return { ...s, scheduledDate: date, weekStartDate: mondayOfWeek(date), ...(c.minutes ? { plannedMinutes: c.minutes } : {}), ...(c.templateId ? { templateId: c.templateId } : {}) };
-      });
+      }), new Set(by.keys()));
   };
   // A day with no time budget takes a moved session only when it is empty, as in the week check.
   const roomOk = (changes: Change[]) => {
@@ -85,7 +97,9 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
   };
   const improves = (changes: Change[]) => {
     if (changes.length === 0 || !roomOk(changes)) return false;
-    const after = validateWeeks({ ...base, sessions: apply(changes) }, weeks);
+    const rows = apply(changes);
+    // A length that goes may not count any more.
+    const after = withFixedMinutesOf(rows, () => validateWeeks({ ...base, sessions: rows }, weeks));
     return !after.some((f) => findingKey(f) === concern.key) && after.length < before.length && after.every((f) => beforeKeys.has(findingKey(f)));
   };
 
