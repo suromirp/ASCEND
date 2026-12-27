@@ -512,7 +512,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   // same in the proposal, at "Akkoord" and at the opening after it.
   const onThisPlan = <T,>(fn: () => T): T => withFixedMinutesOf(asWillBe, () => withFreshnessProgram(ahead, minutesOf, fn));
   const pass = withOpenDays(openDays, () => withLegFactor(overrides.registers?.legFactor, () => withTestRestHours(overrides.registers?.testRest, () => withLongRunThenLegs(overrides.registers?.longRunThenLegs, () => withWeekendBlock(overrides.registers?.weekendBlock, () => withHardSameDay(overrides.registers?.hardSameDay, () => withDurationScope(overrides.registers, () => onThisPlan(() => planPass(asWillBe, {
-    today, named: releases, placeFrom, planChangeLog: proposals, logs, templates: passTemplates, program: ahead, blocks, afterGoals, restDay, goalDay: ctx.anchor,
+    today, named: releases, stood: stored, placeFrom, planChangeLog: proposals, logs, templates: passTemplates, program: ahead, blocks, afterGoals, restDay, goalDay: ctx.anchor,
     dailyTimeBudget: effectiveTimeBudget(engineConfig.availability, settings.restDay), sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference,
     slotDays: patternDays(templates, settings, restDay),
     minutesOf,

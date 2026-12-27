@@ -44,15 +44,24 @@ export function isIntentionalBackToBack(templateA: SessionTemplate, templateB: S
 
 // ASCEND_HEURISTIC(LOAD-AWARE-SPACING): heavy work for the legs needs about 48 to 72 hours and lighter work 24 to
 // 48. The gap grows to 2 days only when the log shows an unusually heavy session: RPE 9 or more, or a spike against
-// its own baseline. Without a log a session is never assumed to be that heavy.
-export function requiredSpacingDays(sessionId: string, recentLogs: SessionLog[]): number {
+// its own baseline. Without a log a session is never assumed to be that heavy. A session no longer than the plan asked
+// for is not unusual, also with more kilometres or climb than before: the days around it were agreed with it. A heavier
+// pack still is. `sessions` holds the row, to know what was asked.
+const AS_PLANNED_RATIO = 1.1;
+export function requiredSpacingDays(sessionId: string, recentLogs: SessionLog[], sessions: readonly PlannedSession[], templateMap: Map<string, SessionTemplate>): number {
   const ownLog = recentLogs.find((l) => l.plannedSessionId === sessionId);
   if (!ownLog) return 1;
   if (ownLog.rpe !== undefined && ownLog.rpe >= 9) return 2;
   // `detectRecentSpike` expects the candidate first and filters the 30 days before it by itself, so the order of
   // the rest does not matter.
   const rest = recentLogs.filter((l) => l !== ownLog);
-  return detectRecentSpike([ownLog, ...rest]).detected ? 2 : 1;
+  const spike = detectRecentSpike([ownLog, ...rest]);
+  if (!spike.detected) return 1;
+  const row = sessions.find((s) => s.id === sessionId);
+  const template = row && templateMap.get(row.templateId);
+  const asked = row && template && (row.plannedMinutes ?? freshnessContext?.minutesOf(row, template));
+  const asPlanned = !!asked && ownLog.durationMinutes <= asked * AS_PLANNED_RATIO && !spike.dimensions.includes('packWeight');
+  return asPlanned ? 1 : 2;
 }
 
 export function findHeavyConflict(
@@ -295,7 +304,7 @@ export function findHeavyConflicts(
     const gap = Math.abs(daysBetween(s.scheduledDate, date));
     if (!shared.includes('lowerBodyLoad')) return gap <= 1;
     if (gap === 0 && hardSameDayAllowed(template, other)) return false;
-    const extra = Math.max(requiredSpacingDays(sessionId, recentLogs), requiredSpacingDays(s.id, recentLogs)) - 1;
+    const extra = Math.max(requiredSpacingDays(sessionId, recentLogs, sessions, templateMap), requiredSpacingDays(s.id, recentLogs, sessions, templateMap)) - 1;
     const first = date <= s.scheduledDate ? template : other;
     const second = first === template ? other : template;
     let need = legSpacingDays(first, second);
