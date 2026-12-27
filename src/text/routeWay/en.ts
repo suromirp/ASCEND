@@ -26,6 +26,8 @@ export const en: RouteWayText = {
   limit: (s) => `This takes ${s} seconds at most.`,
   limitLocate: (locate, search) => `Finding you takes ${locate} seconds at most, the search after that ${search}.`,
 
+  photoSources: 'With Aerial photo the map fetches tiles from PDOK, IGN, IGN-\u2060ES, DGT, swisstopo, basemap.at or EOX, depending on where you run.',
+
   map: {
     map: 'Map',
     photo: 'Aerial photo',

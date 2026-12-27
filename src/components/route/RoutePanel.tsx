@@ -3,7 +3,6 @@
 // search, with what leaves the phone. The map appears with the loops, so it can fit them all.
 
 import { routeWayText } from '../../text/routeWay';
-import { PHOTO_SOURCES_LINE } from '../../integrations/aerialImagery';
 import { useEffect, useRef, useState } from 'react';
 import type { SessionTemplate } from '../../models/training';
 import type { RouteProposal, RouteStyle, RouteTarget, LineHeightKind } from '../../models/route';
@@ -230,7 +229,7 @@ export function RouteFirstQuestion({ model, onDecline }: { model: RouteSearchMod
     <div className="flex flex-col">
       <p className="text-sm leading-snug" style={dim}>{model.trainingTarget.plannedWalk ? routeWayText.panel.firstWalk : routeWayText.panel.firstTraining}</p>
       <TextButton onClick={() => void model.choose('here')}>{routeWayText.panel.here}</TextButton>
-      <p className="text-xs leading-snug" style={dim}>{routeWayText.panel.hereNote(PHOTO_SOURCES_LINE)}</p>
+      <p className="text-xs leading-snug" style={dim}>{routeWayText.panel.hereNote(routeWayText.photoSources)}</p>
       <TextButton tone="dim" onClick={() => void model.choose('exact')}>{routeWayText.panel.home}</TextButton>
       <p className="text-xs leading-snug" style={dim}>{routeWayText.panel.homeNote}</p>
       <TextButton tone="dim" onClick={() => void model.choose('approx')}>{routeWayText.panel.approx}</TextButton>

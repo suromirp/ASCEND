@@ -26,6 +26,10 @@ export const nl = {
   limit: (s: number) => `Dat duurt hoogstens ${s} seconden.`,
   limitLocate: (locate: number, search: number) => `Je plek duurt hoogstens ${locate} seconden, het zoeken daarna hoogstens ${search}.`,
 
+  // After the hyphen of IGN-ES stands a word joiner (U+2060), so that the name does not break there on a narrow phone. A
+  // non-breaking hyphen (U+2011) is not in the font Inter and would come from another one.
+  photoSources: 'Met Luchtfoto haalt de kaart tegels bij PDOK, IGN, IGN-\u2060ES, DGT, swisstopo, basemap.at of EOX, afhankelijk van waar je loopt.',
+
   map: {
     map: 'Kaart',
     photo: 'Luchtfoto',

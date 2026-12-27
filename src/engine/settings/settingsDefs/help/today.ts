@@ -3,7 +3,12 @@
 
 import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
-import { AERIAL_CACHE, PHOTO_SOURCES_LINE } from '../../../../integrations/aerialImagery';
+import { AERIAL_CACHE } from '../../../../integrations/aerialImagery';
+import { inDutch } from '../../../../text/language';
+import { routeWayText } from '../../../../text/routeWay';
+
+// These help texts are Dutch only, so the sentence about the photo is too.
+const PHOTO_SOURCES_LINE = inDutch(() => routeWayText.photoSources);
 import { AERIAL_LIMIT_MS, MAP_SOURCE_LIMIT_MS } from '../../../route/routeMap';
 import type { SettingsHelp } from '../../../../data/settingsHelp';
 import { LEGS_AFTER_TEST_NOTE } from '../today/todayCardDefs';

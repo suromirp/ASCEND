@@ -2,7 +2,6 @@
 // where is behind the "i". The Briefing and the walk sheet ask it in their own way (RoutePanel.tsx).
 
 import { useState } from 'react';
-import { PHOTO_SOURCES_LINE } from '../../../integrations/aerialImagery';
 import { routeStartText as text } from '../../../text/routeStart';
 import { routeWayText } from '../../../text/routeWay';
 import { useSheetClose } from '../../../utils/useSheetClose';
@@ -40,7 +39,7 @@ export function FirstQuestion({ model, onDecline }: { model: RouteSearchModel; o
 function FirstQuestionSheet({ onClose }: { onClose: () => void }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
   const say = routeWayText.panel;
-  const rows = [[say.here, say.hereNote(PHOTO_SOURCES_LINE)], [say.home, say.homeNote], [say.approx, say.approxNote]] as const;
+  const rows = [[say.here, say.hereNote(routeWayText.photoSources)], [say.home, say.homeNote], [say.approx, say.approxNote]] as const;
   return (
     <Portal>
       <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`} onClick={requestClose}>
