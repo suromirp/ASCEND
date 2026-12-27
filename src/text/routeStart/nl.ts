@@ -105,16 +105,16 @@ export const nl = {
   go: { walk: 'Route erheen', drive: 'Rijd erheen' },
   backToProposal: 'Terug naar het voorstel',
   // The climb the loop cannot give: the question, what holds after Akkoord and its two answers.
-  climbGives: (got: string, asked: string) => `Deze lus geeft ${got} van de ${asked}\u00a0m klimmen.`,
+  climbGives: (got: string, asked: string) => `Deze lus klimt ${got} van de ${asked}\u00a0m.`,
   climbHere: 'Hier, met minder klimmen',
-  climbInstead: (to: string, from: string) => `${to}\u00a0m in plaats van ${from}\u00a0m`,
+  climbInstead: (to: string) => `Dan ${to}\u00a0m klimmen`,
   climbLowered: (to: string, from: string) => `De training vraagt voor nu ${to}\u00a0m in plaats van ${from}\u00a0m.`,
   later: 'Niet nu',
   undo: 'Terugzetten',
   climbOrDistance: 'Hoogtemeters of afstand',
   // Under the name of a place: the way there, and how often you go up for the climb asked.
   climbWay: (min: number, mode: 'walk' | 'drive') => `${min}\u00a0min ${mode === 'drive' ? 'rijden' : 'lopen'}`,
-  climbTimes: (times: number, m: string) => (times === 1 ? 'in één klim' : `${times}\u00a0keer omhoog voor ${m}\u00a0m`),
+  climbTimes: (times: number) => (times === 1 ? 'in één klim' : `${times}\u00a0keer omhoog`),
   // Two more buttons for a tapped spot on the map.
   via: 'Hierlangs',
   avoid: 'Vermijd dit stuk',

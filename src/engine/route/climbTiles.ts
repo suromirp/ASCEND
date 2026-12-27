@@ -27,3 +27,12 @@ export function climbTiles(i: { view: AscentAskView | undefined; short: boolean;
   if (!here && places.length === 0) return undefined;
   return { line: { kind: 'short', got, asked }, ...(here ? { here } : {}), places, later: view?.kind === 'offer' };
 }
+
+/**
+ * The place tiles in sight. In the half panel there is one row of at most two tiles, so beside "Hier" only the best
+ * place, and none once "Hier" is chosen and takes the row; the rest waits in the open panel.
+ */
+export function placesShown(tiles: ClimbTiles, open: boolean): ClimbPlace[] {
+  if (open) return tiles.places;
+  return tiles.places.slice(0, tiles.here ? (tiles.here.chosen ? 0 : 1) : 2);
+}

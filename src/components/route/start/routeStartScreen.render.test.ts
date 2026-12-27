@@ -353,8 +353,8 @@ describe('the climb the loop cannot give', () => {
     const m = model(short({ ascent: offer }));
     show(m);
     const card = document.querySelector('[data-route-card] [data-said]')!;
-    expect(card.textContent).toContain('Deze lus geeft 100 van de 200\u00a0m klimmen.');
-    expect(card.textContent).toContain('Hier, met minder klimmen100\u00a0m in plaats van 200\u00a0m');
+    expect(card.textContent).toContain('Deze lus klimt 100 van de 200\u00a0m.');
+    expect(card.textContent).toContain('Hier, met minder klimmenDan 100\u00a0m klimmen');
     expect(said()).not.toContain('Ernaartoe gaan.');
     expect([offer.accept, offer.later, offer.undo, m.pickStart].every((f) => (f as ReturnType<typeof vi.fn>).mock.calls.length === 0)).toBe(true);
     act(() => button('Niet nu')!.click());
@@ -379,7 +379,7 @@ describe('the climb the loop cannot give', () => {
     guide.spots = spots(['Zandrug', 12, 40]);
     const choosePlace = vi.fn();
     show(model(short({ choosePlace })));
-    expect(tile('Zandrug')!.textContent).toContain('5\u00a0keer omhoog voor 200\u00a0m');
+    expect(tile('Zandrug')!.textContent).toContain('5\u00a0keer omhoog');
     expect(said()).not.toContain('wel haalt');
     act(() => tile('Zandrug')!.click());
     expect(choosePlace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Zandrug' }));
@@ -388,6 +388,24 @@ describe('the climb the loop cannot give', () => {
     expect(tile('Zandrug')).toBeUndefined();
     app.sessionLogs = [];
     guide.spots = [];
+  });
+  it('in the half panel one row of two with "Niet nu" on the line above; a second hill waits in the open panel', () => {
+    guide.spots = spots(['Zandrug', 12, 40], ['Keienberg', 20, 40]);
+    const offer = { view: { kind: 'offer', question: 'q', from: 200, to: 100 }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() };
+    show(model(short({ choosePlace: vi.fn(), ascent: offer as never })));
+    const grid = () => document.querySelector('[data-climb-ask] .grid')!;
+    expect(grid().querySelectorAll('[data-climb-tile]')).toHaveLength(2);
+    expect(button('Niet nu')!.closest('.grid')).toBeNull();
+    openPanel();
+    expect(grid().querySelectorAll('[data-climb-tile]')).toHaveLength(3);
+    guide.spots = [];
+  });
+  it('stays in the card after an answer to a tap, never loose under it', () => {
+    show(model(short({ adjustFail: 'Geen kortere lus gevonden. De lus blijft zoals hij was.', ascent: { view: { kind: 'offer', question: 'q', from: 200, to: 100 }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() } as never })));
+    openPanel();
+    const asks = [...document.querySelectorAll('[data-climb-ask]')];
+    expect(asks).toHaveLength(1);
+    expect(asks[0].closest('[data-route-card]')).not.toBeNull();
   });
   it('keeps climbing or distance on screen after the choice solved it, in the open panel with what each gives', () => {
     const pick = vi.fn();
@@ -432,7 +450,7 @@ describe('the details behind the height line', () => {
     expect(document.querySelector('[data-tray-size]')!.getAttribute('data-tray-size')).toBe('open');
     expect(document.querySelector('[data-route-details]')!.textContent).toContain('Twee hellingen.');
     for (const wish of ['Langs water', 'Meer groen', 'Meer onverhard', 'Richting', 'Zonder punt']) expect(button(wish)).toBeDefined();
-    // The four directions fold behind one chip, and "Andersom" is the swap button.
+    // The four directions fold behind one chip; "Andersom" only where the loop can be turned.
     for (const gone of ['Noord', 'Zuid', 'Andersom']) expect(button(gone)).toBeUndefined();
     expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Je kunt ook op de kaart tikken voor een punt of een stuk.');
     act(() => button('Richting')!.click());

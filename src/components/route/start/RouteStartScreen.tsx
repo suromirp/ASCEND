@@ -216,7 +216,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const climbShown = !!model.ascent || short;
   const status = cardStatus({ failed: model.order.some((s) => model.okStyles.includes(s)) && !climbShown ? why : undefined, startLine: model.startLine, usual, found: climbShown ? [] : model.foundLines, mapLine: model.mapLine });
   const message = cardMessage({ answer: !!said, climb: !!tiles, better: !!model.takeBetter, searching: !!model.more, status: !!status });
-  const climbNode = tiles && <ClimbChoice tiles={tiles} onAccept={() => model.ascent?.accept()} onUndo={() => model.ascent?.undo()} onLater={() => model.ascent?.later()} onPlace={pickCard} />;
+  const climbNode = tiles && <ClimbChoice tiles={tiles} open={size === 'open'} onAccept={() => model.ascent?.accept()} onUndo={() => model.ascent?.undo()} onLater={() => model.ascent?.later()} onPlace={pickCard} />;
   // A tap on the map while a loop of this search is on it: past that spot, or around that stretch. One search per tap.
   const steer = !showKept && !old && stage === 'plans' && proposal && !model.more && !other.busy ? proposal : undefined;
   const tapActions = steer && ((point: RoutePoint) => {
@@ -391,9 +391,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!failedTap || !other.busy, ...(avoided && said === avoided ? { undo: model.resetAdjust } : {}) }} stays={stays} message={message} {...(status ? { status } : {})} climb={climbNode} details={detailsOpen} onDetails={openDetails} {...(model.noMap ? { onSources: () => setSources(true) } : {})} />
-        {/* What gave way to another message waits here. */}
-        {size === 'open' && message !== 'climb' && climbNode}
+        <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!failedTap || !other.busy, ...(avoided && said === avoided ? { undo: model.resetAdjust } : {}) }} stays={stays} message={message} {...(status ? { status } : {})} climb={climbNode} climbWaits={size === 'open' && message !== 'climb'} details={detailsOpen} onDetails={openDetails} {...(model.noMap ? { onSources: () => setSources(true) } : {})} />
         {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} style={picked} placesOffered={!!tiles?.places.length} />}
         {size === 'open' && (
           <div className="flex flex-col gap-2">

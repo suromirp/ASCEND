@@ -75,8 +75,10 @@ function ProfileButton({ proposal, open, onClick }: { proposal: RouteProposal; o
 // with another loop beside it, the numbers, safety in amber, one message (engine: cardMessage), then Korter, Langer and
 // the height line. `said`: the answer to your last tap; `climb`: the climb choice; `status`: the one quiet line.
 // `stays`: the way back to the kept route.
-export function RouteBlock({ model, style, proposal, date, said, stays, status, climb, message, details, onDetails, onSources }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean; undo?: () => void }; stays?: ReactNode;
+export function RouteBlock({ model, style, proposal, date, said, stays, status, climb, climbWaits = false, message, details, onDetails, onSources }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean; undo?: () => void }; stays?: ReactNode;
   status?: string; climb?: ReactNode; message: CardMessage | undefined;
+  // The choice gave way to another message and the panel is open: it waits in this card, under the buttons.
+  climbWaits?: boolean;
   // Whether the details under the card are open; a tap on the height line opens them.
   details: boolean; onDetails: () => void;
   // Without a map the "i" is gone, so the sources are reached from here.
@@ -172,6 +174,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
         </div>
         <div className="ml-auto"><ProfileButton proposal={proposal} open={details} onClick={onDetails} /></div>
       </div>
+      {climbWaits && climb}
       {stays}
       {onSources && <div><TextButton tone="dim" onClick={onSources}>{text.sources}</TextButton></div>}
     </div>

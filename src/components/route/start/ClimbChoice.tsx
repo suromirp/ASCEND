@@ -1,9 +1,10 @@
 // The climb the loop cannot give, as option tiles of the same look as the place cards, each one tap: here with less
 // climbing (the existing proposal, the tap is its Akkoord; after it the tile is chosen and takes it back), a place that
-// does have the climb, and a quiet "Niet nu". What stands there is decided in engine/route/climbTiles.ts.
+// does have the climb, and a quiet "Niet nu" at the end of the line above. What stands there is decided in
+// engine/route/climbTiles.ts.
 
 import type { ReactNode } from 'react';
-import type { ClimbTiles } from '../../../engine/route/climbTiles';
+import { placesShown, type ClimbTiles } from '../../../engine/route/climbTiles';
 import type { LoopPriority } from '../../../engine/route/planner/planInput';
 import type { LoopChoiceRow } from '../../../engine/route/routeClimbPlan';
 import type { StartPlaceCard } from '../../../engine/route/startPlaces';
@@ -17,9 +18,9 @@ const ink = { color: 'var(--color-ink)' };
 const dim = { color: 'var(--color-ink-dim)' };
 const metres = (m: number) => formatNumberNL(Math.round(m / 10) * 10, 0);
 
-function Tile({ title, chosen = false, onClick, children }: { title: string; chosen?: boolean; onClick: () => void; children: ReactNode }) {
+function Tile({ title, chosen = false, wide = false, onClick, children }: { title: string; chosen?: boolean; wide?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={chosen} onClick={onClick} data-climb-tile="" className="flex min-h-[64px] min-w-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left [@media(max-height:700px)]:min-h-[52px] [@media(max-height:700px)]:py-1" style={{ borderColor: chosen ? 'var(--color-ink)' : 'var(--color-card-border)' }}>
+    <button type="button" aria-pressed={chosen} onClick={onClick} data-climb-tile="" className={`${wide ? 'col-span-2 ' : ''}flex min-h-[64px] min-w-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left [@media(max-height:700px)]:min-h-[52px] [@media(max-height:700px)]:py-1`} style={{ borderColor: chosen ? 'var(--color-ink)' : 'var(--color-card-border)' }}>
       <span className="flex items-start justify-between gap-1">
         <span className="min-w-0 break-words text-sm font-medium leading-tight" style={ink}>{title}</span>
         {chosen && <span className="shrink-0" style={ink}><Icon name="vinkje" size={16} /></span>}
@@ -30,27 +31,31 @@ function Tile({ title, chosen = false, onClick, children }: { title: string; cho
 }
 
 // `onAccept`, `onUndo` and `onLater` answer the proposal; `onPlace` chooses the place like its card in the row does.
-export function ClimbChoice({ tiles, onAccept, onUndo, onLater, onPlace }: { tiles: ClimbTiles; onAccept: () => void; onUndo: () => void; onLater: () => void; onPlace: (card: StartPlaceCard) => void }) {
-  const { line, here, places, later } = tiles;
-  const asked = line.kind === 'short' ? line.asked : line.from;
+// `open`: the panel is fully open, so every place has its tile.
+export function ClimbChoice({ tiles, open, onAccept, onUndo, onLater, onPlace }: { tiles: ClimbTiles; open: boolean; onAccept: () => void; onUndo: () => void; onLater: () => void; onPlace: (card: StartPlaceCard) => void }) {
+  const { line, here, later } = tiles;
+  const places = placesShown(tiles, open);
   return (
     <div className="flex flex-col gap-1" data-climb-ask="">
-      <p role="status" className="text-sm leading-snug" style={ink}>
-        {line.kind === 'short' ? text.climbGives(formatNumberNL(line.got, 0), formatNumberNL(line.asked, 0)) : text.climbLowered(metres(line.to), metres(line.from))}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p role="status" className="min-w-0 text-sm leading-snug" style={ink}>
+          {line.kind === 'short' ? text.climbGives(formatNumberNL(line.got, 0), formatNumberNL(line.asked, 0)) : text.climbLowered(metres(line.to), metres(line.from))}
+        </p>
+        {/* 44 px to tap, lower to the eye: the card keeps its buttons above the main button. */}
+        {later && <span className="-my-2 flex shrink-0"><TextButton tone="dim" onClick={onLater}>{text.later}</TextButton></span>}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         {here && (
-          <Tile title={text.climbHere} chosen={here.chosen} onClick={here.chosen ? onUndo : onAccept}>
-            {here.chosen ? text.undo : text.climbInstead(metres(here.to), metres(here.from))}
+          <Tile title={text.climbHere} chosen={here.chosen} wide={here.chosen} onClick={here.chosen ? onUndo : onAccept}>
+            {here.chosen ? text.undo : text.climbInstead(metres(here.to))}
           </Tile>
         )}
         {places.map((c) => (
           <Tile key={c.key} title={c.name} onClick={() => onPlace(c)}>
             {c.travel && <span className="flex items-center gap-1"><Icon name={TRAVEL_ICON[c.travel.mode]} size={14} />{text.climbWay(c.travel.minutes, c.travel.mode)}</span>}
-            <span className="block">{text.climbTimes(c.times, formatNumberNL(asked, 0))}</span>
+            <span className="block">{text.climbTimes(c.times)}</span>
           </Tile>
         ))}
-        {later && <div className="flex items-center justify-center"><TextButton tone="dim" onClick={onLater}>{text.later}</TextButton></div>}
       </div>
     </div>
   );

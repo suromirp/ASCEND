@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { climbTiles } from './climbTiles';
+import { climbTiles, placesShown } from './climbTiles';
 import type { ClimbPlace } from './startPlaces';
 
 const hill = { key: 'h', name: 'Heuvel', times: 3 } as ClimbPlace;
@@ -28,5 +28,21 @@ describe('the tiles for a climb the loop cannot give', () => {
   });
   it('without a candidate shows only here', () => {
     expect(tiles({ places: [] })).toMatchObject({ here: { chosen: false }, places: [] });
+  });
+});
+
+describe('the tiles in sight', () => {
+  const places = [{ key: 'a' }, { key: 'b' }] as never;
+  const short = { line: { kind: 'short' as const, got: 20, asked: 110 }, places, later: true };
+  const keys = (p: readonly { key: string }[]) => p.map((c) => c.key);
+  it('is one row of two in the half panel: "Hier" and the best place, or two places', () => {
+    expect(keys(placesShown({ ...short, here: { chosen: false, from: 110, to: 20 } }, false))).toEqual(['a']);
+    expect(keys(placesShown(short, false))).toEqual(['a', 'b']);
+  });
+  it('gives the row to "Hier" once it is chosen', () => {
+    expect(placesShown({ ...short, here: { chosen: true, from: 110, to: 20 } }, false)).toEqual([]);
+  });
+  it('shows every place in the open panel', () => {
+    expect(keys(placesShown({ ...short, here: { chosen: false, from: 110, to: 20 } }, true))).toEqual(['a', 'b']);
   });
 });
