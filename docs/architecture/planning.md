@@ -21,7 +21,7 @@ without a goal, and the weeks after a closed goal.
 `engine/planning/scheduler.ts` is deterministic: no AI, no guessing. Its central rule keeps two leg-heavy sessions 48 hours
 apart (`scheduler.ts#legSpacingDays`). The long run counts as leg-heavy, in both orders. After a hike with descent the gap
 is 72 hours. A session logged with an RPE of 9 or more adds a day, and so does an unusually long one, unless the plan
-itself asked for that length (`scheduler.ts#requiredSpacingDays`). A move into a conflict becomes a proposal
+itself asked for those minutes (`scheduler.ts#requiredSpacingDays`). A move into a conflict becomes a proposal
 (`components/week/RescheduleDialog.tsx`), never a silent change.
 
 Three settings change the rule:

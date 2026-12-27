@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { PlannedSession } from '../../models/training';
 import { calmDays, isHeavySession } from '../../engine/body/illness';
+import { plannedMinutesOf } from '../../engine/planning/substitutions';
 import { hasRole } from '../../engine/planning/templateRoles';
 import { facts } from '../../test/goalReplayRows';
 import { replay, type Route } from '../../test/goalReplayKit';
@@ -19,7 +20,7 @@ beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
 afterAll(() => { vi.useRealTimers(); });
 
 const CASES = [
-  ['10 km', race('10k'), 24], ['10 km', race('10k'), 38], ['10 km', race('10k'), 68],
+  ['10 km', race('10k'), 24], ['10 km', race('10k'), 38], ['10 km', race('10k'), 46], ['10 km', race('10k'), 68],
   ['half marathon', race('half'), 47], ['trek', trek, 61], ['trek', trek, 66],
 ] as const;
 
@@ -33,8 +34,8 @@ describe('a change of the plan while you are ill', () => {
     const heavy = (rows: readonly PlannedSession[]) => rows.filter((s) => {
       const t = templates.get(s.templateId);
       return s.status !== 'skipped' && s.scheduledDate >= calm.from && s.scheduledDate < calm.heavyFrom && !!t && isHeavySession(t) && !hasRole(t, 'race') && !now.logs.some((l) => l.plannedSessionId === s.id);
-    }).map((s) => s.id);
-    const stood = new Set(heavy(now.planned));
+    }).map((s) => ({ id: s.id, kind: s.templateId, minutes: plannedMinutesOf(s, templates.get(s.templateId)!, now.program) }));
+    const stood = new Map(heavy(now.planned).map((s) => [s.id, s]));
     const changes = [
       ...[-7, 7, 14].map((by) => ({ goals: now.goals.map((g) => ({ ...g, targetDate: addDays(g.targetDate!, by) })) })),
       { goals: now.goals.map((g) => ({ ...g, status: 'archived' as const })) },
@@ -42,7 +43,7 @@ describe('a change of the plan while you are ill', () => {
     ];
     for (const change of changes) {
       const { after } = await previewProgramHorizon(change as Parameters<typeof previewProgramHorizon>[0]);
-      expect(heavy(after).filter((id) => !stood.has(id)), JSON.stringify(change).slice(0, 120)).toEqual([]);
+      expect(heavy(after).filter((s) => { const was = stood.get(s.id); return !was || was.kind !== s.kind || s.minutes > was.minutes; }), JSON.stringify(change).slice(0, 120)).toEqual([]);
     }
   }, 60_000);
 });

@@ -114,17 +114,22 @@ function wholePass(all: PlannedSession[], ctx: PlanPassContext): PlanPassResult 
 
 /** While you are ill and just after it, the run makes no training heavier than it stood and brings nothing heavy to those
  * days (`openDays.ts#tooEarlyFor`): a row stays as it was, a new run is an easy one and other new heavy work is left
- * out. What stood there heavy already is for the report of the illness. */
+ * out. What stood there heavy already only gets shorter; the rest is for the report of the illness. */
 function nothingHeavierWhileIll(sessions: PlannedSession[], stood: ReadonlyMap<string, PlannedSession>, ctx: PlanPassContext): PlannedSession[] {
   const byId = new Map(ctx.templates.map((t) => [t.id, t]));
   const logged = new Set(ctx.logs.map((l) => l.plannedSessionId));
   const early = (s: PlannedSession) => tooEarlyFor(s.scheduledDate, byId.get(s.templateId));
+  const minutes = (s: PlannedSession) => {
+    const template = byId.get(s.templateId);
+    return s.plannedMinutes ?? (template ? ctx.minutesOf?.(s, template) ?? template.durationVariants.full ?? 0 : 0);
+  };
   if (!sessions.some(early)) return sessions;
   return sessions.flatMap((s) => {
     if (s.status === 'skipped' || !early(s) || lockLevel(s, logged, ctx.today) < 2 || idHasRole(s.templateId, 'race', byId)) return [s];
     const was = stood.get(s.id);
-    if (was && early(was)) return [s];
-    if (was && was.scheduledDate >= ctx.today) return [was];
+    const wasRace = !!was && idHasRole(was.templateId, 'race', byId);
+    if (was && !wasRace && was.templateId === s.templateId && early(was) && minutes(s) <= minutes(was)) return [s];
+    if (was && !wasRace && was.scheduledDate >= ctx.today) return [was];
     const template = byId.get(s.templateId);
     if (!template || templateSport(template) !== 'running' || !byId.has(EASY_TEMPLATE_ID)) return [];
     const { plannedMinutes: _minutes, raceBlock: _block, ...plain } = s;
@@ -269,7 +274,8 @@ function onePass(all: PlannedSession[], own: PlannedSession[], ctx: PlanPassCont
  */
 export function previewPlanPass(all: PlannedSession[], ctx: PlanPassContext): PlannedSession[] {
   if (!ctx.program) return all;
-  return planPass(all, { ...ctx, until: undefined }).sessions;
+  // The opening after Akkoord finds these rows stored, so what it leaves to Week is left here too.
+  return planPass(all, { ...ctx, until: undefined, stood: ctx.stood ?? new Map(all.map((s) => [s.id, s])) }).sessions;
 }
 
 /**

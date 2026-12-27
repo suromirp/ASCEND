@@ -82,8 +82,8 @@ export function findingsLeft(input: CheckInput): Pick<RepairResult, 'remaining' 
 
 // The two rules that read what you logged.
 const READS_LOGS: readonly CheckRule[] = ['LEG-SPACING', 'TEST-FRESH'];
-// The days before a test that its leg index weighs.
-const BEFORE_TEST_DAYS = 7;
+// The days before a test whose trainings still weigh on its leg index.
+export const BEFORE_TEST_DAYS = 14;
 const sameRow = (a: PlannedSession, b: PlannedSession) => a.scheduledDate === b.scheduledDate && a.templateId === b.templateId && a.plannedMinutes === b.plannedMinutes && a.status === b.status;
 /** Whether every training of a finding still stands as it was stored, so that this run did not cause the finding. */
 function stoodSo(f: Finding, sessions: readonly PlannedSession[], stood: ReadonlyMap<string, PlannedSession> | undefined): boolean {

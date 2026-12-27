@@ -6,7 +6,7 @@
 import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { flatChoice } from '../../data/modalities';
 import { weekText } from '../../text/week';
-import { daysBetween, mondayOfWeek, weekdayLongNL } from '../../utils/dates';
+import { addDays, daysBetween, mondayOfWeek, weekdayLongNL } from '../../utils/dates';
 import { idHasRole, idIsTestOrRace } from '../planning/templateRoles';
 import { chosenWayNow, isIntentionalBackToBack, isLooseLogSession, legHeavyDayBefore, legSpacingDays, looseLogIdOf, requiredSpacingDays } from '../planning/scheduler';
 import { freeDaysOfWeek, validateWeeks, type CheckInput, type CheckRule, type Finding } from './weekValidator';
@@ -75,7 +75,10 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
   const monday = mondayOfWeek(weekStart);
   const names = new Map(input.templates.map((t) => [t.id, t.name]));
   const byId = new Map(input.sessions.map((s) => [s.id, s]));
-  const findings = validateWeeks({ ...input, reportYours: true }, new Set([monday])).filter((f) => CONCERN_RULES.includes(f.rule));
+  // Legs for a test of next week are made fresh by a training of this week, so this week asks it already.
+  const inWeek = (start: string) => validateWeeks({ ...input, reportYours: true }, new Set([start])).filter((f) => CONCERN_RULES.includes(f.rule));
+  const nextTest = monday === mondayOfWeek(input.today) ? inWeek(addDays(monday, 7)).filter((f) => f.rule === 'TEST-FRESH') : [];
+  const findings = [...inWeek(monday), ...nextTest];
   // The pseudo row of a loose leg strength log (`looseLegStrengthDays`) is in no list of planned trainings. Name and
   // day come from the log itself, or it would be called Training and fall on the Monday.
   for (const id of new Set(findings.flatMap((f) => f.sessionIds))) {

@@ -44,8 +44,9 @@ export function isIntentionalBackToBack(templateA: SessionTemplate, templateB: S
 
 // ASCEND_HEURISTIC(LOAD-AWARE-SPACING): heavy work for the legs needs about 48 to 72 hours and lighter work 24 to
 // 48. The gap grows to 2 days only when the log shows an unusually heavy session: RPE 9 or more, or a spike against
-// its own baseline. Without a log a session is never assumed to be that heavy. A longer distance that the plan itself
-// asked for is not unusual: the days around it were agreed with it. `sessions` holds the row, to know what was asked.
+// its own baseline. Without a log a session is never assumed to be that heavy. A session no longer than the plan asked
+// for is not unusual, also with more kilometres or climb than before: the days around it were agreed with it. A heavier
+// pack still is. `sessions` holds the row, to know what was asked.
 const AS_PLANNED_RATIO = 1.1;
 export function requiredSpacingDays(sessionId: string, recentLogs: SessionLog[], sessions: readonly PlannedSession[], templateMap: Map<string, SessionTemplate>): number {
   const ownLog = recentLogs.find((l) => l.plannedSessionId === sessionId);
@@ -59,7 +60,7 @@ export function requiredSpacingDays(sessionId: string, recentLogs: SessionLog[],
   const row = sessions.find((s) => s.id === sessionId);
   const template = row && templateMap.get(row.templateId);
   const asked = row && template && (row.plannedMinutes ?? freshnessContext?.minutesOf(row, template));
-  const asPlanned = !!asked && ownLog.durationMinutes <= asked * AS_PLANNED_RATIO && spike.dimensions.every((d) => d === 'distance');
+  const asPlanned = !!asked && ownLog.durationMinutes <= asked * AS_PLANNED_RATIO && !spike.dimensions.includes('packWeight');
   return asPlanned ? 1 : 2;
 }
 

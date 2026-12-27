@@ -393,6 +393,11 @@ describe('requiredSpacingDays: an extra day only after what the plan did not ask
     expect(days(run('long', '2026-09-06', 100, 15))).toBe(1);
     expect(days(run('long', '2026-09-06', 109, 15))).toBe(1);
   });
+  it('nor do more climb than before in the planned time', () => {
+    const climb = (l: SessionLog, m: number): SessionLog => ({ ...l, cardioData: { ...l.cardioData!, elevationGainM: m } });
+    const logs = [climb(run('long', '2026-09-06', 100, 12), 46), ...before.map((l) => climb(l, 40))];
+    expect(requiredSpacingDays('long', logs, [long], byId)).toBe(1);
+  });
   it('longer than planned does', () => {
     expect(days(run('long', '2026-09-06', 125, 18))).toBe(2);
   });

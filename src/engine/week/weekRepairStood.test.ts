@@ -3,13 +3,14 @@ import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { PlannedSession, SessionLog } from '../../models/training';
 import { addDays } from '../../utils/dates';
 import { weekConcerns } from './weekConcerns';
+import { previewPlanPass, type PlanPassContext } from '../planning/planPass';
 import { planWeekFix } from './weekFixProposal';
 import { repairWeeks } from './weekRepair';
 import type { CheckInput } from './weekValidator';
 
 // What you did can make two trainings of an agreed plan too close. An opening then moves nothing, and Week asks.
 
-const { templates } = buildDefaultProgramData();
+const { templates, program } = buildDefaultProgramData();
 const MONDAY = '2026-10-26';
 const DAYS = ['tpl_easy_run', 'tpl_lower_a', 'tpl_upper_a', 'tpl_herstel', 'tpl_upper_b', 'tpl_easy_run', 'tpl_long_run'];
 const week = (monday: string): PlannedSession[] => DAYS.map((templateId, i) => ({ id: `${monday}-${i}`, templateId, scheduledDate: addDays(monday, i), weekStartDate: monday, status: 'planned', order: i }));
@@ -46,5 +47,10 @@ describe('two leg days too close by what you did', () => {
   it('too close whatever you logged is a fault of the plan and still repaired', () => {
     const close = rows.map((s) => (s.id === LEGS ? { ...s, scheduledDate: MONDAY } : s.id === `${MONDAY}-0` ? { ...s, scheduledDate: addDays(MONDAY, 1) } : s));
     expect(day(repairWeeks(input(close, [log(6)], close)).sessions, LEGS)).not.toBe(MONDAY);
+  });
+
+  it('the preview of a proposal leaves it too, so it shows what the opening after Akkoord does', () => {
+    const ctx = { today: MONDAY, logs: [log(9)], templates, program, blocks: [], restDay: 4, goalDay: '2027-08-01', newId: () => 'new' } as unknown as PlanPassContext;
+    expect(day(previewPlanPass(rows, ctx), LEGS)).toBe(day(rows, LEGS));
   });
 });

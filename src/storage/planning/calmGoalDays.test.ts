@@ -19,7 +19,8 @@ import type { CheckInput } from '../../engine/week/weekValidator';
 import type { StartGoalKind } from '../../engine/week/weekShape';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { racePrepText } from '../../text/racePrep';
-import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
+import { replay } from '../../test/goalReplayKit';
+import { addDays, daysBetween, mondayOfWeek, todayISO } from '../../utils/dates';
 import { runBootMigrations } from '../core/bootMigrations';
 import { GoalMilestonesRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
 import { undoPlanChangeNow } from '../history/undoPlanChange';
@@ -256,20 +257,21 @@ describe('a race that you follow only', () => {
 });
 
 // Week as the runner sees it on that day, with Akkoord on fresher legs for the race.
-async function agreeToFresherLegs(race: string, today: string): Promise<void> {
+async function agreeToFresherLegs(race: string, today: string, week = mondayOfWeek(race)): Promise<boolean> {
   const [sessions, logs, templates, programs, settings] = await Promise.all([PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), ProgramsRepo.getAll(), SettingsRepo.get()]);
   const program = programs[0] ?? null;
   const restDay = settings.restDay ?? 1;
   const minutesOf = (s: PlannedSession, t: SessionTemplate) => plannedMinutesOf(s, t, program);
   const input: CheckInput = { sessions, logs, templates, today, restDay, program, raceDays: [race], minutesOf, slotDays: patternDays(templates, settings, restDay) };
-  const notice = weekNotice(input, mondayOfWeek(race), true);
+  const notice = weekNotice(input, week, true);
   const concern = notice.concerns.find((c) => c.rule === 'TEST-FRESH');
-  if (!concern) return;
+  if (!concern) return false;
   const proposal = notice.fixes[concern.key]?.proposal;
   expect(proposal, concern.headline).toBeDefined();
   const { sessions: agreed, unsupported } = applyPlanChangeItems(proposal!.changes, sessions, undefined, { by: 'proposal', proposalId: proposal!.id, at: `${today}T08:00:00.000Z` });
   expect(unsupported).toEqual([]);
   for (const s of agreed) await PlannedSessionsRepo.put(s);
+  return true;
 }
 
 describe('what is measured per day never lengthens or shortens an eased training', () => {
@@ -297,6 +299,18 @@ describe('what is measured per day never lengthens or shortens an eased training
     }
     // With every day logged the legs are fresh enough and nothing gets shorter.
     if (every !== 1) expect([...lengths.values()].some((m) => m < 75)).toBe(true);
+  }, 60000);
+
+  it('a race on a Wednesday: Week asks for fresher legs in the week before it already, with a proposal', async () => {
+    const day = dayOf(11, WEDNESDAY);
+    const now = addDays(day, -9);
+    await replay({ name: 'Wednesday', level: 'average', route: { kind: 'wizard', answers: { goal: 'race', race: '10k', goalDate: day } }, after: -9 });
+    expect(todayISO()).toBe(now);
+    const stood = (await rows()).filter((r) => legs(r) && r.date >= now && r.date < day).map((r) => r.minutes);
+    expect(await agreeToFresherLegs(day, now, mondayOfWeek(now))).toBe(true);
+    await open(2);
+    const agreed = (await rows()).filter((r) => legs(r) && r.date >= now && r.date < day).map((r) => r.minutes);
+    expect(Math.max(...agreed)).toBeLessThan(Math.max(...stood));
   }, 60000);
 
   it('a leg day that goes to another day and gets short comes back when the race goes', async () => {
