@@ -16,9 +16,9 @@ export function PeakMark({ mark, size = 20, named = false }: { mark: WhyMark; si
 
 export function PeakLegend() {
   return (
-    <ul className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
+    <ul className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
       {(['backed', 'fits', 'choice'] as const).map((mark) => (
-        <li key={mark} className="flex items-center gap-1.5"><PeakMark mark={mark} size={16} />{text.mark[mark]}</li>
+        <li key={mark} className="flex items-center gap-1.5"><PeakMark mark={mark} size={14} />{text.mark[mark]}</li>
       ))}
     </ul>
   );

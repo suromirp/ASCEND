@@ -34,7 +34,7 @@ export function WhyClimb({ start }: { start: ClimbGoal }) {
   const goal = GOALS.find((g) => g.id === id) ?? GOALS[0];
   return (
     <>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.4rem,1fr))] gap-2">
         {GOALS.map((g) => (
           <button key={g.id} type="button" aria-pressed={g.id === id} onClick={() => setId(g.id)} className="min-h-12 rounded-xl border px-1 text-sm font-medium" style={{ borderColor: g.id === id ? 'var(--color-action)' : 'var(--color-card-border)', background: g.id === id ? 'var(--color-raised)' : 'var(--color-surface)' }}>
             {text.climb.pick[g.id]}

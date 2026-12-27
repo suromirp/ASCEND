@@ -5,6 +5,8 @@ import { plural } from '../plural';
 
 const count = (n: number, one: string, many: string) => `${n} ${plural(n, one, many)}`;
 const length = (seconds: number) => (seconds % 60 !== 0 ? `${seconds} seconden` : count(seconds / 60, 'minuut', 'minuten'));
+// Done and still to come are two different things to read.
+const longestIs = (minutes: number, ahead: boolean) => (ahead ? `Voor deze loop staat er nog een van ${minutes} minuten in je plan.` : `In de 30 dagen voor deze loop was je langste ${minutes} minuten.`);
 
 export const nl = {
   title: 'Waarom deze training',
@@ -26,12 +28,13 @@ export const nl = {
     firstRuns: 'Je begint met korte stukken joggen. Zo krijgen je pezen en spieren de tijd om aan het lopen te wennen.',
     taper: (days: number) => `Over ${count(days, 'dag', 'dagen')} loop je je wedstrijd. Je loopt nu korter, zodat je uitgerust aan de start staat.`,
     returning: 'Je komt terug na een pauze, dus je bouwt eerst rustig weer op.',
+    afterIllness: 'Je bent ziek geweest, dus je loopt eerst korter. Krijg je pijn op je borst, hartkloppingen of duizelingen of ben je erg benauwd, stop dan en bel je huisarts.',
     noRuns: 'In de 30 dagen voor deze loop staat geen andere loop. Er is dus niets om deze lengte mee te vergelijken.',
-    above: (longest: number, limit: number) => `Dit is langer dan een tiende boven je langste loop van ${longest} minuten. Voelen je benen zwaar, stop dan gerust rond ${limit} minuten.`,
-    rounded: (longest: number, limit: number) => `Een tiende boven je langste loop van ${longest} minuten is ${limit} minuten. Deze loop is naar boven afgerond, dus een paar minuten eerder stoppen mag.`,
-    within: (longest: number, ahead: boolean) => `In de 30 dagen ervoor ${ahead ? 'loop' : 'liep'} je al ${longest} minuten, dus deze loop kun je goed aan.`,
-    under: (longest: number, ahead: boolean) => `Je langste loop in de 30 dagen ervoor ${ahead ? 'wordt' : 'was'} ${longest} minuten. Je doet er een klein stukje bij en blijft onder je grens.`,
-    notLonger: (longest: number, ahead: boolean) => `Je langste loop in de 30 dagen ervoor ${ahead ? 'wordt' : 'was'} ${longest} minuten. Deze hoeft niet langer.`,
+    above: (longest: number, limit: number, ahead: boolean) => `${longestIs(longest, ahead)} Deze is meer dan een tiende langer, dus stop gerust rond ${limit} minuten.`,
+    rounded: (longest: number, limit: number, ahead: boolean) => `${longestIs(longest, ahead)} Een tiende erbij is ${limit}, dus een paar minuten eerder stoppen mag.`,
+    within: (longest: number, ahead: boolean) => `${longestIs(longest, ahead)} Deze is een stuk korter.`,
+    under: (longest: number, ahead: boolean) => `${longestIs(longest, ahead)} Je doet er een klein stukje bij en blijft onder je grens.`,
+    notLonger: (longest: number, ahead: boolean) => `${longestIs(longest, ahead)} Deze hoeft niet langer.`,
     hike: 'Je wandelingen worden stap voor stap langer. Hoe snel dat het beste gaat, is bij wandelaars nooit gemeten.',
     hikeFirst: 'Welke lengte het beste is om mee te beginnen, is bij wandelaars nooit gemeten. Neem gerust pauzes.',
     hikeSteady: 'Deze wandeling is niet langer dan je vorige. Welke lengte het beste is, is bij wandelaars nooit gemeten.',
@@ -40,7 +43,7 @@ export const nl = {
     allEasy: 'Deze week loop je alles rustig. Je kunt de hele tijd blijven praten.',
     mostlyEasy: 'De meeste minuten van je week zijn rustig. Daardoor houd je kracht over voor het harde stuk.',
     oneHard: 'Een klein deel van je week is hard, de rest is rustig. Daarom mag dit stuk echt moeite kosten.',
-    muchHard: 'Deze week is een groter deel van je lopen hard. Hou de rustige minuten dus echt rustig.',
+    muchHard: 'Deze week loop je relatief veel hard. Houd de rustige minuten dus echt rustig.',
   },
   blocks: {
     intervals: 'In blokken van een paar minuten ben je langer hard bezig dan in één keer, omdat je ertussen op adem komt.',
@@ -50,9 +53,10 @@ export const nl = {
   pack: 'Je lichaam went aan een rugzak door ermee te lopen. Hoeveel kilo er per keer bij komt, is een keuze.',
   strength: 'Je kunt sterk blijven terwijl je hardloopt. Zware krachttraining helpt je ook om zuiniger te lopen.',
   day: {
-    free: 'Er is geen beste dag voor deze training. Verschuiven mag dus gerust.',
+    free: 'Er is geen beste dag voor deze training. Past een andere dag beter, dan kun je hem verschuiven.',
+    near: (what: 'legs' | 'run') => `${what === 'legs' ? 'Vlak erna train je je benen zwaar' : 'Vlakbij staat een lange of harde training'}. Verschuif je deze training, houd dan liefst twee dagen ertussen.`,
     legsYesterday: 'De dag ervoor train je je benen zwaar. Voelen ze nog moe, verschuif deze training dan een dag.',
-    legsBefore: (days: number) => `Je zware beentraining is dan ${days} dagen geleden. De dag zelf is een keuze, dus verschuiven mag.`,
+    legsBefore: (days: number) => `Je zware beentraining is dan ${days} dagen geleden. Je benen hebben dus al even kunnen rusten.`,
   },
   picture: {
     limit: (minutes: number) => `${minutes} min, je grens`,
@@ -60,15 +64,17 @@ export const nl = {
     tone: { run: 'hardlopen', easy: 'rustig', hard: 'hard', strength: 'kracht', hike: 'wandelen', other: 'anders' },
     week: 'Je hele week volgens je plan',
     legs: 'zware benen',
+    training: 'deze training',
     planned: 'staat nog in je plan',
   },
   source: {
     open: 'Waar komt dit vandaan',
     title: (minutes: number) => `Waar komt ${minutes} vandaan`,
     sub: 'van onderzoek naar jouw training',
+    subChoice: 'wat we wel en niet weten',
     inMinutes: 'In minuten, niet in kilometers',
-    inMinutesWhy: 'Het onderzoek telde kilometers. Minuten kloppen ook als je een heuvel op loopt.',
-    longest: (minutes: number) => `Jouw langste loop: ${minutes} min`,
+    inMinutesWhy: 'Het onderzoek telde kilometers. Of het in minuten precies zo werkt, is niet gemeten.',
+    longest: (minutes: number, ahead: boolean) => (ahead ? `Langste loop in je plan: ${minutes} min` : `Jouw langste loop: ${minutes} min`),
     longestWhy: 'In de 30 dagen voor deze training.',
     result: (minutes: number) => `${minutes} min`,
     resultWhy: (limit: number) => `Een tiende erbij is ${limit} minuten. Daar blijf je onder.`,
@@ -77,7 +83,6 @@ export const nl = {
     people: (men: number) => `Ongeveer ${men} van de 20 lopers waren man`,
     unknown: 'Wat we niet weten',
     read: 'Lees het onderzoek',
-    none: 'Hier is geen onderzoek naar. ASCEND kiest iets wat veel trainers ook doen.',
   },
   kinds: {
     open: 'Welke loopjes',
@@ -86,7 +91,7 @@ export const nl = {
     name: { easy: 'Rustig', long: 'Lang', tempo: 'Tempo', intervals: 'Intervallen', hills: 'Heuvels', strides: 'Versnellingen', progression: 'Steeds sneller', fartlek: 'Fartlek', walkJog: 'Wandelen en joggen', test: 'Testloop', race: 'Wedstrijd' },
     times: (n: number) => (n === 0 ? 'niet deze week' : `${n} keer deze week`),
     runs: (n: number) => (n === 1 ? 'Je loopt één keer deze week' : `Je loopt ${n} keer deze week`),
-    howMany: 'Een beste aantal is nooit bewezen. Voor een marathon helpt meer rustig lopen.',
+    howMany: 'Een beste aantal is nooit bewezen.',
   },
   climb: {
     open: 'En hoogtemeters?',
@@ -109,10 +114,10 @@ export const nl = {
     open: 'Twee doelen samen',
     title: 'Twee doelen samen',
     sub: 'je langste loop en je langste wandeling per week',
-    run: 'Lange loop',
-    hike: 'Lange wandeling',
-    say: 'Met lopen en wandelen train je allebei je hart en longen. Lange loop en lange tocht bouw je apart op.',
-    apart: (weeks: number) => (weeks === 0 ? 'Je doelen liggen in dezelfde week.' : `Tussen je doelen ${weeks === 1 ? 'zit' : 'zitten'} ${count(weeks, 'week', 'weken')}.`),
+    run: 'Langste loop',
+    hike: 'Langste wandeling',
+    say: 'Met lopen en wandelen train je allebei je hart en longen.',
+    apart: (weeks: number) => (weeks === 0 ? 'Je doelen liggen minder dan een week uit elkaar.' : `Tussen je doelen ${weeks === 1 ? 'zit' : 'zitten'} ${count(weeks, 'week', 'weken')}.`),
     unknown: 'Hoeveel weken je nodig hebt, is nooit onderzocht.',
     until: (day: string) => `Je trainingen staan klaar tot ${day}.`,
     chart: (first: string, second: string) => `Per week je langste loop en je langste wandeling, met ${first} en daarna ${second}`,
@@ -122,25 +127,25 @@ export const nl = {
       title: 'Hooguit een tiende erbij',
       said: 'Wie in één keer veel verder liep dan de langste loop van de laatste 30 dagen, kreeg vaker een blessure.',
       who: 'Ruim 5.200 ervaren hardlopers. Bij beginners hielp elke week een tiende erbij niet tegen blessures.',
-      unknown: 'Of je onder die tiende altijd veilig bent. Stop bij pijn.',
+      unknown: 'Of je onder die tiende altijd veilig bent. Stop bij pijn, en ga naar een fysio of je huisarts als die blijft.',
     },
     exactLength: {
       title: 'De precieze lengte',
-      said: 'Geen onderzoek zegt hoe lang één training het beste is. ASCEND kiest een lengte die past bij je week.',
+      said: 'Geen onderzoek zegt hoe lang één training het beste is. Welke lengte past, hangt af van de rest van je week.',
       who: '',
       unknown: 'Of een paar minuten meer of minder iets uitmaakt.',
     },
     firstRuns: {
       title: 'Wandelen en joggen om de beurt',
-      said: 'Zo beginnen veel schema\'s. De precieze stukjes zijn een keuze van ASCEND.',
+      said: 'Zo beginnen veel schema\'s. Hoe lang de stukjes precies zijn, is een keuze.',
       who: '',
-      unknown: 'Welke verdeling voor jou het beste is. Voelt het zwaar, wandel dan langer.',
+      unknown: 'Welke verdeling voor jou het beste is. Wandel langer als het zwaar voelt, en ga naar een fysio of je huisarts met pijn die blijft.',
     },
     afterBreak: {
       title: 'Rustig terug na een pauze',
       said: 'Na een paar weken niets doen neemt je conditie af, en hoe langer de pauze, hoe meer. Met welke stappen je terugkomt, is een keuze.',
       who: 'Zeven goed getrainde sporters, en ongeveer 300.000 marathonlopers van wie de trainingen achteraf zijn bekeken.',
-      unknown: 'Hoe snel jij terug bent. Was je ziek en krijg je pijn op je borst, duizelingen of ben je erg benauwd, stop dan en bel je huisarts.',
+      unknown: 'Hoe snel jij terug bent. Krijg je pijn op je borst, hartkloppingen of duizelingen of ben je erg benauwd, stop dan en bel je huisarts.',
     },
     taper: {
       title: 'Korter in de laatste dagen',
@@ -162,13 +167,13 @@ export const nl = {
     },
     blocks: {
       title: 'Het aantal blokken',
-      said: 'Hard lopen in stukken werkt. Hoeveel stukken en hoe lang ze zijn, is een keuze van ASCEND.',
+      said: 'Hard lopen in stukken werkt. Hoeveel stukken en hoe lang ze zijn, is een keuze.',
       who: '',
       unknown: 'Of een andere verdeling voor jou beter werkt.',
     },
     day: {
       title: 'De dag in je week',
-      said: 'Geen onderzoek zegt welke dag het beste is. ASCEND houdt zware beentraining en lange of harde lopen liever uit elkaar.',
+      said: 'Geen onderzoek zegt welke dag het beste is. Zware beentraining en lange of harde lopen kun je beter uit elkaar houden.',
       who: '',
       unknown: 'Hoeveel rust jouw benen precies nodig hebben.',
     },
@@ -180,9 +185,9 @@ export const nl = {
     },
     hikeLength: {
       title: 'Hoe wandelingen groeien',
-      said: 'Bij wandelaars is dit nooit gemeten. ASCEND maakt ze in stappen langer, met af en toe een lichtere week.',
+      said: 'Bij wandelaars is dit nooit gemeten. Trainers maken ze in stappen langer, met af en toe een lichtere week.',
       who: '',
-      unknown: 'Hoe grote stappen je aankunt. Neem rust als je knieën of voeten pijn doen.',
+      unknown: 'Hoe grote stappen je aankunt. Neem rust als je knieën of voeten pijn doen, en ga naar een fysio of je huisarts als dat blijft.',
     },
     pack: {
       title: 'Een rugzak die langzaam zwaarder wordt',

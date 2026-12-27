@@ -17,8 +17,8 @@ const KIND_OF: Record<string, RunKind> = {
   tpl_progression_run: 'progression', tpl_fartlek: 'fartlek',
   tpl_walk_jog: 'walkJog', tpl_walk_jog_long: 'walkJog', tpl_test_run: 'test', tpl_race: 'race',
 };
-const RESEARCHED: readonly RunKind[] = ['easy', 'long', 'tempo', 'intervals', 'hills'];
-const ALL: readonly RunKind[] = [...RESEARCHED, 'strides', 'progression', 'fartlek'];
+const RESEARCHED: readonly RunKind[] = ['easy', 'long', 'intervals'];
+const ALL: readonly RunKind[] = ['easy', 'long', 'tempo', 'intervals', 'hills', 'strides', 'progression', 'fartlek'];
 // Only in a week that has them: nobody chooses these for variety.
 const WHEN_PLANNED: readonly RunKind[] = ['walkJog', 'test', 'race'];
 
@@ -46,10 +46,10 @@ const activeAhead = (goals: readonly TrainingGoal[], today: string) =>
 const WALKED = new Set<string | undefined>(['trek_hut', 'trek_tent', 'day_hike', 'mountaineering']);
 export const isWalkedGoal = (g: TrainingGoal): boolean => WALKED.has(goalKindOf(g));
 
-/** Which of the three the screen opens on. */
+/** Which of the three the screen opens on: with a trek ahead the metres in the plan are for that, also before a race. */
 export function climbGoalOf(goals: readonly TrainingGoal[], today: string, hike: boolean): ClimbGoal {
   const ahead = activeAhead(goals, today);
-  if (hike || (ahead[0] && isWalkedGoal(ahead[0]))) return 'trek';
+  if (hike || ahead.some(isWalkedGoal)) return 'trek';
   return ahead.some((g) => goalKindOf(g) === 'trail') ? 'hilly' : 'flat';
 }
 

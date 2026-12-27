@@ -36,6 +36,7 @@ describe('two goals together', () => {
     expect(both?.goals.map((g) => g.name)).toEqual(['10 km', 'trek']);
     expect(both?.weeks.slice(0, 2)).toMatchObject([{ run: 65, hike: 0 }, { run: 0, hike: 180 }]);
     expect(both).toMatchObject({ planUntil: '2027-03-21', apartWeeks: 9 });
+    expect(twoGoals({ ...input, goals: [{ ...race, targetDate: '2027-03-14' }, { ...trek, targetDate: '2027-03-20' }] })?.apartWeeks).toBe(0);
   });
 
   it('needs a race and a trek that are both ahead', () => {
@@ -47,6 +48,7 @@ describe('two goals together', () => {
 describe('climbing and the last days before a race', () => {
   it('opens on the goal you have', () => {
     expect(climbGoalOf([race], TODAY, false)).toBe('flat');
+    expect(climbGoalOf([race, trek], TODAY, false)).toBe('trek');
     expect(climbGoalOf([goal('trail', 'trail', '2027-05-01')], TODAY, false)).toBe('hilly');
     expect(climbGoalOf([trek], TODAY, false)).toBe('trek');
     expect(climbGoalOf([], TODAY, true)).toBe('trek');

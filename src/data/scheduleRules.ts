@@ -31,9 +31,10 @@ export const SCHEDULE_RULES = {
   intervals: { verdict: 'within', checked: true, sources: [pubmed('Helgerud', 2007, 17414804), pubmed('Wen', 2019, 30733142)] },
   blocks: { verdict: 'craft', checked: true, sources: [] },
   day: { verdict: 'craft', checked: true, sources: [] },
-  runsPerWeek: { verdict: 'within', checked: true, sources: [pubmed('Fokkema', 2020, 32421886), pubmed('Spiering', 2021, 33629972)] },
+  runsPerWeek: { verdict: 'craft', checked: true, sources: [pubmed('Fokkema', 2020, 32421886), pubmed('Spiering', 2021, 33629972)] },
   hikeLength: { verdict: 'craft', checked: true, sources: [] },
-  pack: { verdict: 'within', checked: true, sources: [pubmed('Knapik', 2012, 22130400), pubmed('Stoltzfus', 2022, 35067448)] },
+  // Training with a pack is researched, but the question is about the kilos, and those are not.
+  pack: { verdict: 'craft', checked: true, sources: [pubmed('Knapik', 2012, 22130400), pubmed('Stoltzfus', 2022, 35067448)] },
   descent: { verdict: 'supported', checked: true, sources: [pubmed('Maeo', 2015, 25693898), pubmed('Byrnes', 1985, 4055561), at('Maeo', 2017, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5348007/')] },
   flatRace: { verdict: 'within', checked: true, sources: [pubmed('Barnes', 2013, 23538293), pubmed('Ferley', 2013, 22996027)] },
   hillyRace: { verdict: 'craft', checked: true, sources: [] },

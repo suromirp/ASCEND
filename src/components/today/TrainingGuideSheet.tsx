@@ -114,7 +114,7 @@ export function TrainingGuideSheet({
 
           {plan && plan.builds.length > 0 && (
             <>
-              <SectionTitle>Waarom</SectionTitle>
+              <SectionTitle>Wat het opbouwt</SectionTitle>
               <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{plan.builds.map((b) => b.why).join(' ')}</p>
             </>
           )}

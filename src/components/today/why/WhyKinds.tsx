@@ -1,3 +1,4 @@
+import { markOf } from '../../../data/scheduleRules';
 import { runKindsOfWeek, type RunKind } from '../../../engine/today/why/whyMore';
 import type { PlannedSession, SessionTemplate } from '../../../models/training';
 import { whyText as text } from '../../../text/why';
@@ -32,18 +33,18 @@ export function WhyKinds({ date, sessions, templates }: { date: string; sessions
     <>
       <div className="grid grid-cols-2 gap-2">
         {rows.map((r) => (
-          <div key={r.kind} className="flex flex-col rounded-2xl border p-3" style={{ borderColor: r.times > 0 ? 'var(--color-control-border)' : 'var(--color-card-border)', background: r.times > 0 ? 'var(--color-raised)' : 'var(--color-card)' }}>
-            <div className="flex items-center justify-between gap-1">
-              <span className="min-w-0 text-base font-semibold">{text.kinds.name[r.kind]}</span>
-              <PeakMark mark={r.mark} size={16} named />
-            </div>
+          <div key={r.kind} className="flex flex-col rounded-2xl border p-3" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-card)' }}>
+            <span className="wrap-anywhere text-base font-semibold">{text.kinds.name[r.kind]}</span>
             <div className="my-2" style={{ width: `${Math.max(45, (SHAPE[r.kind].reduce((n, p) => n + p.seconds, 0) / FULL) * 100)}%` }}><Pieces pieces={SHAPE[r.kind]} height={40} /></div>
-            <span className="mt-auto text-xs" style={{ color: 'var(--color-ink-dim)' }}>{text.kinds.times(r.times)}</span>
+            <span className="mt-auto flex items-center justify-between gap-1 text-xs" style={{ color: r.times > 0 ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>
+              <span className={r.times > 0 ? 'font-semibold' : ''}>{text.kinds.times(r.times)}</span>
+              <PeakMark mark={r.mark} size={16} named />
+            </span>
           </div>
         ))}
       </div>
       <Card>
-        <p className="text-base font-semibold">{text.kinds.runs(runs)}</p>
+        <p className="flex items-center gap-2 text-base font-semibold"><PeakMark mark={markOf('runsPerWeek')} named />{text.kinds.runs(runs)}</p>
         <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{text.kinds.howMany}</p>
       </Card>
       <RuleNote rule="mostlyEasy" />

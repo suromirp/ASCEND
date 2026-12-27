@@ -37,7 +37,7 @@ function People({ menPct }: { menPct: number }) {
     <>
       <div aria-hidden="true" className="mt-3 flex justify-between">
         {Array.from({ length: DOTS }, (_, i) => (
-          <span key={i} className="h-3 w-3 rounded-full" style={i < men ? { background: 'var(--color-status)' } : { boxShadow: 'inset 0 0 0 2px var(--color-status)' }} />
+          <span key={i} className="h-3 w-3 rounded-full" style={i < men ? { background: 'var(--color-ink)' } : { boxShadow: 'inset 0 0 0 2px var(--color-ink)' }} />
         ))}
       </div>
       <p className="mt-2 text-sm">{text.source.people(men)}</p>
@@ -53,7 +53,7 @@ export function WhySource({ question }: { question: WhyQuestion }) {
     { title: words.title, sub: words.said, mark: markOf(rule) },
     ...(origin ? [
       { title: text.source.inMinutes, sub: text.source.inMinutesWhy, mark: 'choice' as const },
-      { title: text.source.longest(origin.longest), sub: text.source.longestWhy },
+      { title: text.source.longest(origin.longest, origin.ahead), sub: text.source.longestWhy },
       { title: text.source.result(origin.minutes), sub: origin.minutes > origin.longest ? text.source.resultWhy(origin.limit) : text.source.resultSame(origin.limit), end: true },
     ] : []),
   ];

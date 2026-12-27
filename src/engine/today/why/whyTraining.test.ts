@@ -37,7 +37,7 @@ describe('why this many minutes', () => {
 
   it('exactly the limit is under it, one minute more is not and loses the mark', () => {
     expect(question(ask('tpl_long_run', 66, { logs: longest }), 'length').mark).toBe('fits');
-    for (const [minutes, word] of [[67, 'afgerond'], [68, 'afgerond'], [69, 'zwaar']] as const) {
+    for (const [minutes, word] of [[67, 'paar minuten eerder'], [68, 'paar minuten eerder'], [69, 'meer dan een tiende']] as const) {
       const over = question(ask('tpl_long_run', minutes, { logs: longest }), 'length');
       expect(over).toMatchObject({ rule: 'longestRun', mark: 'choice' });
       expect(over.origin).toBeUndefined();
@@ -64,13 +64,17 @@ describe('why this many minutes', () => {
   it('for a day ahead the runs still planned count, and the sentence says they are to come', () => {
     const q = question(ask('tpl_long_run', 70, { date: '2027-03-20', logs: longest, sessions: [planned('next', '2027-03-14', 'tpl_long_run', 65)] }), 'length');
     expect(q.origin).toMatchObject({ longest: 65, limit: 71 });
-    expect(q.say).toContain('wordt 65');
+    expect(q.say).toContain('nog een van 65 minuten in je plan');
   });
 
   it('a race that is near or a return after a pause is the reason before the limit is', () => {
-    expect(question(ask('tpl_long_run', 40, { logs: longest, taperRace: '2027-03-14' }), 'length')).toMatchObject({ rule: 'taper', mark: 'backed' });
+    const before = [log('2027-03-01', 60, 'tpl_long_run')];
+    expect(question(ask('tpl_long_run', 40, { logs: before, taperRace: '2027-03-14' }), 'length')).toMatchObject({ rule: 'taper', mark: 'backed' });
+    // Another training was longer, this one stays as it was: nothing got shorter.
+    expect(question(ask('tpl_easy_run', 40, { logs: [...before, log('2027-03-03', 40)], taperRace: '2027-03-14' }), 'length').rule).toBe('exactLength');
     expect(question(ask('tpl_long_run', 62, { logs: longest, taperRace: '2027-03-14' }), 'length').rule).toBe('longestRun');
-    expect(question(ask('tpl_long_run', 45, { logs: longest, returning: true }), 'length')).toMatchObject({ rule: 'afterBreak', mark: 'choice' });
+    expect(question(ask('tpl_long_run', 45, { logs: longest, returning: 'break' }), 'length')).toMatchObject({ rule: 'afterBreak', mark: 'choice' });
+    expect(question(ask('tpl_long_run', 45, { logs: longest, returning: 'illness' }), 'length').say).toContain('huisarts');
   });
 
   it('the picture always holds the longest run the sentence names', () => {
@@ -87,6 +91,16 @@ describe('why easy or hard', () => {
     expect(question(ask('tpl_hill_intervals', 35), 'effort')).toMatchObject({ mark: expect.any(String), rule: 'mostlyEasy' });
   });
 
+  it('says nothing of a week with a race, and leaves out a hard run that passed without a log', () => {
+    expect(ask('tpl_easy_run', 30, { sessions: [planned('race', '2027-03-14', 'tpl_race')] })?.some((q) => q.id === 'effort')).toBe(false);
+    expect(ask('tpl_easy_run', 30, { raceDates: new Set(['2027-03-14']) })?.some((q) => q.id === 'effort')).toBe(false);
+    expect(question(ask('tpl_easy_run', 30, { sessions: [planned('tempo', '2027-03-09', 'tpl_tempo_run', 45)] }), 'effort').picture).toMatchObject({ parts: [{ tone: 'easy' }] });
+  });
+
+  it('asks about blocks only where there is rest between them', () => {
+    expect(ask('tpl_progression_run', 45)?.some((q) => q.id === 'blocks')).toBe(false);
+  });
+
   it('intervals of minutes fit the research, tempo blocks and hills are a choice', () => {
     expect(question(ask('tpl_intervals', 55), 'blocks')).toMatchObject({ rule: 'intervals', mark: 'fits' });
     expect(question(ask('tpl_tempo_run', 45), 'blocks').mark).toBe('choice');
@@ -100,6 +114,25 @@ describe('why on this day', () => {
     const q = question(ask('tpl_easy_run', 40, { logs: [legs] }), 'day');
     expect(q.say).toContain('2 dagen');
     expect(q.picture).toMatchObject({ kind: 'week', today: 2, heavyDay: 0 });
+  });
+
+  it('never calls a day free when heavy legs and a long run are within two days', () => {
+    const free = question(ask('tpl_easy_run', 40), 'day').say;
+    for (const [own, other, date] of [['tpl_long_run', 'tpl_lower_a', '2027-03-11'], ['tpl_lower_a', 'tpl_long_run', '2027-03-12'], ['tpl_lower_a', 'tpl_intervals', '2027-03-11']]) {
+      const say = question(ask(own, 60, { sessions: [planned('other', date, other, 60)] }), 'day').say;
+      expect(say, `${own} ${other}`).not.toBe(free);
+      expect(say).toContain('twee dagen ertussen');
+    }
+    expect(question(ask('tpl_long_run', 60, { sessions: [planned('other', '2027-03-13', 'tpl_lower_a', 60)] }), 'day').say).toBe(free);
+    expect(question(ask('tpl_long_run', 60, { sessions: [planned('other', '2027-03-11', 'tpl_hill_intervals', 40)] }), 'day').say).toBe(free);
+  });
+
+  it('counts heavy legs on the day they were done, not on the day they were planned', () => {
+    const done = { ...log('2027-03-10', 60, 'tpl_lower_a'), type: 'strength', sport: undefined, plannedSessionId: 'legs' } as unknown as SessionLog;
+    const q = question(ask('tpl_easy_run', 40, { date: '2027-03-13', logs: [done], sessions: [planned('legs', '2027-03-12', 'tpl_lower_a', 60)] }), 'day');
+    expect(q.say).toContain('3 dagen');
+    if (q.picture.kind !== 'week') throw new Error('week');
+    expect(q.picture.days.map((d) => d.length)).toEqual([0, 0, 1, 0, 0, 1, 0]);
   });
 
   it('a planned leg day that passed without a log is no reason', () => {

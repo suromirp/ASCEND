@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { ruleRecord } from '../../../data/scheduleRules';
 import { climbGoalOf, twoGoals } from '../../../engine/today/why/whyMore';
 import { templateSport } from '../../../engine/history/sports';
+import type { WhyOfTraining } from '../../../engine/today/why/whyOfSession';
 import type { WhyQuestion } from '../../../engine/today/why/whyTraining';
 import { useAppData } from '../../../state/AppDataContext';
 import { whyText as text } from '../../../text/why';
@@ -13,7 +15,6 @@ import { StatusStrip } from '../../core/StatusStrip';
 import { TextButton } from '../../core/TextButton';
 import { Card } from '../../core/ui';
 import { PeakLegend, PeakMark } from './PeakMark';
-import type { WhyOfTraining } from './useWhyTraining';
 import { WhyClimb } from './WhyClimb';
 import { WhyGoals } from './WhyGoals';
 import { WhyKinds } from './WhyKinds';
@@ -41,9 +42,10 @@ export function WhyScreen({ why, start, onClose }: { why: WhyOfTraining; start?:
   const sport = templateSport(why.template);
   const today = todayISO();
   const goals = twoGoals({ goals: trainingGoals, today, sessions: plannedSessions, logs: sessionLogs, templates, program });
+  const back = () => (page === 'why' ? requestClose() : setPage('why'));
   const HEAD: Record<Page, [title: string, sub: string]> = {
     why: [why.template.name, `${weekdayLongNL(why.date)}, ${why.minutes} min`],
-    source: [question.origin ? text.source.title(question.origin.minutes) : question.ask, text.source.sub],
+    source: [question.origin ? text.source.title(question.origin.minutes) : question.ask, ruleRecord(question.rule).sources.length > 0 ? text.source.sub : text.source.subChoice],
     kinds: [text.kinds.title, text.kinds.sub],
     climb: [text.climb.title, text.climb.sub],
     goals: [text.goals.title, text.goals.sub],
@@ -63,13 +65,14 @@ export function WhyScreen({ why, start, onClose }: { why: WhyOfTraining; start?:
         aria-label={title}
         data-bar-layer=""
         className={`fixed inset-0 z-[60] flex flex-col bg-bg ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
-        onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}
+        // Escape taps the layer itself, so it goes one page back like the button.
+        onClick={(e) => { if (e.target === e.currentTarget) back(); }}
       >
         <StatusStrip />
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-8 pt-3" style={{ color: 'var(--color-ink)' }}>
             <div className="-ml-3 flex items-start">
-              <button type="button" onClick={() => (page === 'why' ? requestClose() : setPage('why'))} aria-label={page === 'why' ? text.close : text.back} className="flex h-11 w-11 shrink-0 items-center justify-center">
+              <button type="button" onClick={back} aria-label={page === 'why' ? text.close : text.back} className="flex h-11 w-11 shrink-0 items-center justify-center">
                 <Icon name="terug" size={22} />
               </button>
               <div key={page} className="mx-step-in min-w-0 flex-1 pt-1.5">

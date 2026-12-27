@@ -27,7 +27,7 @@ export type WhyPicture =
   | { kind: 'week'; days: WhyBlock[][]; today: number; heavyDay?: number };
 
 /** How a length came about, for the screen that follows the number back to the research. */
-interface WhyOrigin { longest: number; limit: number; minutes: number }
+interface WhyOrigin { longest: number; limit: number; minutes: number; ahead: boolean }
 
 export interface WhyQuestion {
   id: 'length' | 'blocks' | 'effort' | 'descent' | 'pack' | 'strength' | 'day';
@@ -52,7 +52,7 @@ export interface WhyInput {
   /** The race whose taper this day lies in. */
   taperRace?: string;
   /** An accepted return after illness or a break lowers this day. */
-  returning?: boolean;
+  returning?: 'illness' | 'break';
   /** The days of running races: no measure for the next run. */
   raceDates?: ReadonlySet<string>;
   /** A trek is among the goals. */
@@ -71,30 +71,34 @@ const MOSTLY = 0.7;
 const HARD_FROM = 3;
 
 interface Done { date: string; minutes: number; templateId: string; ahead: boolean }
-interface Row { session: PlannedSession; template: SessionTemplate }
+// `date` is the day it was done on, or the day it is planned on.
+interface Row { session: PlannedSession; template: SessionTemplate; date: string; done: boolean }
 
+// Without the trainings that passed and were never done: those are no part of the week you really have.
 function plannedRows(input: WhyInput): Row[] {
   const byId = new Map(input.templates.map((t) => [t.id, t]));
+  const logs = new Map(input.logs.map((l) => [l.plannedSessionId, l]));
   return input.sessions.flatMap((session) => {
     const template = byId.get(session.templateId);
-    return template && session.status !== 'skipped' && template.type !== 'recovery' ? [{ session, template }] : [];
+    if (!template || session.status === 'skipped' || template.type === 'recovery') return [];
+    const log = logs.get(session.id);
+    if (!log && session.scheduledDate < input.today) return [];
+    return [{ session, template, date: log?.completedDate ?? session.scheduledDate, done: !!log }];
   });
 }
 
 const minutesOf = ({ session, template }: Row, program: WhyInput['program']) => Math.round(plannedRowMinutes(session, template, program));
-const loggedIds = (logs: readonly SessionLog[]) => new Set(logs.map((l) => l.plannedSessionId));
 
 // What was done before this day, and for a day ahead also what the plan has until then.
 function before(input: WhyInput, rows: readonly Row[], sport: 'running' | 'hiking'): Done[] {
-  const { date, today, logs } = input;
+  const { date, logs } = input;
   const isSport = sport === 'running' ? isRunLog : isHikeLog;
   const done = logs
     .filter((l) => l.completedDate < date && l.durationMinutes > 0 && isSport(l) && !idHasRole(l.templateId, 'race') && !input.raceDates?.has(l.completedDate))
     .map((l) => ({ date: l.completedDate, minutes: Math.round(l.durationMinutes), templateId: l.templateId, ahead: false }));
-  const logged = loggedIds(logs);
   const ahead = rows
-    .filter((r) => r.session.scheduledDate >= today && r.session.scheduledDate < date && !logged.has(r.session.id) && templateSport(r.template) === sport && !hasRole(r.template, 'race'))
-    .map((r) => ({ date: r.session.scheduledDate, minutes: minutesOf(r, input.program), templateId: r.template.id, ahead: true }));
+    .filter((r) => !r.done && r.date < date && templateSport(r.template) === sport && !hasRole(r.template, 'race'))
+    .map((r) => ({ date: r.date, minutes: minutesOf(r, input.program), templateId: r.template.id, ahead: true }));
   return [...done, ...ahead].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
@@ -127,19 +131,21 @@ function runLength(input: WhyInput, rows: readonly Row[]): WhyQuestion {
     ...(more.origin ? { origin: more.origin } : {}),
   });
   if (hasRole(template, 'start_only')) return make('firstRuns', text.length.firstRuns);
-  if (input.taperRace && minutes < longest) return make('taper', text.length.taper(daysBetween(date, input.taperRace)));
-  if (input.returning) return make('afterBreak', text.length.returning);
+  // The easing is the reason only when this same training is shorter than it was.
+  const usual = Math.max(0, ...recent.filter((r) => r.templateId === template.id).map((r) => r.minutes));
+  if (input.taperRace && minutes < usual) return make('taper', text.length.taper(daysBetween(date, input.taperRace)));
+  if (input.returning) return make('afterBreak', input.returning === 'illness' ? text.length.afterIllness : text.length.returning);
   if (longest === 0) return make('exactLength', text.length.noRuns);
-  if (minutes > limit) return make('longestRun', minutes - limit < ROUNDING ? text.length.rounded(longest, limit) : text.length.above(longest, limit), { limit, mark: 'choice' });
+  if (minutes > limit) return make('longestRun', minutes - limit < ROUNDING ? text.length.rounded(longest, limit, ahead) : text.length.above(longest, limit, ahead), { limit, mark: 'choice' });
   if (minutes < longest * NEAR_LONGEST) return make('exactLength', text.length.within(longest, ahead));
-  return make('longestRun', minutes > longest ? text.length.under(longest, ahead) : text.length.notLonger(longest, ahead), { limit, origin: { longest, limit, minutes } });
+  return make('longestRun', minutes > longest ? text.length.under(longest, ahead) : text.length.notLonger(longest, ahead), { limit, origin: { longest, limit, minutes, ahead } });
 }
 
 function hikeLength(input: WhyInput, rows: readonly Row[]): WhyQuestion {
   const { template, date, minutes, program } = input;
   const hikes = before(input, rows, 'hiking').filter((h) => h.templateId === template.id);
-  const later = rows.filter((r) => r.template.id === template.id && r.session.scheduledDate > date)
-    .map((r) => ({ date: r.session.scheduledDate, value: minutesOf(r, program), now: false, ahead: true }))
+  const later = rows.filter((r) => r.template.id === template.id && r.date > date)
+    .map((r) => ({ date: r.date, value: minutesOf(r, program), now: false, ahead: true }))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   const earlier = withNow(hikes, date, minutes);
   // With little behind you the picture shows where it goes.
@@ -155,16 +161,19 @@ function hikeLength(input: WhyInput, rows: readonly Row[]): WhyQuestion {
 
 const weekRows = (input: WhyInput, rows: readonly Row[]) => {
   const monday = mondayOfWeek(input.date);
-  return rows.filter((r) => mondayOfWeek(r.session.scheduledDate) === monday);
+  return rows.filter((r) => mondayOfWeek(r.date) === monday);
 };
 
-/** The easy and the hard minutes of the runs in this week, as the plan means them. */
+/** The easy and the hard minutes of the runs in this week, as the plan means them. None in a week with a race. */
 function effort(input: WhyInput, rows: readonly Row[]): WhyQuestion | undefined {
   const { template, date, program } = input;
   let easy = 0;
   let hard = 0;
-  for (const r of weekRows(input, rows)) {
-    if (templateSport(r.template) !== 'running' || hasRole(r.template, 'race')) continue;
+  const week = weekRows(input, rows);
+  const monday = mondayOfWeek(date);
+  if (week.some((r) => hasRole(r.template, 'race')) || [...(input.raceDates ?? [])].some((d) => mondayOfWeek(d) === monday)) return undefined;
+  for (const r of week) {
+    if (templateSport(r.template) !== 'running') continue;
     const plan = buildWorkoutPlan(r.template, r.session.scheduledDate, program);
     if (!plan) easy += minutesOf(r, program);
     for (const s of plan?.timeline ?? []) {
@@ -186,7 +195,7 @@ function effort(input: WhyInput, rows: readonly Row[]): WhyQuestion | undefined 
 function blocks(input: WhyInput): WhyQuestion | undefined {
   const { template, date, program } = input;
   const plan = buildWorkoutPlan(template, date, program);
-  const work = plan?.items.flatMap((it) => ('repeat' in it ? it.steps.filter((s) => s.kind === 'work').map((s) => ({ times: it.repeat, seconds: s.seconds })) : []))[0];
+  const work = plan?.items.flatMap((it) => ('repeat' in it && it.steps.some((s) => s.kind !== 'work') ? it.steps.filter((s) => s.kind === 'work').map((s) => ({ times: it.repeat, seconds: s.seconds })) : []))[0];
   if (!plan || !work) return undefined;
   const rule: RuleId = hasRole(template, 'blocks') && hasRole(template, 'hard_effort') ? 'intervals' : 'blocks';
   return {
@@ -201,8 +210,8 @@ function overWeeks(input: WhyInput, rows: readonly Row[], field: 'elevationGainM
   const own = asked(input.date);
   if (own <= 0) return [];
   const earlier = rows
-    .filter((r) => r.template.id === input.template.id && r.session.scheduledDate < input.date)
-    .map((r) => ({ date: r.session.scheduledDate, minutes: asked(r.session.scheduledDate), templateId: r.template.id, ahead: r.session.scheduledDate >= input.today }))
+    .filter((r) => r.template.id === input.template.id && r.date < input.date)
+    .map((r) => ({ date: r.date, minutes: asked(r.session.scheduledDate), templateId: r.template.id, ahead: !r.done }))
     .filter((r) => r.minutes > 0)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   return withNow(earlier, input.date, own);
@@ -244,26 +253,43 @@ function toneOf(t: SessionTemplate): WhyTone {
 // Days since the last heavy leg training before this one, up to six. A day that passed counts only when it was done.
 function sinceHeavyLegs(input: WhyInput, rows: readonly Row[]): number | undefined {
   const byId = new Map(input.templates.map((t) => [t.id, t]));
-  const heavy = (t: SessionTemplate | undefined) => !!t && t.type === 'strength' && isLegHeavyTemplate(t);
+  const heavy = (t: SessionTemplate | undefined) => !!t && isHeavyLegs(t);
   const days = [
     ...input.logs.filter((l) => heavy(byId.get(l.templateId))).map((l) => l.completedDate),
-    ...rows.filter((r) => r.session.scheduledDate >= input.today && heavy(r.template)).map((r) => r.session.scheduledDate),
+    ...rows.filter((r) => !r.done && heavy(r.template)).map((r) => r.date),
   ].map((d) => daysBetween(d, input.date)).filter((n) => n > 0 && n <= 6);
   return days.length > 0 ? Math.min(...days) : undefined;
+}
+
+const isHeavyLegs = (t: SessionTemplate) => t.type === 'strength' && isLegHeavyTemplate(t);
+const isLongOrHard = (t: SessionTemplate) => !!templateSport(t) && (hasRole(t, 'long') || toneOf(t) === 'hard');
+
+// Heavy legs and a long or hard run ask for two days between them, so the days around it are not free then. Two demanding runs
+// after each other can stand together on purpose.
+function closeBy(input: WhyInput, rows: readonly Row[]): 'legs' | 'run' | undefined {
+  const legs = isHeavyLegs(input.template);
+  if (!legs && !isLongOrHard(input.template)) return undefined;
+  const found = rows.some((r) => {
+    const days = daysBetween(input.date, r.date);
+    // Heavy legs yesterday have their own sentence.
+    return days !== 0 && days <= 2 && days >= (legs ? -2 : 1) && (legs ? isLongOrHard(r.template) : isHeavyLegs(r.template));
+  });
+  return found ? (legs ? 'run' : 'legs') : undefined;
 }
 
 function day(input: WhyInput, rows: readonly Row[]): WhyQuestion {
   const days: WhyBlock[][] = Array.from({ length: 7 }, () => []);
   for (const r of weekRows(input, rows)) {
-    const now = input.sessionId ? r.session.id === input.sessionId : r.template.id === input.template.id && r.session.scheduledDate === input.date;
-    days[isoWeekday(r.session.scheduledDate) - 1].push({ tone: toneOf(r.template), minutes: minutesOf(r, input.program), now });
+    const now = input.sessionId ? r.session.id === input.sessionId : r.template.id === input.template.id && r.date === input.date;
+    days[isoWeekday(r.date) - 1].push({ tone: toneOf(r.template), minutes: minutesOf(r, input.program), now });
   }
   const today = isoWeekday(input.date) - 1;
   const onLegs = MOVES.has(templateSport(input.template) ?? '');
+  const near = closeBy(input, rows);
   const since = onLegs ? sinceHeavyLegs(input, rows) : undefined;
   return {
     id: 'day', rule: 'day', mark: markOf('day'), ask: text.ask.day(weekdayLongNL(input.date)),
-    say: since === undefined ? text.day.free : since === 1 ? text.day.legsYesterday : text.day.legsBefore(since),
+    say: near ? text.day.near(near) : since === undefined ? text.day.free : since === 1 ? text.day.legsYesterday : text.day.legsBefore(since),
     picture: { kind: 'week', days, today, ...(since !== undefined && since <= today ? { heavyDay: today - since } : {}) },
   };
 }
