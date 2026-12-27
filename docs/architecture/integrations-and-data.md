@@ -44,6 +44,25 @@ not know the type and greys out the file. The file itself is not stored and noth
 next year. Offline nothing is asked. The store (`storage/week/publicHolidays.ts`) goes through the adapter, is not in the
 backup, and tries again at the next opening after a failure.
 
+## The chest strap
+
+In the Android app ASCEND reads a chest strap itself, over the standard heart rate service of Bluetooth (0x180D), so any
+strap with Bluetooth works. A strap with ANT+ keeps talking to the watch at the same time. `HeartStrap.java` is the one
+connection: it finds the strap, connects, and after a drop looks again by itself, first quickly and then with longer waits.
+`HeartReading.java` reads the bytes and `StrapTiming.java` holds the times; both are tested without a phone. Which strap is
+yours stays on the phone and is in no backup. The heart rate is shown and never stored, and changes nothing in the plan.
+
+You pair it in Hartslag, Live hartslag (`components/settings/groups/HeartStrapSheet.tsx`). The row is only there when the
+installed app has the plugin. Android 12 and newer asks for nearby devices and no place; an older version needs the place.
+
+Another screen connects here, and nowhere else:
+
+- `state/heartStrap.ts#useHeartStrap(on)` gives the phase, the heart rate, and whether the strap is away or loose. The strap
+  is let go after the last screen that follows it.
+- `components/running/HeartNow.tsx` draws the heart rate on the bar of your zones; `engine/body/liveZone.ts#zoneBar` is the
+  same as data, with the zone borders that also count your time per zone.
+- `HeartStrap.bpmNow()` in Java gives the number to the guided run with the screen off; 0 when it is older than five seconds.
+
 ## Safety net for the source
 
 `engine/integrations/sourceWatch.ts#sourceSilence` says in one quiet line on Vandaag that nothing comes in from the watch

@@ -1,4 +1,5 @@
 import { settingsText } from '../../../text/settings';
+import { heartStrapText } from '../../../text/heartStrap';
 import { thresholdText } from '../../../text/threshold';
 import { B, def } from './parts';
 import type { SettingDef } from './types';
@@ -516,6 +517,18 @@ export const BODY: SettingDef[] = [
     keywords: ['rusthartslag', 'hartslag in rust', 'ochtenden', 'automatisch', 'bijstellen', 'terugzetten'],
     help: true,
     choice: { key: 'rustAutomatisch', def: BODY_CHOICES.rustAutomatisch },
+  },
+  {
+    // Which strap is yours is kept by the phone (HeartStrap.java), so there is no value here.
+    id: 'live-hartslag',
+    page: 'lichaam',
+    place: { in: 'hartslag' },
+    title: heartStrapText.title,
+    note: heartStrapText.settingNote,
+    keywords: ['borstband', 'hartslagband', 'hartslagmeter', 'hartslag', 'live', 'bluetooth', 'koppelen', 'polar', 'garmin', 'wahoo', 'hrm', 'zone'],
+    help: true,
+    helpKey: 'liveHartslag',
+    showWhen: [B.strap],
   },
   {
     id: 'oordeel-marge',
