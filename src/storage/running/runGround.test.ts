@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionLog } from '../../models/training';
 import type { StreamSet } from '../../models/activityDetail';
+import type { RoutePoint } from '../../models/route';
 import type { GroundAlong } from '../../integrations/groundTiles';
 
 const state = { connection: { athleteId: 'i0', apiKey: 'nep' } as { athleteId: string; apiKey: string } | null, streamsAvailable: undefined as string[] | undefined };
@@ -79,6 +80,19 @@ describe('while the track is in memory', () => {
   });
 });
 
+describe('the start and the finish', () => {
+  it('the real last place goes along, also when the steps of 20 m stop just before it', async () => {
+    const seen: RoutePoint[][] = [];
+    const looking = async (points: readonly RoutePoint[]) => { seen.push([...points]); return found; };
+    // 15 m past the last whole step.
+    const past = { ...streams, distanceM: [...DIST.slice(0, -1), 3975 + 20], position: { lat: LAT, lon: [...LON.slice(0, -1), 0.60001] } };
+    await SessionLogsRepo.put(log());
+    await attachGroundFromStreams(log(), past, { ground: looking });
+    expect(seen[0][0]).toEqual({ lat: 0.5, lon: 0.5 });
+    expect(seen[0].at(-1)).toEqual({ lat: 0.5, lon: 0.60001 });
+  });
+});
+
 describe('older runs, once', () => {
   it('fetches only the track, adds the shares, and asks nothing the second time', async () => {
     await SessionLogsRepo.put(log());
@@ -112,6 +126,14 @@ describe('older runs, once', () => {
     expect(await ensureRunGround({ today: TODAY, ground: ground(), fetch: { fetchImpl: source(calls) } })).toBe(false);
     expect(calls).toEqual([]);
     expect((await only()).groundTried).toBeDefined();
+  });
+
+  it('a run the source no longer has does not hold up the older ones', async () => {
+    await SessionLogsRepo.put(log({ id: 'log_new', externalId: 'intervals.icu:gone', completedDate: '2026-11-07', completedAt: '2026-11-07T08:00:00.000Z' }));
+    await SessionLogsRepo.put(log());
+    const fetchImpl = (async (url: string) => (String(url).includes('gone') ? new Response('', { status: 404 }) : source()(url))) as unknown as typeof fetch;
+    expect(await ensureRunGround({ today: TODAY, ground: ground(), fetch: { fetchImpl } })).toBe(true);
+    expect((await SessionLogsRepo.getAll()).filter((l) => l.ground).map((l) => l.id)).toEqual(['log_1']);
   });
 
   it('takes a few per opening, newest first, and stops at the first failure', async () => {

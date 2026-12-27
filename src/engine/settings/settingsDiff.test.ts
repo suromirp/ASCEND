@@ -39,6 +39,7 @@ const everything: AppSettings = {
   showSkillGoals: false,
   showStageWater: false,
   askSweat: false,
+  askGround: false,
   firstAdviceSheet: false,
   trekLegRest: 'strict',
   descentClock: 'uit',

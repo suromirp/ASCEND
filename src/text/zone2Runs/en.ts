@@ -33,7 +33,7 @@ export const en: typeof nl = {
   card: {
     need: (runs, more) => `You ran ${times(runs)} on the road. After ${runsMore(more)} you see whether you are getting faster.`,
     wait: (runs) => `You ran ${times(runs)} on the road. In a few weeks you see whether you are getting faster.`,
-    noRoad: (runs) => `You did not run on the road in the last weeks. After ${runs} road runs you see whether you are getting faster.`,
+    noRoad: (runs) => `No road run counts yet. After ${runs} road runs you see whether you are getting faster.`,
     unknown: (runs) => (runs === 1 ? 'For one run it is not known where you ran.' : `For ${runs} runs it is not known where you ran.`),
     faster: (seconds) => `On the road you run ${seconds} per km faster than a month ago.`,
     slower: (seconds) => `On the road you run ${seconds} per km slower than a month ago.`,
@@ -52,6 +52,7 @@ export const en: typeof nl = {
     ask: 'Where did you run?',
     askOn: (day) => `Where did you run on ${day}?`,
     noTrack: 'No route is known for this run',
+    unknown: 'The surface of this run is not known yet',
     tooLittle: 'Too little of the surface of this run is known',
     answers: { road: 'Road', mixed: 'Mixed', trail: 'Trail' },
     slow: 'This takes longer than expected. Check in a moment whether your choice is right.',

@@ -112,16 +112,28 @@ export function groundBar(log: Pick<GroundLog, 'ground' | 'cardioData' | 'outdoo
 
 /** Your answer goes before the kind of the source, and that before the map. Climb always makes it a hill run. */
 export function groundKindOf(log: SessionLog, climbPerKm: number): GroundKind {
-  if (climbPerKm >= GROUND_RULES.hillsPerKm) return 'hills';
-  if (log.groundAnswer) return log.groundAnswer === 'road' ? 'road' : 'hills';
+  // The climb of a treadmill is an estimate.
   if (isIndoorLog(log)) return 'road';
+  if (isHilly(climbPerKm)) return 'hills';
+  if (log.groundAnswer) return log.groundAnswer === 'road' ? 'road' : 'hills';
   if (log.trailRun) return 'hills';
   const bar = groundBar(log);
   if (!bar) return 'unknown';
   return bar.unpavedPct >= GROUND_RULES.trailShare * 100 ? 'hills' : 'road';
 }
 
-/** The question "Waar liep je?" fits: a run outside whose surface the app does not know. Stays there once answered. */
+/** The climb says enough by itself to call it a hill run. */
+export const isHilly = (climbPerKm: number): boolean => climbPerKm >= GROUND_RULES.hillsPerKm;
+
+/** The question "Waar liep je?" fits: a run outside whose surface the app does not know, and where the answer changes
+ * something. Stays there once answered, also when the map comes later, so that you can take it back. */
 export function asksGround(log: SessionLog): boolean {
-  return !isIndoorLog(log) && !groundBar(log) && !log.trailRun;
+  if (isIndoorLog(log)) return false;
+  if (log.groundAnswer) return true;
+  const { km } = testTotals(log);
+  const gainM = (log.cardioData ?? log.outdoorData)?.elevationGainM ?? 0;
+  return !groundBar(log) && !log.trailRun && !(km > 0 && isHilly(gainM / km));
 }
+
+/** "Vragen waar je liep" (setting). Absent = on. */
+export const asksWhereYouRan = (s: { askGround?: boolean }): boolean => s.askGround !== false;

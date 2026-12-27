@@ -181,6 +181,8 @@ export function restoreManual(log: SessionLog): SessionLog {
   if (m.blockAdded) delete next[m.block];
   else (next as unknown as Record<string, unknown>)[m.block] = { ...block, source: m.blockSource ?? 'manual' };
   delete next.externalId;
+  // Came with the watch.
+  delete next.trailRun;
   delete next.manualMeasured;
   // A log made by hand again, so there is no source to follow.
   delete next.sourceSync;

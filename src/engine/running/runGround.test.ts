@@ -66,11 +66,16 @@ describe('where a run was', () => {
   it('a treadmill is flat and hard, and never gets the question', () => {
     const mill = log({ cardioData: { durationMinutes: 48, distanceKm: 8, environment: 'treadmill', source: 'garmin' } });
     expect(groundKindOf(mill, 0)).toBe('road');
+    // Its climb is an estimate.
+    expect(groundKindOf(mill, 12)).toBe('road');
     expect(asksGround(mill)).toBe(false);
     expect(asksGround(log())).toBe(true);
     // Still there after an answer, so that you can change it.
     expect(asksGround(log({ groundAnswer: 'road' }))).toBe(true);
+    expect(asksGround(log({ groundAnswer: 'road', ground: ground(0.2, 0.8) }))).toBe(true);
     expect(asksGround(log({ ground: ground(0.5, 0.2) }))).toBe(false);
+    // The climb already says it, so an answer would change nothing.
+    expect(asksGround(log({ cardioData: { durationMinutes: 48, distanceKm: 8, elevationGainM: 80, environment: 'outdoor', source: 'garmin' } }))).toBe(false);
   });
 
   it('the bar is of the known part and always adds up to 100', () => {

@@ -5,6 +5,7 @@
 
 import type { SessionLog } from '../../models/training';
 import type { StreamSet } from '../../models/activityDetail';
+import type { RoutePoint } from '../../models/route';
 import type { GroundAnswer } from '../../models/runGround';
 import { fromIntervals } from '../../engine/history/logSource';
 import { isIndoorLog, logSport } from '../../engine/history/sports';
@@ -15,8 +16,10 @@ import { trackForHeights } from '../../engine/route/heightCalibration';
 import { detailsWanted } from '../../engine/integrations/watchUse';
 import { mapGround, sharedMapGround, type GroundFn } from '../../integrations/groundTiles';
 import { createIntervalsIcuAdapter } from '../../integrations/intervals/adapter';
+import { IntervalsError } from '../../integrations/intervals/connection';
 import type { FetchOptions } from '../../integrations/intervals/request';
 import { addDays, mondayOfWeek, todayISO } from '../../utils/dates';
+import { isNum } from '../../utils/guards';
 import { withTimeout } from '../../utils/withTimeout';
 import { getDB, SessionLogsRepo, SettingsRepo } from '../core/database';
 import { getConnection, getWatchState } from '../integrations/externalActivities';
@@ -52,13 +55,23 @@ async function changeLog(logId: string, change: (log: SessionLog) => SessionLog 
   return !!next;
 }
 
+// The steps of 20 m can stop just before the finish, in the tile beside it. With the real first and last place the
+// tiles of your start and finish are always recognised.
+function trackWithEnds(streams: StreamSet): RoutePoint[] | undefined {
+  const track = trackForHeights(streams, GROUND_STEP_M);
+  const pos = streams.position;
+  if (!track || !pos) return undefined;
+  const places = pos.lat.flatMap((lat, i) => { const lon = pos.lon[i]; return isNum(lat) && isNum(lon) ? [{ lat, lon }] : []; });
+  return [places[0], ...track.points, places[places.length - 1]];
+}
+
 type Outcome = 'added' | 'nothing' | 'failed';
 
 async function groundFromStreams(log: SessionLog, streams: StreamSet | undefined, ground: GroundFn): Promise<Outcome> {
   const print = printOf(log);
   const same = (l: SessionLog) => wantsGround(l) && printOf(l) === print;
-  const track = streams && trackForHeights(streams, GROUND_STEP_M);
-  const found = track ? await ground(track.points) : undefined;
+  const points = streams && trackWithEnds(streams);
+  const found = points ? await ground(points) : undefined;
   if (found && !found.ok && found.reason === 'failed') return 'failed';
   if (!found?.ok) {
     // No track, or one the map cannot be asked for: not fetched again for these totals.
@@ -91,7 +104,8 @@ export interface EnsureGroundOptions {
   fetch?: FetchOptions;
 }
 
-/** Runs of the weeks the card reads, whose track the source still has. Stops at the first request that fails. Never
+/** Runs of the weeks the card reads, whose track the source still has. Stops at the first
+ * request that fails, except for a run the source no longer has. Never
  * throws; says if anything was added. */
 export async function ensureRunGround(options: EnsureGroundOptions = {}): Promise<boolean> {
   let added = false;
@@ -114,7 +128,14 @@ export async function ensureRunGround(options: EnsureGroundOptions = {}): Promis
       if (!externalId || !adapter.fetchActivityStreams || Date.now() - start > GROUND_BACKFILL.budgetMs) break;
       const available = known.get(externalId)?.streamsAvailable;
       const kinds = TRACK_STREAMS.filter((k) => !available || available.includes(k));
-      const streams = kinds.includes('position') ? await withTimeout(adapter.fetchActivityStreams({ externalId, kind: 'run', streamsAvailable: kinds }), WATCH_TRACK_LIMIT_MS) : undefined;
+      let streams: StreamSet | undefined;
+      try {
+        if (kinds.includes('position')) streams = await withTimeout(adapter.fetchActivityStreams({ externalId, kind: 'run', streamsAvailable: kinds }), WATCH_TRACK_LIMIT_MS);
+      } catch (err) {
+        // Gone at the source: the older runs still get their turn.
+        if (err instanceof IntervalsError && err.kind === 'athlete') continue;
+        throw err;
+      }
       const outcome = await groundFromStreams(log, streams, options.ground ?? sharedMapGround());
       if (outcome === 'failed') break;
       if (outcome === 'added') added = true;

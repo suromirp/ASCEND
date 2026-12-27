@@ -16,7 +16,7 @@ import { zoneBpm, type HeartRateSettings } from '../body/heartRateZones';
 import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
 import type { TrendPoint } from '../goals/readiness';
 import type { GroundKind } from '../../models/runGround';
-import { groundKindOf } from './runGround';
+import { groundKindOf, isHilly } from './runGround';
 import type { Zone2Piece } from '../../models/zone2Pieces';
 import { isStaleZone2Pieces, kmPieces, readZone2Pieces, restOfRun } from './zone2Pieces';
 import { ZONE2_RULES as R } from './zone2Rules';
@@ -229,7 +229,7 @@ export function aerobicTrend(logs: SessionLog[], templates: SessionTemplate[], p
     const shown = (from: Candidate['from'], parts: Candidate['parts']): Candidate[] => {
       if (ground !== 'road') out(ground === 'hills' ? 'hills' : 'unknownGround');
       else if (heat.out) out('warm');
-      return [{ logId: l.id, date: l.completedDate, km, minutes, from, parts, warm: heat.out, warmthC: heat.feels, ground, ...(ground === 'hills' && climb * km >= 1 ? { climbM: Math.round(climb * km) } : {}) }];
+      return [{ logId: l.id, date: l.completedDate, km, minutes, from, parts, warm: heat.out, warmthC: heat.feels, ground, ...(ground === 'hills' && isHilly(climb) ? { climbM: Math.round(climb * km) } : {}) }];
     };
     const t = byId.get(l.templateId);
     const top = t ? plannedRpeTop(t, l.completedDate, program) : undefined;

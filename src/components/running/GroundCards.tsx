@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { SessionLog } from '../../models/training';
 import { GROUND_ANSWERS, type GroundAnswer } from '../../models/runGround';
-import { asksGround, groundBar } from '../../engine/running/runGround';
+import { asksGround, asksWhereYouRan, groundBar } from '../../engine/running/runGround';
 import { logSport } from '../../engine/history/sports';
 import { useAppData } from '../../state/AppDataContext';
 import { zone2RunsText } from '../../text/zone2Runs';
@@ -15,6 +15,8 @@ export function GroundQuestion({ log, title }: { log: SessionLog; title?: string
   const { answerGround } = useAppData();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | undefined>();
+  // A run by hand has no route; with one from a watch only the surface is missing.
+  const why = log.ground ? (groundBar(log) ? undefined : t.tooLittle) : log.externalId ? t.unknown : t.noTrack;
   async function choose(answer: GroundAnswer) {
     if (busy) return;
     setBusy(true);
@@ -31,7 +33,7 @@ export function GroundQuestion({ log, title }: { log: SessionLog; title?: string
     <div className="flex flex-col gap-2" data-testid="ground-question">
       <div>
         <p className="text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{title ?? t.ask}</p>
-        <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{log.ground ? t.tooLittle : t.noTrack}</p>
+        {why && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{why}</p>}
       </div>
       <div className="flex gap-2" role="group" aria-label={title ?? t.ask}>
         {GROUND_ANSWERS.map((a) => {
@@ -58,12 +60,23 @@ export function GroundQuestion({ log, title }: { log: SessionLog; title?: string
 
 /** What this run went over: the bar from the map, or the question when the app does not know. */
 export function GroundRow({ log }: { log: SessionLog }) {
+  const { settings } = useAppData();
   if (logSport(log) !== 'running') return null;
-  const t = zone2RunsText.ground;
   const bar = groundBar(log);
-  if (!bar) return asksGround(log) ? <div className="mt-4"><GroundQuestion log={log} /></div> : null;
+  const asks = asksGround(log) && asksWhereYouRan(settings);
+  if (!bar && !asks) return null;
   return (
-    <div className="mt-4 flex flex-col gap-1.5" data-testid="ground-bar">
+    <div className="mt-4 flex flex-col gap-4">
+      {bar && <GroundBar bar={bar} />}
+      {asks && <GroundQuestion log={log} />}
+    </div>
+  );
+}
+
+function GroundBar({ bar }: { bar: { pavedPct: number; unpavedPct: number } }) {
+  const t = zone2RunsText.ground;
+  return (
+    <div className="flex flex-col gap-1.5" data-testid="ground-bar">
       <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{t.title}</span>
       <div className="flex h-2.5 gap-0.5" aria-hidden>
         {bar.pavedPct > 0 && <span className="rounded-sm" style={{ flex: bar.pavedPct, background: 'var(--color-ground-paved)' }} />}

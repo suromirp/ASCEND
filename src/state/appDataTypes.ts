@@ -327,6 +327,8 @@ export interface LogSessionInput {
   templateId: string;
   type: SessionLog['type'];
   sport?: SessionLog['sport'];
+  /** The source calls it a trail run. */
+  trailRun?: SessionLog['trailRun'];
   // A sport that counts: swimming, padel, football.
   countedSport?: SessionLog['countedSport'];
   customSport?: SessionLog['customSport'];

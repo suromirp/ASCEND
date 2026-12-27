@@ -13,6 +13,16 @@ export const nl = {
   runGround: {
     title: 'Ondergrond van je loop',
     note: 'Na een loop met route kijkt ASCEND op de kaart van OpenFreeMap hoeveel verhard en onverhard was, zodat lopen op de weg apart staan van heuvels en trail. De kaart hoort alleen welke vakken nodig zijn, nooit die van je begin en einde. Je route wordt niet bewaard.',
+    lead: 'Zo staan lopen op de weg apart van heuvels en trail, en is je tempo bij zone 2 eerlijk.',
+    points: [
+      { head: 'Aan', text: 'na een loop met route zie je hoeveel verhard en onverhard was. Dit werkt nadat je ja zei op de vraag of ASCEND routes mag zoeken.' },
+      { head: 'Wat er weggaat', text: 'de kaart van OpenFreeMap hoort welke vakken van ongeveer 1,5 km nodig zijn, nooit die van je begin en einde. Je route wordt niet bewaard.' },
+      { head: 'Uit', text: 'de kaart wordt niet gevraagd. Bij een loop buiten vertel je zelf waar je liep.' },
+    ],
+  },
+  askGround: {
+    title: 'Vragen waar je liep',
+    note: 'Is van een loop de ondergrond niet bekend, dan krijg je de vraag of het weg, gemengd of trail was. Uit: geen vraag, en die loop telt niet mee in je tempo bij zone 2.',
   },
   aboveMissionPlan: { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
   darkAfterSunset: 'Donker na zonsondergang',

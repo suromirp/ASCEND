@@ -35,7 +35,7 @@ export const nl = {
   card: {
     need: (runs: number, more: number) => `Je liep ${times(runs)} op de weg. Na nog ${times(more)} zie je of je sneller wordt.`,
     wait: (runs: number) => `Je liep ${times(runs)} op de weg. Over een paar weken zie je of je sneller wordt.`,
-    noRoad: (runs: number) => `Je liep de laatste weken niet op de weg. Na ${times(runs)} zie je of je sneller wordt.`,
+    noRoad: (runs: number) => `Er telt nog geen loop op de weg mee. Na ${times(runs)} op de weg zie je of je sneller wordt.`,
     unknown: (runs: number) => (runs === 1 ? 'Van één loop is niet bekend waar je liep.' : `Van ${runs} lopen is niet bekend waar je liep.`),
     faster: (seconds: string) => `Op de weg loop je ${seconds} per km sneller dan een maand geleden.`,
     slower: (seconds: string) => `Op de weg loop je ${seconds} per km langzamer dan een maand geleden.`,
@@ -55,6 +55,7 @@ export const nl = {
     ask: 'Waar liep je?',
     askOn: (day: string) => `Waar liep je op ${day}?`,
     noTrack: 'Van deze loop is geen route bekend',
+    unknown: 'Van deze loop is de ondergrond nog niet bekend',
     tooLittle: 'Van deze loop is te weinig van de ondergrond bekend',
     answers: { road: 'Weg', mixed: 'Gemengd', trail: 'Trail' },
     slow: 'Dit duurt langer dan verwacht. Kijk zo of je keuze klopt.',

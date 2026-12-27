@@ -169,7 +169,7 @@ describe('the card: one sentence from road runs', () => {
   });
 
   it('without a road run it says so, or that the ground is not known', () => {
-    expect(card([hill('h', '2026-10-16')])).toBe('Je liep de laatste weken niet op de weg. Na 6 keer zie je of je sneller wordt.');
+    expect(card([hill('h', '2026-10-16')])).toBe('Er telt nog geen loop op de weg mee. Na 6 keer op de weg zie je of je sneller wordt.');
     expect(card([hill('h', '2026-10-16'), unknownRun('u', '2026-10-17')])).toBe('Van één loop is niet bekend waar je liep.');
   });
 

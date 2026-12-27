@@ -864,6 +864,8 @@ describe('rowSummary: proposing a route', () => {
     expect(rowSummary('route-wind', withSettings({ routeWind: false })).checked).toBe(false);
     expect(rowSummary('loop-ondergrond', facts()).checked).toBe(true);
     expect(rowSummary('loop-ondergrond', withSettings({ runGround: false })).checked).toBe(false);
+    expect(rowSummary('loop-waar', facts()).checked).toBe(true);
+    expect(rowSummary('loop-waar', withSettings({ askGround: false })).checked).toBe(false);
   });
 
   it('Afstand van een wandeling: the advice 5 km, the choice in the row', () => {

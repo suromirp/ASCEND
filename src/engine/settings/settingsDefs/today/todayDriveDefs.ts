@@ -255,6 +255,15 @@ export const TODAY_DRIVE: SettingDef[] = [
     title: settingsText.runGround.title,
     note: settingsText.runGround.note,
     keywords: ['loop', 'ondergrond', 'verhard', 'onverhard', 'trail', 'weg', 'tempo', 'zone 2', 'terrein', 'openfreemap', 'openstreetmap', 'tegels'],
+    help: true,
+  },
+  {
+    id: 'loop-waar',
+    page: 'laat-zien',
+    place: { row: true },
+    title: settingsText.askGround.title,
+    note: settingsText.askGround.note,
+    keywords: ['loop', 'waar', 'weg', 'gemengd', 'trail', 'heuvels', 'ondergrond', 'vraag', 'zone 2'],
   },
   {
     id: 'route-grote-wegen',

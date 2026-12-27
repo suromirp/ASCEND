@@ -41,6 +41,7 @@ export const ROUTE_RULES: AdviceRule[] = [
   choice('hoogte-twijfel', 'routeAscentLean', 'hoogteTwijfel'),
   choice('hoogte-ijken', 'routeHeightCheck', 'hoogteIjken'),
   flag('loop-ondergrond', 'runGround'),
+  flag('loop-waar', 'askGround'),
   flag('route-grote-wegen', 'routeAvoidBigRoads'),
   flag('route-wind', 'routeWind'),
   flag('route-donker', 'routeBackBeforeDark'),

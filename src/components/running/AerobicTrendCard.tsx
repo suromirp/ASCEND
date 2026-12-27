@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { aerobicTrend, formatPace, tempoPiecesOn, trendHeadline, trendVerdict, zone2Criteria } from '../../engine/running/aerobicTrend';
+import { asksWhereYouRan } from '../../engine/running/runGround';
 import { useExcludedLogIds } from '../planning/influence/useExcludedLogIds';
 import { formatDayMonthNL, todayISO } from '../../utils/dates';
 import { Card, Eyebrow, InfoButton } from '../core/ui';
@@ -33,8 +34,10 @@ export function AerobicTrendCard() {
   // The run you tap, else the newest one whose surface nobody knows: one tap there puts it with the others.
   const [picked, setPicked] = useState<string | undefined>();
   const unknown = chart.dots.filter((d) => d.ground === 'unknown');
+  // A run you answered comes back under a tap on its mark, to change it.
+  const pickedLog = sessionLogs.find((l) => l.id === picked && !!l.groundAnswer && chart.dots.some((d) => d.logId === l.id));
   const ask = unknown.find((d) => d.logId === picked) ?? unknown.at(-1);
-  const askLog = ask && sessionLogs.find((l) => l.id === ask.logId);
+  const askLog = asksWhereYouRan(settings) ? pickedLog ?? sessionLogs.find((l) => l.id === ask?.logId) : undefined;
 
   return (
     <Card className="flex flex-col gap-3">

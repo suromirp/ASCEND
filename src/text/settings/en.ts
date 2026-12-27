@@ -13,6 +13,16 @@ export const en: SettingsText = {
   runGround: {
     title: 'Surface of your run',
     note: 'After a run with a route ASCEND looks at the map of OpenFreeMap how much was paved and unpaved, so that road runs stand apart from hills and trail. The map only hears which squares are needed, never those of your start and finish. Your route is not kept.',
+    lead: 'This keeps road runs apart from hills and trail, so your pace in zone 2 is fair.',
+    points: [
+      { head: 'On', text: 'after a run with a route you see how much was paved and unpaved. This works once you said yes to the question whether ASCEND may look for routes.' },
+      { head: 'What leaves your phone', text: 'the map of OpenFreeMap hears which squares of about 1.5 km are needed, never those of your start and finish. Your route is not kept.' },
+      { head: 'Off', text: 'the map is not asked. For a run outside you tell yourself where you ran.' },
+    ],
+  },
+  askGround: {
+    title: 'Ask where you ran',
+    note: 'If the surface of a run is not known, you get the question whether it was road, mixed or trail. Off: no question, and that run does not count in your pace in zone 2.',
   },
   aboveMissionPlan: { head: 'Above when there is room', text: 'a proposal about your whole plan that waits for your Akkoord, as one row.' },
   darkAfterSunset: 'Dark after sunset',
