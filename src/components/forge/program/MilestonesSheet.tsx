@@ -34,7 +34,7 @@ export function MilestonesSheet({ state, onRetry, onClose }: { state: Milestones
   const view = useMemo(() => {
     if (state.phase !== 'ready') return undefined;
     const input = milestoneInputFrom({ logs: sessionLogs, settings, strategies: strengthProgramStrategies, today });
-    return milestonesView({ rows: state.rows, logs: sessionLogs, weights: input.weights, figure: input.figure, today, levelMode: settings.strengthModel?.levelMode });
+    return milestonesView({ rows: state.rows, logs: sessionLogs, weights: input.weights, figure: input.figure, today, strength: input.strength, levelMode: settings.strengthModel?.levelMode });
   }, [state, sessionLogs, settings, strengthProgramStrategies, today]);
 
   return (
