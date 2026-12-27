@@ -6,13 +6,20 @@ export type WhyMark = 'backed' | 'fits' | 'choice';
 // `supported`: research shows it. `within`: inside the range research used. `craft`: coaching practice or our own number.
 type Verdict = 'supported' | 'within' | 'craft';
 
+interface RuleSource {
+  label: string;
+  url: string;
+  // Advice that experts agreed on, not a study, so the link may not call it research.
+  guideline?: true;
+}
+
 interface RuleRecord {
   verdict: Verdict;
   // A second reader judged the sources without seeing this verdict.
   checked: boolean;
   // Who was measured, when the study says it.
   people?: { count: number; menPct: number };
-  sources: readonly { label: string; url: string }[];
+  sources: readonly RuleSource[];
 }
 
 const at = (name: string, year: number, url: string) => ({ label: `${name} ${year}`, url });
@@ -26,7 +33,7 @@ export const SCHEDULE_RULES = {
   exactLength: { verdict: 'craft', checked: true, sources: [] },
   firstRuns: { verdict: 'within', checked: false, sources: [] },
   // The guideline is the agreement of experts, not a measurement, so this stays a choice.
-  afterBreak: { verdict: 'craft', checked: true, sources: [at('Caterisano', 2019, 'https://doi.org/10.1519/SSC.0000000000000477'), pubmed('Coyle', 1984, 6511559), at('Feely', 2022, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9871827/')] },
+  afterBreak: { verdict: 'craft', checked: true, sources: [{ ...at('Caterisano', 2019, 'https://doi.org/10.1519/SSC.0000000000000477'), guideline: true }, pubmed('Coyle', 1984, 6511559), at('Feely', 2022, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9871827/')] },
   taper: { verdict: 'supported', checked: true, sources: [pubmed('Bosquet', 2007, 17762369), at('Smyth', 2021, 'https://doi.org/10.3389/fspor.2021.735220')] },
   mostlyEasy: { verdict: 'within', checked: true, sources: [pubmed('Rosenblat', 2025, 39888556), pubmed('Lenk', 2025, 40976973)] },
   intervals: { verdict: 'within', checked: true, sources: [pubmed('Helgerud', 2007, 17414804), pubmed('Wen', 2019, 30733142)] },
