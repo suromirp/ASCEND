@@ -66,6 +66,22 @@ public class StayAwakeTest {
     }
 
     @Test
+    public void twoUnderpassesShortlyAfterEachOtherProveNothing() {
+        Phone phone = new Phone().run(600, true).run(20, false).run(120, true).run(20, false).run(1200, true);
+        assertEquals("WAKE HELPED WAKE HELPED ", phone.steps.toString());
+        assertTrue(phone.heldSec < 40);
+    }
+
+    @Test
+    public void aPhoneThatNeverGotAPlaceIsTriedAfterAMinute() {
+        Phone phone = new Phone();
+        phone.had = false;
+        phone.stopsUnsaid = true;
+        phone.run(600, true);
+        assertEquals("WAKE HELPED WAKE HOLD ", phone.steps.toString());
+    }
+
+    @Test
     public void aSlowFirstPlaceIsNoReason() {
         Phone phone = new Phone();
         phone.had = false;

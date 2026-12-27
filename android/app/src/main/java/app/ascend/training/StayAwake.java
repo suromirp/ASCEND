@@ -3,7 +3,7 @@ package app.ascend.training;
 /**
  * When the phone must be awake for the gps. Some phones, and most of them while saving power, stop the gps as long as the
  * phone sleeps, and no app may ask for more. So a sleeping phone with a silent gps is woken. It stays awake only when
- * sleeping is the cause: the phone says so, or the gps falls silent again soon after it went back to sleep. One recovery
+ * sleeping is the cause: the phone says so, or the gps falls silent again as soon as it sleeps. One recovery
  * proves nothing, because after an underpass the gps comes back by itself.
  */
 final class StayAwake {
@@ -15,8 +15,9 @@ final class StayAwake {
     // Awake and still silent: a tunnel or a building, and then a dark screen is better.
     private static final long LOST_MS = 60_000;
     private static final long PAUSE_MS = 3 * 60_000L;
-    // Silent again this soon after going back to sleep is no second underpass.
-    private static final long AGAIN_MS = 3 * 60_000L;
+    // Silent from the moment it went back to sleep is no second underpass. The last place can be just before it.
+    private static final long BEFORE_MS = 3000;
+    private static final long AGAIN_MS = 30_000;
 
     private enum Phase { WATCHING, TRYING, HOLDING }
 
@@ -54,8 +55,9 @@ final class StayAwake {
                 return gpsSilentMs > LOST_MS ? letGo(ms + PAUSE_MS) : Step.NONE;
             default:
                 // The very first place takes long on any phone.
-                if (awake || gpsSilentMs < SILENT_MS || ms < notBeforeMs || !(had || stops)) return Step.NONE;
-                if (helpedBefore && !stops) proven |= ms - gpsSilentMs - asleepSinceMs < AGAIN_MS;
+                if (awake || gpsSilentMs < (had || stops ? SILENT_MS : LOST_MS) || ms < notBeforeMs) return Step.NONE;
+                long afterSleepMs = ms - gpsSilentMs - asleepSinceMs;
+                if (helpedBefore && !stops) proven |= afterSleepMs > -BEFORE_MS && afterSleepMs < AGAIN_MS;
                 phase = Phase.TRYING;
                 sinceMs = ms;
                 return Step.WAKE;

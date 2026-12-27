@@ -412,6 +412,7 @@ public class RouteCueService extends Service implements LocationListener {
     /** With a sleeping phone the gps may stop, and then only waking it helps (StayAwake). */
     private void stayAwake(long ms) {
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        if (awake == null && !power.isInteractive()) lightAgain();
         switch (stay.at(ms, power.isInteractive(), gpsMs > 0, ms - Math.max(gpsMs, startedMs), stopsGpsAsleep(power))) {
             case WAKE:
                 event("phone woken for the gps");
@@ -445,7 +446,7 @@ public class RouteCueService extends Service implements LocationListener {
     private void hold(PowerManager power) {
         try {
             // First, so that the screen does not light up in a pocket. Dark by its own sensor a phone still counts as awake.
-            if (power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
+            if (dark == null && power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
                 dark = power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "ascend:route-dark");
                 dark.acquire(MAX_RUN_MS);
             }
@@ -459,8 +460,12 @@ public class RouteCueService extends Service implements LocationListener {
 
     private void letSleep() {
         if (awake != null && awake.isHeld()) awake.release();
-        if (dark != null && dark.isHeld()) dark.release();
         awake = null;
+    }
+
+    /** Only once the phone sleeps: before that the screen would light up in your pocket. */
+    private void lightAgain() {
+        if (dark != null && dark.isHeld()) dark.release();
         dark = null;
     }
 
@@ -732,6 +737,7 @@ public class RouteCueService extends Service implements LocationListener {
         thread = null;
         player = null;
         letSleep();
+        lightAgain();
         if (wake != null && wake.isHeld()) wake.release();
         wake = null;
     }
