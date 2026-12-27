@@ -468,11 +468,23 @@ describe('the details behind the height line', () => {
     for (const wish of ['Langs water', 'Meer groen', 'Meer onverhard', 'Richting', 'Zonder punt']) expect(button(wish)).toBeDefined();
     // The four directions fold behind one chip; "Andersom" only where the loop can be turned.
     for (const gone of ['Noord', 'Zuid', 'Andersom']) expect(button(gone)).toBeUndefined();
-    expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Je kunt ook op de kaart tikken voor een punt of een stuk.');
+    // Past your own point, the way back takes the place of the hint and is no third row of chips.
+    const wishes = document.querySelector('[role="group"][aria-label="Wat wil je anders"]')!;
+    expect(wishes.textContent).not.toContain('Zonder punt');
+    // The order and the slim chips that keep them in two rows (measured in the browser).
+    expect([...wishes.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Langs water', 'Meer groen', 'Richting', 'Meer onverhard']);
+    expect(wishes.className).toContain('[&_.st-chip]:!px-3');
+    expect(document.querySelector('[data-tray-size]')!.textContent).not.toContain('Je kunt ook op de kaart tikken');
     act(() => button('Richting')!.click());
     for (const wish of ['Noord', 'Oost', 'Zuid', 'West']) expect(button(wish)).toBeDefined();
     expect(button('Langs water')).toBeUndefined();
     expect(button('Alle opties')).toBeUndefined();
+  });
+  it('without a point of your own the open panel says you can tap the map', () => {
+    show(model());
+    act(() => button('Over deze route')!.click());
+    expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Je kunt ook op de kaart tikken voor een punt of een stuk.');
+    expect(button('Zonder punt')).toBeUndefined();
   });
 });
 

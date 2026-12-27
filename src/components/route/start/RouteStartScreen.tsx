@@ -406,7 +406,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <LoopChoiceTiles rows={loopRows} onPick={(priority) => { model.loopChoice?.pick(priority); if (picked !== 'simple') model.setChosen('simple'); }} />
             <WishChips model={model} />
             {panelLines({ why, startLine: model.startLine, usual, inCard: message === 'status' ? status : undefined }).map((line) => <p key={line} className="text-sm leading-snug" style={dim}>{line}</p>)}
-            {tapActions && <p className="text-xs leading-snug" style={dim}>{text.tapHint}</p>}
+            {/* A loop past your own point: the way back takes the place of the hint, so the chips stay two rows. */}
+            {model.other.viaActive ? <div><TextButton tone="dim" disabled={model.other.busy} onClick={model.other.clearVia}>{text.noVia}</TextButton></div> : tapActions && <p className="text-xs leading-snug" style={dim}>{text.tapHint}</p>}
             {adjusted && <div><TextButton tone="dim" onClick={model.resetAdjust}>{text.backToProposal}</TextButton></div>}
           </div>
         )}

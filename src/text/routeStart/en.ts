@@ -48,7 +48,7 @@ export const en: RouteStartText = {
     unpaved: 'More unpaved',
     longer: 'Longer',
     shorter: 'Shorter',
-    reverse: 'Other way round',
+    reverse: 'Reverse',
     direction: 'Direction',
   },
   fromHere: 'From here',
