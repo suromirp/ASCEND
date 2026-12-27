@@ -35,6 +35,7 @@ export function MapPanel({ behind, fits = false, lead, moment = '', children, re
   const scroller = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const blocks = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
   const above = useRef<HTMLDivElement>(null);
   // The height of the map without and with the block above the rest.
   const [size, setSize] = useState<{ whole: number; map: number }>();
@@ -94,6 +95,8 @@ export function MapPanel({ behind, fits = false, lead, moment = '', children, re
     const box = scroller.current;
     if (!pulls || !box) return;
     const onScroll = () => {
+      // What is in view keeps its place when a block below or above it goes away: the page never gets shorter than this.
+      if (page.current) page.current.style.minHeight = `${Math.floor(box.scrollTop + box.clientHeight)}px`;
       setRaised(box.scrollTop >= REST_PX);
       measure();
     };
@@ -131,7 +134,7 @@ export function MapPanel({ behind, fits = false, lead, moment = '', children, re
   }
   return (
     <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" data-map-panel={raised ? 'up' : 'rest'}>
-      <div className={`flex min-h-full flex-col ${fits ? '' : 'relative'}`}>
+      <div ref={page} className={`flex min-h-full flex-col ${fits ? '' : 'relative'}`}>
         <div
           className={fits ? 'relative shrink-0' : 'sticky top-0 shrink-0 overflow-hidden'}
           style={fits ? { paddingBottom: PANEL_OVERLAP_PX } : { height: size ? size.map : '50vh' }}

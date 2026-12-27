@@ -53,6 +53,14 @@ describe('the panel over the map', () => {
     act(() => { handle()!.rest(); scroller.dispatchEvent(new Event('scroll')); });
     expect(scroller.dataset.mapPanel).toBe('rest');
   });
+  it('never gets shorter than what is in view, so a block that goes away does not pull the page down', () => {
+    const box = mount();
+    const scroller = box.querySelector<HTMLElement>('[data-map-panel]')!;
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
+    act(() => { scroller.scrollTop = 220; scroller.dispatchEvent(new Event('scroll')); });
+    height.mockRestore();
+    expect((scroller.firstElementChild as HTMLElement).style.minHeight).toBe('920px');
+  });
   it('brings a block into view with the focus on it', () => {
     const box = mount();
     act(() => handle()!.show('stop'));

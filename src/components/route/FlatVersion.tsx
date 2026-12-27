@@ -138,7 +138,7 @@ function ClimbOffer({ ascent, onOther }: { ascent: NonNullable<RouteSearchModel[
     return (
       <PanelCard className="flex items-center justify-between gap-3">
         <p role="status" className="min-w-0 text-sm leading-snug" style={dim}>{view.line}</p>
-        <TextButton tone="ink" onClick={ascent.undo}>{briefingText.climb.undo}</TextButton>
+        <span className="shrink-0"><TextButton tone="ink" onClick={ascent.undo}>{briefingText.climb.undo}</TextButton></span>
       </PanelCard>
     );
   }

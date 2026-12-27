@@ -210,14 +210,16 @@ export function TrainingBriefing({
   // With advice for home and no choice of your own, the map, the place line, the watch and the main button follow the
   // indoor way.
   const advisedIndoor = !ownKey && advice?.kind === 'advice' && advice.state === 'home' ? advice.indoor?.mainKey : undefined;
-  // That advice comes from the search and not from you, and it changes the whole screen: a tap that was already on its way
-  // was meant for what stood there before.
+  // Three things the search does by itself put a button where another one, or none, was: the programme indoors, a failure
+  // with "Opnieuw" and the question about the climb. A tap that was already on its way was meant for what stood there.
+  const failed = searchOn && (['ask', 'offline', 'timeout'].includes(searched.stage) || (searched.stage === 'plans' && searched.okStyles.length === 0));
+  const brought = [advisedIndoor, failed, searched.ascent?.view.kind === 'offer'].join();
   const calmUntil = useRef(0);
-  const indoorBefore = useRef(advisedIndoor);
+  const broughtBefore = useRef(brought);
   useLayoutEffect(() => {
-    if (indoorBefore.current !== advisedIndoor) calmUntil.current = performance.now() + CHANGED_SCREEN_MS;
-    indoorBefore.current = advisedIndoor;
-  }, [advisedIndoor]);
+    if (broughtBefore.current !== brought) calmUntil.current = performance.now() + CHANGED_SCREEN_MS;
+    broughtBefore.current = brought;
+  }, [brought]);
   const holdTap = (e: MouseEvent) => { if (performance.now() < calmUntil.current) { e.preventDefault(); e.stopPropagation(); } };
   const shownStored = advisedIndoor ?? stored;
   const shownInput = advisedIndoor ? { ...input, storedPlace: advisedIndoor } : input;
