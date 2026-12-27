@@ -51,6 +51,9 @@ sleep yourself. Its own sensor keeps the screen dark in a pocket, and dark by th
 in half a minute, as in a tunnel, it may sleep again and is tried after three minutes. A phone that keeps its gps going is never woken.
 The log says when it woke, whether that helped, and how many satellites there were: none for some seconds is a tunnel, no word at all a gps that was stopped.
 
+The phone can go on on another way during a run (`goOn` in `RouteCuesPlugin.java`, `goOnFrom` in `RouteFollower.java`): the new line is the
+same up to the crossing, so the place, the pace and the word you just heard stay. Past the crossing already, the places decide.
+
 A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
 
 ## Roundabouts
