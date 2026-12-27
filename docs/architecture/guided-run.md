@@ -76,6 +76,16 @@ while locked the app goes to the back, or it would stay on top. Otherwise the on
 
 `src/engine/route/turns/paceBand.ts` puts your pace now in the band of the training. Without a training that has a pace there is only the pace.
 
+With a paired chest strap and a heart rate of now the same bar shows the five zones (`engine/body/liveZone.ts#zoneBar`): lit is
+the zone you are in, the rim is the zone of the training. Every other moment it is the bar of the pace (`PaceNow.tsx`).
+
+- The strap may never touch a cue, the gps or the start: the sheet of a running run asks for it, so never before the start, and
+  `RouteCueService.java` does not know it. An exception in the same app would stop the cues too, so `HeartStrap.java` lets none out.
+- The sheet reads the strap and not the screen: a beat every second would draw the map again.
+- After three failed searches it searches calmly, because the same radio brings the cues to the earbuds.
+- An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
+  repaired and the cues go on. How a watch takes it only a real run can show.
+
 ## Height and slope
 
 `src/engine/route/turns/terrain.ts` makes everything from the heights of the line itself; nothing is fetched. Beside the graph stand

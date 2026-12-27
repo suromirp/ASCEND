@@ -3,7 +3,7 @@ import type { HeartStrapText } from './nl';
 export const en: HeartStrapText = {
   title: 'Live heart rate',
   rowLine: 'Pair your chest strap with your phone.',
-  settingNote: 'Pair your chest strap with your phone and see your heart rate and your zone live.',
+  settingNote: 'Pair your chest strap with your phone and see your heart rate and your zone live, also on the map during your run.',
   visibleWhen: 'Visible once you have the newest Android app',
   line: 'See on your phone how hard your heart is working.',
   helpLead: 'ASCEND reads your chest strap directly over Bluetooth. Every strap with Bluetooth works.',

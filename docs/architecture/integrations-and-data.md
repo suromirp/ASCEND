@@ -70,6 +70,7 @@ Traps:
 - Reconnect to the search result, never to a bare address: that hangs with a strap that uses a random address.
 - In the phase bluetooth or permission nothing tries again by itself: every way that can lift it (radio, permission, turning on,
   back on the screen) calls `HeartStrap.wake()`.
+- The guided run shows it too; what it may never do there is in `guided-run.md`, Pace.
 - Without a listener the strap is let go. With the screen off it stays only while the guided run runs.
 
 ## Safety net for the source

@@ -3,7 +3,7 @@
 export const nl = {
   title: 'Live hartslag',
   rowLine: 'Koppel je borstband met je telefoon.',
-  settingNote: 'Koppel je borstband met je telefoon en zie je hartslag en je zone live.',
+  settingNote: 'Koppel je borstband met je telefoon en zie je hartslag en je zone live, ook in de kaart tijdens je loop.',
   visibleWhen: 'Zichtbaar zodra je de nieuwste Android-app hebt',
   line: 'Zie op je telefoon hoe hard je hart werkt.',
   helpLead: 'ASCEND leest je borstband rechtstreeks via Bluetooth. Elke band met Bluetooth werkt.',
