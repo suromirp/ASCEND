@@ -48,6 +48,9 @@ Dubbel lopen in een Rondje
 [button: Hoogte ijken, Aan]
 Hoogte ijken
 Aan
+[button: Ondergrond van je loop]
+Ondergrond van je loop
+[button: Uitleg: Ondergrond van je loop]
 [button: Grote wegen mijden]
 Grote wegen mijden
 [button: Uitleg: Grote wegen mijden]

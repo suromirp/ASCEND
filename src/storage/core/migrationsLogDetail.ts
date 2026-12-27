@@ -3,6 +3,7 @@ import { isUsableRunDetail } from '../../engine/running/detail/buildRunDetail';
 import { deserializeStreams } from '../../engine/integrations/streamPack';
 import { readZone2Pieces } from '../../engine/running/zone2Pieces';
 import { readHrTime } from '../../engine/history/hrTime';
+import { isGroundAnswer, readRunGround } from '../../engine/running/runGround';
 import { readHeightCheck } from '../../engine/route/heightCalibration';
 import type { ActivityStreams } from '../../models/activityStreams';
 import type { ActivityDetail, DetailConditions, DetailSlice, RunDynamics, TerrainStretch } from '../../models/activityDetail';
@@ -180,6 +181,21 @@ export function migrateLogHeightCheck(log: SessionLog): SessionLog {
   const { heightCheck: raw, ...rest } = log;
   const read = readHeightCheck(raw);
   return read ? { ...rest, heightCheck: read } : rest;
+}
+
+// Reads what a run went over: `ground` with its fingerprint, your answer and the kind of the source. Each damaged part
+// is dropped on its own; without them the run is simply of unknown ground.
+export function migrateLogGround(log: SessionLog): SessionLog {
+  if (!('ground' in log || 'groundTried' in log || 'groundAnswer' in log || 'trailRun' in log)) return log;
+  const { ground: rawGround, groundTried, groundAnswer, trailRun, ...rest } = log;
+  const ground = readRunGround(rawGround);
+  return {
+    ...rest,
+    ...(ground ? { ground } : {}),
+    ...(typeof groundTried === 'string' && groundTried.length <= 40 ? { groundTried } : {}),
+    ...(isGroundAnswer(groundAnswer) ? { groundAnswer } : {}),
+    ...(trailRun === true ? { trailRun } : {}),
+  };
 }
 
 // Reads `activityStreams` of a backup, the full series in base64, one by one. A damaged one is dropped and counted.

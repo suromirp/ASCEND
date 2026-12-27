@@ -151,6 +151,12 @@ describe('alignItemFor and describeChanges', () => {
 });
 
 describe('applyAlignment', () => {
+  it('a trail run of the watch goes along, and away again with your own numbers', () => {
+    const aligned = applyAlignment(hand(), activity({ trail: true }), NOW);
+    expect(aligned.trailRun).toBe(true);
+    expect('trailRun' in restoreManual(aligned)).toBe(false);
+  });
+
   it('takes over what the watch measured and ties the log to the activity', () => {
     const aligned = applyAlignment(hand(), activity(), NOW);
     expect(aligned.source).toBe('garmin');

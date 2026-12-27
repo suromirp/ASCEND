@@ -105,7 +105,7 @@ export function zone2EmptyLine(
   const noHeartRate = recent.every((l) => !(l.cardioData ?? l.outdoorData)?.avgHeartRate && !sourceHeartRate(l));
   if (noHeartRate) return goalsText.zone2Empty.noHeartRate(recent.length);
   const notes = leftOutNotes(trend);
-  const warm = trend.measurements.filter((m) => !m.counts).length;
+  const warm = trend.measurements.filter((m) => m.warm).length;
   // A reason is only given when it holds for every one of these runs.
   if (notes.length === 1 && trend.outsideZone + trend.afterHard === recent.length) return notes[0];
   if (warm === recent.length) return goalsText.zone2Empty.warm(warm);
@@ -198,16 +198,4 @@ export function climbRowValue(state: { state: 'enough'; pace: { upMph: number } 
   if (!state) return undefined;
   if (state.state === 'notYet') return 'nog te weinig klimmen';
   return `${formatNumberNL(state.pace.upMph, 0)} m per uur omhoog`;
-}
-
-/**
- * Does not repeat what the heading says. With a first estimate the heading already gives the pace, so then it is the
- * sentence about when you will see a change.
- */
-export function zone2CardSentence(verdict: string | undefined, firstEstimate: boolean): string | undefined {
-  if (!verdict) return undefined;
-  const first = firstSentence(verdict);
-  if (!firstEstimate) return `${first}.`;
-  const rest = verdict.trim().slice(verdict.trim().indexOf(first) + first.length + 1).trim();
-  return rest || `${first}.`;
 }
