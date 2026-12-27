@@ -18,6 +18,7 @@ import type { BriefFact } from '../sessionBrief';
 import type { WorkoutPlan } from '../../forge/session/workoutPlan';
 import type { Intensity } from '../../../data/workoutStructure';
 import type { AscentAsks } from '../../running/ascentAsk';
+import type { BriefingOutside } from './briefingOutside';
 
 // Why the user fills it in: no connection (or not read yet), the setting off, no activities from the watch, a silent
 // connection, or a test run or race.
@@ -45,6 +46,9 @@ export interface BriefingRow {
   label: string;
   // The long form stands in the sheet or page behind it.
   line: string;
+  // The word on its tile and the few words below it, when they are not the label and the line.
+  title?: string;
+  sub?: string;
   // Something to pay attention to: an amber dot, never a second mint.
   tone?: 'warn';
   // The row "Horloge" without a watch sheet opens nothing.
@@ -96,6 +100,8 @@ export interface BriefingView {
   placeLine?: string;
   map: BriefingMap;
   rows: BriefingRow[];
+  // The weather of the training and what to wear; only outdoors, before the training, and with a forecast.
+  outside?: BriefingOutside;
   // The line about hills nearby: only outdoors and before the training is done. Whether there is anything to say is
   // up to the line itself.
   hills: boolean;

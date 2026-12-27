@@ -2,32 +2,35 @@
 
 Address: `#/week`. Clock: 31 October 2026, 08:00. Width: 390 px.
 
-[link: ASCEND] (aria: ASCEND, naar Vandaag)
 [button: Terug]
-HARDLOPEN · BERGOP
+zo 1 nov · BERGOP
 ## Heuvel­intervallen
 [button: Waarom deze training]
-Snelheid en hoogtemeters in één training.
-Zo 1 november · Basis, week 1 van 4 · wennen
+[button: Meer keuzes]
+[button: Nog geen weer] (aria: Weer en kleding: Nog geen weer)
+[button: Kies waar je traint]
+[button: Stopregels] (aria: Naar de stopregels)
+[button: Laat meer van je training zien]
 
 --- card 1 ---
-[label: Wat je loopt]
-35
-minuten totaal
-5 × 1 min
-hard bergop
-Hard
-op de heuvel
-[button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
+[notice]
 Een lus begint bij je plaats. Die heb je nog niet gekozen.
 [button: Kies je plaats]
-[button: Kies waar je traint]
+[label: Wat je loopt]
+35
+min
+5 × 1 min
+hard bergop
 
 --- card 2 ---
-[button: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)
-[button: WeerNog geen weer] (aria: Weer: Nog geen weer)
-[button: Voor en na8 opwarmen, 4 rekken] (aria: Voor en na: 8 opwarmen, 4 rekken)
-[button: PlekkenWaar kun je dit doen?] (aria: Plekken: Waar kun je dit doen?)
+[button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
+Hard
+op de heuvel
+[label: Leg klaar]
+[button: HorlogeWorkout zelf instellen] (aria: Horloge, Workout zelf instellen)
+[button: Opwarmenen rekken] (aria: Opwarmen, en rekken)
+
+--- card 3 ---
 Stop of schakel terug als
 je techniek rommelig wordt bij het bergop lopen
 je na 2 minuten terug naar beneden nog niet hersteld bent

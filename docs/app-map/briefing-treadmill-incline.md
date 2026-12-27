@@ -2,23 +2,30 @@
 
 Address: `#/week`. Clock: 31 October 2026, 08:00. Width: 390 px.
 
-[link: ASCEND] (aria: ASCEND, naar Vandaag)
 [button: Terug]
-HARDLOPEN · BERGOP
+zo 1 nov · BERGOP
 ## Heuvel­intervallen
 [button: Waarom deze training]
-Snelheid en hoogtemeters in één training.
-Zo 1 november · Basis, week 1 van 4 · wennen
+[button: Meer keuzes]
+[label: Hoe doe je deze training]
+[button: Heuvel] (aria: Hardlopen, buiten op een heuvel)
+[button: Loopband] (aria: Hardlopen, loopband op helling)
+[button: StairMaster] (aria: Traplopen, StairMaster)
+[button: Vlak] (aria: Hardlopen, buiten op het vlakke)
+[label: Wat je instelt]
 
 --- card 1 ---
-[label: Wat je loopt]
 35
-minuten totaal
-5 × 1 min
-hard op de helling
+minuten
+Zet de helling voor de harde minuten op 4 tot 5 procent. In de rust zet je hem weer omlaag.
+[button: Stopregels] (aria: Naar de stopregels)
+
+--- card 2 ---
+[button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
 Hard
 op de loopband
-[button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
+
+--- card 3 ---
 Voor de band
 Tik deze stappen in de profielbouwer van de loopband.
 Warming-up · 10:00 · helling 0 tot 1% · tempo rustig, hele zinnen
@@ -28,14 +35,11 @@ Rust · 2:00 · helling 0 tot 1% · tempo wandelen of heel rustig joggen
 Uitlopen · 10:00 · helling 0 tot 1% · tempo rustig, hele zinnen
 [button: Kopieer]
 [notice]
-[button: Kies waar je traint]
-[notice]
-Je doet het deze keer zo: Hardlopen, loopband op helling.
-Zet de helling voor de harde minuten op 4 tot 5 procent. In de rust zet je hem weer omlaag.
+[label: Leg klaar]
+[button: HorlogeWorkout zelf instellen] (aria: Horloge, Workout zelf instellen)
+[button: Opwarmenen rekken] (aria: Opwarmen, en rekken)
 
---- card 2 ---
-[button: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)
-[button: Voor en na8 opwarmen, 4 rekken] (aria: Voor en na: 8 opwarmen, 4 rekken)
+--- card 4 ---
 Stop of schakel terug als
 je techniek rommelig wordt of je aan de handgrepen gaat hangen
 je na 2 minuten rustig op de band nog niet hersteld bent
