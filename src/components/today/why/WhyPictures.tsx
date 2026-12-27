@@ -24,7 +24,8 @@ function Growth({ bars, limit, unit }: Of<'growth'>) {
   const label = `${bars.map((b) => number(b.value)).join(', ')} ${unit}${limit ? `. ${text.picture.limit(limit)}` : ''}`;
   return (
     <div role="img" aria-label={label}>
-      <div className="relative flex items-end justify-end gap-3" style={{ height: ROOM + 28 }}>
+      <div className="relative flex items-end justify-end gap-2.5" style={{ height: ROOM + 28 }}>
+        {limit === undefined && <span className="absolute left-0 top-0 text-xs" style={{ color: 'var(--color-ink-dim)' }}>{unit}</span>}
         {limit !== undefined && (
           <div className="absolute inset-x-0" style={{ bottom: px(limit) }}>
             <span className="absolute bottom-1 left-0 whitespace-nowrap text-xs" style={{ color: 'var(--color-warning)' }}>{text.picture.limit(limit)}</span>
@@ -35,15 +36,14 @@ function Growth({ bars, limit, unit }: Of<'growth'>) {
           const height = px(b.value);
           const inside = height >= VALUE_INSIDE;
           return (
-            <div key={i} className="relative w-12 shrink-0 rounded-md" style={{ height, background: b.now ? NOW : b.ahead ? 'transparent' : 'var(--color-picture)', ...(b.ahead ? { boxShadow: 'inset 0 0 0 2px var(--color-picture)' } : {}) }}>
+            <div key={i} className="relative min-w-0 max-w-12 flex-1 rounded-md" style={{ height, background: b.now ? NOW : b.ahead ? 'transparent' : 'var(--color-picture)', ...(b.ahead ? { boxShadow: 'inset 0 0 0 2px var(--color-picture)' } : {}) }}>
               <span className="absolute inset-x-0 text-center text-base font-semibold tabular-nums" style={{ ...(inside ? { top: 4 } : { bottom: height + 2 }), color: b.now && inside ? 'var(--color-on-action)' : 'var(--color-ink)' }}>{number(b.value)}</span>
             </div>
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-end gap-3 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
-        <span className="mr-auto">{unit}</span>
-        {bars.map((b, i) => <span key={i} className="w-12 shrink-0 whitespace-nowrap text-center" style={b.now ? { color: 'var(--color-ink)' } : undefined}>{b.now && b.date === todayISO() ? text.picture.now : formatDayMonthNL(b.date)}</span>)}
+      <div className="relative mt-1.5 flex justify-end gap-2.5 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
+        {bars.map((b, i) => <span key={i} className="min-w-0 max-w-12 flex-1 whitespace-nowrap text-center" style={b.now ? { color: 'var(--color-ink)' } : undefined}>{b.now && b.date === todayISO() ? text.picture.now : formatDayMonthNL(b.date)}</span>)}
       </div>
       {bars.some((b) => b.ahead) && (
         <p className="mt-1.5 flex items-center justify-end gap-1.5 text-xs" style={{ color: 'var(--color-ink-dim)' }}>

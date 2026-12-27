@@ -25,7 +25,6 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 - `engine/route/placeAdvice.ts#placeAdvice` drive, near, home; `openPlaces.ts`
 - `engine/route/tileHeights.ts#elevateLine` height from tiles, fetched by `integrations/elevationTiles.ts`
 - `engine/route/routeInfo.ts#surfaceLine` facts of the chosen loop; `storage/route/sessionRoutes.ts` stores the choice
-- `engine/today/why/whyTraining.ts#whyTraining` why a training is what it is; rules and sources in `data/scheduleRules.ts`
 
 ## Never
 - Read `tests.at(-1)` or make your own "last test": everything goes through `pacesFromLogs` and `countedTests`.

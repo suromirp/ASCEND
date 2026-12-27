@@ -34,11 +34,14 @@ const DOTS = 20;
 function People({ menPct }: { menPct: number }) {
   const men = Math.round((menPct / 100) * DOTS);
   return (
-    <div role="img" aria-label={text.source.people(men)} className="mt-3 flex justify-between">
-      {Array.from({ length: DOTS }, (_, i) => (
-        <span key={i} className="h-3 w-3 rounded-full" style={i < men ? { background: 'var(--color-status)' } : { boxShadow: 'inset 0 0 0 2px var(--color-status)' }} />
-      ))}
-    </div>
+    <>
+      <div aria-hidden="true" className="mt-3 flex justify-between">
+        {Array.from({ length: DOTS }, (_, i) => (
+          <span key={i} className="h-3 w-3 rounded-full" style={i < men ? { background: 'var(--color-status)' } : { boxShadow: 'inset 0 0 0 2px var(--color-status)' }} />
+        ))}
+      </div>
+      <p className="mt-2 text-sm">{text.source.people(men)}</p>
+    </>
   );
 }
 

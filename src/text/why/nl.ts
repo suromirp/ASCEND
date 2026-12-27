@@ -74,7 +74,7 @@ export const nl = {
     resultWhy: (limit: number) => `Een tiende erbij is ${limit} minuten. Daar blijf je onder.`,
     resultSame: (limit: number) => `Tot ${limit} minuten blijf je onder je grens.`,
     who: 'Bij wie is dit gemeten',
-    people: (men: number) => `Ongeveer ${men} van de 20 mensen waren man`,
+    people: (men: number) => `Ongeveer ${men} van de 20 lopers waren man`,
     unknown: 'Wat we niet weten',
     read: 'Lees het onderzoek',
     none: 'Hier is geen onderzoek naar. ASCEND kiest iets wat veel trainers ook doen.',

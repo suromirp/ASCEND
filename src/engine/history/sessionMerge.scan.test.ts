@@ -47,6 +47,7 @@ const OWN_COUNT_NEUTRAL: Record<string, string> = {
   'src/engine/today/adviceCompute.ts': 'alleen de herhaalrijen van de testloop (retryRows), een samengevoegde gast is nooit zo een rij',
   'src/engine/week/weekReview.ts': 'telt via leftOutOfCount: de samengevoegde gast zit niet in de trainingen',
   'src/engine/goals/horizonChange.ts': 'het gaat om een rij die naar vandaag of later is gehaald (fetched), een gast ligt daar niet',
+  'src/engine/today/why/whyTraining.ts': 'only rows from today on and before the asked day: a guest is a past row',
 };
 const countsPastUnlogged = (src: string): boolean => code(src).split('\n').some((l) => PAST.test(l) && UNLOGGED.test(l) && !SKIPS.test(l));
 

@@ -143,9 +143,10 @@ function hikeLength(input: WhyInput, rows: readonly Row[]): WhyQuestion {
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   const earlier = withNow(hikes, date, minutes);
   // With little behind you the picture shows where it goes.
-  const bars = [...earlier, ...later.slice(0, BARS + 1 - earlier.length)];
+  const next = later.slice(0, BARS + 1 - earlier.length);
+  const bars = [...earlier, ...next];
   const last = hikes.at(-1)?.minutes;
-  const grows = last === undefined ? later.some((l) => l.value > minutes) : minutes > last;
+  const grows = last === undefined ? next.some((n) => n.value > minutes) : minutes > last;
   return {
     id: 'length', rule: 'hikeLength', mark: markOf('hikeLength'), ask: text.ask.length(minutes), say: grows ? text.length.hike : last === undefined ? text.length.hikeFirst : text.length.hikeSteady,
     picture: { kind: 'growth', unit: 'min', bars },

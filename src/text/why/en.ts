@@ -72,7 +72,7 @@ export const en: WhyText = {
     resultWhy: (limit: number) => `A tenth more is ${limit} minutes. You stay under that.`,
     resultSame: (limit: number) => `Up to ${limit} minutes you stay under your limit.`,
     who: 'Who was measured',
-    people: (men: number) => `About ${men} of the 20 people were men`,
+    people: (men: number) => `About ${men} in 20 runners were men`,
     unknown: 'What we do not know',
     read: 'Read the research',
     none: 'There is no research on this. ASCEND picks what many coaches do too.',

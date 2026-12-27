@@ -80,7 +80,7 @@ export function WhyScreen({ why, start, onClose }: { why: WhyOfTraining; start?:
             <div key={`body ${page}`} className="mx-step-in flex flex-col gap-3">
               {page === 'why' && (
                 <>
-                  <Card className="grid">
+                  <Card className="grid grid-cols-[minmax(0,1fr)]">
                     {/* Every picture lies in the same cell, so the buttons below never move when another one shows. */}
                     {why.questions.map((q) => (
                       <div key={q.id} className="flex flex-col justify-between gap-4 [grid-area:1/1]" style={q === question ? undefined : { visibility: 'hidden' }} aria-hidden={q !== question} aria-live="polite">
