@@ -135,8 +135,9 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
   profile (`driftOf`).
 - Lichaam has a ceiling of 12 rows (`settingsLayout.test.ts`): a new heart rate setting goes in the sheet Hartslag
   (`place: { in: 'hartslag' }`).
-- Check heart rate coverage before saying why there is no flat piece: without heart rate `steadyBlock` finds none.
-- Pace smoothing reaches two slices each side: a block just before an acceleration can lose a slice.
+- `steadyBlock` skips the first 10 minutes and slices without heart rate: `whyNoBlock` before blaming the route.
+- `NotComparable` with a `count` is about earlier runs, else today.
+- Pace smoothing reaches two slices: a block before an acceleration can lose one.
 
 ### Climb
 - Body weight and rucksack count only with an own climbing pace of known rucksack weight
@@ -144,17 +145,17 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - `detail` and `runDetail` of one log can carry a different `counter`. A rule with a limit on own climb reads the mark of
   the field it counts from, never the other one.
 - Choose the limit with `elevation.ts#climbLimitFor` and the side of the margin with `elevation.ts#gainSidesFor`. Never
-  compare `counterMark(...) === undefined` yourself: a higher mark than the app knows is not old.
+  compare `counterMark(...) === undefined` yourself: an unknown higher mark is not old.
 - Compare logs on the number of the watch, and own counts only with the same mark (`runComparison.ts`). A 0 or a number far
-  from the own count does not hold; with an old mark only a number that is too high says something.
+  from the own count does not hold; with an old mark only a too high number says something.
 - A share in percent says little in flat country: a rule that distrusts the watch on percent also has a floor in metres
-  (`elevation.ts#gainDisagreement`, 20 m).
+  (`gainDisagreement`, 20 m).
 - Without a number of the watch `climbPerKm` in `aerobicTrend.ts` takes the own sum, not 0. It keeps its own trust rule,
   apart from `watchClimbTrusted`, and like `HILLY_M_PER_KM` it does not look at the mark.
 - The kilometres of a log without a mark can count far too low. Run in detail scales them to the total for display;
   the stored ones stay.
 - `runDetailViews` gives `shown` and `rules`. `runVerdict`, `runPatterns`, `runAdvice`, `compareWithSimilar` and
-  `formKeysOf` get `rules`; only what you see reads `shown`. With scaled kilometres a verdict disappears.
+  `formKeysOf` get `rules`; only what you see reads `shown`. Scaled kilometres give no verdict.
 
 ### Route and place
 - A line about the loop reads only what the loop has: no extra call.
