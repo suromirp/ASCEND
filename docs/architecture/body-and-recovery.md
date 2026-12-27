@@ -55,7 +55,9 @@ a test, 3 and 5 for a race, and 12 for hard work.
 
 A logged test or race counts at a planned RPE of 10. A linked test with a warm-up and cool-down counts in two parts, the
 rest as an easy run at RPE 3; a race gets no split. This only lowers the number, never raises it, for placing a test or
-race, TEST-FRESH, TEST-MAKE-ROOM, TEST-RETRY and LEG-EASE. HARD-THEN-SPACE reads the logged RPE itself.
+race, TEST-FRESH, TEST-MAKE-ROOM, TEST-RETRY and LEG-EASE. HARD-THEN-SPACE reads the logged RPE itself:
+8 or higher, or "Slechter" without a rating or with one above easy. It only speaks when the next leg day can move or
+become shorter, and Week does not ask again about two trainings that got an answer there.
 
 Your own factor between 0.7 and 1.4 is learned from your morning answers (`legIndexLearning.ts#legLearning`). It arrives
 as a proposal with Akkoord, at most once per 28 days and with enough answers. `safe` is never below 1 and serves

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeAdvice, type AdviceInputs } from './adviceEngine';
+import { answeredAfterHard } from './adviceLoad';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { addDays, daysBetween } from '../../utils/dates';
 
@@ -156,6 +157,39 @@ describe('HARD-THEN-SPACE', () => {
     const hard = advice.find((a) => a.ruleId === 'HARD-THEN-SPACE');
     expect(hard?.relatedLogId).toBe('l1');
     expect(hard?.proposal?.changes[0]).toMatchObject({ plannedSessionId: 'next', action: 'move', toDate: '2026-10-02' });
+  });
+
+  const run = (extra: Partial<SessionLog>, planned: PlannedSession[], over: Partial<AdviceInputs> = {}) =>
+    computeAdvice(inputs({ plannedSessions: [ps('done', 'run', asOf), ...planned], logs: [log('l1', 'run', asOf, { plannedSessionId: 'done', ...extra })], ...over })).find((a) => a.ruleId === 'HARD-THEN-SPACE');
+  const legs = [ps('next', 'lower', '2026-10-01')];
+
+  it('says nothing when nothing has to change', () => {
+    expect(run({ rpe: 9 }, [])).toBeUndefined();
+    expect(run({ subjectiveFeel: 'worse' }, [ps('next', 'upper', '2026-10-01')])).toBeUndefined();
+  });
+
+  it('"Slechter" counts with a higher rating or without one, not beside an easy rating', () => {
+    expect(run({ subjectiveFeel: 'worse', rpe: 3 }, legs)).toBeUndefined();
+    expect(run({ subjectiveFeel: 'worse', rpe: 4 }, legs)).toBeUndefined();
+    expect(run({ subjectiveFeel: 'worse', rpe: 5 }, legs)?.title).toBe('Easy Run voelde slechter dan normaal');
+    expect(run({ subjectiveFeel: 'worse' }, legs)?.proposal).toBeDefined();
+  });
+
+  it('without a later day it proposes the short version, and without a shorter version nothing', () => {
+    // Every later day of the week holds another leg day.
+    const full = [...legs, ps('b', 'lower', '2026-10-03')];
+    const short = templates.map((t) => (t.id === 'lower' ? { ...t, durationVariants: { full: 45, short: 30 } } : t));
+    const advice = run({ rpe: 9 }, full, { templates: short })!;
+    expect(advice.proposal?.changes).toMatchObject([{ plannedSessionId: 'next', action: 'keep', toDate: '2026-10-01', plannedMinutes: 30, fromMinutes: 45 }]);
+    expect(advice.effect).toContain('30 in plaats van 45 minuten');
+    expect(run({ rpe: 9 }, full)).toBeUndefined();
+  });
+
+  it('an answer on Vandaag also counts for the same two trainings in Week', () => {
+    const logs = [log('l1', 'run', asOf, { plannedSessionId: 'done' })];
+    expect(answeredAfterHard(['done', 'next'], logs, new Set(['hard:l1']))).toBe(true);
+    expect(answeredAfterHard(['done', 'next'], logs, new Set())).toBe(false);
+    expect(answeredAfterHard(['next', 'b'], logs, new Set(['hard:l1']))).toBe(false);
   });
 
   it('gives no load feedback on strength sessions (MacroFactor owns those)', () => {

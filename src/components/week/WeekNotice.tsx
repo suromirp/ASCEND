@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TAKEN_LINE, weekFixId, type WeekNotice as WeekNoticeData } from '../../engine/week/weekFixProposal';
 import { noticeCard, noticeHeadline } from '../../engine/week/weekConcerns';
+import { answeredAfterHard } from '../../engine/today/adviceLoad';
 import { useAppData } from '../../state/AppDataContext';
 import { ProposalSheet } from '../planning/ProposalSheet';
 import { useSportRestSeenInWeek } from '../history/sports/useSportRest';
@@ -18,7 +19,7 @@ const SHOWN = 3;
 type Outcome = 'idle' | 'busy' | 'ready' | 'failed';
 
 export function WeekNotice({ notice, weekStart }: { notice: WeekNoticeData; weekStart: string }) {
-  const { answeredAdviceIds, settings, weekFixesFor, plannedSessions } = useAppData();
+  const { answeredAdviceIds, settings, weekFixesFor, plannedSessions, sessionLogs } = useAppData();
   const [proposalId, setProposalId] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
   const [work, setWork] = useState<{ for: WeekNoticeData; outcome: Outcome; full?: WeekNoticeData }>({ for: notice, outcome: 'idle' });
@@ -39,7 +40,7 @@ export function WeekNotice({ notice, weekStart }: { notice: WeekNoticeData; week
   // A point without a proposal here, such as the full week, gets no button and does not count as open.
   const card = noticeCard({
     concerns, covered, proposalsOn: settings.weekFixProposal !== false,
-    answered: (c) => answeredAdviceIds.has(idOf(c)),
+    answered: (c) => answeredAdviceIds.has(idOf(c)) || (!c.plain && c.rule === 'LEG-SPACING' && answeredAfterHard(c.finding.sessionIds, sessionLogs, answeredAdviceIds)),
     hasFix: current.outcome === 'ready' ? (c) => !!fixes[c.key] : undefined,
   });
   const shown = concerns.slice(0, SHOWN);
