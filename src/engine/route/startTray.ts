@@ -28,6 +28,35 @@ export function swipedSize(size: TraySize, dyPx: number): TraySize {
   return steppedSize(size, dyPx < 0 ? 'larger' : 'smaller');
 }
 
+/** How far past the middle between two sizes the finger must go before the content switches: a trembling finger switches nothing. */
+const HOLD_SIZE_PX = 20;
+/** From this many pixels a touch on the grip is a drag and no longer a tap. */
+export const DRAG_START_PX = 10;
+
+/**
+ * The size that belongs to a height while the finger holds the panel: the nearest of the three, but the size it shows
+ * now stays until the finger is clearly past the middle. The panel itself follows the finger; this only says which
+ * content it shows on the way.
+ */
+export function sizeAtHeight(heightPx: number, rest: Record<TraySize, number>, now?: TraySize): TraySize {
+  const low = (rest.strip + rest.half) / 2;
+  const high = (rest.half + rest.open) / 2;
+  const hold = (edge: number, below: TraySize, above: TraySize) => edge + (now === below ? HOLD_SIZE_PX : now === above ? -HOLD_SIZE_PX : 0);
+  if (heightPx < hold(low, 'strip', 'half')) return 'strip';
+  if (now === 'strip' && heightPx < low + HOLD_SIZE_PX) return 'strip';
+  return heightPx < hold(high, 'half', 'open') ? 'half' : 'open';
+}
+
+/**
+ * The size the panel rests at when the finger lets go: the one it shows, but a drag that did not reach another size
+ * still steps one, the way a short swipe did.
+ */
+export const releasedSize = (from: TraySize, shown: TraySize, dyPx: number): TraySize => (shown === from ? swipedSize(from, dyPx) : shown);
+
+/** The height the panel has under the finger: never below the strip, never above open. */
+export const heldHeight = (startPx: number, dyPx: number, rest: Record<TraySize, number>): number =>
+  Math.min(rest.open, Math.max(rest.strip, startPx - dyPx));
+
 /** A tap on the grip: always a visible change, larger until the panel is open and then round to the strip, so a tap or a key reaches every size. */
 export function tappedSize(size: TraySize): TraySize {
   return size === 'open' ? 'strip' : steppedSize(size, 'larger');
