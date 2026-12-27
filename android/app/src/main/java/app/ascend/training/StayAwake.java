@@ -15,6 +15,8 @@ final class StayAwake {
     // Awake and still silent: a tunnel or a building, and then a dark screen is better.
     private static final long LOST_MS = 60_000;
     private static final long PAUSE_MS = 3 * 60_000L;
+    // With power saving a short tunnel would otherwise cost you the gps long after it.
+    private static final long SAVER_PAUSE_MS = 60_000;
     // Silent from the moment it went back to sleep is no second underpass. The last place can be just before it.
     private static final long BEFORE_MS = 3000;
     private static final long AGAIN_MS = 30_000;
@@ -23,7 +25,8 @@ final class StayAwake {
 
     private Phase phase = Phase.WATCHING;
     private long sinceMs;
-    private long notBeforeMs;
+    /** The last time that waking did not help. */
+    private long failedMs = -PAUSE_MS;
     private long asleepSinceMs = -1;
     /** Waking helped once, so the next silence soon after sleeping decides. */
     private boolean helpedBefore;
@@ -48,14 +51,16 @@ final class StayAwake {
                     phase = Phase.WATCHING;
                     return Step.HELPED;
                 }
-                return ms - sinceMs > TRY_MS ? letGo(ms + PAUSE_MS) : Step.NONE;
+                return ms - sinceMs > TRY_MS ? failed(ms) : Step.NONE;
             case HOLDING:
                 // You put it to sleep yourself, or power saving went off again. It is woken again only for a silent gps.
-                if (!awake || (!stops && !proven)) return letGo(ms);
-                return gpsSilentMs > LOST_MS ? letGo(ms + PAUSE_MS) : Step.NONE;
+                if (!awake || (!stops && !proven)) return letGo();
+                return gpsSilentMs > LOST_MS ? failed(ms) : Step.NONE;
             default:
                 // The very first place takes long on any phone.
-                if (awake || gpsSilentMs < (had || stops ? SILENT_MS : LOST_MS) || ms < notBeforeMs) return Step.NONE;
+                if (awake || gpsSilentMs < (had || stops ? SILENT_MS : LOST_MS)) return Step.NONE;
+                // Only while it stayed silent since then: with a place in between this is a new silence.
+                if (ms - gpsSilentMs <= failedMs && ms - failedMs < (stops ? SAVER_PAUSE_MS : PAUSE_MS)) return Step.NONE;
                 long afterSleepMs = ms - gpsSilentMs - asleepSinceMs;
                 if (helpedBefore && !stops) proven |= afterSleepMs > -BEFORE_MS && afterSleepMs < AGAIN_MS;
                 phase = Phase.TRYING;
@@ -64,9 +69,13 @@ final class StayAwake {
         }
     }
 
-    private Step letGo(long nextMs) {
+    private Step failed(long ms) {
+        failedMs = ms;
+        return letGo();
+    }
+
+    private Step letGo() {
         phase = Phase.WATCHING;
-        notBeforeMs = nextMs;
         return Step.LET_GO;
     }
 }

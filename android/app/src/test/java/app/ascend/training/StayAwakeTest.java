@@ -119,6 +119,26 @@ public class StayAwakeTest {
     }
 
     @Test
+    public void afterATunnelPowerSavingDoesNotCostYouMinutes() {
+        Phone phone = new Phone();
+        phone.stops = true;
+        phone.run(60, true).run(70, false);
+        phone.longestSilence = 0;
+        phone.run(300, true);
+        assertTrue("" + phone.longestSilence, phone.longestSilence < 140);
+        assertTrue(phone.awake);
+    }
+
+    @Test
+    public void aFailedTryDoesNotCountOnceThereWasAPlaceAgain() {
+        // Without power saving, a tunnel; the gps comes back by itself, and power saving goes on right after it.
+        Phone phone = new Phone().run(60, true).run(40, false).run(10, true);
+        phone.stops = true;
+        phone.run(20, true);
+        assertEquals("WAKE LET_GO WAKE HOLD ", phone.steps.toString());
+    }
+
+    @Test
     public void aTunnelWhileItIsHeldLetsGoToo() {
         Phone phone = new Phone();
         phone.stops = true;

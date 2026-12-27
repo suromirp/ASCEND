@@ -49,7 +49,8 @@ Asking again does not help on a phone that stops the gps as long as it sleeps: A
 app asks. So a sleeping phone with a silent gps is woken (`StayAwake.java`). It stays awake when power saving is the cause, or when the gps
 falls silent again as soon as it sleeps; one recovery proves nothing, because after an underpass the gps comes back by itself.
 Its own sensor keeps the screen dark in a pocket, and dark by that sensor it still counts as awake. It stays locked. Put it to sleep yourself and
-it is woken again some seconds later when the gps stops again. Without gps in half a minute, as in a tunnel, it may sleep and is tried after three minutes.
+it is woken again some seconds later when the gps stops again. Without gps in half a minute, as in a tunnel, it may sleep and is tried again after three
+minutes, one with power saving.
 The log says when it woke, whether that helped, and how many satellites there were: none for some seconds is a tunnel, no word at all a gps that was stopped.
 
 The phone can go on on another way during a run (`goOn` in `RouteCuesPlugin.java`, `goOnFrom` in `RouteFollower.java`): the new line is the
