@@ -15,6 +15,8 @@ import { plannedRpeTop, EASY_RPE_TOP } from '../today/coach';
 import { zoneBpm, type HeartRateSettings } from '../body/heartRateZones';
 import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
 import type { TrendPoint } from '../goals/readiness';
+import type { GroundKind } from '../../models/runGround';
+import { groundKindOf } from './runGround';
 import type { Zone2Piece } from '../../models/zone2Pieces';
 import { isStaleZone2Pieces, kmPieces, readZone2Pieces, restOfRun } from './zone2Pieces';
 import { ZONE2_RULES as R } from './zone2Rules';
@@ -32,15 +34,18 @@ export interface Zone2Measurement {
   /** 'rest': an easy run without a stable piece, by its kilometres after the first ten minutes. */
   from: 'stream' | 'km' | 'rest' | 'whole';
   pieces: number;
-  /** A warm run is shown but does not count for the trend. */
+  /** Only a road run that was not too warm counts for the trend; the others are shown. */
   counts: boolean;
+  ground: GroundKind;
+  /** The climb of a hill run, in whole metres. */
+  climbM?: number;
   warm?: boolean;
   /** The felt temperature, when the heart rate was corrected for warmth. */
   warmthC?: number;
 }
 
 /** Why a run says nothing about pace at zone 2. */
-type LeftOutReason = 'excluded' | 'test' | 'hard' | 'afterHard' | 'outsideZone' | 'unplanned' | 'walking' | 'unsteady' | 'hills' | 'noHeartRate' | 'warm';
+type LeftOutReason = 'excluded' | 'test' | 'hard' | 'afterHard' | 'outsideZone' | 'unplanned' | 'walking' | 'unsteady' | 'hills' | 'unknownGround' | 'noHeartRate' | 'warm';
 interface LeftOutRun { logId: string; date: string; reason: LeftOutReason }
 
 // A first estimate (too few runs) or a change with its band.
@@ -185,8 +190,8 @@ interface Candidate {
   parts: { paceSec: number; bpm: number; sec: number }[];
   warm: boolean;
   warmthC?: number;
-  // Without pieces: the bpm of the whole run, for the zone check.
-  wholeBpm?: number;
+  ground: GroundKind;
+  climbM?: number;
 }
 
 /** Setting "Tempo uit stabiele stukken"; absent is on. */
@@ -218,6 +223,14 @@ export function aerobicTrend(logs: SessionLog[], templates: SessionTemplate[], p
     const own = isOnOwnNumbers(l);
     const rd = !own && l.runDetail && !isStaleRunDetail(l.runDetail, km, minutes) ? l.runDetail : undefined;
     const heat = warmth(l);
+    const climb = climbPerKm(d?.elevationGainM, km, l, rd);
+    const ground = groundKindOf(l, climb);
+    // A run that is shown but does not count for the line gets its one reason here, the ground before the warmth.
+    const shown = (from: Candidate['from'], parts: Candidate['parts']): Candidate[] => {
+      if (ground !== 'road') out(ground === 'hills' ? 'hills' : 'unknownGround');
+      else if (heat.out) out('warm');
+      return [{ logId: l.id, date: l.completedDate, km, minutes, from, parts, warm: heat.out, warmthC: heat.feels, ground, ...(ground === 'hills' && climb * km >= 1 ? { climbM: Math.round(climb * km) } : {}) }];
+    };
     const t = byId.get(l.templateId);
     const top = t ? plannedRpeTop(t, l.completedDate, program) : undefined;
     const easy = top !== undefined && top <= EASY_RPE_TOP;
@@ -227,32 +240,29 @@ export function aerobicTrend(logs: SessionLog[], templates: SessionTemplate[], p
       // Any outdoor run with pieces counts, except a test or race.
       if (isTest) return out('test');
       const blocked = blockedByHardEffort(rd, hardTop);
-      if (pieces.length === 0) {
-        // An easy run with traffic lights or small hills has no stable piece, but its kilometres still say something.
-        if (!easy) return out(top === undefined ? 'unplanned' : 'hard');
-        const free = (startSec: number) => !blocked || startSec < blocked[0] || startSec >= blocked[1];
-        // Running with walking in between has no pace of its own.
-        if (t && hasRole(t, 'start_only')) return out('walking');
-        const rest = rd && restOfRun(rd, free);
-        if (!rest) return out(rd && restOfRun(rd, () => true) ? 'afterHard' : 'unsteady');
-        const bpmRest = rest.hr - heat.bpm;
-        if (band && (bpmRest < band[0] || bpmRest > band[1])) return out('outsideZone');
-        if (heat.out) out('warm');
-        return [{ logId: l.id, date: l.completedDate, km, minutes, from: 'rest', parts: [{ paceSec: rest.paceSecKm, bpm: bpmRest, sec: rest.sec }], warm: heat.out, warmthC: heat.feels }];
-      }
+      const free = (startSec: number) => !blocked || startSec < blocked[0] || startSec >= blocked[1];
+      const inBand = (bpmOf: number) => !band || (bpmOf >= band[0] && bpmOf <= band[1]);
       // The zone first, then the hard stretch: each left-out run gets one reason, the true one.
-      const inZone = pieces.filter((p) => !band || (p.hr - heat.bpm >= band[0] && p.hr - heat.bpm <= band[1]));
-      const usable = inZone.filter((p) => !blocked || p.startSec < blocked[0] || p.startSec >= blocked[1]);
-      if (usable.length === 0) return out(inZone.length > 0 ? 'afterHard' : 'outsideZone');
-      if (heat.out) out('warm');
-      const parts = usable.map((p) => ({ paceSec: p.paceSecKm, bpm: p.hr - heat.bpm, sec: p.sec }));
-      return [{ logId: l.id, date: l.completedDate, km, minutes, from: pieces[0].from, parts, warm: heat.out, warmthC: heat.feels }];
+      const inZone = pieces.filter((p) => inBand(p.hr - heat.bpm));
+      const usable = inZone.filter((p) => free(p.startSec));
+      if (usable.reduce((n, p) => n + p.sec, 0) >= R.minRunSec) return shown(pieces[0].from, usable.map((p) => ({ paceSec: p.paceSecKm, bpm: p.hr - heat.bpm, sec: p.sec })));
+      if (pieces.length > 0 && inZone.length === 0) return out('outsideZone');
+      if (inZone.length > 0 && usable.length === 0) return out('afterHard');
+      // Too little in stable pieces: traffic lights and small hills cut a run up, but the whole kilometres of an easy
+      // run still say something.
+      if (!easy) return out(usable.length > 0 ? 'unsteady' : top === undefined ? 'unplanned' : 'hard');
+      // Running with walking in between has no pace of its own.
+      if (t && hasRole(t, 'start_only')) return out('walking');
+      const rest = rd && restOfRun(rd, free);
+      if (!rest) return out(rd && restOfRun(rd, () => true) ? 'afterHard' : 'unsteady');
+      const bpmRest = rest.hr - heat.bpm;
+      if (!inBand(bpmRest)) return out('outsideZone');
+      return shown('rest', [{ paceSec: rest.paceSecKm, bpm: bpmRest, sec: rest.sec }]);
     }
     // Without pieces: planned easy and long runs, as a whole.
     if (isTest) return out('test');
     if (!easy) return out(top === undefined ? 'unplanned' : 'hard');
     if (bpm <= 0) return out('noHeartRate');
-    const climb = climbPerKm(d?.elevationGainM, km, l, rd);
     // The flat pace only above the old limit, so runs with and without run in detail stay comparable.
     const flat = rd && climb > MAX_CLIMB_PER_KM ? flatFactor(rd) : undefined;
     if (climb > (flat !== undefined ? MAX_CLIMB_PER_KM_FLAT : MAX_CLIMB_PER_KM)) return out('hills');
@@ -260,8 +270,7 @@ export function aerobicTrend(logs: SessionLog[], templates: SessionTemplate[], p
     // Above zone 2 is no easy run.
     const corrected = bpm - heat.bpm;
     if (band && (corrected < band[0] - BELOW_ZONE_BPM || corrected > band[1])) return out('outsideZone');
-    if (heat.out) out('warm');
-    return [{ logId: l.id, date: l.completedDate, km, minutes, from: 'whole', parts: [{ paceSec: ((minutes * 60) / km) * (flat ?? 1), bpm: corrected, sec: minutes * 60 }], warm: heat.out, warmthC: heat.feels, wholeBpm: bpm }];
+    return shown('whole', [{ paceSec: ((minutes * 60) / km) * (flat ?? 1), bpm: corrected, sec: minutes * 60 }]);
   });
 
   const allBpm = candidates.flatMap((c) => c.parts.map((p) => p.bpm)).sort((a, b) => a - b);
@@ -283,7 +292,9 @@ export function aerobicTrend(logs: SessionLog[], templates: SessionTemplate[], p
         weight: Math.min(minutes, R.runWeightCapMin) * (c.from === 'rest' ? R.restWeight : 1),
         from: c.from,
         pieces: c.from === 'whole' || c.from === 'rest' ? 0 : c.parts.length,
-        counts: !c.warm,
+        counts: !c.warm && c.ground === 'road',
+        ground: c.ground,
+        ...(c.climbM !== undefined ? { climbM: c.climbM } : {}),
         ...(c.warm ? { warm: true } : {}),
         ...(c.warmthC !== undefined ? { warmthC: c.warmthC } : {}),
       };
@@ -376,8 +387,8 @@ export function bandPhrase(s: { roundedLow: number; roundedHigh: number }): stri
 export function zone2Criteria(trend: Pick<AerobicTrend, 'runs' | 'referenceHr'>, pieces: boolean, zones = true): string[] {
   const runs = trend.runs > 0 ? ` (${trend.runs} ${trend.runs === 1 ? 'loop' : 'lopen'})` : '';
   const what = pieces
-    ? `Telt mee${runs}: stukken van minstens 5 minuten stabiel${zones ? ' in zone 2' : ''} op vlak terrein, en rustige lopen zonder zo'n stuk voor de helft`
-    : `Telt mee: vlakke rustige en lange duurlopen, met de gemiddelde hartslag van de hele loop${runs}`;
+    ? `Telt mee${runs}: op de weg, stukken van minstens 5 minuten stabiel${zones ? ' in zone 2' : ''} op vlak terrein, samen minstens ${R.minRunSec / 60} minuten, en rustige lopen met minder voor de helft`
+    : `Telt mee: vlakke rustige en lange duurlopen op de weg, met de gemiddelde hartslag van de hele loop${runs}`;
   return [
     trend.referenceHr > 0 ? `${what}. Omgerekend naar ${trend.referenceHr} slagen per minuut.` : `${what}.`,
     `Een loop boven ${R.heatOutC} graden gevoelstemperatuur telt niet mee.`,
@@ -402,7 +413,7 @@ export function trendVerdict(trend: Pick<AerobicTrend, 'statement' | 'referenceH
   const s = trend.statement;
   if (!s) return undefined;
   if (s.kind === 'eerste-schatting') {
-    return `Eerste schatting: rond ${formatPace(s.paceSec)} per km${trend.referenceHr > 0 ? ` bij ${trend.referenceHr} slagen` : ''}. Of het verandert, zie je na ${R.firstRuns} lopen, ${firstRulePhrase()}.`;
+    return `Eerste schatting: rond ${formatPace(s.paceSec)} per km${trend.referenceHr > 0 ? ` bij ${trend.referenceHr} slagen` : ''}. Of het verandert, zie je na ${R.firstRuns} lopen op de weg, ${firstRulePhrase()}.`;
   }
   if (s.verdict === 'te-veel-verschil') return 'Nog te veel verschil tussen je lopen om iets te zeggen. Vooruitgang gaat in weken, niet per loop.';
   const phrase = bandPhrase(s);
@@ -413,14 +424,10 @@ export function trendVerdict(trend: Pick<AerobicTrend, 'statement' | 'referenceH
     : `${capital(phrase)} per km dan een maand geleden. Moe, warm of weinig geslapen? Kijk hoe het de komende weken gaat.`;
 }
 
-/** The big number on the card: the line today, else the first estimate, else the last week.
- * The label says which. */
-export function trendHeadline(trend: Pick<AerobicTrend, 'statement' | 'recentSec'> & { points: (TrendPoint & { paceSec: number; runs: number })[] }): { paceSec: number; label: string } | undefined {
+/** The big number on the card, from road runs only: the line today, else their average. */
+export function trendHeadline(trend: Pick<AerobicTrend, 'statement' | 'recentSec'>): number | undefined {
   const s = trend.statement;
-  if (s?.kind === 'uitspraak' && trend.recentSec !== undefined) return { paceSec: trend.recentSec, label: 'nu, op de lijn' };
-  if (s?.kind === 'eerste-schatting') return { paceSec: s.paceSec, label: 'eerste schatting' };
-  const last = trend.points.at(-1);
-  return last ? { paceSec: last.paceSec, label: 'laatste week' } : undefined;
+  return s?.kind === 'eerste-schatting' ? s.paceSec : trend.recentSec;
 }
 
 export interface ProgressCelebrated {

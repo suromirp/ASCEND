@@ -12,7 +12,9 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 - `engine/running/afterRunMoment.ts#afterRunMoment` and `engine/running/meaningCard.ts#meaningCard` what a run means
 - `engine/running/runClimb.ts#runClimb` the one climb number of a log; counting in `engine/route/elevation.ts`
 - `engine/running/aerobicTrend.ts#aerobicTrend` pace at zone 2, from `engine/running/zone2Pieces.ts#stablePieces`,
-  limits in `zone2Rules.ts`, charts in `engine/running/zone2Chart.ts#zone2Chart`
+  limits in `zone2Rules.ts`, chart and card sentence in `engine/running/zone2Chart.ts#zone2Chart`
+- `engine/running/runGround.ts#groundKindOf` road, hills or unknown; tiles in `integrations/groundTiles.ts`, storing in
+  `storage/running/runGround.ts`, bar and question in `components/running/GroundCards.tsx`
 - `engine/running/easyRunVerdict.ts#easyRunVerdict` easy, near the limit or too hard
 - `engine/body/thresholdFromRuns.ts#thresholdPatch` new threshold after a test or race (`raceEffort.ts`); estimate in `thresholdEstimate.ts`, history in
   `heartAnchors.ts`, lab test in `labTest.ts`, margin in `thresholdMargin.ts` (never changes the number)
@@ -120,8 +122,12 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 - The slope per 30 seconds comes from height without the dead band: after the dead band a gentle slope shows too late.
 - A background step at the opening that works from kept series stays within the window that is read, goes newest first,
   has a budget per opening and comes after the syncs.
-- A chart draws one dot per run (behind the i) or per week (on the card), and a line only with a statement that says
-  something. On the card the line ends at the headline, and `zone2CardCaption` repeats no number.
+- A chart draws one mark per run, on the card and behind the i, and a line only with a statement that says something. The
+  shape says where the run was, never the colour alone. Headline, line and sentence come from road runs only.
+- Hills, trail and unknown ground never enter the line. From 10 m of climb per km a run is a hill run, also after the answer
+  "Weg". Your answer goes before the kind of the source, and that before the map.
+- Never keep the track or a place for the ground: only two shares. Never ask for the tile with the start or the finish.
+- Under 15 minutes in stable pieces an easy run counts with its whole kilometres for half (`restOfRun`), another run not.
 - `aerobicTrend` reads `runDetail` only when it fits the log. The limit of 15 m per km, or 30 m with flat pace, is
   only for runs without a series.
 - Test the cut after a hard stretch with a flickering line and a dropout.
@@ -187,7 +193,7 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 ## Testing
 - `npx vitest run engine/running components/running storage/running engine/body adviceTestDue watchWorkout watchHeartRate`
 - Charts, standing, walks, strap and test run:
-  `npx vitest run zone2WeekChart goals/standing walkHeartRate strapWorn integrations/testRun`
+  `npx vitest run zone2Chart runGround groundTiles goals/standing walkHeartRate strapWorn integrations/testRun`
 - Reading and storing of series: `npx vitest run storage/history/activityDetail streamPack testStreams`
 - Route and height: `npx vitest run engine/route integrations/elevationTiles storage/route`. The hill loop and the tiles
   in `src/test/fixtures/hillTiles.ts` are made up: never use a real place.

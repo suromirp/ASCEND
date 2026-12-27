@@ -2,16 +2,18 @@ import { useMemo, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { aerobicTrend, formatPace, tempoPiecesOn, trendHeadline, trendVerdict, zone2Criteria } from '../../engine/running/aerobicTrend';
 import { useExcludedLogIds } from '../planning/influence/useExcludedLogIds';
-import { todayISO } from '../../utils/dates';
+import { formatDayMonthNL, todayISO } from '../../utils/dates';
 import { Card, Eyebrow, InfoButton } from '../core/ui';
 import { goalsText } from '../../text/goals';
-import { Zone2WeekChart } from '../goals/standing/Zone2WeekChart';
-import { zone2CardCaption, zone2WeekChart } from '../../engine/running/zone2Chart';
-import { zone2CardSentence, zone2EmptyLine } from '../../engine/goals/standingPage';
+import { zone2RunsText } from '../../text/zone2Runs';
+import { GroundQuestion } from './GroundCards';
+import { Zone2RunChart } from '../goals/standing/Zone2RunChart';
+import { zone2CardCaption, zone2CardSentence, zone2Chart } from '../../engine/running/zone2Chart';
+import { zone2EmptyLine } from '../../engine/goals/standingPage';
 import { Zone2InfoSheet } from './Zone2InfoSheet';
 
-/** The one picture on Je stand: pace at one zone 2 heart rate (aerobicTrend.ts). A dot per week, faster on top,
- * a line only with a statement (zone2WeekChart). */
+/** The one picture on Je stand: pace at one zone 2 heart rate (aerobicTrend.ts). A mark per run, faster on top,
+ * with road runs apart from hills and trail; number, line and sentence come from road runs only (zone2Chart). */
 export function AerobicTrendCard() {
   const { sessionLogs, templates, program, settings } = useAppData();
   // Trainings set to "Niet meetellen voor hartslag" stay out.
@@ -20,17 +22,19 @@ export function AerobicTrendCard() {
   const today = todayISO();
   const trend = useMemo(() => aerobicTrend(sessionLogs, templates, program, settings.heartRate, today, excluded, { pieces }), [sessionLogs, templates, program, settings.heartRate, today, excluded, pieces]);
   const [info, setInfo] = useState(false);
-  // The line today, the first estimate or the last week, with its label.
   const headline = trendHeadline(trend);
   const hasZones = !!(settings.heartRate?.lthr || settings.heartRate?.maxHr);
 
-  // One sentence from the same line as the chart.
+  const chart = useMemo(() => zone2Chart(trend, today), [trend, today]);
+  const sentence = zone2CardSentence(chart, trend.statement);
+  // What the heading is stands behind the i with the whole verdict; the card says at most one sentence.
   const verdict = trendVerdict(trend);
-  const sentence = zone2CardSentence(verdict, trend.statement?.kind === 'eerste-schatting');
-  const chart = useMemo(() => zone2WeekChart(trend, today), [trend, today]);
-  // What the heading and dots are stands behind the i with the whole verdict; the card says at most one
-  // sentence, without repeating the heading.
-  const caption = zone2CardCaption(trend);
+  const caption = zone2CardCaption(trend.statement);
+  // The run you tap, else the newest one whose surface nobody knows: one tap there puts it with the others.
+  const [picked, setPicked] = useState<string | undefined>();
+  const unknown = chart.dots.filter((d) => d.ground === 'unknown');
+  const ask = unknown.find((d) => d.logId === picked) ?? unknown.at(-1);
+  const askLog = ask && sessionLogs.find((l) => l.id === ask.logId);
 
   return (
     <Card className="flex flex-col gap-3">
@@ -39,16 +43,16 @@ export function AerobicTrendCard() {
           <Eyebrow>Tempo bij zone 2</Eyebrow>
           <InfoButton onClick={() => setInfo(true)} label="Wat tempo bij zone 2 zegt" />
         </span>
-        {headline && (
+        {headline !== undefined && (
           <span className="ml-auto flex flex-col items-end">
-            <span className="whitespace-nowrap font-sans text-2xl tabular-nums" style={{ color: 'var(--color-ink)' }}>{formatPace(headline.paceSec)}<span className="text-sm"> /km</span></span>
-            <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{headline.label}</span>
+            <span className="whitespace-nowrap font-sans text-2xl tabular-nums" style={{ color: 'var(--color-ink)' }}>{formatPace(headline)}<span className="text-sm"> /km</span></span>
+            <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{zone2RunsText.onRoad}</span>
           </span>
         )}
       </div>
-      {/* No subtitle: faster and slower are on the chart, the reference heart rate in the statement and behind the i. */}
+      {/* No subtitle: the paces are on the chart, the reference heart rate in the statement and behind the i. */}
       {chart.dots.length > 0 ? (
-        <Zone2WeekChart chart={chart} />
+        <Zone2RunChart chart={chart} onPick={setPicked} />
       ) : (
         // No room held for a chart: a short card until there is a dot.
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }} data-zone2-empty>
@@ -56,6 +60,7 @@ export function AerobicTrendCard() {
         </p>
       )}
       {sentence && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{sentence}</p>}
+      {askLog && <GroundQuestion key={askLog.id} log={askLog} title={zone2RunsText.ground.askOn(formatDayMonthNL(askLog.completedDate))} />}
       {/* What counts stands behind the i, not on the card. */}
       {info && (
         <Zone2InfoSheet

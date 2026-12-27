@@ -1,5 +1,8 @@
 import type { nl } from './nl';
 
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+const runsMore = (n: number) => (n === 1 ? '1 more run' : `${n} more runs`);
+
 export const en: typeof nl = {
   leftOutTitle: 'Does not count',
   reasons: {
@@ -11,7 +14,8 @@ export const en: typeof nl = {
     unplanned: 'not an easy run from your plan',
     walking: 'with walking in between',
     unsteady: 'too short at one easy pace',
-    hills: 'too much climbing',
+    hills: 'hills or trail',
+    unknownGround: 'not known where you ran',
     noHeartRate: 'no heart rate',
     warm: 'too warm',
   },
@@ -20,4 +24,37 @@ export const en: typeof nl = {
   trendsGrowing: 'Too few runs for a trend yet',
   trendsWhy: 'Tap a line to see how many runs are still needed.',
   restDot: 'easy kilometres',
+  onRoad: 'on the road',
+  today: 'today',
+  legend: { road: 'road', hills: 'hills or trail', unknown: 'unknown', warm: 'too warm' },
+  climb: (metres) => `${metres} m up`,
+  chart: (runs) => `Pace in zone 2 per run, faster is on top: ${runs === 1 ? 'one run' : `${runs} runs`}.`,
+  chartLine: (from, to) => `The line through your road runs goes from ${from} to ${to} per km.`,
+  card: {
+    need: (runs, more) => `You ran ${times(runs)} on the road. After ${runsMore(more)} you see whether you are getting faster.`,
+    wait: (runs) => `You ran ${times(runs)} on the road. In a few weeks you see whether you are getting faster.`,
+    noRoad: (runs) => `You did not run on the road in the last weeks. After ${runs} road runs you see whether you are getting faster.`,
+    unknown: (runs) => (runs === 1 ? 'For one run it is not known where you ran.' : `For ${runs} runs it is not known where you ran.`),
+    faster: (seconds) => `On the road you run ${seconds} per km faster than a month ago.`,
+    slower: (seconds) => `On the road you run ${seconds} per km slower than a month ago.`,
+    same: 'On the road you run as fast as a month ago.',
+    unclear: 'On the road you are not clearly faster or slower than a month ago yet.',
+    apart: 'Your road runs still differ too much to say anything.',
+  },
+  seconds: (near, far) => (near === far ? `about ${far} seconds` : near === 0 ? `up to ${far} seconds` : `${near} to ${far} seconds`),
+  headIs: (runs, line) =>
+    line ? `The number at the top is where the line through your ${runs} road runs is now. Each mark is one run.` : runs === 1 ? 'The number at the top is your one road run. Each mark is one run.' : `The number at the top is the average of your ${runs} road runs. Each mark is one run.`,
+  groundWhy: 'Only road runs are compared with each other. Hills and unpaved paths make you slower at the same heart rate, and that says nothing about your fitness.',
+  ground: {
+    title: 'Surface',
+    paved: (pct) => `${pct}% paved`,
+    unpaved: (pct) => `${pct}% unpaved`,
+    ask: 'Where did you run?',
+    askOn: (day) => `Where did you run on ${day}?`,
+    noTrack: 'No route is known for this run',
+    tooLittle: 'Too little of the surface of this run is known',
+    answers: { road: 'Road', mixed: 'Mixed', trail: 'Trail' },
+    slow: 'This takes longer than expected. Check in a moment whether your choice is right.',
+    failed: 'Saving failed. Try again in a moment.',
+  },
 };

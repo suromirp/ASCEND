@@ -10,6 +10,10 @@ export const nl = {
     advanced: 'Fijn afstellen',
     noBackup: 'Geen back-up',
   },
+  runGround: {
+    title: 'Ondergrond van je loop',
+    note: 'Na een loop met route kijkt ASCEND op de kaart van OpenFreeMap hoeveel verhard en onverhard was, zodat lopen op de weg apart staan van heuvels en trail. De kaart hoort alleen welke vakken nodig zijn, nooit die van je begin en einde. Je route wordt niet bewaard.',
+  },
   aboveMissionPlan: { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
   darkAfterSunset: 'Donker na zonsondergang',
   darkFrom: (from: string) => `Donker ${from}`,

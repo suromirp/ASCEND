@@ -182,8 +182,19 @@ is the coarse version from the kilometres. The pieces are stored without zones, 
 `aerobicTrend.ts#aerobicTrend` reads 12 weeks and counts one measurement per run. It makes a statement from 6 runs over
 at least 28 days in at least 3 different weeks; before that it is a first estimate, and `firstRulePhrase` puts the threshold
 in words. Runs above 25 degrees feels-like do not count, and a band that is too wide says nothing. All limits are in
-`engine/running/zone2Rules.ts`. An easy run without a stable piece counts for half, with its kilometres after the first ten
-minutes (`restOfRun`), and every run that does not count has one reason in `leftOut`.
+`engine/running/zone2Rules.ts`. A run counts with its pieces from 15 minutes together. An easy run with less counts for half, with its
+kilometres after the first ten minutes (`restOfRun`), and every run that does not count has one reason in `leftOut`.
+
+**Where a run was.** Hills and soft ground make a run slower at the same heart rate, so only road runs make the number, the
+line and the sentence; the others are shown with a shape of their own. `engine/running/runGround.ts#groundKindOf` decides: a hill
+run from 10 m of climb per km, else your own answer to "Waar liep je?", else a trail run at the source, else the share
+unpaved on the map (a quarter of the known part makes it trail). With less than 40 percent known it stays unknown.
+`integrations/groundTiles.ts` reads the ways from the vector tiles of OpenFreeMap and the phone lays the track along them. Only
+tile numbers go out, never the tiles with the start or the finish, only after a yes to the first route question and with
+the setting "Ondergrond van je loop" on. The log keeps two shares in `ground`; the track is thrown away.
+`storage/running/runGround.ts#ensureRunGround` fetches the track of older runs once more, a few per opening. A map says paved or
+unpaved, not how soft; in a town it misses part of the unpaved paths, and a short run that stays near its start stays
+unknown and gets the question. See `ascend-admin/docs/decisions/2026-12-27-pace-apart-from-trail.md`.
 
 One short hard stretch blocks only itself and the ten minutes after it. A longer one, or more than one, blocks everything
 from the first on.

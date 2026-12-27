@@ -1,5 +1,4 @@
-// Fetches the series of a watch activity once and puts on the log only the derived fields it lacks. Nothing measured
-// is touched, and a failure never blocks the save. The full series go into their own store, unless "Volledige reeks
+// Fetches the series of a watch activity once and puts on the log only the derived fields it lacks, nothing measured. The full series go into their own store, unless "Volledige reeks
 // bewaren" is off. The track is never stored. What leaves the phone: the request for the series, a weather lookup for a
 // place rounded to two decimals, and, only after a yes to the first route question, requests for the height tiles
 // along the track.
@@ -37,6 +36,8 @@ import { isWalkOrTripLog, logSport } from '../../engine/history/sports';
 import { daysBetween, todayISO } from '../../utils/dates';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
 import { attachZone2PiecesFromStreams } from '../running/zone2Pieces';
+import { attachGroundFromStreams } from '../running/runGround';
+import type { GroundFn } from '../../integrations/groundTiles';
 import { attachHrTimeFromStreams } from './hrTime';
 import type { HeightFn } from '../../models/route';
 import type { HeightCheck } from '../../models/heightCheck';
@@ -59,8 +60,9 @@ export interface AttachOptions extends FetchOptions {
   timeoutMs?: number;
   // A tap on "Details ophalen": ask once more, also when this log failed earlier this session.
   manual?: boolean;
-  // The altitude from the tiles; a test passes its own.
+  // The altitude and the ways from the tiles; a test passes its own.
   heights?: HeightFn;
+  ground?: GroundFn;
   // Where the series come from instead of intervals.icu: a file that is in memory now.
   adapter?: Pick<DataSourceAdapter, 'fetchActivityStreams' | 'fetchActivityLaps'>;
   // Hears which error made an attempt fail: fetching older runs stops at the first request of the source to wait.
@@ -248,7 +250,6 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
       if (!runDetail) runTried = runDetailFingerprint(logKm, logMinutes);
     }
 
-    // Packed before the series in memory are let go.
     let streamsKept = false;
     if (needs.streams && !storedSet) {
       const packed = packStreams(streams, {
@@ -264,24 +265,24 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
       if (packed) {
         streamsKept = await putStreamsIfLogStays(packed);
       } else {
-        // Series that cannot be packed are remembered for these totals, not tried at every start.
+        // Remembered for these totals, not tried at every start.
         runTried = runDetailFingerprint(logKm, logMinutes);
       }
     }
 
-    // The altitude map along the track, while the track is still in memory. Only the pair and the map altitude on the
-    // line are kept. Without tiles, too late or failed there is no pair and no notice.
+    // The altitude map along the track. Only the pair and the map altitude on the line are kept.
     const heightCheck = !storedSet && !activity.treadmill ? await heightCheckOf(log, streams, activity.elevationGainM ?? log.outdoorData?.elevationGainM, runDetail, settings.routeHeightCheck, options) : undefined;
 
     // The stable pieces for the pace at zone 2, because the series are here anyway.
     const piecesAdded = activity.kind === 'run' && !activity.treadmill ? await attachZone2PiecesFromStreams(log, streams) : false;
-    // The seconds per heart rate, for every kind of activity, also on a treadmill.
+    // For every kind of activity, also on a treadmill.
     const hrAdded = await attachHrTimeFromStreams(log, streams);
-    if (!detail && !bestEffort && !reread && !tried && !runDetail && !runTried && !heightCheck) return streamsKept || piecesAdded || hrAdded ? 'attached' : 'skipped';
-    // Reads and writes in one transaction: the log may have changed while the series were on their way, and an older
-    // copy must never be written back over it.
-    const added = await attachDerivedToStoredLog(log.id, { detail, bestEffort, reread, supersede, tried, runDetail, runTried, heightCheck });
-    return added || streamsKept || piecesAdded || hrAdded ? 'attached' : 'skipped';
+    // In one transaction: the log may have changed while the series were on their way.
+    const derived = !!(detail || bestEffort || reread || tried || runDetail || runTried || heightCheck);
+    const added = derived && (await attachDerivedToStoredLog(log.id, { detail, bestEffort, reread, supersede, tried, runDetail, runTried, heightCheck }));
+    // Last, because the tiles can take long.
+    const groundAdded = !storedSet && activity.kind === 'run' && !activity.treadmill ? await attachGroundFromStreams(log, streams, options) : false;
+    return added || streamsKept || piecesAdded || groundAdded || hrAdded ? 'attached' : 'skipped';
   } catch (err) {
     failedThisSession.add(log.id);
     options.onError?.(err);

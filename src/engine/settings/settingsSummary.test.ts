@@ -859,9 +859,11 @@ describe('rowSummary: proposing a route', () => {
     expect(rowSummary('route-soort', facts()).value).toBe('Rondje');
     expect(rowSummary('route-grote-wegen', facts()).checked).toBe(true);
     expect(rowSummary('route-grote-wegen', withSettings({ routeAvoidBigRoads: false })).checked).toBe(false);
-    expect(rowSummary('bundel-weer', withSettings({ routeAvoidBigRoads: false })).value).toBe('12 van 13 aan');
+    expect(rowSummary('bundel-weer', withSettings({ routeAvoidBigRoads: false })).value).toBe('13 van 14 aan');
     expect(rowSummary('route-wind', facts()).checked).toBe(true);
     expect(rowSummary('route-wind', withSettings({ routeWind: false })).checked).toBe(false);
+    expect(rowSummary('loop-ondergrond', facts()).checked).toBe(true);
+    expect(rowSummary('loop-ondergrond', withSettings({ runGround: false })).checked).toBe(false);
   });
 
   it('Afstand van een wandeling: the advice 5 km, the choice in the row', () => {
@@ -876,7 +878,7 @@ describe('rowSummary: proposing a route', () => {
 
   it('off: the row says Uit and the choice is gone', () => {
     expect(rowSummary('route-voorstel', withSettings({ routeProposal: false })).checked).toBe(false);
-    expect(rowSummary('bundel-weer', withSettings({ routeProposal: false })).value).toBe('12 van 13 aan');
+    expect(rowSummary('bundel-weer', withSettings({ routeProposal: false })).value).toBe('13 van 14 aan');
     expect(rowSummary('route-soort', withSettings({ routeProposal: false })).hidden).toBe(true);
   });
 });
@@ -1046,14 +1048,14 @@ describe('rowSummary: rows with a sheet', () => {
   });
 
   it('Weer en kleding, Inzicht na een training and Gebruik van je horloge', () => {
-    expect(rowSummary('bundel-weer', facts()).value).toBe('13 van 13 aan');
+    expect(rowSummary('bundel-weer', facts()).value).toBe('14 van 14 aan');
     // A switch that is on "Laat zien en vraagt" does not count here.
-    expect(rowSummary('bundel-weer', withSettings({ overviews: { weatherSwap: false, bestMoment: false } })).value).toBe('13 van 13 aan');
-    expect(rowSummary('bundel-weer', withSettings({ overviews: { rainSoon: false, hillsNearby: false } })).value).toBe('11 van 13 aan');
+    expect(rowSummary('bundel-weer', withSettings({ overviews: { weatherSwap: false, bestMoment: false } })).value).toBe('14 van 14 aan');
+    expect(rowSummary('bundel-weer', withSettings({ overviews: { rainSoon: false, hillsNearby: false } })).value).toBe('12 van 14 aan');
     // The weather warnings and the avalanche danger count too.
-    expect(rowSummary('bundel-weer', withSettings({ weatherWarnings: false, avalancheBulletin: false })).value).toBe('11 van 13 aan');
+    expect(rowSummary('bundel-weer', withSettings({ weatherWarnings: false, avalancheBulletin: false })).value).toBe('12 van 14 aan');
     // Mountain weather, air quality and the weather of a run stand in this sheet too.
-    expect(rowSummary('bundel-weer', withSettings({ mountainWeather: false, airQuality: false })).value).toBe('11 van 13 aan');
+    expect(rowSummary('bundel-weer', withSettings({ mountainWeather: false, airQuality: false })).value).toBe('12 van 14 aan');
     expect(rowSummary('hoogte-bij-plekken', withSettings({ adventureRelief: false })).checked).toBe(false);
     expect(rowSummary('weeralarm', facts()).checked).toBe(true);
     expect(rowSummary('weeralarm', withSettings({ weatherWarnings: false })).checked).toBe(false);

@@ -173,6 +173,7 @@ const everything: AppSettings = {
   routeProposal: false,
   routeAvoidBigRoads: false,
   routeWind: false,
+  runGround: false,
   routeBackBeforeDark: false,
   routeAscentAsk: false,
   rememberStartPlace: false,

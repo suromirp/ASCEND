@@ -1,9 +1,10 @@
 // The chart and the explanation behind the i of Tempo bij zone 2. Reads only the outcome of aerobicTrend, so
-// chart, card and text agree. Each dot is one run; line and fan only with a statement
-// (2026-11-09-pace-chart.md). Pure.
+// chart, card and text agree. Each mark is one run and shows where it was; line and fan only with a statement, and
+// only through road runs (2026-11-09-pace-chart.md, 2026-12-27-pace-apart-from-trail.md). Pure.
 
-import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
-import { bandPhrase, firstRulePhrase, formatPace, trendHeadline, WEEKS, type AerobicTrend, type Zone2Measurement } from './aerobicTrend';
+import { addDays, daysBetween } from '../../utils/dates';
+import { bandPhrase, firstRulePhrase, formatPace, type AerobicTrend, type Zone2Measurement } from './aerobicTrend';
+import type { GroundKind } from '../../models/runGround';
 import { ZONE2_RULES as R } from './zone2Rules';
 import { zone2RunsText } from '../../text/zone2Runs';
 
@@ -13,8 +14,11 @@ export interface Zone2ChartDot {
   // 0 is the start of the window, 1 is today.
   x: number;
   paceSec: number;
-  // A warm run shows dimmed and does not count.
+  ground: GroundKind;
+  // Only a road run that was not too warm.
   counts: boolean;
+  warm: boolean;
+  climbM?: number;
   pieces: number;
   from: Zone2Measurement['from'];
 }
@@ -64,7 +68,7 @@ export function zone2Chart(trend: Pick<AerobicTrend, 'measurements' | 'statement
   // The window of zone2Statement: after the start, up to today.
   const inWindow = trend.measurements.filter((m) => m.date > fromDate && m.date <= today);
   const xOf = (date: string) => daysBetween(fromDate, date) / days;
-  const dots: Zone2ChartDot[] = inWindow.map((m) => ({ logId: m.logId, date: m.date, x: xOf(m.date), paceSec: m.paceSec, counts: m.counts, pieces: m.pieces, from: m.from }));
+  const dots: Zone2ChartDot[] = inWindow.map((m) => ({ logId: m.logId, date: m.date, x: xOf(m.date), paceSec: m.paceSec, ground: m.ground, counts: m.counts, warm: !!m.warm, ...(m.climbM !== undefined ? { climbM: m.climbM } : {}), pieces: m.pieces, from: m.from }));
   const counted = inWindow.filter((m) => m.counts);
   const s = trend.statement;
   const state: Zone2ChartState = !s || counted.length === 0 ? 'leeg' : s.kind === 'eerste-schatting' ? 'eerste-schatting' : s.verdict === 'te-veel-verschil' ? 'te-veel-verschil' : 'uitspraak';
@@ -106,7 +110,7 @@ export function zone2Chart(trend: Pick<AerobicTrend, 'measurements' | 'statement
     pieces: counted.reduce((n, m) => n + m.pieces, 0),
     wholeRuns: counted.filter((m) => m.from === 'whole').length,
     restRuns: counted.filter((m) => m.from === 'rest').length,
-    warmRuns: inWindow.filter((m) => !m.counts).length,
+    warmRuns: inWindow.filter((m) => m.warm && m.ground === 'road').length,
   };
 }
 
@@ -128,25 +132,27 @@ export function zone2Explanation(chart: Zone2Chart, statement: AerobicTrend['sta
   // What the number is.
   if (o.pieces) {
     out.push(
-      `Het getal is je tempo per km bij ${hrWords}${o.zones && o.referenceHr > 0 ? ', het midden van je zone 2' : ''}. Het getal komt uit stabiele stukken van je buitenlopen: minstens ${R.minPieceSec / 60} minuten met een vaste hartslag en een vast tempo, op vrijwel vlak terrein, en nooit uit de eerste ${R.startAfterSec / 60} minuten van een loop. Een stuk een paar slagen hoger of lager telt mee, omgerekend naar die ene hartslag.`,
+      `Het getal is je tempo per km bij ${hrWords}${o.zones && o.referenceHr > 0 ? ', het midden van je zone 2' : ''}. Het getal komt uit stabiele stukken van je lopen buiten: minstens ${R.minPieceSec / 60} minuten met een vaste hartslag en een vast tempo, op vrijwel vlak terrein, en nooit uit de eerste ${R.startAfterSec / 60} minuten van een loop. Een stuk een paar slagen hoger of lager telt mee, omgerekend naar die ene hartslag.`,
     );
   } else {
     out.push(`Het getal is je tempo per km bij ${hrWords}. Tempo uit stabiele stukken staat uit, dus elke vlakke rustige of lange duurloop telt met de gemiddelde hartslag van de hele loop.`);
   }
   if (!o.zones) out.push('Je hartslag is nog niet ingevuld. Vul hem in bij Instellingen, Lijf en horloge, dan telt je eigen zone 2.');
 
+  out.push(zone2RunsText.groundWhy);
+
   // What faster or slower means.
   out.push('Sneller bij dezelfde hartslag past bij fitter worden. In de grafiek staat sneller boven. Trager kan ook komen door vermoeidheid, warmte of weinig slaap. Van dag tot dag schommelt dit tempo al snel een paar procent, daarom telt de lijn over weken en niet één loop.');
 
   // What the statement rests on, and when it stays silent.
-  const runs = plural(chart.runs, 'loop', 'lopen');
+  const runs = plural(chart.runs, 'loop op de weg', 'lopen op de weg');
   const carried = o.pieces && chart.pieces > 0 ? `${runs} met samen ${plural(chart.pieces, 'stuk', 'stukken')}` : runs;
   const whole = o.pieces && chart.wholeRuns > 0 ? ` ${chart.wholeRuns === 1 ? 'Eén loop telt' : `${chart.wholeRuns} lopen tellen`} met de hele loop, omdat er geen reeks van de loop is of hij op de loopband was.` : '';
   const rest = chart.restRuns > 0 ? ` ${zone2RunsText.restRuns(chart.restRuns)}` : '';
   const oneMeasurement = o.pieces && chart.pieces > chart.runs ? ' Stukken uit dezelfde loop tellen samen als één meting, want ze delen dezelfde dag, slaap en weer.' : '';
-  const need = `Voor een uitspraak over sneller of trager zijn minstens ${R.firstRuns} lopen nodig, ${firstRulePhrase()}.`;
+  const need = `Voor een uitspraak over sneller of trager zijn minstens ${R.firstRuns} lopen op de weg nodig, ${firstRulePhrase()}.`;
   if (chart.state === 'leeg') {
-    out.push(`Er is nog geen loop die meetelt in de laatste ${R.lineWeeks} weken. Daarom staat er nog niets over je tempo. ${need}`);
+    out.push(`Er is nog geen loop op de weg die meetelt in de laatste ${R.lineWeeks} weken. Daarom staat er nog niets over je tempo. ${need}`);
   } else if (chart.state === 'eerste-schatting') {
     out.push(`Dit rust op ${carried} uit de laatste ${R.lineWeeks} weken.${oneMeasurement}${whole}${rest} Dat is te weinig voor een verandering. ${need} Tot dan is het getal een eerste schatting, zonder iets over sneller of trager.`);
   } else if (statement?.kind === 'uitspraak') {
@@ -165,77 +171,51 @@ export function zone2Explanation(chart: Zone2Chart, statement: AerobicTrend['sta
   return out;
 }
 
-/** A dot in words, for who does not see the chart. */
+/** A mark in words: under a tap, and for who does not see the chart. */
 export function dotLabel(d: Zone2ChartDot): string {
-  const what = d.from === 'whole' ? 'hele loop' : d.from === 'rest' ? zone2RunsText.restDot : plural(d.pieces, 'stuk', 'stukken');
-  return `${formatPace(d.paceSec)} per km, ${what}${d.counts ? '' : ', warm, telt niet mee'}`;
+  const what = d.climbM ? zone2RunsText.climb(d.climbM) : d.ground !== 'road' ? zone2RunsText.legend[d.ground] : d.warm ? zone2RunsText.legend.warm : zone2RunsText.legend.road;
+  return `${formatPace(d.paceSec)}, ${what}`;
 }
 
-// The chart on the card (2026-11-12-zone2-card.md): a dot is a week's mean, last 12 weeks. A line only with
-// the same statement as behind the i, ending today on the number in the heading. Below the threshold only
-// dots.
+// Shares of the chart that the words at a mark take, at 360 px, with some air.
+const LABEL_WIDTH = 0.42;
+const LABEL_HALF_HEIGHT = 0.11;
 
-interface Zone2WeekDot {
-  week: string;
-  label: string;
-  // 0 is the Monday 12 weeks back, 1 the end of this week.
-  x: number;
-  paceSec: number;
-  runs: number;
+/** The one hill run that gets its climb in words: the slowest, on the side where nothing else is. Undefined without
+ * room, because a tap says it too. */
+export function climbLabelAt(chart: Pick<Zone2Chart, 'dots' | 'line' | 'fastSec' | 'slowSec'>): { logId: string; side: 'left' | 'right' } | undefined {
+  const hill = chart.dots.filter((d) => d.climbM).sort((a, b) => b.paceSec - a.paceSec)[0];
+  if (!hill) return undefined;
+  const range = chart.slowSec - chart.fastSec || 1;
+  const near = (sec: number) => Math.abs(sec - hill.paceSec) / range < LABEL_HALF_HEIGHT;
+  const { line } = chart;
+  const lineAt = (x: number) => (line && x >= line.x1 && x <= line.x2 && line.x2 > line.x1 ? line.sec1 + ((line.sec2 - line.sec1) * (x - line.x1)) / (line.x2 - line.x1) : undefined);
+  const free = (from: number, to: number) =>
+    from >= 0 && to <= 1 && !chart.dots.some((d) => d !== hill && d.x >= from - 0.02 && d.x <= to + 0.02 && near(d.paceSec)) && ![from, (from + to) / 2, to].some((x) => { const at = lineAt(x); return at !== undefined && near(at); });
+  if (free(hill.x - LABEL_WIDTH, hill.x)) return { logId: hill.logId, side: 'left' };
+  return free(hill.x, hill.x + LABEL_WIDTH) ? { logId: hill.logId, side: 'right' } : undefined;
 }
 
-export interface Zone2WeekChart {
-  state: Zone2ChartState;
-  dots: Zone2WeekDot[];
-  line?: { x1: number; x2: number; sec1: number; sec2: number };
-  lineUnclear?: boolean;
-  /** Where the end label is and what it says. */
-  end?: { x: number; paceSec: number };
-  /** Axis: faster is up. */
-  fastSec: number;
-  slowSec: number;
-  ticks: number[];
-  fromWeek: string;
-}
-
-export function zone2WeekChart(trend: Pick<AerobicTrend, 'points' | 'statement'>, today: string): Zone2WeekChart {
-  const fromWeek = addDays(mondayOfWeek(today), -7 * (WEEKS - 1));
-  const days = 7 * WEEKS;
-  // A date in the middle of its day, never past today.
-  const xToday = (daysBetween(fromWeek, today) + 0.5) / days;
-  const xOf = (date: string) => Math.min((daysBetween(fromWeek, date) + 0.5) / days, xToday);
-  const dots: Zone2WeekDot[] = trend.points
-    .filter((p) => p.week >= fromWeek && p.week <= today)
-    .map((p) => ({ week: p.week, label: p.label, x: Math.min((daysBetween(fromWeek, p.week) + 3.5) / days, xToday), paceSec: p.paceSec, runs: p.runs }));
-  const s = trend.statement;
-  const state: Zone2ChartState = !s ? 'leeg' : s.kind === 'eerste-schatting' ? 'eerste-schatting' : s.verdict === 'te-veel-verschil' ? 'te-veel-verschil' : 'uitspraak';
-  const line = state === 'uitspraak' && s?.kind === 'uitspraak' ? { x1: xOf(s.line.fromDate < fromWeek ? fromWeek : s.line.fromDate), x2: xToday, sec1: s.line.fromSec, sec2: s.line.toSec } : undefined;
-  const lineUnclear = s?.kind === 'uitspraak' && s.verdict === 'geen-duidelijke-verandering';
-  const lastDot = dots.at(-1);
-  const end = line ? { x: line.x2, paceSec: line.sec2 } : lastDot ? { x: lastDot.x, paceSec: lastDot.paceSec } : undefined;
-  const values = [...dots.map((d) => d.paceSec), ...(line ? [line.sec1, line.sec2] : [])];
-  const { fastSec, slowSec, ticks } = values.length > 0 ? axis(Math.min(...values), Math.max(...values)) : { fastSec: 0, slowSec: 0, ticks: [] };
-  return { state, dots, ...(line ? { line } : {}), ...(line && lineUnclear ? { lineUnclear } : {}), ...(end ? { end } : {}), fastSec, slowSec, ticks, fromWeek };
-}
-
-/** One sentence under the chart: what the number in the heading is and what the dots are; repeats no number. */
-export function zone2CardCaption(trend: Parameters<typeof trendHeadline>[0]): string | undefined {
-  const head = trendHeadline(trend);
-  if (!head) return undefined;
-  const dots = trend.points.length === 1 ? 'De stip is die week.' : 'Elke stip is een week.';
-  // Without a line the last dot carries that week's pace; say what it is when it differs from the heading.
-  const last = trend.points.at(-1);
-  const lastWeek = last && formatPace(last.paceSec) !== formatPace(head.paceSec) ? ' Het getal bij de laatste stip is je laatste week.' : '';
-  const s = trend.statement;
-  if (s?.kind === 'eerste-schatting') {
-    return `${s.runs === 1 ? `Het getal boven is je ene loop van de laatste ${R.lineWeeks} weken.` : `Het getal boven is het gemiddelde van je ${s.runs} lopen van de laatste ${R.lineWeeks} weken.`}${lastWeek} ${dots}`;
+/** The sentence under the chart: what your road runs say, or how many are still to come. */
+export function zone2CardSentence(chart: Pick<Zone2Chart, 'dots'>, statement: AerobicTrend['statement']): string | undefined {
+  const t = zone2RunsText.card;
+  const unknown = chart.dots.filter((d) => d.ground === 'unknown').length;
+  if (chart.dots.length === 0) return undefined;
+  if (!statement) return unknown > 0 ? t.unknown(unknown) : chart.dots.some((d) => d.ground === 'road') ? undefined : t.noRoad(R.firstRuns);
+  if (statement.kind === 'eerste-schatting') {
+    const more = R.firstRuns - statement.runs;
+    return more > 0 ? t.need(statement.runs, more) : t.wait(statement.runs);
   }
-  if (s?.kind === 'uitspraak') {
-    return s.verdict === 'te-veel-verschil'
-      ? `Het getal boven is waar de lijn door je ${s.runs} lopen nu staat. Ze verschillen te veel om de lijn te tekenen.${lastWeek} ${dots}`
-      : `Het getal boven is waar de lijn door je ${s.runs} lopen nu staat. ${dots}`;
-  }
-  return `Het getal boven is je laatste week met een loop. ${dots}`;
+  if (statement.verdict === 'te-veel-verschil') return t.apart;
+  const { roundedLow: lo, roundedHigh: hi } = statement;
+  if (lo === 0 && hi === 0) return t.same;
+  if (statement.verdict === 'geen-duidelijke-verandering') return t.unclear;
+  return hi <= 0 ? t.faster(zone2RunsText.seconds(-hi, -lo)) : t.slower(zone2RunsText.seconds(lo, hi));
+}
+
+/** Behind the i: what the number in the heading is. */
+export function zone2CardCaption(statement: AerobicTrend['statement']): string | undefined {
+  return statement && zone2RunsText.headIs(statement.runs, statement.kind === 'uitspraak');
 }
 
 /** Left edge of the tooltip in px: centred on its dot but inside the chart; wider than the chart starts left. */

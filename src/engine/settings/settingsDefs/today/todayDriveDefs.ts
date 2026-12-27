@@ -249,6 +249,14 @@ export const TODAY_DRIVE: SettingDef[] = [
     showWhen: [B.route],
   },
   {
+    id: 'loop-ondergrond',
+    page: 'app',
+    place: { in: 'bundel-weer' },
+    title: settingsText.runGround.title,
+    note: settingsText.runGround.note,
+    keywords: ['loop', 'ondergrond', 'verhard', 'onverhard', 'trail', 'weg', 'tempo', 'zone 2', 'terrein', 'openfreemap', 'openstreetmap', 'tegels'],
+  },
+  {
     id: 'route-grote-wegen',
     page: 'app',
     place: { in: 'bundel-weer' },
