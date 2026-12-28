@@ -16,6 +16,7 @@ export function SummaryRow({
   onChange,
   noChevron,
   sub,
+  busyLine,
 }: {
   id: string;
   title: string;
@@ -26,6 +27,8 @@ export function SummaryRow({
   noChevron?: boolean;
   // A line of its own, when the summary has none.
   sub?: string;
+  // While something runs: this line instead of the summary, and a tap does nothing.
+  busyLine?: string;
 }) {
   const r = rowSummary(id, facts);
   if (r.hidden || isOutOfSight(id, facts.settings)) return null;
@@ -36,13 +39,13 @@ export function SummaryRow({
       title={r.title ?? title}
       kind={toggle ? 'toggle' : kind}
       value={r.value}
-      sub={r.sub ?? sub}
+      sub={busyLine ?? r.sub ?? sub}
       auto={r.auto}
       dim={r.dim}
       off={r.off}
       dot={r.dot}
       checked={r.checked}
-      onChange={onChange}
+      onChange={busyLine ? undefined : onChange}
       onClick={onClick}
       info={rowHelpKey(id)}
       noChevron={noChevron}

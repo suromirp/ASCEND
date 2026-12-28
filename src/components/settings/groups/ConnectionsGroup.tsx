@@ -8,16 +8,20 @@ import { resolveWatchModel } from '../../../engine/integrations/watchFields';
 import { resolveOldRunsMonths } from '../../../engine/integrations/oldRunsImport';
 import type { WatchUseKey } from '../../../engine/integrations/watchUse';
 import { getConnection, setAutoTick, setWatchLeads, setTakeCorrections, setWatchUse, syncWatchActivities } from '../../../storage/integrations/externalActivities';
-import { setWatchWorkoutsEnabled, syncWatchWorkouts } from '../../../storage/integrations/watchWorkouts';
+import { setThresholdKept, setWatchWorkoutsEnabled, syncWatchWorkouts } from '../../../storage/integrations/watchWorkouts';
 import { disableHealthConnect, enableHealthConnect, openHealthConnectSettings, syncHealthConnect } from '../../../storage/integrations/healthConnect';
 import { healthEnableNote, healthOffNote, type HealthNote } from '../../../engine/integrations/healthConnectNote';
 import { rowSummary } from '../../../engine/settings/settingsSummary';
 import { watchText } from '../../../text/watch';
 import { TextButton } from '../../core/TextButton';
+import { ownThreshold } from '../../../engine/integrations/watchHeartRate';
+import { withTimeout } from '../../../utils/withTimeout';
+import { WORK_TIMEOUT_MS } from '../../integrations/useWatchWorkoutControls';
 import { SettingsSection } from '../SettingsList';
 import { SettingsAdvancedContext } from '../jumpContext';
 import { BundleSheet } from './BundleSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
+import { ThresholdSheet } from './ThresholdSheet';
 import { OldRunsPanel } from './OldRunsPanel';
 import { SummaryRow } from './SummaryRow';
 import { anyShown } from './rowShown';
@@ -34,6 +38,7 @@ export function ConnectionsGroup({ facts, reload, sheet, setSheet }: GroupProps)
   const [note, setNote] = useState<string | null>(null);
   // A choice in the sheet about trainings on your watch opens its own sheet on top of it.
   const [inner, setInner] = useState<string | null>(null);
+  const [dropping, setDropping] = useState(false);
   // The sentence after turning Health Connect on or off, and a lock so that a second tap does not ask twice.
   const [health, setHealth] = useState<HealthNote | null>(null);
   const healthBusy = useRef(false);
@@ -107,6 +112,23 @@ export function ConnectionsGroup({ facts, reload, sheet, setSheet }: GroupProps)
         if (result.status === 'error') setNote(result.message);
       }
     } finally {
+      reload();
+    }
+  }
+  // On asks first in its own sheet; off puts back what stood in intervals.icu.
+  async function dropThreshold() {
+    if (dropping) return;
+    setDropping(true);
+    setNote(null);
+    try {
+      const result = await withTimeout(setThresholdKept(false), WORK_TIMEOUT_MS);
+      if (result.status === 'error') setNote(watchText.threshold.notSaved);
+      else if (result.status === 'not-restored') setNote(watchText.threshold.notRestored);
+      else if (result.status === 'not-sent') setNote(result.message);
+    } catch {
+      setNote(watchText.threshold.tooSlow);
+    } finally {
+      setDropping(false);
       reload();
     }
   }
@@ -222,6 +244,7 @@ export function ConnectionsGroup({ facts, reload, sheet, setSheet }: GroupProps)
           <SummaryRow id="naar-horloge" title="Trainingen naar je horloge" facts={facts} onChange={(on) => void changeSend(on)} />
           <SummaryRow id="horloge-voorvoegsel" title="Voorvoegsel voor de naam" facts={facts} onClick={() => setInner('horloge-voorvoegsel')} />
           <SummaryRow id="horloge-hartslag" title="Hartslag op je horloge" facts={facts} onClick={() => setInner('horloge-hartslag')} />
+          <SummaryRow id="horloge-drempel" title={watchText.threshold.title} facts={facts} busyLine={dropping ? watchText.threshold.busy : undefined} onChange={(on) => (on ? setInner('horloge-drempel') : void dropThreshold())} />
           <SummaryRow id="horloge-rustige-loop" title="Rustige loop: ruime grens" facts={facts} onChange={(on) => void changeCalm(on)} />
           <SummaryRow id="horloge-eigen-workout" title="Eigen workout bij een andere manier" facts={facts} onChange={(on) => void changePlaceWorkout(on)} />
           <SummaryRow id="horloge-wandel-hartslag" title="Hartslag bij wandelen" facts={facts} onChange={(on) => void changeWalkBpm(on)} />
@@ -233,6 +256,8 @@ export function ConnectionsGroup({ facts, reload, sheet, setSheet }: GroupProps)
       {inner === 'horloge-voorvoegsel' && (
         <ChoiceFromDef def={CHOICES.voorvoegsel} value={settings.watchNamePrefix ?? DEFAULT_WATCH_NAME_PREFIX} onPick={(v) => void changePrefix(v)} onClose={() => setInner(null)} />
       )}
+
+      {inner === 'horloge-drempel' && <ThresholdSheet there={facts.watch?.hrBasis?.lthr} here={ownThreshold(settings.heartRate)} onNote={setNote} onDone={reload} onClose={() => setInner(null)} />}
 
       {inner === 'horloge-hartslag' && (
         <ChoiceFromDef def={CHOICES.hartslagHorloge} value={settings.watchHeartRate ?? 'ascend'} onPick={(v) => void changeHr({ watchHeartRate: v })} onClose={() => setInner(null)} />

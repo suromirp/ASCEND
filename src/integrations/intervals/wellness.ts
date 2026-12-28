@@ -1,9 +1,8 @@
-// Sleep, resting heart rate and HRV per day, and the run heart rate basis of the sport settings.
+// Sleep, resting heart rate and HRV per day.
 
 import type { DateRange } from '../types';
 import type { WellnessSeen } from '../../engine/integrations/linkCheck';
 import type { RecoveryMetric } from '../../models/metrics';
-import type { IntervalsHrBasis } from '../../engine/integrations/watchHeartRate';
 import { INTERVALS_BASE_URL, INTERVALS_ADAPTER_ID, IntervalsError, MESSAGES, type IntervalsConnection } from './connection';
 import { type FetchOptions, getJson } from './request';
 
@@ -88,28 +87,4 @@ function countIntervalsWellness(raw: unknown): WellnessSeen {
 
 export async function fetchIntervalsWellnessSeen(connection: IntervalsConnection, range: DateRange, options: FetchOptions = {}): Promise<WellnessSeen> {
   return countIntervalsWellness(await getJson(connection, (id) => wellnessUrl(id, range), options));
-}
-
-export function sportSettingsUrl(athleteId: string): string {
-  return `${INTERVALS_BASE_URL}/api/v1/athlete/${encodeURIComponent(athleteId)}/sport-settings`;
-}
-
-const plainHr = (n: unknown, min: number, max: number): number | undefined =>
-  typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : undefined;
-
-/**
- * The threshold and maximum of the sport setting that holds "Run". A setting for Run alone wins over one that lists
- * more sports.
- */
-export function mapRunHrBasis(raw: unknown): IntervalsHrBasis {
-  const list = Array.isArray(raw) ? raw : [];
-  const runs = list.filter((x): x is { types?: unknown; lthr?: unknown; max_hr?: unknown } => !!x && typeof x === 'object' && Array.isArray((x as { types?: unknown }).types) && ((x as { types: unknown[] }).types).includes('Run'));
-  const pick = runs.find((x) => (x.types as unknown[]).length === 1) ?? runs[0];
-  if (!pick) return {};
-  return { lthr: plainHr(pick.lthr, 100, 220), maxHr: plainHr(pick.max_hr, 120, 230) };
-}
-
-/** Throws an IntervalsError; the caller decides what to do without it. */
-export async function fetchRunHeartRateBasis(connection: IntervalsConnection, options: FetchOptions = {}): Promise<IntervalsHrBasis> {
-  return mapRunHrBasis(await getJson(connection, sportSettingsUrl, options));
 }

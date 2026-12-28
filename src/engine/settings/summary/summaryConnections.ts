@@ -6,7 +6,7 @@ import { resolveStravaTextParts } from '../../integrations/activityText';
 import { resolveWatchModel, watchFieldsShown } from '../../integrations/watchFields';
 import { resolveWatchBrand } from '../../integrations/watchBrand';
 import { zoneBpm } from '../../body/heartRateZones';
-import { HR_FALLBACK_TEXT, resolveCalmRun, resolveWatchHr, resolveWatchHrMode } from '../../integrations/watchHeartRate';
+import { HR_FALLBACK_TEXT, ownThreshold, resolveCalmRun, resolveWatchHr, resolveWatchHrMode } from '../../integrations/watchHeartRate';
 import { watchText } from '../../../text/watch';
 import { DEFS } from '../settingsDefs/index';
 import { resolveOldRunsMonths } from '../../integrations/oldRunsImport';
@@ -15,8 +15,9 @@ import { fetchedWhen } from '../../integrations/healthConnectRound';
 import type { RowSummary, SettingsFacts } from './summaryTypes';
 import { clock, countOn, lastMacroFactorWeight } from './summaryFormat';
 
-// The line below the heart rate on your watch: why it stays with the name of the zone, else the difference when the
-// threshold of intervals.icu is more than 3 beats away, else the limit of zone 2.
+// The line below the heart rate on your watch. With the zones of ASCEND: why it stays with the name of the zone, else the
+// limit of zone 2; a difference in threshold stands on the row "Drempel gelijk houden" below it. With the zones of
+// intervals.icu that row is not there, so the difference of more than 3 beats stands here.
 const THRESHOLD_GAP = 3;
 
 function watchHrSub(f: SettingsFacts): string | undefined {
@@ -24,10 +25,10 @@ function watchHrSub(f: SettingsFacts): string | undefined {
   const basis = f.watch?.hrBasis;
   const mine = s.heartRate?.lthr;
   const gap = typeof mine === 'number' && typeof basis?.lthr === 'number' && Math.abs(basis.lthr - mine) > THRESHOLD_GAP;
+  if (resolveWatchHrMode({ mode: s.watchHeartRate }) === 'intervals' && f.watch?.threshold?.before) return watchText.threshold.left;
   if (resolveWatchHrMode({ mode: s.watchHeartRate }) === 'intervals') return gap ? gapText(basis!.lthr!, mine!) : undefined;
   const plan = resolveWatchHr({ mode: 'ascend' }, s.heartRate, basis);
   if (plan.kind === 'zones' && plan.reason) return HR_FALLBACK_TEXT[plan.reason];
-  if (gap) return gapText(basis!.lthr!, mine!);
   const z = zoneBpm(2, s.heartRate);
   return z ? `Zone 2: ${z[0]} tot ${z[1]} bpm` : undefined;
 }
@@ -59,6 +60,20 @@ function healthConnectRow(f: SettingsFacts): RowSummary {
   return { checked: true, sub: when ? `Opgehaald ${when}` : 'Opgehaald' };
 }
 
+function thresholdSub(f: SettingsFacts): string | undefined {
+  const T = watchText.threshold;
+  const mine = ownThreshold(f.settings.heartRate);
+  const there = f.watch?.hrBasis?.lthr;
+  const kept = f.watch?.threshold;
+  if (!kept?.keep && kept?.before) return T.left;
+  if (mine === undefined) return T.noOwn;
+  if (!kept?.keep) return there !== undefined && there !== mine ? T.gap(there, mine) : undefined;
+  if (kept.problem) return T.problem[kept.problem];
+  if (there !== mine) return T.waiting;
+  if (f.watch?.beats === 'off') return T.off;
+  return f.watch?.beats === 'ok' ? T.keptChecked(mine) : T.kept(mine);
+}
+
 const rowTitleOf = (id: string): string | undefined => DEFS[id] && (DEFS[id].rowTitle ?? DEFS[id].title);
 
 export function connectionsRow(rowId: string, f: SettingsFacts): RowSummary | undefined {
@@ -80,7 +95,7 @@ export function connectionsRow(rowId: string, f: SettingsFacts): RowSummary | un
       return { value: `${countOn(flags)} van 4 aan` };
     }
     case 'bundel-horloge-sturen':
-      return f.watch?.sendEnabled ? { value: 'Aan' } : { value: 'Uit', dim: true };
+      return f.watch?.sendEnabled ? { value: 'Aan' } : { value: 'Uit', dim: true, ...(f.watch?.threshold?.before ? { sub: watchText.threshold.left } : {}) };
     case 'horloge-merk':
       return { value: choiceShort('horlogeMerk', resolveWatchBrand(s.watchBrand, f.phone?.appleMobile === true)) };
     case 'garmin':
@@ -114,6 +129,8 @@ export function connectionsRow(rowId: string, f: SettingsFacts): RowSummary | un
       return { value: choiceShort('voorvoegsel', s.watchNamePrefix ?? 'short') };
     case 'horloge-hartslag':
       return { value: choiceShort('hartslagHorloge', resolveWatchHrMode({ mode: s.watchHeartRate })), sub: watchHrSub(f) };
+    case 'horloge-drempel':
+      return { checked: f.watch?.threshold?.keep === true, sub: thresholdSub(f) };
     case 'horloge-rustige-loop':
       return { checked: resolveCalmRun({ calmRun: s.watchCalmRun }) };
     case 'horloge-eigen-workout':

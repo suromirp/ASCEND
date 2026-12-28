@@ -70,6 +70,13 @@ describe('watchStatusFor', () => {
     expect(status).toEqual({ kind: 'sent', sentAt: '2026-10-22T17:00:00.000Z' });
   });
 
+  it('carries other beats than were meant along with the sent workout', () => {
+    const run = session('tpl_easy_run');
+    const beats = { want: [145, 159] as [number, number], got: [137, 151] as [number, number] };
+    const off = trackedFor(run, { check: { status: 'off', ...beats } });
+    expect(watchStatusFor(run, tpl('tpl_easy_run'), ctx({ items: { [run.id]: off } }))).toMatchObject({ kind: 'sent', offBeats: beats });
+  });
+
   it('is stale when the training changed after it was sent', () => {
     const run = session('tpl_easy_run');
     const tracked = trackedFor(run, { fingerprint: 'oud' });
@@ -132,6 +139,7 @@ describe('the words', () => {
     expect(watchStatusLine({ kind: 'none' }, day)).toBeUndefined();
     expect(watchStatusLine({ kind: 'sent', sentAt: at(19, 4) }, day)).toEqual({ text: 'Verstuurd naar je horloge om 19:04' });
     expect(watchStatusLine({ kind: 'sent' }, day)).toEqual({ text: 'Verstuurd naar je horloge' });
+    expect(watchStatusLine({ kind: 'sent', offBeats: { want: [145, 159], got: [137, 151] } }, day)).toEqual({ text: 'Verstuurd, maar met 137 tot 151 slagen in plaats van 145 tot 159' });
     expect(watchStatusLine({ kind: 'pending' }, day)).toEqual({ text: 'Nog niet op je horloge', action: 'send', actionLabel: 'Nu versturen' });
     expect(watchStatusLine({ kind: 'stale' }, day)?.action).toBe('send');
     expect(watchStatusLine({ kind: 'failed', reason: 'geen verbinding' }, day)).toEqual({ text: 'Niet gelukt: geen verbinding', action: 'retry', actionLabel: 'Opnieuw' });

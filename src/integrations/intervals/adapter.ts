@@ -2,7 +2,8 @@ import type { DataSourceAdapter } from '../types';
 import { type IntervalsConnection, INTERVALS_ADAPTER_ID } from './connection';
 import type { FetchOptions } from './request';
 import { fetchIntervalsActivities, fetchIntervalsActivitiesCounted } from './activities';
-import { fetchIntervalsWellness, fetchIntervalsWellnessSeen, fetchRunHeartRateBasis } from './wellness';
+import { fetchIntervalsWellness, fetchIntervalsWellnessSeen } from './wellness';
+import { fetchRunSetting } from './sportSettings';
 import { fetchIntervalsStreams, fetchIntervalsLaps } from './streams';
 
 /**
@@ -40,8 +41,8 @@ export function createIntervalsIcuAdapter(connection: IntervalsConnection | null
     },
     fetchHeartAnchors: async () => {
       if (!connection) return undefined;
-      const basis = await fetchRunHeartRateBasis(connection, options);
-      return { source: INTERVALS_ADAPTER_ID, lthr: basis.lthr, maxHr: basis.maxHr };
+      const basis = await fetchRunSetting(connection, options);
+      return { source: INTERVALS_ADAPTER_ID, lthr: basis?.lthr, maxHr: basis?.maxHr };
     },
   };
 }

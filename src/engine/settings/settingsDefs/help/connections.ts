@@ -92,6 +92,15 @@ export const CONNECTIONS_HELP: Record<string, SettingsHelp> = {
       { head: 'Rustige loop', text: 'de grens is zone 2, of met de ruime grens van het begin van zone 1 tot het einde van zone 2. Zonder drempel of maximale hartslag blijft het bij de zonenaam.' },
     ],
   },
+  'horloge-drempel': {
+    title: watchText.threshold.title,
+    lead: watchText.threshold.help.lead,
+    points: [
+      { head: watchText.threshold.help.whatHead, text: watchText.threshold.help.what },
+      { head: watchText.threshold.help.checkHead, text: watchText.threshold.help.check },
+      { head: watchText.threshold.help.offHead, text: watchText.threshold.help.off },
+    ],
+  },
   'horloge-rustige-loop': {
     title: 'Rustige loop: ruime grens',
     lead: 'Standaard houdt het horloge je bij een rustige loop in zone 2. Met de ruime grens loopt hij van zone 1 tot en met zone 2, zodat je niet piept bij even zakken. Alleen bij een hartslagdoel.',
