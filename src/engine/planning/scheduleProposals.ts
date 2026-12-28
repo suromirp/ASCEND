@@ -217,7 +217,8 @@ export function proposeMove(
   const reason = compromisedNote
     ? `Let op: ${compromisedNote} ${names} ${conflicts.length === 1 ? 'schuift' : 'schuiven'} op naar de minst slechte optie.`
     : `Zware training voor ${musclesWith(conflicts[0])} hoort ongeveer 48 uur uit elkaar te liggen: ${names} ${conflicts.length === 1 ? 'schuift' : 'schuiven'} op.`;
-  const brief = compromisedNote ? `${names} ${conflicts.length === 1 ? 'schuift' : 'schuiven'} op naar de minst slechte optie.` : undefined;
+  // What moves is the last sentence of that reason.
+  const brief = compromisedNote ? reason.slice(reason.lastIndexOf(names)) : undefined;
   return { changes, reason, ...(brief ? { brief } : {}), resolved: true, alternatives };
 
   function unresolvedReason(conflicting: PlannedSession): string {
