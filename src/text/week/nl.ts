@@ -58,6 +58,23 @@ export const nl = {
   // A day you switched off, where you may still put a training yourself.
   closedDay: 'Geen trainingsdag',
   addedNotice: (count: number) => (count === 1 ? '1 training erbij' : `${count} trainingen erbij`),
+  // The same training once more in a week, because you moved one to it from another week.
+  twice: {
+    ask: (name: string, day: string) => `${name} staat die week al op ${day}. Deze komt er dan bovenop.`,
+    askDone: (name: string, day: string) => `${name} deed je die week al op ${day}. Deze komt er dan bovenop.`,
+    suggestionDone: (day: string) => `Die week al gedaan op ${day}`,
+    suggestion: (day: string) => `Die week al op ${day}`,
+    headline: (name: string) => `Er staat een extra ${name} in deze week.`,
+    fact: (days: string) => `Hij staat op ${days}.`,
+    factOneDay: (day: string) => `Hij staat twee keer op ${day}.`,
+    factDone: (done: string, days: string) => `Je deed hem al op ${done} en hij staat nog op ${days}.`,
+    title: (name: string) => `De extra ${name} weghalen`,
+    close: 'Daartussen zit weinig tijd om te herstellen.',
+    effect: (name: string, day: string, kept?: string) => (kept === day ? `Je doet ${name} dan één keer op ${day}.` : `Laat ${name} op ${day} gaan. ${kept ? `Die van ${kept} blijft staan.` : 'Je deed hem deze week al.'}`),
+    why: 'Je haalde deze training uit een eerdere week. Zonder de extra houd je meer tijd over om te herstellen.',
+    note: (day: string) => `ook al op ${day}`,
+    noteDone: (day: string) => `al gedaan op ${day}`,
+  },
   // A run gets another kind because the week around it changed.
   otherKind: {
     period: (training: string, day: string, now: string) => `${training} op ${day} wordt ${now}: je week ziet er anders uit door je periode.`,

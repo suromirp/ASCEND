@@ -15,6 +15,7 @@ import type { LeavePeriod } from '../../models/leave';
 import type { IllnessEpisode } from '../../models/illness';
 import { DAY_CAUSE_TEXT, dayRules, type DayOutcome, type DayRules } from './dayRules';
 import { countedBudget } from './timeBudget';
+import { twiceAfterMove } from './twiceInWeek';
 
 const UNSET_DAY_PAIRING_CAP_MINUTES = 120;
 
@@ -24,6 +25,8 @@ export interface MoveSuggestion {
   free: boolean;
   // Why this day: "Vrije dag", or for example "Met Rustige duurloop, samen 105 min".
   note: string;
+  // The question before Akkoord when that week already holds the same training (`twiceInWeek.ts`).
+  twice?: string;
   proposal: ScheduleProposal;
 }
 
@@ -180,10 +183,12 @@ export function suggestMoveDates(
     // Free days first, then the days it can share, each by date, and a day you do not train last of all.
     .sort((a, b) => Number(dayIsOpen(b.date)) - Number(dayIsOpen(a.date)) || Number(a.sameDay.length > 0) - Number(b.sameDay.length > 0) || a.date.localeCompare(b.date))
     .map(({ date, sameDay }) => {
+      const twice = twiceAfterMove(session, date, { sessions, logs: recentLogs, templateById, today: asOf, leave: context.leave, illness: context.illness });
       return {
         date,
         free: sameDay.length === 0,
-        note: [...(dayIsOpen(date) ? (sameDay.length === 0 ? ['Vrije dag'] : []) : [weekText.closedDay]), ...(sameDay.length > 0 ? [`Met ${sameDay.join(' en ')}, samen ${minutesOn(date) + ownMinutes(date)} min`] : [])].join('. '),
+        note: [...(dayIsOpen(date) ? (sameDay.length === 0 ? ['Vrije dag'] : []) : [weekText.closedDay]), ...(sameDay.length > 0 ? [`Met ${sameDay.join(' en ')}, samen ${minutesOn(date) + ownMinutes(date)} min`] : []), ...(twice ? [twice.short] : [])].join('. '),
+        ...(twice ? { twice: twice.ask } : {}),
         proposal: proposeMove(sessions, templates, sessionId, date, recentLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf),
       };
     });

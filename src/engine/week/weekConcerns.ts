@@ -15,12 +15,13 @@ import { anySportDefinition } from '../../data/sports';
 import { sportOfLog } from '../history/sportOfLog';
 import { NO_GYM_ASK } from '../forge/exercises/noGymGuard';
 import { DAY_CAUSE_TEXT } from './dayRules';
+import { ownTurnBeside, twiceWords } from './twiceInWeek';
 
 /**
  * HARD-DAYS only occurs with a sport in the week: a fixed appointment set to Zwaar or a logged hard sport day. When
  * the length after a sport is changed only through a proposal, it stays until you give Akkoord.
  */
-export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'TEST-FRESH', 'TEST-REST'];
+export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'TEST-FRESH', 'TEST-REST', 'TWICE'];
 
 interface ConcernText {
   // The same key as the finding, so it changes when something in the week changes.
@@ -311,6 +312,13 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
           why: 'Twee volle lange trainingen in een week zijn veel. Eén vol en de ander korter houdt de week te doen.',
           notes: { [last.id]: 'tweede lange training' },
         };
+      }
+      case 'TWICE': {
+        const row = byId.get(a);
+        const beside = row && ownTurnBeside(row, { sessions: input.sessions, logs: input.logs, templateById: new Map(input.templates.map((t) => [t.id, t])), today: input.today, leave: input.leave, illness: input.illness });
+        if (!beside) throw new Error(base.key);
+        const { note, ...words } = twiceWords(row, beside, nameOf(a));
+        return { ...base, ...words, notes: { [a]: note } };
       }
       case 'TEST-REST': {
         // The plain fact first: the hours between the heavy day and the test, and how many ASCEND prefers.
