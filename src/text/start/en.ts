@@ -29,6 +29,8 @@ export const en: StartText = {
     goals: { '5k': 'For 5 km', '10k': 'For 10 km', half: 'For a half marathon', full: 'For a full marathon', trek: 'For your trek', other: 'For this goal' },
   },
   trekDay: {
+    name: 'Mountain trek',
+    ready: 'Ready for your trek',
     title: 'How hard is a day?',
     line: 'Your hikes grow towards a day like that. You fill in your own route later.',
     easy: 'Easy', normal: 'Average', hard: 'Hard',

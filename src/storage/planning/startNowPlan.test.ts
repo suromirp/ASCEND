@@ -7,7 +7,7 @@ import { BODYWEIGHT_TEMPLATE_ID } from '../../engine/forge/exercises/noGym';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { addDays, daysBetween } from '../../utils/dates';
 import { runBootMigrations } from '../core/bootMigrations';
-import { PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
+import { GoalMilestonesRepo, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
 import { applyHorizonPlanNow, computeHorizonPlan } from './horizonPlan';
 
 // What the new questions of the start do with the plan itself, from the answer to the stored trainings. Made-up answers.
@@ -81,6 +81,8 @@ describe('a trek', () => {
       await start({ ...trek, ...more, hikeNow: 'to2' });
       const goal = (await TrainingGoalsRepo.getAll()).find((g) => g.status === 'active')!;
       expect(goal.details?.days).toBe(more.trekDays);
+      expect(goal.name).toBe('Tocht in de bergen');
+      expect((await GoalMilestonesRepo.getAll()).some((m) => /gr5/i.test(m.title))).toBe(false);
       longest[name] = goal.details!.distanceKm! / goal.details!.days!;
     }
     expect(longest.hard).toBeGreaterThan(longest.easy);

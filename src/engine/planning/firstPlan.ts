@@ -244,13 +244,17 @@ function raceGoal(answers: StartAnswers, now: string): { goal: TrainingGoal; mar
   return { goal };
 }
 
+const LAST_STEP_ID = 'ms_gr5_klaar';
+
 function trekGoal(answers: StartAnswers, now: string): { goal: TrainingGoal; milestones: GoalMilestone[] } {
   // The same goal and ladder as the default program; only the date is yours. The kind and the shelter follow your
   // answer, so that the header of the goal, the packing list and the trip planner tell the same story.
   const objective = { ...buildObjective(), ...(answers.goalDate ? { targetDate: answers.goalDate } : {}) };
   const { goal, milestones } = migrateGr5ObjectiveData(objective, []);
   const shelter = answers.shelter ?? SHELTER_ADVICE;
-  return { goal: withTrekDay({ ...goal, kind: kindForShelter(shelter), details: { ...(goal.details ?? {}), shelter, shelterChosen: true }, createdAt: now, updatedAt: now }, answers, shelter), milestones };
+  // With a day you chose it is a trek of your own, and not the GR5 of the default program.
+  const own = answers.trekDay ? inDutch(() => startText.trekDay) : undefined;
+  return { goal: withTrekDay({ ...goal, ...(own ? { name: own.name } : {}), kind: kindForShelter(shelter), details: { ...(goal.details ?? {}), shelter, shelterChosen: true }, createdAt: now, updatedAt: now }, answers, shelter), milestones: own ? milestones.map((m) => (m.id === LAST_STEP_ID ? { ...m, title: own.ready } : m)) : milestones };
 }
 
 const SHELTER_LINE: Record<TrekShelter, string> = { tent: 'met tent', hut: 'in hutten', both: 'in hutten en met tent' };

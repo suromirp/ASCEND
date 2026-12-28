@@ -32,6 +32,9 @@ export const nl = {
     goals: { '5k': 'Voor 5 km', '10k': 'Voor 10 km', half: 'Voor een halve marathon', full: 'Voor een hele marathon', trek: 'Voor je tocht', other: 'Voor dit doel' },
   },
   trekDay: {
+    // The name and the last step of a trek that is no route we know. You can change the name.
+    name: 'Tocht in de bergen',
+    ready: 'Klaar voor je tocht',
     title: 'Hoe zwaar is een dag?',
     line: 'Je wandelingen groeien naar zo\'n dag toe. Je eigen route vul je later in.',
     easy: 'Rustig', normal: 'Gemiddeld', hard: 'Zwaar',
