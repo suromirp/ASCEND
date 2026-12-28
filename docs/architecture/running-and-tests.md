@@ -47,19 +47,25 @@ underneath it.
 One training has a screen of its own: `components/history/CompletionMoment.tsx` hands it to `components/history/done/DoneMoment.tsx`.
 Every block answers one of three questions: did it do its job, am I getting better, what do I do now.
 `engine/history/done/doneScreen.ts#doneScreen` builds the whole screen and the components only draw it:
-- `doneVerdict.ts` one line and one sentence, only what can be calculated; else what you did beside the plan
+- `doneVerdict.ts` one line and one sentence, only what can be calculated; else what you did beside the plan. "Alles
+  gedaan" needs `doneAsked.ts`: the sets Forge opened with, held against the sets in the log
 - `doneChart.ts` heart rate, pace and height over the distance, from `runDetail.line`; `doneFigures.ts` the numbers, the time
-  per zone and the repeats; `doneSets.ts` the sets, beside the last time in the same gym
+  per zone and the repeats; `doneSets.ts` the sets, beside the last time in the same gym; on an
+  assisted machine less help is heavier
 - `engine/running/nextTime.ts#nextTime` one thing to do differently, on two rules: the heart rate above the zone for the last
-  stretch at the same pace, or blocks begun too fast. The limits stand in `NEXT_TIME` and are own assumptions
+  stretch at the same pace, or blocks begun too fast. Only when the heart rate is known almost to the end and the pace held in
+  every half; a last block that was broken off is no ending. The limits stand in `NEXT_TIME` and are own assumptions
 - `doneBetter.ts` the line "Beter" of the run insight; a tap opens the sheet "Waarom"
-- `doneRoad.ts` a bar per week to the goal, in km, hours or sets; `doneTomorrow.ts` the plan of tomorrow with one verdict
+- `doneRoad.ts` a bar per week to the goal, in km, hours or sets, and calendar weeks for a strength block;
+  `doneTomorrow.ts` the plan of tomorrow with one verdict, from the fatigue status for the purpose of that training. With recent
+  pain only the plan
 
 When the series is not there yet, the hook `components/history/done/useDoneScreen.ts` asks for it once, with the limit
-`INSIGHT_LIMIT_MS`. Repeats under `MIN_REPEAT_M` have no pace worth comparing, so most hill repeats show their time and the
-fall of the heart rate only. Hills and fartlek have no role `blocks`: `doneScreen.ts` knows them by the
-repeats in their plan. Until the series is there the chart, the zones and "Je wordt beter" keep their place, and after the
-limit they say so.
+`INSIGHT_LIMIT_MS`. Repeats under `MIN_REPEAT_M` have no pace worth comparing, so most hill repeats show the highest heart
+rate and its fall in the minute after. Hills and fartlek have no role `blocks`: `doneScreen.ts` knows them by the
+repeats in their plan. Until the series is there the chart, the zones and "Volgende ..." keep their place; after the limit
+the first two say so and the last one folds away. "Je wordt beter" is only there when a run went better, and only that line
+counts as shown for the brake of 14 days (`engine/running/meaningCard.ts#shownLinesOf`).
 
 A camp, a recovery session and "Alles opslaan" with several trainings keep the older moment with the card of
 `engine/running/meaningCard.ts#meaningCard`, at most five rows. The log sheet has that card too, with "Telt mee voor".

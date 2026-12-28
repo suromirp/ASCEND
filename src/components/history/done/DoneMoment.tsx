@@ -1,13 +1,13 @@
 // The full screen after one training: did it do its job, are you getting better, and what do you do now. What it
 // shows comes from engine/history/done/; this file puts the blocks in their order.
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { SessionLog } from '../../../models/training';
 import { doneBetter } from '../../../engine/history/done/doneBetter';
 import { isWalkOrTripLog } from '../../../engine/history/sports';
 import { hasSignificantPain } from '../../../engine/body/pain';
 import type { InsightLine } from '../../../engine/running/insight/insightModel';
-import { readsInsight, runDetailAvailable } from '../../../engine/running/meaningCard';
+import { runDetailAvailable } from '../../../engine/running/meaningCard';
 import { quoteFirstLanguage } from '../../../engine/settings/quoteSettings';
 import { useAppData } from '../../../state/AppDataContext';
 import { useInSheetRow } from '../../../state/sheetRow';
@@ -32,26 +32,13 @@ import { CompletionQuote } from '../CompletionQuote';
 import { LeftOutCard } from '../LeftOutCard';
 import { DoneChart } from './DoneChart';
 import { DoneRoadTile } from './DoneRoadTile';
-import { BetterTile, Figures, NextTile, RepeatsTile, SetsTile, TestTile, TomorrowTile, VerdictRow, ZonesTile } from './DoneTiles';
+import { BetterTile, Figures, NextPlace, RepeatsTile, SetsTile, TestTile, TomorrowTile, VerdictRow, ZonesTile } from './DoneTiles';
 import { useDoneScreen } from './useDoneScreen';
 import '../completion.css';
 
 const CLOSE_MS = 200;
-// A read shorter than this is over while the screen still fades in, so it needs no place of its own.
-const HOLD_AFTER_MS = 300;
 const dim = { color: 'var(--color-ink-dim)' };
 const ink = { color: 'var(--color-ink)' };
-
-// Once something is read for longer than the fade, its place stays, also when nothing comes.
-function useHeld(reading: boolean): boolean {
-  const [held, setHeld] = useState(false);
-  useEffect(() => {
-    if (!reading || held) return;
-    const t = setTimeout(() => setHeld(true), HOLD_AFTER_MS);
-    return () => clearTimeout(t);
-  }, [reading, held]);
-  return held;
-}
 
 /** One block; the blocks rise shortly after each other. */
 function Rise({ at, className = 'mt-3', children }: { at: number; className?: string; children: ReactNode }) {
@@ -75,15 +62,13 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
   const { closing, requestClose } = useSheetClose(onDismiss, CLOSE_MS);
   const { settings } = useAppData();
   const detailsOn = useDetailsOn();
-  const { summary, moment, adviceItems, insight, phase, notCompared } = useMeaningCard({ place: 'moment', logIds: [log.id], meaningLogId: event.meaningLogId });
+  const { summary, moment, adviceItems, insight, notCompared } = useMeaningCard({ place: 'moment', onlyBetter: true, logIds: [log.id], meaningLogId: event.meaningLogId });
   const screen = useDoneScreen(log, summary.title, detailsOn);
   const [why, setWhy] = useState<InsightLine | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
   const line = insight?.better;
   const better = doneBetter(line);
-  const reading = screen.line === 'loading' || (readsInsight(log, detailsOn) && phase === 'loading');
-  const held = useHeld(reading);
 
   // Not after "Hoe ging het?", because that log is already ticked off and answered.
   const sweat = useSweatAfter(event.calm ? undefined : log);
@@ -121,7 +106,7 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           <div className="mx-auto w-full max-w-md px-4 pb-6 pt-2">
             <Rise at={80} className=""><VerdictRow verdict={screen.verdict} /></Rise>
-            <Rise at={140} className=""><DoneChart chart={screen.chart} phase={screen.line} hike={isWalkOrTripLog(log)} /></Rise>
+            <Rise at={140} className=""><DoneChart chart={screen.chart} phase={screen.line} hike={isWalkOrTripLog(log)} onOpen={showDetail ? () => setDetailOpen(true) : undefined} /></Rise>
             <Rise at={200}><Figures figures={screen.figures} /></Rise>
             {(showDetail || screen.figures.fromWatch) && (
               <Rise at={220} className="mt-1 flex min-h-6 items-center justify-between gap-3">
@@ -161,12 +146,7 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
 
             <Rise at={280}><ZonesTile zones={screen.zones} phase={screen.line} /></Rise>
             {screen.repeats && <Rise at={320}><RepeatsTile repeats={screen.repeats} /></Rise>}
-            {screen.next && <Rise at={340}><NextTile next={screen.next} /></Rise>}
-            {(better || held) && (
-              <Rise at={360}>
-                <BetterTile better={better} title={line?.title} phase={reading ? 'loading' : phase} note={insight?.note} onOpen={() => line && setWhy(line)} />
-              </Rise>
-            )}
+            <NextPlace next={screen.next} waits={screen.nextWaits} />
             {moment.shortTest && (
               <Rise at={380}>
                 <Card>
@@ -188,11 +168,13 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
                 </Card>
               </Rise>
             )}
+            {/* It can come later than the rest, so it stands low and pushes little. */}
+            {better && <Rise at={0}><BetterTile better={better} title={line?.title} onOpen={() => line && setWhy(line)} /></Rise>}
             {screen.road && <Rise at={400}><DoneRoadTile road={screen.road} /></Rise>}
             {screen.tomorrow && <Rise at={420}><TomorrowTile tomorrow={screen.tomorrow} /></Rise>}
 
             {!event.calm && <ClothingFeedback logId={log.id} />}
-            {sweat.show && <Rise at={440}><Card><SweatAfterRow sweat={sweat} /></Card></Rise>}
+            {sweat.show && <Rise at={440}><Card><SweatAfterRow sweat={sweat} tone="var(--color-ink-dim)" /></Card></Rise>}
             {event.quote && <CompletionQuote quote={event.quote} dutchFirst={quoteFirstLanguage(settings) === 'nl'} at={460} />}
           </div>
         </div>

@@ -8,7 +8,7 @@ describe('the tile Je wordt beter', () => {
   it('names the seconds, with the first and the last pace', () => {
     expect(doneBetter(line({}))).toEqual({
       headline: '6 seconden per km sneller', note: 'bij dezelfde hartslag als in je eerdere lopen',
-      dots: { points: [[0, 0], [0.5, 0.5], [1, 1]], first: '8:13', last: '8:07' },
+      dots: { points: [[0, 0], [0.5, 0.5], [1, 1]], first: '8:13', last: '8:07', caption: 'tempo bij gelijke hartslag' },
     });
   });
   it('a climb is faster, or as fast with a calmer heart', () => {

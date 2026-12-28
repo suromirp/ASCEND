@@ -4,6 +4,7 @@ import { plural } from '../plural';
 
 const COUNT = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
 const count = (n: number) => COUNT[n] ?? String(n);
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const minutesOf = (n: number) => `${n} ${plural(n, 'minuut', 'minuten')}`;
 
 export const nl = {
@@ -35,6 +36,8 @@ export const nl = {
     done: (n: number) => `${n} ${plural(n, 'herhaling', 'herhalingen')} gedaan`,
     planned: (n: number) => `Gepland waren er ${n}.`,
     asPlanned: 'Dat was ook het plan.',
+    uphill: (n: number) => `${capital(count(n))} keer omhoog`,
+    lessDrop: (last: number, before: number) => `Na de laatste zakte je hartslag ${last} slagen, daarvoor rond de ${before}.`,
     spread: (fast: string, slow: string) => `De snelste ging op ${fast} per km, de traagste op ${slow}.`,
   },
   hike: {
@@ -45,11 +48,13 @@ export const nl = {
   },
   strength: {
     all: 'Alles gedaan',
-    done: (n: number) => `${n} ${plural(n, 'oefening', 'oefeningen')} gedaan`,
-    some: (done: number, total: number) => `${done} van ${total} oefeningen gedaan`,
+    setsDone: (n: number) => `${n} ${plural(n, 'set', 'sets')} gedaan`,
+    some: (done: number, total: number) => `${done} van ${total} oefeningen helemaal gedaan`,
+    part: 'Een deel gedaan',
     heavier: (title: string, n: number) => `${title}, ${count(n)} keer zwaarder`,
+    // What the title already names is 0 here.
     sizes: (exercises: number, sets: number, minutes: number) =>
-      [`${exercises} ${plural(exercises, 'oefening', 'oefeningen')}`, `${sets} ${plural(sets, 'set', 'sets')}`, ...(minutes > 0 ? [minutesOf(minutes)] : [])].join(' · '),
+      [exercises && `${exercises} ${plural(exercises, 'oefening', 'oefeningen')}`, sets && `${sets} ${plural(sets, 'set', 'sets')}`, minutes && minutesOf(minutes)].filter(Boolean).join(' · '),
   },
   did: {
     run: (minutes: number) => `Je liep ${minutesOf(minutes)}`,
@@ -81,10 +86,13 @@ export const nl = {
   },
   repeats: {
     title: 'Per herhaling',
+    heartTitle: 'Je hartslag per herhaling',
+    howHeart: 'Het hoogste punt, en hoeveel slagen je zakte in de minuut erna.',
+    howTop: 'Het hoogste punt van je hartslag.',
+    howDrop: 'Hoeveel slagen je zakte in de minuut erna.',
+    beats: 'slagen',
     how: 'Je tempo, en hoeveel je hartslag zakte in de minuut erna.',
     howPace: 'Je tempo per herhaling.',
-    howDrop: 'Hoeveel je hartslag zakte in de minuut na elke herhaling.',
-    minutes: 'minuten',
     perKm: 'per km',
     lower: (beats: number) => `${beats} ${plural(beats, 'slag', 'slagen')} lager`,
   },
@@ -93,6 +101,7 @@ export const nl = {
     heavier: 'zwaarder dan vorige keer',
     seconds: (n: number) => `${n} sec`,
     count: (n: number) => `${n} ${plural(n, 'set', 'sets')}`,
+    partOf: (done: number, total: number) => `${done} van ${total} sets`,
   },
   next: {
     title: (name: string) => `Volgende ${name}`,
@@ -108,7 +117,9 @@ export const nl = {
     climb: 'Je gaat sneller omhoog',
     calmClimb: 'Je klimt met een lagere hartslag',
     why: (title: string) => `Waarom: ${title}`,
-    nothing: 'Er is nu nog niets te vergelijken.',
+    paceAtHeart: 'tempo bij gelijke hartslag',
+    rise: 'stijging van je hartslag',
+    climbSpeed: 'meter omhoog per uur',
   },
   test: { title: 'Dit betekent je test', short: 'Korte test' },
   road: {
@@ -139,12 +150,11 @@ export const nl = {
   tomorrow: {
     title: (day: string) => `Morgen · ${day}`,
     strength: 'kracht',
-    go: 'Kan gewoon doorgaan.',
-    goText: 'Je benen zijn dan hersteld van vandaag.',
-    easy: 'Kan doorgaan, houd het rustig.',
-    easyText: 'Je voelt vandaag dan nog in je benen.',
+    go: 'Je kunt morgen gewoon trainen.',
+    easy: 'Je kunt morgen trainen, maar houd het rustig.',
+    notFresh: (name: string) => `Je benen zijn morgen nog niet fris voor ${name}.`,
     rest: 'Morgen heb je rust.',
-    restText: 'Je benen krijgen een dag.',
+    next: (name: string, day: string) => `Daarna ${name}, ${day}.`,
   },
 };
 

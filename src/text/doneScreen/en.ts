@@ -5,6 +5,7 @@ import { plural } from '../plural';
 
 const COUNT = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const count = (n: number) => COUNT[n] ?? String(n);
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const minutesOf = (n: number) => `${n} ${plural(n, 'minute', 'minutes')}`;
 
 export const en: DoneScreenText = {
@@ -36,6 +37,8 @@ export const en: DoneScreenText = {
     done: (n) => `${n} ${plural(n, 'repeat', 'repeats')} done`,
     planned: (n) => `The plan was ${n}.`,
     asPlanned: 'That was the plan too.',
+    uphill: (n) => `${capital(count(n))} times uphill`,
+    lessDrop: (last, before) => `After the last one your heart rate fell ${last} beats, before that around ${before}.`,
     spread: (fast, slow) => `The fastest was ${fast} per km, the slowest ${slow}.`,
   },
   hike: {
@@ -46,11 +49,12 @@ export const en: DoneScreenText = {
   },
   strength: {
     all: 'Everything done',
-    done: (n) => `${n} ${plural(n, 'exercise', 'exercises')} done`,
-    some: (done, total) => `${done} of ${total} exercises done`,
+    setsDone: (n) => `${n} ${plural(n, 'set', 'sets')} done`,
+    some: (done, total) => `${done} of ${total} exercises fully done`,
+    part: 'Part of it done',
     heavier: (title, n) => `${title}, ${count(n)} heavier`,
     sizes: (exercises, sets, minutes) =>
-      [`${exercises} ${plural(exercises, 'exercise', 'exercises')}`, `${sets} ${plural(sets, 'set', 'sets')}`, ...(minutes > 0 ? [minutesOf(minutes)] : [])].join(' · '),
+      [exercises && `${exercises} ${plural(exercises, 'exercise', 'exercises')}`, sets && `${sets} ${plural(sets, 'set', 'sets')}`, minutes && minutesOf(minutes)].filter(Boolean).join(' · '),
   },
   did: {
     run: (minutes) => `You ran for ${minutesOf(minutes)}`,
@@ -82,10 +86,13 @@ export const en: DoneScreenText = {
   },
   repeats: {
     title: 'Per repeat',
+    heartTitle: 'Your heart rate per repeat',
+    howHeart: 'The highest point, and how many beats it fell in the minute after.',
+    howTop: 'The highest point of your heart rate.',
+    howDrop: 'How many beats it fell in the minute after.',
+    beats: 'beats',
     how: 'Your pace, and how far your heart rate fell in the minute after.',
     howPace: 'Your pace per repeat.',
-    howDrop: 'How far your heart rate fell in the minute after each repeat.',
-    minutes: 'minutes',
     perKm: '/ km',
     lower: (beats) => `${beats} ${plural(beats, 'beat', 'beats')} lower`,
   },
@@ -94,6 +101,7 @@ export const en: DoneScreenText = {
     heavier: 'heavier than last time',
     seconds: (n) => `${n} s`,
     count: (n) => `${n} ${plural(n, 'work set', 'work sets')}`,
+    partOf: (done, total) => `${done} of ${total} sets`,
   },
   next: {
     title: (name) => `Next ${name}`,
@@ -109,7 +117,9 @@ export const en: DoneScreenText = {
     climb: 'You climb faster',
     calmClimb: 'You climb at a lower heart rate',
     why: (title) => `Why: ${title}`,
-    nothing: 'There is nothing to compare yet.',
+    paceAtHeart: 'pace at the same heart rate',
+    rise: 'rise of your heart rate',
+    climbSpeed: 'metres up per hour',
   },
   test: { title: 'What your test means', short: 'Short test' },
   road: {
@@ -140,11 +150,10 @@ export const en: DoneScreenText = {
   tomorrow: {
     title: (day) => `Tomorrow · ${day}`,
     strength: 'strength',
-    go: 'Can go ahead as planned.',
-    goText: 'Your legs will have recovered from today by then.',
-    easy: 'Can go ahead, but keep it easy.',
-    easyText: 'You will still feel today in your legs.',
+    go: 'You can train tomorrow as planned.',
+    easy: 'You can train tomorrow, but keep it easy.',
+    notFresh: (name) => `Your legs will not be fresh yet for ${name} tomorrow.`,
     rest: 'Tomorrow is a rest day.',
-    restText: 'Your legs get a day off.',
+    next: (name, day) => `After that comes ${name} on ${day}.`,
   },
 };

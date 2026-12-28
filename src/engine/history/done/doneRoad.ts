@@ -140,10 +140,14 @@ const leftOf = (weeks: number): DoneRoad['left'] => (weeks > 0 ? { value: text.r
 function blockRoad(input: RoadInput): DoneRoad | undefined {
   const strategy = input.log.type === 'strength' ? activeStrengthStrategy([...input.strategies]) : undefined;
   const end = strategy && blockEndDate(strategy);
-  const weeks = strategy && blockWeeks(strategy);
-  if (!strategy || !end || !weeks || weeks > MAX_BARS || input.today > end || input.today < strategy.startDate) return undefined;
+  if (!strategy || !end || !blockWeeks(strategy) || input.today > end || input.today < strategy.startDate) return undefined;
+  // Calendar weeks: a block that starts on a Thursday touches one more than its own number. The end is the day after
+  // the last one of the block, so an end on a Monday opens no week.
+  const first = mondayOfWeek(strategy.startDate);
+  const weeks = Math.max(Math.ceil(daysBetween(first, end) / 7), Math.floor(daysBetween(first, input.today) / 7) + 1);
+  if (weeks > MAX_BARS) return undefined;
   const measure = measureOf('sets', false, input);
-  const bars = measure && barsOf(input, 'sets', measure, mondayOfWeek(strategy.startDate), weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), true);
+  const bars = measure && barsOf(input, 'sets', measure, first, weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), true);
   return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...countOf(input), ...(bars ? { bars } : {}) };
 }
 

@@ -10,10 +10,10 @@ import { zoneBpm, type HeartRateSettings } from '../../body/heartRateZones';
 import { minutesByZone } from '../../body/intensityMinutes';
 import type { RunKind } from '../../running/detailView/runKind';
 import { easyRunVerdict, type EasyJudge } from '../../running/easyRunVerdict';
-import { comparableLaps, NEXT_TIME } from '../../running/nextTime';
+import { comparableLaps, lastLapIsWhole, NEXT_TIME } from '../../running/nextTime';
 import { logNumbers, paceText } from '../completionSummary';
 import { isWalkOrTripLog, logSport } from '../sports';
-import type { DoneSetsRow, DoneVerdict } from './doneModel';
+import type { DoneRepeat, DoneSetsRow, DoneVerdict } from './doneModel';
 
 // From this share in the zone or lower it was "almost the whole run"; under the second it was not easy all the way.
 const ALMOST_ALL = 0.85;
@@ -22,6 +22,9 @@ const MOSTLY = 0.7;
 const EVEN_PCT = 2;
 // Minutes this close to the plan are the plan.
 const SAME_MINUTES_SHARE = 0.1;
+
+// After the last repeat the heart rate fell clearly less: by this share and this many beats. Own assumption.
+const LESS_DROP = { share: 0.25, beats: 5, earlier: 2 } as const;
 
 export interface VerdictInput {
   log: SessionLog;
@@ -39,6 +42,12 @@ export interface VerdictInput {
   plannedClimbM?: number;
   plannedPackKg?: number;
   sets: readonly DoneSetsRow[];
+  /** Strength: how many exercises got every set that was asked. Absent when that is not known. */
+  asked?: { full: number; total: number };
+  /** Every repeat went uphill. */
+  uphill: boolean;
+  /** Beats the heart rate fell after each repeat. */
+  repeats?: readonly DoneRepeat[];
   /** The test still waits for "Telt mee". */
   testWaits: boolean;
 }
@@ -67,20 +76,32 @@ function easy({ log, hr, judge, zones, easyZone }: VerdictInput): DoneVerdict | 
   return { tone: 'good', title: t.calm, text: own >= ALMOST_ALL ? t.almostAll(easyZone) : share >= ALMOST_ALL ? t.almostAllOrLower(easyZone) : t.part(inside, total, easyZone) };
 }
 
-function blocks({ laps, plannedRepeats }: VerdictInput): DoneVerdict | undefined {
+// The heart rate comes down slower as you get tired. Only with the number of every repeat before it.
+function lessDrop(repeats: readonly DoneRepeat[] | undefined): string | undefined {
+  const drops = (repeats ?? []).flatMap((r) => r.drop ?? []);
+  if (!repeats || drops.length !== repeats.length || drops.length <= LESS_DROP.earlier) return undefined;
+  const last = drops[drops.length - 1];
+  const before = Math.round(sum(drops.slice(0, -1)) / (drops.length - 1));
+  const less = before - last;
+  return less >= LESS_DROP.beats && less >= before * LESS_DROP.share && last < Math.min(...drops.slice(0, -1)) ? text.blocks.lessDrop(last, before) : undefined;
+}
+
+function blocks({ laps, plannedRepeats, uphill, repeats }: VerdictInput): DoneVerdict | undefined {
   const t = text.blocks;
   const all = (laps ?? []).filter((l) => l.kind === 'work').length;
   if (all < 2) return undefined;
   const tone = plannedRepeats !== undefined && all < plannedRepeats ? 'plain' : 'good';
   const plan = plannedRepeats === undefined ? undefined : all === plannedRepeats ? t.asPlanned : t.planned(plannedRepeats);
-  const paces = comparableLaps(laps).map((l) => l.paceSecKm as number);
+  const work = comparableLaps(laps);
+  const paces = work.map((l) => l.paceSecKm as number);
+  if (paces.length === 0) return { tone, title: uphill ? t.uphill(all) : t.done(all), text: tone === 'plain' ? plan : lessDrop(repeats) ?? plan };
   if (paces.length < 2 || tone === 'plain') return { tone, title: t.done(all), text: plan };
   const mean = sum(paces) / paces.length;
   const last = paces[paces.length - 1];
   const earlier = paces.slice(0, -1);
   const [fast, slow] = [Math.min(...paces), Math.max(...paces)];
   const off = (p: number) => (Math.abs(p - mean) / mean) * 100;
-  if (paces.length > 2 && last === slow && ((last - mean) / mean) * 100 >= NEXT_TIME.lastSlowPct) return { tone, title: t.lastSlower, text: t.lastSlowerText(earlier.length, paceText(sum(earlier) / earlier.length), paceText(last)) };
+  if (paces.length > 2 && lastLapIsWhole(work) && last === slow && ((last - mean) / mean) * 100 >= NEXT_TIME.lastSlowPct) return { tone, title: t.lastSlower, text: t.lastSlowerText(earlier.length, paceText(sum(earlier) / earlier.length), paceText(last)) };
   if (off(fast) <= EVEN_PCT && off(slow) <= EVEN_PCT) return { tone, title: t.even(paces.length), text: t.evenText(paceText(fast), paceText(slow)) };
   return { tone, title: t.done(all), text: t.spread(paceText(fast), paceText(slow)) };
 }
@@ -99,14 +120,19 @@ function hike({ log, plannedClimbM, plannedPackKg }: VerdictInput): DoneVerdict 
   };
 }
 
-function strength({ log, sets }: VerdictInput): DoneVerdict | undefined {
+function strength({ log, sets, asked }: VerdictInput): DoneVerdict | undefined {
   const t = text.strength;
   const n = logNumbers(log);
   if (!n.exercises || !n.sets) return undefined;
-  // Only Forge knows what was asked, so only its log can say that nothing is missing.
-  const title = n.leftOut > 0 ? t.some(n.exercises, n.exercises + n.leftOut) : log.forgeLog ? t.all : t.done(n.exercises);
+  const minutes = Math.round(n.minutes);
   const heavier = sets.filter((s) => s.heavier).length;
-  return { tone: n.leftOut > 0 ? 'plain' : 'good', title: heavier > 0 ? t.heavier(title, heavier) : title, text: t.sizes(n.exercises, n.sets, Math.round(n.minutes)) };
+  const withHeavier = (title: string) => (heavier > 0 ? t.heavier(title, heavier) : title);
+  // Without knowing what was asked nobody can say that nothing is missing, so then it only counts.
+  if (!asked) return { tone: n.leftOut > 0 ? 'plain' : 'good', title: withHeavier(t.setsDone(n.sets)), text: t.sizes(n.exercises, 0, minutes) };
+  const full = Math.min(asked.full, asked.total - n.leftOut);
+  if (full >= asked.total) return { tone: 'good', title: withHeavier(t.all), text: t.sizes(n.exercises, n.sets, minutes) };
+  if (full <= 0) return { tone: 'plain', title: t.part, text: t.sizes(n.exercises, n.sets, minutes) };
+  return { tone: 'plain', title: t.some(full, asked.total), text: t.sizes(0, n.sets, minutes) };
 }
 
 // What you did beside the plan.

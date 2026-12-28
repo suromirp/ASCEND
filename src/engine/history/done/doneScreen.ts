@@ -4,12 +4,14 @@ import type { Program } from '../../../models/program';
 import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
 import type { RunDetail } from '../../../models/runDetail';
+import { flatChoice } from '../../../data/modalities';
 import { doneText as text } from '../../../text/doneScreen';
 import { formatShortDayNL } from '../../../utils/dates';
 import { formatNumberNL } from '../../../utils/number';
 import { zoneBpm, type HeartRateSettings } from '../../body/heartRateZones';
 import { hasSignificantPain } from '../../body/pain';
 import { buildWorkoutPlan, type WorkoutPlan } from '../../forge/session/workoutPlan';
+import { hasRole } from '../../planning/templateRoles';
 import { progressionTarget } from '../../planning/programProgression';
 import { plannedMinutesOf } from '../../planning/substitutions';
 import { testTotals } from '../../running/bestEffort';
@@ -21,6 +23,7 @@ import { nextTime, type NextTime } from '../../running/nextTime';
 import type { PaceRange } from '../../running/racePaces';
 import { logNumbers, paceText, type CompletionInputs } from '../completionSummary';
 import { isWalkOrTripLog, logSport } from '../sports';
+import { askedDone, type AskedInput } from './doneAsked';
 import { doneChart } from './doneChart';
 import { doneFigures, doneRepeats, doneZones, zoneSecondsOf } from './doneFigures';
 import type { DoneScreen, LinePhase } from './doneModel';
@@ -29,8 +32,9 @@ import { doneSets } from './doneSets';
 import { doneTomorrow } from './doneTomorrow';
 import { doneVerdict } from './doneVerdict';
 
-/** Where the series of the watch stands: not asked for, on its way, not in time, or never to come. */
-export type SeriesState = 'idle' | 'asking' | 'failed' | 'none';
+/** Where the series of the watch stands: not asked for, on its way, not in time, not there because the watch only gave
+ * totals, or not there because nothing could be asked. */
+export type SeriesState = 'idle' | 'asking' | 'failed' | 'totals' | 'none';
 
 export interface DoneScreenInput extends Omit<CompletionInputs, 'logIds' | 'milestoneTitle'> {
   log: SessionLog;
@@ -40,6 +44,7 @@ export interface DoneScreenInput extends Omit<CompletionInputs, 'logIds' | 'mile
   strategies: readonly StrengthProgramStrategy[];
   hr: HeartRateSettings | undefined;
   judge: EasyJudge;
+  settings: AskedInput['settings'];
   /** The easy pace of the plan. */
   easyPace: PaceRange | undefined;
   detailsOn: boolean;
@@ -77,10 +82,14 @@ function targetZone(plan: WorkoutPlan | undefined, kind: RunKind): number | unde
   return steps.reduce((a, b) => (b.seconds > a.seconds ? b : a)).intensity;
 }
 
+// Under this distance whole kilometres are too coarse: 400 m would be 0 km.
+const WHOLE_KM_FROM = 3;
+
 function nextTile(next: NextTime | undefined, name: string, zone: number | undefined): DoneScreen['next'] {
   if (!next) return undefined;
+  const km = next.fromM / 1000;
   const why = next.kind === 'drift'
-    ? text.next.drift(formatNumberNL(next.fromM / 1000, 0), zone ?? 2)
+    ? text.next.drift(formatNumberNL(km, km < WHOLE_KM_FROM ? 1 : 0), zone ?? 2)
     : text.next.fastStart(paceText(next.firstPace ?? 0), paceText(next.lastPace ?? 0));
   return { title: text.next.title(name), headline: text.next.headline(paceText(next.startPace)), text: why };
 }
@@ -88,15 +97,21 @@ function nextTile(next: NextTime | undefined, name: string, zone: number | undef
 function phaseOf(log: SessionLog, hasChart: boolean, detailsOn: boolean, series: SeriesState): LinePhase {
   if (hasChart) return 'ready';
   if (series === 'failed') return 'failed';
-  return series !== 'none' && awaitsLine(log, detailsOn) ? 'loading' : 'none';
+  return series !== 'none' && series !== 'totals' && awaitsLine(log, detailsOn) ? 'loading' : 'none';
 }
 
-function whyLess(log: SessionLog, line: LinePhase, detailsOn: boolean, fromWatch: boolean): string | undefined {
+// The watch was asked for this training and had no series.
+function onlyTotals(log: SessionLog, series: SeriesState): boolean {
+  const { km, minutes } = testTotals(log);
+  return series === 'totals' || (!!log.externalId && log.runDetailTried === runDetailFingerprint(km, minutes));
+}
+
+function whyLess(log: SessionLog, line: LinePhase, detailsOn: boolean, fromWatch: boolean, series: SeriesState): string | undefined {
   const outdoors = logSport(log) === 'running' || isWalkOrTripLog(log);
   if (line !== 'none' || !outdoors) return undefined;
   if (!fromWatch) return text.noWatch;
-  // With the details switched off there is no chart because you chose so.
-  return detailsOn ? text.onlyTotals : undefined;
+  // With the details switched off, or a source that is not connected, nobody knows what the watch has.
+  return detailsOn && onlyTotals(log, series) ? text.onlyTotals : undefined;
 }
 
 export function doneScreen(input: DoneScreenInput): DoneScreen {
@@ -114,8 +129,10 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
   const step = template && isHike ? progressionTarget(template, program, date)?.step : undefined;
   const plannedMinutes = planned && template ? plannedMinutesOf(planned, template, program) : undefined;
 
+  const pain = hasSignificantPain(log);
+  const zoneTop = zone === 2 ? bpm?.[1] : undefined;
   const next = isRun
-    ? nextTime({ kind, rd, paceSecKm: logNumbers(log).paceSecKm, zoneTop: zone === 2 ? bpm?.[1] : undefined, band: input.easyPace, pain: hasSignificantPain(log) })
+    ? nextTime({ kind, rd, paceSecKm: logNumbers(log).paceSecKm, zoneTop, band: input.easyPace, pain })
     : undefined;
   const chart = rd && doneChart({
     rd,
@@ -126,11 +143,16 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
   });
   const line = phaseOf(log, !!chart, input.detailsOn, input.series);
   const seconds = isRun || isHike ? zoneSecondsOf(log, hr) : undefined;
-  const sets = log.type === 'strength' ? doneSets(log, input.logs) : [];
+  const asked = log.type === 'strength' ? askedDone(input) : undefined;
+  const sets = log.type === 'strength' ? doneSets(log, input.logs, asked?.short) : [];
   const figures = doneFigures(log);
-  const lessData = whyLess(log, line, input.detailsOn, figures.fromWatch);
+  const lessData = whyLess(log, line, input.detailsOn, figures.fromWatch, input.series);
+  const repeats = kind === 'blocks' ? doneRepeats(rd?.laps) : undefined;
   const verdict = line === 'loading' ? { tone: 'waiting' as const, ...text.waiting } : doneVerdict({
-    log, template, kind, hr, judge: input.judge, laps: rd?.laps, sets, testWaits: input.testWaits, plannedMinutes,
+    log, template, kind, hr, judge: input.judge, laps: rd?.laps, sets, repeats,
+    asked,
+    uphill: !!template && (hasRole(template, 'hills') || hasRole(template, 'descent')) && !flatChoice(template.id, (log.outdoorData ?? log.cardioData)?.modality),
+    testWaits: input.testWaits, plannedMinutes,
     easyZone: zone === 2 ? 2 : undefined,
     zones: seconds,
     plannedRepeats: planned ? plan?.repeats : undefined,
@@ -146,9 +168,10 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
     figures,
     lessData,
     zones: doneZones(seconds, zone),
-    repeats: kind === 'blocks' ? doneRepeats(rd?.laps) : undefined,
+    repeats,
     ...(sets.length > 0 ? { sets } : {}),
     next: nextTile(next, input.title, zone),
+    nextWaits: line === 'loading' && isRun && !pain && (kind === 'blocks' || ((kind === 'easy' || kind === 'long') && zoneTop !== undefined)),
     road: doneRoad(input),
     tomorrow: doneTomorrow(input),
   };

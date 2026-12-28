@@ -61,7 +61,8 @@ export function doneZones(seconds: readonly number[] | undefined, target: number
   };
 }
 
-/** Absent with one repeat, and when there is neither a pace nor a heart rate to show per repeat. */
+/** Absent with one repeat, and when there is neither a pace nor a heart rate to show per repeat. Repeats without a pace
+ * get no duration: that is the plan, five times the same. */
 export function doneRepeats(laps: readonly RunLap[] | undefined): DoneRepeat[] | undefined {
   const work = (laps ?? []).filter((l) => l.kind === 'work');
   const paced = comparableLaps(laps).length > 0;
@@ -69,10 +70,9 @@ export function doneRepeats(laps: readonly RunLap[] | undefined): DoneRepeat[] |
     const after = laps?.find((l) => l.index === lap.index + 1);
     return {
       index: i + 1,
-      time: paceText(lap.sec),
-      ...(paced ? { pace: paceText(lap.paceSecKm as number) } : {}),
+      ...(paced ? { pace: paceText(lap.paceSecKm as number) } : lap.hrMax !== undefined ? { top: Math.round(lap.hrMax) } : {}),
       ...(after?.kind === 'recovery' && after.hrDropFirstMinute !== undefined ? { drop: after.hrDropFirstMinute } : {}),
     };
   });
-  return rows.length >= 2 && (paced || rows.some((r) => r.drop !== undefined)) ? rows : undefined;
+  return rows.length >= 2 && (paced || rows.some((r) => r.drop !== undefined || r.top !== undefined)) ? rows : undefined;
 }

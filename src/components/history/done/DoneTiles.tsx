@@ -1,14 +1,12 @@
 // The blocks of the screen after a training. They draw what the engine says and calculate nothing.
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { DoneBetter } from '../../../engine/history/done/doneBetter';
 import type { DoneFigure, DoneRepeat, DoneScreen, DoneSetsRow, DoneVerdict, DoneZones, LinePhase } from '../../../engine/history/done/doneModel';
 import type { DoneTomorrow } from '../../../engine/history/done/doneTomorrow';
 import type { TestMeaning } from '../../../engine/running/racePaces';
-import { INSIGHT_FAILED_TEXT } from '../../../engine/running/meaningCard';
 import { coreText } from '../../../text/core';
 import { doneText as text } from '../../../text/doneScreen';
-import { guideText } from '../../../text/guide';
 import { EFFORT_COLOR } from '../../core/effortColor';
 import { Icon, type IconName } from '../../core/icons';
 import { Pictogram } from '../../core/pictograms';
@@ -31,11 +29,13 @@ function Head({ children, right }: { children: ReactNode; right?: ReactNode }) {
 
 const VERDICT_LOOK: Record<DoneVerdict['tone'], { icon: IconName; color: string; ground: string }> = {
   good: { icon: 'vinkje', color: 'var(--color-action)', ground: 'var(--color-action-soft)' },
-  plain: { icon: 'vinkje', color: 'var(--color-ink)', ground: 'var(--color-raised)' },
+  plain: { icon: 'infoRond', color: 'var(--color-ink)', ground: 'var(--color-raised)' },
   warn: { icon: 'letOp', color: 'var(--color-warning)', ground: 'color-mix(in srgb, var(--color-warning) 18%, transparent)' },
   waiting: { icon: 'timer', color: 'var(--color-ink)', ground: 'var(--color-raised)' },
 };
 
+/** The tick is only for a training that went well. The height of two lines is there from the start, so nothing below moves
+ * when the verdict comes. */
 export function VerdictRow({ verdict }: { verdict: DoneVerdict }) {
   const look = VERDICT_LOOK[verdict.tone];
   return (
@@ -43,7 +43,7 @@ export function VerdictRow({ verdict }: { verdict: DoneVerdict }) {
       <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ background: look.ground, color: look.color }}>
         <Icon name={look.icon} size={22} />
       </span>
-      <div className="min-w-0">
+      <div className="flex min-h-[66px] min-w-0 flex-col justify-center">
         <p className="text-xl font-semibold leading-tight" style={ink}>{verdict.title}</p>
         {verdict.text && <p className="mt-0.5 text-sm leading-snug" style={dim}>{verdict.text}</p>}
       </div>
@@ -99,12 +99,13 @@ export function ZonesTile({ zones, phase }: { zones?: DoneZones; phase: LinePhas
         {zones ? (
           <>
             <ZoneBar bare grow share={([1, 2, 3, 4, 5] as const).map((z) => zones.parts.find((p) => p.zone === z)?.share ?? 0)} label={zones.label} />
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" style={dim} aria-hidden="true">
-              {zones.parts.map((p) => (
-                <span key={p.zone} className="flex items-center gap-1.5 whitespace-nowrap">
+            <div className="mt-2 flex flex-wrap justify-between gap-x-1.5 gap-y-1 text-xs" style={dim} aria-hidden="true">
+              {zones.parts.map((p, i) => (
+                <span key={p.zone} className="flex items-center gap-1 whitespace-nowrap">
                   <span className="h-2 w-2 rounded-full" style={{ background: EFFORT_COLOR[p.zone] }} />
-                  {guideText.zone(p.zone)}
-                  <span className="font-semibold tabular-nums" style={ink}>{coreText.minutes(p.minutes)}</span>
+                  Z{p.zone}
+                  {/* With all five the unit stands once, or the row does not fit. */}
+                  <span className="font-semibold tabular-nums" style={ink}>{zones.parts.length < 5 || i === 4 ? coreText.minutes(p.minutes) : p.minutes}</span>
                 </span>
               ))}
             </div>
@@ -118,15 +119,16 @@ export function ZonesTile({ zones, phase }: { zones?: DoneZones; phase: LinePhas
 export function RepeatsTile({ repeats }: { repeats: DoneRepeat[] }) {
   const drops = repeats.some((r) => r.drop !== undefined);
   const paced = repeats.some((r) => r.pace);
+  const how = paced ? (drops ? text.repeats.how : text.repeats.howPace) : !drops ? text.repeats.howTop : repeats.some((r) => r.top !== undefined) ? text.repeats.howHeart : text.repeats.howDrop;
   return (
     <Card>
-      <Head>{text.repeats.title}</Head>
-      <p className="mt-1 text-sm leading-snug" style={dim}>{!paced ? text.repeats.howDrop : drops ? text.repeats.how : text.repeats.howPace}</p>
+      <Head>{paced ? text.repeats.title : text.repeats.heartTitle}</Head>
+      <p className="mt-1 text-sm leading-snug" style={dim}>{how}</p>
       <ul className="mt-1 text-sm">
         {repeats.map((r, i) => (
           <li key={r.index} className={`flex min-h-11 items-center gap-4 ${i > 0 ? 'border-t' : ''}`} style={{ ...rule, ...dim }}>
             <span className="w-4 font-semibold tabular-nums" style={ink}>{r.index}</span>
-            <span className="flex-1"><span className="font-semibold tabular-nums" style={ink}>{r.pace ?? r.time}</span> {r.pace ? text.repeats.perKm : text.repeats.minutes}</span>
+            <span className="flex-1"><span className="font-semibold tabular-nums" style={ink}>{r.pace ?? r.top}</span> {r.pace ? text.repeats.perKm : r.top !== undefined ? text.repeats.beats : ''}</span>
             {r.drop !== undefined && <span className="tabular-nums">{text.repeats.lower(r.drop)}</span>}
           </li>
         ))}
@@ -144,12 +146,12 @@ export function SetsTile({ sets }: { sets: DoneSetsRow[] }) {
         {sets.map((s, i) => (
           <li key={i} className={`flex min-h-[52px] items-center gap-3 py-2 ${i > 0 ? 'border-t' : ''}`} style={rule}>
             <span className="min-w-0 flex-1">
-              <span className="block hyphens-auto break-words text-sm font-semibold leading-snug" style={ink}>{s.name}</span>
+              <span className="line-clamp-2 hyphens-auto break-words text-sm font-semibold leading-snug" style={ink}>{s.name}</span>
               {s.asked && <span className="block text-xs tabular-nums" style={dim}>{s.asked}</span>}
             </span>
             <span className="max-w-[38%] text-right text-sm tabular-nums" style={dim}>{s.reps}</span>
             {s.weight && (
-              <span className="flex min-w-[76px] items-center justify-end gap-1 whitespace-nowrap text-sm font-semibold tabular-nums" style={ink}>
+              <span className="flex min-w-[60px] items-center justify-end gap-1 whitespace-nowrap text-sm font-semibold tabular-nums" style={ink}>
                 {s.heavier && <>{arrow}<span className="sr-only">{text.sets.heavier}</span></>}
                 {s.weight}
               </span>
@@ -161,7 +163,7 @@ export function SetsTile({ sets }: { sets: DoneSetsRow[] }) {
   );
 }
 
-export function NextTile({ next }: { next: NonNullable<DoneScreen['next']> }) {
+function NextTile({ next }: { next: NonNullable<DoneScreen['next']> }) {
   return (
     <div className="rounded-2xl border p-4" style={{ background: 'var(--color-card)', borderColor: 'color-mix(in srgb, var(--color-warning) 60%, transparent)' }}>
       <Eyebrow warn>{next.title}</Eyebrow>
@@ -169,6 +171,15 @@ export function NextTile({ next }: { next: NonNullable<DoneScreen['next']> }) {
       <p className="mt-1 text-sm leading-snug" style={dim}>{next.text}</p>
     </div>
   );
+}
+
+/** The series can still bring this advice, so its place is held while it is on its way and folds away when none comes. */
+export function NextPlace({ next, waits }: { next: DoneScreen['next']; waits: boolean }) {
+  const [held, setHeld] = useState(waits);
+  if (waits && !held) setHeld(true);
+  const shown = next ? <NextTile next={next} /> : <div className="flex h-36 flex-col justify-center rounded-2xl border p-4" style={{ background: 'var(--color-card)', ...rule }}><Waiting /></div>;
+  if (!held) return next ? <div className="completion-rise mt-3">{shown}</div> : null;
+  return <div className="mx-unfold" data-shown={waits || !!next}><div><div className="mt-3" aria-hidden={next ? undefined : true}>{shown}</div></div></div>;
 }
 
 function Dots({ dots }: { dots: NonNullable<DoneBetter['dots']> }) {
@@ -189,27 +200,17 @@ function Dots({ dots }: { dots: NonNullable<DoneBetter['dots']> }) {
         <span>{dots.first}</span>
         <span style={ink}>{dots.last}</span>
       </div>
+      {dots.caption && <p className="text-xs leading-snug" style={dim}>{dots.caption}</p>}
     </div>
   );
 }
 
-/** `better` opens the sheet "Waarom". Without it the tile keeps its place while the insight is read, and says so after. */
-export function BetterTile({ better, title, phase, note, onOpen }: { better?: DoneBetter; title?: string; phase: 'loading' | 'ready' | 'failed'; note?: string; onOpen: () => void }) {
-  const head = <Eyebrow tone="var(--color-status)" as="span">{text.better.title}</Eyebrow>;
-  if (!better) {
-    return (
-      <Card>
-        {phase === 'loading' ? head : null}
-        <div className={phase === 'loading' ? 'mt-3' : ''} role="status">
-          {phase === 'loading' ? <Waiting /> : <p className="flex min-h-[64px] items-center text-sm leading-snug" style={dim}>{phase === 'failed' ? INSIGHT_FAILED_TEXT : note ?? text.better.nothing}</p>}
-        </div>
-      </Card>
-    );
-  }
+/** Opens the sheet "Waarom". Only there when a run really went better. */
+export function BetterTile({ better, title, onOpen }: { better: DoneBetter; title?: string; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} data-sheet-from="" aria-label={`${text.better.title}. ${better.headline}. ${text.better.why(title ?? '')}`} className="flex w-full items-center gap-4 rounded-2xl border p-4 text-left active:opacity-80" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
       <span className="min-w-0 flex-1">
-        {head}
+        <Eyebrow tone="var(--color-status)" as="span">{text.better.title}</Eyebrow>
         <span className="mt-1.5 block text-base font-semibold leading-snug" style={ink}>{better.headline}</span>
         <span className="mt-1 block text-sm leading-snug" style={dim}>{better.note}</span>
       </span>
@@ -239,9 +240,10 @@ export function TestTile({ meaning }: { meaning: TestMeaning }) {
   );
 }
 
-const TOMORROW_LOOK: Record<'go' | 'easy' | 'rest', { icon: IconName; style: { color: string } }> = {
+const TOMORROW_LOOK: Record<'go' | 'easy' | 'notFresh' | 'rest', { icon: IconName; style: { color: string } }> = {
   go: { icon: 'vinkje', style: ink },
   easy: { icon: 'infoRond', style: amber },
+  notFresh: { icon: 'infoRond', style: amber },
   rest: { icon: 'weerMaan', style: dim },
 };
 

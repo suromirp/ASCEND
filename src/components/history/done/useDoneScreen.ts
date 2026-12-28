@@ -23,7 +23,7 @@ function useSeries(log: SessionLog, awaits: boolean): SeriesState {
     void (async () => {
       const outcome = await ensureRunDetail(log.id, { timeoutMs: INSIGHT_LIMIT_MS });
       if (outcome === 'added' || outcome === 'ready') await refresh();
-      if (alive) setState(outcome === 'failed' || outcome === 'timeout' ? 'failed' : 'none');
+      if (alive) setState(outcome === 'failed' || outcome === 'timeout' ? 'failed' : outcome === 'no-series' ? 'totals' : 'none');
     })().catch(() => alive && setState('failed'));
     return () => {
       alive = false;
@@ -44,7 +44,7 @@ export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean
     const standing = testState(sessionLogs, judgmentOptions(settings, templates), log.id)?.standing;
     return doneScreen({
       log, title, logs: sessionLogs, templates, program, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today,
-      strategies: strengthProgramStrategies, hr: settings.heartRate, judge: resolveEasyJudge(settings), easyPace, detailsOn, series,
+      strategies: strengthProgramStrategies, settings, hr: settings.heartRate, judge: resolveEasyJudge(settings), easyPace, detailsOn, series,
       testWaits: standing === 'pending' || standing === 'held',
     });
   }, [log, title, sessionLogs, templates, program, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, strengthProgramStrategies, settings, easyPace, detailsOn, series]);

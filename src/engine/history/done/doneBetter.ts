@@ -9,8 +9,8 @@ import type { Point } from './doneModel';
 export interface DoneBetter {
   headline: string;
   note: string;
-  /** 0 to 1, oldest first, this training last. Absent with fewer than three. */
-  dots?: { points: Point[]; first: string; last: string };
+  /** 0 to 1, oldest first, this training last, with what the two numbers are. Absent with fewer than three. */
+  dots?: { points: Point[]; first: string; last: string; caption?: string };
 }
 
 // From this much faster a climb is called faster; under it the line is about the heart rate.
@@ -22,6 +22,8 @@ const READ: Record<InsightLine['seriesFormat'], (v: number) => string> = {
   metresPerHour: (v) => formatNumberNL(v, 0),
   ms: (v) => formatNumberNL(-v, 0),
 };
+
+const CAPTION: Partial<Record<InsightLine['seriesFormat'], string>> = { pace: text.better.paceAtHeart, percent: text.better.rise, metresPerHour: text.better.climbSpeed };
 
 function headlineOf(line: InsightLine): string {
   const t = text.better;
@@ -40,6 +42,6 @@ export function doneBetter(line: InsightLine | undefined): DoneBetter | undefine
   return {
     headline: headlineOf(line),
     note: line.topic === 'efficiency' ? text.better.fasterNote : line.text,
-    ...(values.length >= 3 ? { dots: { points: values.map((v, i): Point => [i / (values.length - 1), (v - low) / room]), first: read(values[0]), last: read(values[values.length - 1]) } } : {}),
+    ...(values.length >= 3 ? { dots: { points: values.map((v, i): Point => [i / (values.length - 1), (v - low) / room]), first: read(values[0]), last: read(values[values.length - 1]), ...(CAPTION[line.seriesFormat] ? { caption: CAPTION[line.seriesFormat] } : {}) } } : {}),
   };
 }

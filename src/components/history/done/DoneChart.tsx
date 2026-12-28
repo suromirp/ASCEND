@@ -65,13 +65,14 @@ function Lines({ chart, strips }: { chart: DoneChartModel; strips: Record<'heart
   );
 }
 
-/** Loading and failed have the same height, so nothing below moves when the line comes. */
-export function DoneChart({ chart, phase, hike }: { chart?: DoneChartModel; phase: LinePhase; hike: boolean }) {
+/** Loading and failed have the same height, so nothing below moves when the line comes. With `onOpen` the whole chart is one
+ * button to the run in detail. */
+export function DoneChart({ chart, phase, hike, onOpen }: { chart?: DoneChartModel; phase: LinePhase; hike: boolean; onOpen?: () => void }) {
   if (phase === 'none') return null;
   const strips = hike ? STRIPS.hike : STRIPS.run;
   const label = 'absolute text-xs tabular-nums leading-4';
-  return (
-    <div className="-mx-4 mt-2" role="img" aria-label={chart?.label ?? (phase === 'failed' ? text.chart.failed : text.waiting.title)}>
+  const body = (
+    <>
       {chart ? <Legend chart={chart} /> : <div className="h-5" />}
       <div className="relative" style={{ height: HEIGHT }}>
         {chart ? (
@@ -94,6 +95,12 @@ export function DoneChart({ chart, phase, hike }: { chart?: DoneChartModel; phas
       <div className="flex h-6 items-end justify-between px-4 text-xs tabular-nums" style={dim} aria-hidden="true">
         {chart?.axis.map((a) => <span key={a}>{a}</span>)}
       </div>
-    </div>
+    </>
+  );
+  const name = chart?.label ?? (phase === 'failed' ? text.chart.failed : text.waiting.title);
+  const place = '-mx-4 mt-2';
+  if (!chart || !onOpen) return <div className={place} role="img" aria-label={name}>{body}</div>;
+  return (
+    <button type="button" onClick={onOpen} aria-label={`${text.detail}. ${name}`} className={`${place} block w-[calc(100%+2rem)] text-left active:opacity-80`}>{body}</button>
   );
 }

@@ -39,9 +39,9 @@ export interface DoneZones {
 
 export interface DoneRepeat {
   index: number;
-  /** Absent when the repeats are too short for a pace of their own; then the time stands there. */
+  /** Absent when the repeats are too short for a pace of their own; then the highest heart rate stands there. */
   pace?: string;
-  time: string;
+  top?: number;
   /** Beats the heart rate fell in the minute after. */
   drop?: number;
 }
@@ -71,6 +71,8 @@ export interface DoneScreen {
   repeats?: DoneRepeat[];
   sets?: DoneSetsRow[];
   next?: { title: string; headline: string; text: string };
+  /** The series is on its way and can still give `next`, so its place is held. */
+  nextWaits: boolean;
   road?: DoneRoad;
   tomorrow?: DoneTomorrow;
 }

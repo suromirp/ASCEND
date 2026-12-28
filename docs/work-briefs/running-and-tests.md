@@ -10,7 +10,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - `engine/running/detail/buildRunDetail.ts#buildRunDetail` kilometres, laps and line; verdicts in `runDetailRules.ts`, screen in
   `engine/running/detailView/runVerdict.ts#testFocusLine`
 - `engine/running/afterRunMoment.ts#afterRunMoment` and `engine/running/meaningCard.ts#meaningCard` what a run means
-- `engine/history/done/doneScreen.ts#doneScreen` the screen after one training; `engine/running/nextTime.ts#nextTime`
+- `engine/history/done/doneScreen.ts#doneScreen` after one training
 - `engine/running/runClimb.ts#runClimb` the one climb number of a log; counting in `engine/route/elevation.ts`
 - `engine/running/aerobicTrend.ts#aerobicTrend` pace at zone 2, from `engine/running/zone2Pieces.ts#stablePieces`,
   limits in `zone2Rules.ts`, chart in `engine/running/zone2Chart.ts#zone2Chart`
@@ -37,7 +37,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - Apply a new pace without Akkoord. A new test counts at once; Akkoord is for a pace change from a best 5 km found later,
   or from a new one with stops that is faster than the whole run. A race never changes the paces.
 - Move a test or a race without a proposal.
-- Let `nextTime` change the plan or a pace, or speak with pain, a test or a race.
+- Let `nextTime` change a plan or pace, or speak with pain.
 - Let the short test change zones, threshold or planning: its verdict is text only. It enters a run only after Akkoord.
 - Build your own set of logged sessions from `plannedSessionId` for the short test: read `engine/running/shortTest.ts#shortTestDone`,
   or a linked run counts on the wrong day.
@@ -51,13 +51,15 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 
 ## Traps
 - A new field on a draft is also copied in `state/logSession.ts#writeLog`; test it through `logSession`.
-- After a training a block that comes late keeps its place, also when nothing comes (`DoneMoment.tsx`).
+- A sentence about tomorrow reads the fatigue status for the purpose of that training and recent pain, never only the
+  fatigue word.
 
 ### Tests and paces
 - A correction at the source changes the totals, so a stale `bestEffort` is read again. `bestEffortTried`
   stops endless fetching of a series that gave nothing: keep both tied to the totals.
 - A doubtful test waits for "Telt mee" or "Telt niet mee"; until then the old paces hold. At most one line on Vandaag.
-- `bestFive.startSec` is clock time, `bestFive.sec` leaves out standing still: never add them. Read the end by distance.
+- `bestFive.startSec` is clock time, `bestFive.sec` leaves out standing still: never add them. Read the end by distance
+  from the series.
 - `bestFive.startM` and `endM` are whole metres: look for the end with one metre of slack. A series that is
   there but does not fit rejects the test, without a fallback on the kilometres.
 - A proposal from kept series waits for all series, with no other calculation after a time limit.
@@ -84,8 +86,8 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - Cut the list only with `trimAnchors`: its line guards a lab value.
 
 ### Watch
-- A change in `buildWorkoutPlan` changes the fingerprint and silently resends the workout. Compare all sessions, also with
-  Rustig and Minder, and put the numbers in the decision.
+- A change in `buildWorkoutPlan` changes the fingerprint and silently resends the workout. Compare old and new over all
+  sessions, also with Rustig and Minder, and put the numbers in the decision.
 - A repeat is not always hard: walk and jog has `byTalking`.
 - A workout steers on heart rate or on pace, never mixed: the easy run with the short test has only the test on
   pace, the rest without a target.
@@ -93,7 +95,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
   equal byte for byte (`watchWorkoutShortTest.test.ts`).
 - A new `WatchBuildOptions` option also goes in `WatchStatusContext` and `useWatchStatus.ts`. Test that the status
   reads sent after sending.
-- A setting title with "horloge" pushes Garmin out of the first five results (`settingsSearch.test.ts`).
+- A setting title with "horloge" pushes Garmin out of the first five results for "horloge" (`settingsSearch.test.ts`).
 - Several screens open the watch sheet: change its content through one hook.
 
 ### Short test

@@ -101,6 +101,14 @@ describe('other roads', () => {
     expect(r?.bars?.axis[0].text).toBe('week 1');
     expect(r?.bars?.flag?.text).toMatch(/^blok klaar/);
   });
+  it('a block that starts on a Thursday keeps its last week, with this training in it', () => {
+    // Six weeks from a Thursday: the last day is today, a Wednesday in the seventh calendar week.
+    const block = { id: 's', source: 'ascend', startDate: '2026-09-10', plannedBlockWeeks: 6, sessionsPerWeek: 2, splitType: 'upper_lower', sessionTemplateIds: ['tpl_upper_a'], status: 'active' } as unknown as StrengthProgramStrategy;
+    const l = log('tpl_upper_a', TODAY, { strengthData: [{ exerciseId: 'a', exerciseName: 'Bankdrukken', sets: [{ reps: 8, weightKg: 60 }] }] });
+    const list = road(l, { strategies: [block] })?.bars?.list ?? [];
+    expect(list).toHaveLength(7);
+    expect(list.at(-1)).toMatchObject({ week: '2026-10-19', now: true, done: 1 });
+  });
   it('without a goal only the week, as dots', () => {
     const l = run(TODAY, 5, { plannedSessionId: 'p1' });
     const r = road(l, { plannedSessions: [plan('p1', 'tpl_easy_run', TODAY), plan('p2', 'tpl_long_run', '2026-10-24')] });
