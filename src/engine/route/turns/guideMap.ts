@@ -6,7 +6,7 @@ import { isNightAt, sunDay } from '../sun';
 
 const NIGHT = '--color-nav-night-';
 const DAY = '--color-nav-';
-const SHARED = ['ground', 'field', 'green', 'water', 'building', 'road', 'main', 'path', 'name', 'done'] as const;
+const SHARED = ['ground', 'field', 'green', 'water', 'building', 'road', 'main', 'path', 'name', 'done', 'way'] as const;
 
 export type GuideColors = Record<(typeof SHARED)[number] | 'roadEdge' | 'pathEdge' | 'line' | 'edge' | 'halo' | 'dark' | 'light' | 'back', string>;
 
@@ -36,11 +36,11 @@ export function isDarkOutside(place: RoutePoint, now: Date): boolean {
   return isNightAt(sunDay(date, place.lat, place.lon, -now.getTimezoneOffset()), now.getHours() * 60 + now.getMinutes());
 }
 
-export const GUIDE_SOURCES = { done: 'guide-done', ahead: 'guide-ahead', turn: 'guide-turn', gap: 'guide-gap' } as const;
+export const GUIDE_SOURCES = { done: 'guide-done', ahead: 'guide-ahead', turn: 'guide-turn', gap: 'guide-gap', ways: 'guide-ways' } as const;
 
-export const lineData = (points: readonly RoutePoint[]) => ({
+export const lineData = (...lines: (readonly RoutePoint[])[]) => ({
   type: 'FeatureCollection' as const,
-  features: points.length < 2 ? [] : [{ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: points.map((p) => [p.lon, p.lat]) } }],
+  features: lines.filter((points) => points.length >= 2).map((points) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: points.map((p) => [p.lon, p.lat]) } })),
 });
 
 export const TILE_SOURCE = 'openmaptiles';
@@ -71,6 +71,7 @@ export function guideStyle(c: GuideColors, ahead: readonly RoutePoint[]): Record
       [GUIDE_SOURCES.ahead]: { type: 'geojson', data: lineData(ahead) },
       [GUIDE_SOURCES.turn]: { type: 'geojson', data: lineData([]) },
       [GUIDE_SOURCES.gap]: { type: 'geojson', data: lineData([]) },
+      [GUIDE_SOURCES.ways]: { type: 'geojson', data: lineData([]) },
     },
     sky: { 'sky-color': c.water, 'horizon-color': c.ground, 'fog-color': c.ground, 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5 },
     layers: [
@@ -91,6 +92,8 @@ export function guideStyle(c: GuideColors, ahead: readonly RoutePoint[]): Record
         layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': [fontFamily], 'text-size': 13 },
         paint: { 'text-color': c.name, 'text-halo-color': c.halo, 'text-halo-width': 1.6 },
       }),
+      own('ways-edge', GUIDE_SOURCES.ways, { 'line-color': c.edge, 'line-width': lineWidth(5.5, 10) }),
+      own('ways', GUIDE_SOURCES.ways, { 'line-color': c.way, 'line-width': lineWidth(4, 7) }),
       own('done', GUIDE_SOURCES.done, { 'line-color': c.done, 'line-width': lineWidth(4, 7) }),
       own('ahead-edge', GUIDE_SOURCES.ahead, { 'line-color': c.edge, 'line-width': lineWidth(7.5, 13) }),
       own('ahead', GUIDE_SOURCES.ahead, { 'line-color': c.line, 'line-width': lineWidth(4.5, 8) }),

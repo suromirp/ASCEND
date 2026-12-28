@@ -70,12 +70,14 @@ export function WeatherChips({ row, outside, onOpen }: { row: BriefingRow; outsi
   );
 }
 
-function Chips({ start, onStart, onStop }: { start?: string; onStart: () => void; onStop?: () => void }) {
+/** Above the panel: where you start or how you go back to a route, and the way to the stop rules. `wrap`: with
+ * large letters under each other, so no word falls off. */
+export function Chips({ start, icon = 'locatie', wrap = false, onStart, onStop }: { start?: string; icon?: IconName; wrap?: boolean; onStart: () => void; onStop?: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-4">
+    <div className={`flex items-center justify-between gap-2 px-4 ${wrap ? 'flex-wrap' : ''}`}>
       {start ? (
         <button type="button" data-sheet-from="" onClick={onStart} className={`${CHIP} pointer-events-auto min-h-[44px] min-w-0`} style={chipLook}>
-          <span className="shrink-0" style={dim}><Icon name="locatie" size={16} /></span><span className="truncate">{start}</span><span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>
+          <span className="shrink-0" style={dim}><Icon name={icon} size={16} /></span><span className="truncate">{start}</span><span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>
         </button>
       ) : <span />}
       {onStop && (
@@ -100,7 +102,7 @@ function mapOf(model: RouteSearchModel, kept: SessionRoute | undefined, searchOn
   return asked || start ? { routes: NO_ROUTES, start, center: asked, loops: false } : undefined;
 }
 
-export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weather, start, onStop }: {
+export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weather, start, onStart, onStop }: {
   model: RouteSearchModel;
   kept: SessionRoute | undefined;
   searchOn: boolean;
@@ -108,8 +110,9 @@ export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weat
   share: MapShare;
   onOpen: () => void;
   weather?: ReactNode;
-  // Where the route starts, on the chip that opens the route screen.
+  // Where the route starts, on the chip that asks how you go today.
   start?: string;
+  onStart: () => void;
   onStop?: () => void;
 }) {
   const map = mapOf(model, kept, searchOn, showLoop);
@@ -143,7 +146,7 @@ export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weat
         {/* On the map and not in the panel, so nothing in the panel moves when the search ends. */}
         {searchOn && !kept && model.stage === 'searching' && <div className="mx-auto w-full max-w-md px-4"><RouteSearching line key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} /></div>}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-7"><Chips {...(start ? { start } : {})} onStart={onOpen} onStop={onStop} /></div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-7"><Chips {...(start ? { start } : {})} onStart={onStart} onStop={onStop} /></div>
     </div>
   );
 }

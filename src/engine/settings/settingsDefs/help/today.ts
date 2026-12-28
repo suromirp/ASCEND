@@ -111,7 +111,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
   },
   geluid: {
     title: 'Geluid',
-    lead: 'Een paar lage tonen als je de app voor het eerst aanraakt en een alarm als een afteltimer afloopt, bijvoorbeeld bij rekken.',
+    lead: 'Je hoort een alarm als een afteltimer afloopt, bijvoorbeeld bij rekken.',
     points: [
       { head: 'Na een training', text: 'een klank als je een training afrondt.' },
       { head: 'Forge', text: 'het rustsignaal van Forge stel je in bij Forge.' },

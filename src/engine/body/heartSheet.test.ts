@@ -24,17 +24,17 @@ const withTimes = (log: SessionLog, avg: number, top: number): SessionLog => ({ 
 const head = (s: ReturnType<typeof withLine>, logs: SessionLog[] = []) => heartHead(s, thresholdMargin({ settings: s, logs, options, today: TODAY }));
 
 describe('the first thing you read', () => {
-  it('gives the threshold, the run it came from, and the margin of this person', () => {
+  it('says what the number is, and between which numbers a next test of this person lies', () => {
     const lead = head(withLine({}), [testRun('t', ago(3), 180)]);
     expect(lead.title).toBe('Je drempel is 176');
-    expect(lead.lead).toBe('Dat komt uit je testloop van 14 november. Je zit er waarschijnlijk binnen 5 slagen vanaf.');
+    expect(lead.lead).toBe('Dat is de hoogste hartslag die je ongeveer een uur volhoudt. Een nieuwe testloop komt waarschijnlijk uit tussen 171 en 181.');
     // Not a fixed sentence: after four months without a test it is wider.
-    expect(head(withLine({ measuredOn: ago(150), changedOn: ago(150) }), [testRun('t', ago(150), 180)]).lead).not.toContain('binnen 5');
+    expect(head(withLine({ measuredOn: ago(150), changedOn: ago(150) }), [testRun('t', ago(150), 180)]).lead).not.toContain('tussen 171 en 181');
   });
 
-  it('gives no number of beats when nothing measured lies under it', () => {
+  it('gives no range when nothing measured lies under it', () => {
     const typed = head(withLine({ source: 'zelf', auto: undefined, measuredOn: undefined }));
-    expect(typed.lead).toBe('Dat getal vulde je zelf in. Het blijft een ruwe schatting tot je een testloop met borstband doet.');
+    expect(typed.lead).toBe('Dat is de hoogste hartslag die je ongeveer een uur volhoudt. Het getal blijft een ruwe schatting tot je een testloop met borstband doet.');
   });
 
   it('without a threshold it says what your zones rest on, or how to get a number', () => {
@@ -58,16 +58,15 @@ describe('what a number rests on', () => {
     const typed = (lthr: number) => ({ heartRate: { lthr } });
     const basis = thresholdBasis({ settings: typed(177), logs: [test], options, today: TODAY });
     expect(basis.map((b) => b.logId)).toEqual(['t']);
-    expect(heartHead(typed(177), undefined, basis).lead).toContain('Je testloop van 18 september past daarbij.');
     expect(thresholdBasis({ settings: typed(170), logs: [test], options, today: TODAY })).toEqual([]);
   });
 
-  it('a newer test that left the number alone counts along, and the first sentence says so', () => {
+  it('a newer test that left the number alone counts along', () => {
     const settings = withLine({ measuredOn: ago(60), changedOn: ago(60) });
     const newer = testRun('n', ago(3), 182);
     const basis = thresholdBasis({ settings, logs: [test, newer], options, today: TODAY });
     expect(basis.map((b) => b.logId)).toEqual(['n', 't']);
-    expect(heartHead(settings, undefined, basis).lead).toContain('Dat komt uit je laatste 2 testlopen, de nieuwste van 14 november.');
+    expect(heartRowLine(settings, 'lthr', basis)).toBe('Automatisch, uit 2 testlopen');
     // One that points elsewhere does not stand under this number.
     expect(thresholdBasis({ settings, logs: [test, testRun('n', ago(3), 192)], options, today: TODAY }).map((b) => b.logId)).toEqual(['t']);
   });
@@ -78,7 +77,7 @@ describe('what a number rests on', () => {
     expect(basisTitle(basis, 175)).toBe('Waar het op rust');
     expect(basisTitle(basis.slice(1), 176)).toBe('Waar het op rust');
     const hand = withLine({ source: 'zelf', auto: undefined }, { zonesAfterTest: false });
-    expect(head(hand, [test]).lead).not.toContain('slagen');
+    expect(head(hand, [test]).lead).toBe('Dat is de hoogste hartslag die je ongeveer een uur volhoudt.');
   });
 
   it('a race that only raised stands alone', () => {
@@ -87,10 +86,12 @@ describe('what a number rests on', () => {
   });
 
   it('one line per number', () => {
-    expect(heartRowLine(withLine({}, { zonesAfterTest: false }), 'lthr', [])).toBe('Zelf ingesteld');
+    expect(heartRowLine(withLine({}, { zonesAfterTest: false }), 'lthr', [])).toBe('Zelf ingesteld, blijft staan');
     expect(heartRowLine(withLine({}), 'lthr', [{ race: false }])).toBe('Automatisch, uit 1 testloop');
     expect(heartRowLine(withLine({ source: 'eigen logs' }), 'lthr', [])).toBe('Automatisch, uit 2 stevige lopen');
-    expect(heartRowLine(withLine({}), 'maxHr', [])).toBe('Automatisch, nu nog jouw getal');
+    expect(heartRowLine(withLine({ source: 'zelf', auto: undefined }), 'lthr', [])).toBe('Door jou ingevuld, past zich aan');
+    // No line says who filled it in.
+    expect(heartRowLine(withLine({}), 'maxHr', [])).toBe('Eerder ingevuld, past zich aan');
     expect(heartRowLine(withLine({}), 'restingHr', [])).toBe('Nog niet bekend');
   });
 });

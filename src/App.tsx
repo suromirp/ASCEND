@@ -34,7 +34,6 @@ import { PLACES_ROUTE } from './pages/settings/placesRoute';
 import { localStorageOrNull, planLaunch, readLastRoute, writeLastRoute } from './utils/launchRoute';
 import { SCROLLER_ID, scrollMainToTop } from './utils/scrollMain';
 import { planTabNavigation, type TabState } from './utils/tabNav';
-import { playIntroDrumsOnFirstInteraction } from './utils/sound';
 import { tapFollowsOverlayClose } from './utils/overlayGuard';
 import { TodayPage } from './pages/Today';
 import { WeekPage } from './pages/Week';
@@ -267,11 +266,6 @@ function AppShell() {
       window.removeEventListener('online', onOnline);
     };
   }, []);
-
-  // Armed once per app open, not per setting change, so a later interaction does not retrigger it right after the
-  // user turned it off.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => playIntroDrumsOnFirstInteraction(settings.introSoundEnabled), []);
 
   // Without the splash: a quiet empty frame for the few ms IndexedDB needs.
   // The running Forge training: the pill above the tab bar and the screen it opens.
