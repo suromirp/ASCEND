@@ -25,8 +25,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - `engine/forge/session/forgeTimeCap.ts#capSlots` and `muscleBudget.ts#trimByBudget` shortening.
 - `engine/forge/session/forgeSlim.ts#weekAimTargets` the weekly goal per muscle.
 - `engine/forge/program/strengthBlock.ts#strengthBlockView` the block; `blockReview.ts` what it brought.
-- `engine/forge/program/focusPlan.ts#focusPlan` emphasis; `weekFromRules.ts#weekFromRules` the week;
-  `exerciseOrder.ts#exerciseOrder` the order within a training.
+- `engine/forge/program/focusPlan.ts#focusPlan` emphasis; `weekFromRules.ts#weekFromRules` the week.
 - `forge/strengthBlock/BlockScreen.tsx` Krachtblok; `storage/forge/strengthBlockAccept.ts#acceptStrengthBlock` its Akkoord.
 - `engine/forge/program/strengthLevel.ts#levelNow` the level; `engine/forge/program/lightWeek.ts#lightRows` light weeks.
 - `engine/goals/skillLadder.ts#ladderState` the calisthenics ladders; `engine/goals/stepSwaps.ts#withStepSwaps` steps.
@@ -249,7 +248,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - In the sheet only Slim or Vast counts at once. Aim, trainings and emphasis change only on the screen Krachtblok with
   Akkoord; a second way to save throws the levels away. The effect comes from `blockEffect`.
 - Offer a number of trainings only through `blockRoom.ts`; `planHoldsBlock` is only for the block unchanged.
-- On its last day the block still runs; the day after, it is over.
+- On its last day the block still runs.
 - Never import `strengthBlock.ts` in low modules such as `strengthTraining.ts`: that closes an import cycle. So
   `NO_BLOCK_LINE` lives there and `RUN_HILLS` in `aimBudget.ts`.
 - `focusTargets` stays for a block without `levels`; removing it changes a running week in silence. With `levels` the old
@@ -259,11 +258,9 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - Akkoord stores the resolved layout (`strengthBlockDraft.ts#resolveLayout`), never Automatisch; compare a draft through it.
 - Push and pull days take exercises by main muscle (`fitsKind`): curls and triceps share a pattern.
   `push_pull_legs` is free text and stays Automatisch.
-- Two orders exist on purpose: `byImportance` in `weekFromRules.ts` decides what gives up sets, `exerciseOrder` what you do
-  after what. Two big exercises for the same muscle keep their mutual order, or their advised weights shift. Without
-  `levels` only the first counts. `otherWeek` ignores the order, so a running block never changes for it.
+- Templates stand by importance (shortening takes from the back); the order to do them in (`exerciseOrder.ts`) comes last.
 - Never remake `weekFromRulesPhase1.test.ts.snap` or `weekFromRulesTrunk.test.ts.snap` to hide a difference. The deviations in
-  `engine/forge/program/weekFromRulesPhase2.test.ts` are on purpose; do not bend the rule for them.
+  `engine/forge/program/weekFromRulesPhase2.test.ts` are on purpose.
 - `priority: 'core'` in a template is the core of a training, not the trunk; the trunk is the muscle `core`. Pallof press
   and plank count half for it. The plank is no hold in the data, so `TIMED` and `repsKindOf` give it seconds.
 - Reps from the aim stand only in the slot; Forge reads them with `parseReps`. Do not change `workoutRow.ts` for them.

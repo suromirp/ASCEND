@@ -161,7 +161,7 @@ function ForgeWorkoutInner({
   // The key of the draft: the training, the planned session and the day.
   const key = `${draftKey(template.id, plannedSessionId, scheduledDate)}:forge`;
   const session = useSessionContent({ key, template, plannedSessionId, program, initialVariant, preview, strengthExternal, date, today, strategyId, block, strength, settings, templates, plannedSessions, sessionLogs, trainingGoals, goalMilestones });
-  const { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, sessionExtras, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, slots } = session;
+  const { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, sessionExtras, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, order, slots } = session;
 
   const planned = useWorkoutPlan({ key, session, template, plannedSessionId, program, preview, readOnly, date, strategyId, bodyKg, strength, settings, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals });
   const { baseCtx, rampWeekNo, legEase, easeHow, easeOn, effSlots, sessionSlots, calBlocked, opening } = planned;
@@ -220,7 +220,7 @@ function ForgeWorkoutInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSlot]);
 
-  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, exerciseSwaps: blockSwaps, added: sessionAdded, calAccepted, extra: sessionExtras });
+  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, exerciseSwaps: blockSwaps, added: sessionAdded, calAccepted, extra: sessionExtras, order });
   // Your actions move the last moment of acting: ticking a set, typing, swapping an exercise.
   const firstWorkout = useRef(workout);
   useEffect(() => {

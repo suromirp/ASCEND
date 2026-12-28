@@ -1,10 +1,11 @@
+import { isGeneratedTemplateId } from './generatedTemplate';
 import { describe, expect, it } from 'vitest';
 import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { StrengthSettings } from './strengthSettings/strengthSettingsShape';
 import { isLegHeavyTemplate } from '../../planning/scheduler';
 import { isGymStrengthTemplate } from '../../planning/templateRoles';
 import {
-  DRAFT_MINUTES, NO_LENGTH, GENERATED_MINIMUM_MINUTES, estimatedMinutesOf, shortMinutesOf, draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, isGeneratedTemplateId, keepAvailable, lengthChoices, nextRevision, settledWeeks, weeksLeftToChoose, type StrengthBlockDraft,
+  DRAFT_MINUTES, NO_LENGTH, GENERATED_MINIMUM_MINUTES, estimatedMinutesOf, shortMinutesOf, draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, keepAvailable, lengthChoices, nextRevision, settledWeeks, weeksLeftToChoose, type StrengthBlockDraft,
 } from './strengthBlockDraft';
 import { weekFromRules } from './weekFromRules';
 import { addDays } from '../../../utils/dates';

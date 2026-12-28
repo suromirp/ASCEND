@@ -11,6 +11,7 @@ import { pairsOf, type SupersetPair } from '../../../../engine/forge/session/sup
 import { supersetsFor } from '../../../../engine/forge/session/supersetStore';
 import { leftOutPairs } from '../../../../engine/forge/session/leftOutFacts';
 import { hasMountainGoal } from '../../../../engine/forge/muscles/mountainMuscles';
+import { inDoingOrder, inFixedOrder } from '../../../../engine/forge/program/exerciseOrder';
 import type { Program } from '../../../../models/program';
 import type { SessionTemplate, SessionVariant } from '../../../../models/training';
 import { clearDraft, loadDraft } from '../../../../utils/loggerDraft';
@@ -87,9 +88,15 @@ export function useSessionContent({ key, template, plannedSessionId, program, in
   // The role per slot, from the prescription; a swapped exercise keeps the role of its slot.
   const priorityBySlot = useMemo(() => new Map([...allSlots, ...extraSlotsFor(sessionExtras)].map((s) => [s.id, s.priority])), [allSlots, sessionExtras]);
   const priorityOf = useCallback((slot: string) => priorityBySlot.get(slot) ?? 'core', [priorityBySlot]);
-  const slots = capped.slots;
+  // Fixed when it opens, so that nothing trades places while you train. A merged training keeps the order you agreed to.
+  const [order] = useState(() => {
+    if (restored) return Array.isArray(restored.order) ? restored.order : undefined;
+    const merged = plannedSessions.find((s) => s.id === plannedSessionId)?.forgeAdd?.kind === 'merge';
+    return merged ? undefined : inDoingOrder(template.id, capped.slots).map((s) => s.id);
+  });
+  const slots = useMemo(() => inFixedOrder(capped.slots, order), [capped.slots, order]);
 
-  return { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, setSessionAdded, sessionExtras, setSessionExtras, openPairs, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, slots };
+  return { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, setSessionAdded, sessionExtras, setSessionExtras, openPairs, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, order, slots };
 }
 
 export type SessionContent = ReturnType<typeof useSessionContent>;

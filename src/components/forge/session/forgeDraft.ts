@@ -45,6 +45,9 @@ export interface WorkoutDraft {
   calAccepted?: boolean;
   // The exercises you added in this session, only for today.
   extra?: string[];
+  // The slots in the order this session opened with. Without the field, a draft from before it, the order of the training
+  // holds.
+  order?: string[];
 }
 
 /** Usable when it is of this version and has exercises and a start time. */

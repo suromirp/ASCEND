@@ -3,18 +3,20 @@ import { EXERCISES } from '../../../data/exercises';
 import { loadMusclesOf } from '../../../data/loadMuscles';
 import { setsBefore } from '../session/forgeCrossFatigue';
 import { muscleShare } from '../session/muscleShare';
-import { exerciseOrder } from './exerciseOrder';
+import type { ExercisePrescription } from '../../../models/training';
+import { exerciseOrder, inDoingOrder, inFixedOrder } from './exerciseOrder';
 import { COMPOUND } from './fillWeek';
 import { FOCUS_LEVEL_GROUPS } from './strengthSettings/focusLevels';
 import { weekFromRules } from './weekFromRules';
 
 const by = (id: string) => EXERCISES.find((e) => e.id === id)!;
 const big = (id: string) => COMPOUND.has(by(id).pattern);
-const order = (ids: string[], emphasis: string[] = []) => exerciseOrder(ids.map((id) => ({ exercise: by(id), emphasis: emphasis.includes(id) }))).map((x) => x.exercise.id);
+const order = (ids: string[]) => exerciseOrder(ids.map(by)).map((i) => ids[i]);
+const slot = (id: string): ExercisePrescription => ({ id: `kb_${id}`, exerciseName: by(id).name, sets: 3, reps: '6-10', priority: 'accessory' });
 
 describe('the order of the exercises', () => {
   it('puts a back exercise between two presses', () => {
-    expect(order(['machine-chest-press', 'dumbbell-bench-press', 'lat-pulldown', 'chest-supported-row', 'rear-delt-fly', 'standing-calf-raise'], ['machine-chest-press', 'dumbbell-bench-press', 'lat-pulldown', 'chest-supported-row', 'rear-delt-fly']))
+    expect(order(['machine-chest-press', 'dumbbell-bench-press', 'lat-pulldown', 'chest-supported-row', 'rear-delt-fly', 'standing-calf-raise']))
       .toEqual(['machine-chest-press', 'lat-pulldown', 'dumbbell-bench-press', 'chest-supported-row', 'standing-calf-raise', 'rear-delt-fly']);
   });
   it('takes a small exercise for it when no big one is left', () => {
@@ -25,7 +27,7 @@ describe('the order of the exercises', () => {
     expect(order(['leg-press', 'hack-squat', 'romanian-deadlift', 'leg-extension', 'seated-leg-curl'])).toEqual(['leg-press', 'hack-squat', 'romanian-deadlift', 'leg-extension', 'seated-leg-curl']);
   });
   it('opens with the first big exercise, also when arms have the emphasis', () => {
-    expect(order(['dumbbell-preacher-curl', 'lat-pulldown', 'chest-supported-row'], ['dumbbell-preacher-curl'])).toEqual(['lat-pulldown', 'chest-supported-row', 'dumbbell-preacher-curl']);
+    expect(order(['dumbbell-preacher-curl', 'lat-pulldown', 'chest-supported-row'])).toEqual(['lat-pulldown', 'chest-supported-row', 'dumbbell-preacher-curl']);
   });
   it('copes with nothing, one, only small ones, and more than it counts through', () => {
     expect(order([])).toEqual([]);
@@ -36,10 +38,31 @@ describe('the order of the exercises', () => {
   });
 });
 
+describe('the slots of a training', () => {
+  const slots = ['machine-chest-press', 'dumbbell-bench-press', 'lat-pulldown'].map(slot);
+  const ids = (list: ExercisePrescription[]) => list.map((s) => s.id);
+  it('gives a training of the block the order to do them in, and leaves its own list alone', () => {
+    expect(ids(inDoingOrder('tpl_kb_blok_1_1', slots))).toEqual(['kb_machine-chest-press', 'kb_lat-pulldown', 'kb_dumbbell-bench-press']);
+    expect(ids(slots)).toEqual(['kb_machine-chest-press', 'kb_dumbbell-bench-press', 'kb_lat-pulldown']);
+  });
+  it('leaves any other training, and one with an unknown exercise, as it is', () => {
+    expect(inDoingOrder('tpl_upper_a', slots)).toEqual(slots);
+    const odd = [...slots, { ...slots[0], id: 'x', exerciseName: 'Iets heel anders' }];
+    expect(inDoingOrder('tpl_kb_blok_1_1', odd)).toEqual(odd);
+  });
+  it('keeps the order a session opened with, and puts what came later at the end', () => {
+    expect(ids(inFixedOrder(slots, ['kb_lat-pulldown', 'gone', 'kb_machine-chest-press']))).toEqual(['kb_lat-pulldown', 'kb_machine-chest-press', 'kb_dumbbell-bench-press']);
+    expect(inFixedOrder(slots, undefined)).toEqual(slots);
+  });
+  it('puts no trunk work before a hinge', () => {
+    expect(order(['leg-press', 'romanian-deadlift', 'cable-crunch'])).toEqual(['leg-press', 'romanian-deadlift', 'cable-crunch']);
+  });
+});
+
 describe('every week the rules make', () => {
   const trainings: string[][] = [];
   for (const days of [2, 3, 4, 5]) for (const layout of ['auto', 'push_pull_lower'] as const) for (const group of FOCUS_LEVEL_GROUPS) {
-    for (const d of weekFromRules({ days, minutes: 75, aim: 'hypertrofie', levels: { [group]: 'meer' }, layout, repsFollowAim: true }).days) trainings.push(d.slots.map((s) => s.id.split(':').at(-1)!));
+    for (const d of weekFromRules({ days, minutes: 75, aim: 'hypertrofie', levels: { [group]: 'meer' }, layout, repsFollowAim: true }).days) trainings.push(order(d.slots.map((s) => s.id.split(':').at(-1)!)));
   }
   it('opens with a big exercise when there is one, and never tires a helper first', () => {
     expect(trainings.length).toBeGreaterThan(100);
