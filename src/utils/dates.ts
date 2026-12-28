@@ -153,6 +153,11 @@ export function formatWeekdayDateNL(iso: string): string {
   return `${weekdayInTextNL(iso)} ${formatDateNL(iso)}`;
 }
 
+/** "maandag 4 januari", without the year: only for a day that is never far away. */
+export function longDayNL(iso: string): string {
+  return `${weekdayLongNL(iso)} ${parseISODate(iso).getDate()} ${coreText.months[parseISODate(iso).getMonth()]}`;
+}
+
 /** "vandaag", or the day and the date. */
 export function dayOrTodayNL(iso: string): string {
   return iso === todayISO() ? 'vandaag' : `${weekdayLongNL(iso)} ${formatDateNL(iso)}`;

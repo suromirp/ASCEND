@@ -8,7 +8,7 @@ import { GoalCaution } from '../../goals/ascend/GoalCaution';
 import { GoalRunwayNote } from '../../goals/ascend/GoalRunwayNote';
 import { goalRunway, longestFor } from '../../../engine/goals/goalRunway';
 import { kindForShelter, SHELTER_ADVICE, SHELTER_OPTIONS, type TrekShelter } from '../../../engine/route/trekShelter';
-import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, RUN_NOW_CHOICES, runNowOf, runNowPatch, SESSION_CAP_CHOICES, startsWalking, STRENGTH_EXPERIENCE_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, stepCounter, tapTooSoon, WEEKDAY_NAMES, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../../engine/planning/firstPlan';
+import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, RUN_NOW_CHOICES, runNowOf, runNowPatch, SESSION_CAP_CHOICES, startsWalking, STRENGTH_EXPERIENCE_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, stepCounter, tapTooSoon, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../../engine/planning/firstPlan';
 import { adviceDays, maxDaysWithoutStrength, MAX_DAYS, MIN_DAYS, type StartGoalKind } from '../../../engine/week/weekShape';
 import { shortcutAnswers, startsCalm, withBeginnerStart, type StartAnswer } from '../../../engine/planning/beginnerQuestion';
 import { knownAtStart, startSettingsPatch } from '../../../engine/settings/startPlanSettings';
@@ -16,10 +16,11 @@ import { resolveFigure, type Figure } from '../../../engine/settings/figureSetti
 import { writeStartLevel } from '../../../storage/forge/strengthLevelWrite';
 import { RUN_NOW_MINUTES, type RunNow } from '../../../engine/running/ownRunStart';
 import type { StrengthLevel } from '../../../data/goalGrowth';
-import { addDays, todayISO } from '../../../utils/dates';
+import { addDays, longDayNL, mondayOfWeek, todayISO, weekdayLongNL } from '../../../utils/dates';
 import { haptics } from '../../../utils/haptics';
 import { PROPOSAL_LINE } from '../../../data/proposalLine';
 import { ladderText } from '../../../text/ladder';
+import { startText } from '../../../text/start';
 
 // One question per screen, with the advice as the default. The plan is made only at the end, by the ordinary
 // planning run, and shown as a proposal with "Akkoord". "Liever niet" leaves the app empty.
@@ -64,7 +65,8 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
   const advice = adviceDays(existing?.kind ?? answers.goal);
 
   async function makePlan(close: () => void, withAnswers: StartAnswers = answers) {
-    const first = buildFirstPlan(withAnswers, templates, today, undefined, existing, { figureSource: resolveFigure(stored).source, ...knownAtStart(stored, sessionLogs) });
+    // Goals that were there already can come too soon for a start next week.
+    const first = buildFirstPlan(steps.includes('begin') ? withAnswers : { ...withAnswers, startOn: undefined }, templates, today, undefined, existing, { figureSource: resolveFigure(stored).source, ...knownAtStart(stored, sessionLogs) });
     // For a goal that was already there `buildFirstPlan` leaves the start as it is.
     const setup = goalAsks && startsWalking(withAnswers) ? withBeginnerStart(first, { settings: stored, goals: trainingGoals, logs: sessionLogs, templates, today, milestones: goalMilestones }) : first;
     const level = setup.levelEntry;
@@ -101,8 +103,9 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
     beginner: asksRunning ? ladderText.running.title : ladderText.ask.title,
     race: 'Welke afstand?',
     date: answers.goal === 'trek' ? 'Wanneer begint je tocht?' : 'Wanneer is je wedstrijd?',
+    begin: startText.begin.title,
     days: 'Hoeveel dagen per week wil je trainen?',
-    which: 'Op welke dagen kun je?',
+    which: startText.which.title,
     time: 'Hoeveel tijd heb je per training?',
     strength: stronger ? 'Hoeveel keer kracht?' : 'Wil je ook krachttraining?',
     strengthExperience: 'Hoeveel ervaring heb je met krachttraining?',
@@ -115,8 +118,9 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
     beginner: asksRunning ? (shortcut ? ladderText.running.last : ladderText.running.line) : shortcut ? ladderText.lastQuestion : 'Dan begin je rustig: de eerste weken alleen makkelijk.',
     race: 'Je kiest er één. Een andere afstand kun je later bij je doelen zetten.',
     date: 'Met een datum bouwt je plan naar die dag toe. Zonder datum loopt het rustig door.',
+    begin: startText.begin.line,
     days: advice.reason,
-    which: 'Tik de dagen aan waarop je kunt. Staan ze allemaal aan, dan worden de beste vanzelf gekozen.',
+    which: startText.which.line,
     time: 'Een bovengrens. Past je doel er niet in, dan zeg ik dat eerlijk.',
     strength: stronger ? 'Kracht staat voorop. Tussen beendagen houd ik 48 uur rust.' : 'Bovenlichaam en benen, ingepland tussen je andere trainingen.',
     strengthExperience: 'Zo kies ik je eerste sets en je mijlpalen. Je kunt het later veranderen.',
@@ -132,7 +136,12 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
     longest: runningOpen ? { minutes: Math.max(RUN_NOW_MINUTES.long ?? 0, longestFor(goalKind, sessionLogs, today)?.minutes ?? 0) } : longestFor(goalKind, sessionLogs, today),
   });
   const needDays = Math.min(answers.daysPerWeek, MAX_DAYS);
-  const tooFewDays = answers.allowedDays.length < needDays;
+  // No day chosen is no preference; from the first tap on it has to be enough of them.
+  const names = answers.allowedDays.map((d) => weekdayLongNL(addDays(mondayOfWeek(today), d - 1)));
+  const chosen = names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${startText.which.and} ${names.at(-1)}`;
+  const tooFewDays = answers.allowedDays.length > 0 && answers.allowedDays.length < needDays;
+  const monday = addDays(mondayOfWeek(today), 7);
+  const sunday = addDays(today, 1) === monday;
 
   return (
     <>
@@ -231,6 +240,25 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
               </>
             )}
 
+            {step === 'begin' && (
+              <>
+                <ChoiceList<'now' | 'next'>
+                  label={title.begin}
+                  options={[
+                    { value: 'now', label: sunday ? startText.begin.nowSunday : startText.begin.now, note: sunday ? startText.begin.nowSundayNote : startText.begin.nowNote },
+                    { value: 'next', label: sunday ? startText.begin.nextSunday : startText.begin.next, note: startText.begin.nextNote(longDayNL(monday)) },
+                  ]}
+                  value={!answers.tapped?.begin ? undefined : answers.startOn === monday ? 'next' : 'now'}
+                  onPick={(v) => pick({ ...answers, startOn: v === 'next' ? monday : undefined, tapped: { ...answers.tapped, begin: true } })}
+                />
+                {index > 0 && (
+                  <SheetButtons>
+                    <button type="button" className="st-btn" onClick={() => go(-1)}>Terug</button>
+                  </SheetButtons>
+                )}
+              </>
+            )}
+
             {step === 'days' && (
               <>
                 <ChoiceList<number>
@@ -281,10 +309,11 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
                     );
                   })}
                 </div>
-                <p className={`st-hint${tooFewDays ? ' warn' : ''}`} style={{ marginLeft: 0, marginRight: 0 }} role={tooFewDays ? 'alert' : undefined}>
-                  {tooFewDays
-                    ? `Je wilt ${answers.daysPerWeek} dagen trainen. Kies minstens ${needDays} dagen, of ga terug en kies minder.`
-                    : `${answers.allowedDays.length} van 7 dagen. ${answers.allowedDays.length === 7 ? 'De beste dagen worden vanzelf gekozen.' : `Op ${answers.allowedDays.map((d) => WEEKDAY_NAMES[d - 1]).join(', ')}.`}`}
+                <p className="st-hint" style={{ marginLeft: 0, marginRight: 0 }} role="status">
+                  {answers.allowedDays.length === 0 ? startText.which.none
+                    : tooFewDays ? startText.which.few(chosen, needDays - answers.allowedDays.length)
+                    : answers.allowedDays.length > answers.daysPerWeek ? startText.which.more(chosen, answers.daysPerWeek)
+                    : startText.which.exact(chosen)}
                 </p>
                 <SheetButtons>
                   {index > 0 && <button type="button" className="st-btn" onClick={() => go(-1)}>Terug</button>}

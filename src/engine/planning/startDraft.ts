@@ -1,7 +1,7 @@
 // The answers of the start, kept on the phone until the plan stands: the phone can close the app halfway.
 
 import type { StartGoalKind } from '../week/weekShape';
-import { addDays } from '../../utils/dates';
+import { addDays, mondayOfWeek } from '../../utils/dates';
 import { defaultAnswers, GOAL_OPTIONS, isDirectionKind, RACE_OPTIONS, startDateProblem, type StartAnswers, type StartStep } from './firstPlan';
 
 export const START_DRAFT_KEY = 'ascend.startconcept';
@@ -25,6 +25,10 @@ export function readStartDraft(raw: Partial<StartDraft> | undefined, today: stri
   if (answers.goal !== 'race' && !GOAL_OPTIONS.some((o) => o.id === answers.goal)) return undefined;
   const whole: StartAnswers = { ...defaultAnswers(answers.goal), ...answers };
   if (!Array.isArray(whole.allowedDays) || typeof whole.daysPerWeek !== 'number') return undefined;
+  // An older draft had every day on before you chose anything.
+  if (whole.allowedDays.length === 7) whole.allowedDays = [];
+  // "Volgende week" was said in an earlier week, so it is asked again.
+  if (whole.startOn && whole.startOn !== addDays(mondayOfWeek(today), 7)) { delete whole.startOn; whole.tapped = { ...whole.tapped, begin: undefined }; }
   // A goal that was there already keeps its own day.
   const again = !existing && !isDirectionKind(whole.goal) && !!startDateProblem(whole, today);
   return { answers: whole, step: again ? 'date' : step, day, ...(existing ? { existing } : {}) };

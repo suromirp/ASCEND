@@ -11,7 +11,7 @@ import type { StrengthProgramStrategy } from '../../models/strengthProgram';
 import type { Weekday } from '../../models/goalEngineConfig';
 import { buildObjective, buildProgram } from '../../data/defaultProgram';
 import { WEEKS_BEFORE_HIKES } from '../../data/trekLadder';
-import { addDays, formatDateNL, mondayOfWeek } from '../../utils/dates';
+import { addDays, formatDateNL, longDayNL, mondayOfWeek } from '../../utils/dates';
 import { joinNL } from '../../utils/joinNL';
 import { makeId } from '../../utils/id';
 import { goalDateProblem } from '../goals/goalDate';
@@ -40,6 +40,7 @@ import { inDutch } from '../../text/language';
 import { strengthStartText } from '../../text/strengthStart';
 import { weekText } from '../../text/week';
 import { ladderText } from '../../text/ladder';
+import { startText } from '../../text/start';
 import { parseSessionCap, SESSION_CAP_OPTIONS, type SessionCap } from './sessionCap';
 import { beginnerStartLine, beginnerWeekOneLine, isBeginnerStart, LADDER_CONSENT, walkJogLineFor } from './beginnerStart';
 import { kindForShelter, SHELTER_ADVICE, type TrekShelter } from '../route/trekShelter';
@@ -78,7 +79,7 @@ function directionOfStart(goal: StartGoalKind): DirectionId | undefined {
   return goal === 'fit' ? 'maintain' : (goal as DirectionId);
 }
 
-export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'days' | 'which' | 'time' | 'strength' | 'strengthExperience' | 'figure' | 'beginner';
+export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'begin' | 'days' | 'which' | 'time' | 'strength' | 'strengthExperience' | 'figure' | 'beginner';
 
 /** What the strength questions of the start depend on. Without it those questions do not come. */
 export interface StartStrengthSteps {
@@ -95,7 +96,7 @@ function strengthFollowUp(opts: StartStrengthSteps | undefined): StartStep[] {
 /** The questions for this answer, in order. The beginner question is left out when your history already answers it. */
 export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = false, strengthSteps?: StartStrengthSteps): StartStep[] {
   // A goal that already exists stays as it is: only the week is asked.
-  if (hasGoal) return ['days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps)];
+  if (hasGoal) return ['begin', 'days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps)];
   const direction = isDirectionKind(goal);
   return [
     'goal',
@@ -103,7 +104,7 @@ export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = fa
     ...(goal === 'race' ? (['race'] as StartStep[]) : []),
     ...(goal === 'trek' ? (['shelter'] as StartStep[]) : []),
     ...(direction ? [] : (['date'] as StartStep[])),
-    'days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps),
+    'begin', 'days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps),
     ...(!hasHistory ? (['beginner'] as StartStep[]) : []),
   ];
 }
@@ -129,8 +130,10 @@ export interface StartAnswers {
   shelter?: TrekShelter;
   // May be empty.
   goalDate?: string;
+  // The Monday you begin on, when that is next week. Empty is this week.
+  startOn?: string;
   daysPerWeek: number;
-  // 1 is Monday, 7 is Sunday.
+  // 1 is Monday, 7 is Sunday. Empty is no preference: then every day may be used.
   allowedDays: number[];
   strength: boolean;
   // Only for "Sterker worden".
@@ -142,7 +145,7 @@ export interface StartAnswers {
   // Only toward a race, and only when you train: what you run now. It stands on the same question as `beginner`.
   running?: RunNow;
   // The questions with a tap of yours. Before it nothing is marked, because a mark looks like advice.
-  tapped?: Partial<Record<'goal' | 'target' | 'race', true>>;
+  tapped?: Partial<Record<'goal' | 'target' | 'race' | 'begin', true>>;
   // Minutes per training; empty or 0 is no fixed limit, the advice.
   sessionCap?: number;
   // Empty is "Niet nu", and then no level is stored. Apart from `beginner`: neither answer fills in the other.
@@ -176,15 +179,27 @@ export const STRONGER_ADVICE = 3;
 // The highest number of training days in the first weeks of a beginner.
 const BEGINNER_MAX_DAYS = 4;
 
-/** The advice as the starting point: the week that fits the goal, all days available, with strength. */
+/** The advice as the starting point: the week that fits the goal, no preference for days, with strength. */
 export function defaultAnswers(goal: StartGoalKind = 'trek'): StartAnswers {
-  return { goal, race: 'half', daysPerWeek: adviceDays(goal).days, allowedDays: [1, 2, 3, 4, 5, 6, 7], strength: true, ...(goal === 'stronger' ? { strengthSessions: STRONGER_ADVICE } : {}) };
+  return { goal, race: 'half', daysPerWeek: adviceDays(goal).days, allowedDays: [], strength: true, ...(goal === 'stronger' ? { strengthSessions: STRONGER_ADVICE } : {}) };
 }
 
 export function startDateProblem(answers: Pick<StartAnswers, 'goal' | 'goalDate'>, today: string): string | undefined {
   if (isDirectionKind(answers.goal)) return undefined;
   return goalDateProblem(answers.goalDate, today);
 }
+
+const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+
+const nextMonday = (today: string): string => addDays(mondayOfWeek(today), 7);
+
+/** Whether a plan toward these days can still begin next week: that week has to be over before the first of them. */
+export const canStartNextWeek = (goalDays: readonly (string | undefined)[], today: string): boolean =>
+  goalDays.every((d) => !d || d < today || d >= addDays(nextMonday(today), 7));
+
+/** The Monday of the first week. An answer of an earlier week, or one that a new goal date overtook, is this week. */
+export const startMonday = (answers: Pick<StartAnswers, 'startOn' | 'goalDate'>, today: string): string =>
+  (answers.startOn === nextMonday(today) && canStartNextWeek([answers.goalDate], today) ? answers.startOn : mondayOfWeek(today));
 
 const WEEKDAY_KEYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const WEEKDAY_NAMES = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
@@ -295,7 +310,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
   const strengthStart = strengthStartFor(answers, storedStart, logs, today);
   const templates = withStrengthStart(ordinary, strengthStart, logs, programFills(known.strengthModel));
   const light = answers.strength && templates.some((t) => t.startStage);
-  if (existing) answers = { ...answers, goal: existing.kind };
+  answers = { ...answers, ...(existing ? { goal: existing.kind } : {}), allowedDays: answers.allowedDays.length > 0 ? answers.allowedDays : ALL_DAYS };
   const direction = existing ? undefined : directionOfStart(answers.goal);
   const beginnerCap = direction && answers.beginner === true && answers.daysPerWeek > BEGINNER_MAX_DAYS;
   const running = answers.goal === 'race' ? answers.running : undefined;
@@ -323,9 +338,10 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
     marathon = r.marathon;
   }
 
-  // The program starts this week. Without a goal date come the ordinary phases and then maintenance.
+  // The program starts this week, or next Monday when you chose that. Without a goal date come the ordinary phases and then maintenance.
   const base = buildProgram();
-  const startDate = mondayOfWeek(today);
+  const startDate = startMonday(answers, today);
+  const begins = startDate > today ? startDate : undefined;
   const anchor = !existing && answers.goal === 'trek' && answers.goalDate && answers.goalDate > today ? answers.goalDate : undefined;
   // With a direction the neutral waves, as the planning run does afterwards.
   // Your answer decides, and without one your logs.
@@ -365,7 +381,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
 
   const strengthIds = week.kept.filter(isStrengthTemplateId);
   const strategy: StrengthProgramStrategy | null = answers.strength && strengthIds.length > 0
-    ? { ...buildDefaultStrengthProgramStrategy(today), startDate: today, sessionsPerWeek: strengthIds.length, sessionTemplateIds: strengthIds, splitType: strengthIds.length === 1 ? 'full_body' : 'upper_lower' }
+    ? { ...buildDefaultStrengthProgramStrategy(today), startDate: begins ?? today, sessionsPerWeek: strengthIds.length, sessionTemplateIds: strengthIds, splitType: strengthIds.length === 1 ? 'full_body' : 'upper_lower' }
     : null;
 
   // With how many days the strength of the direction does fit: the same choice of week with one day more, until it
@@ -382,7 +398,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
   }
   const byId = new Map(templates.map((t) => [t.id, t]));
   const text: FirstPlanText = {
-    head: [existing ? 'Je doel blijft zoals het is.' : goalLine(answers), ...warnings, ...tooSoon],
+    head: [existing ? 'Je doel blijft zoals het is.' : goalLine(answers), ...(begins ? [inDutch(() => startText.begin.chosen(longDayNL(begins)))] : []), ...warnings, ...tooSoon],
     ...(warnings.length + tooSoon.length > 0 ? { saysTooSoon: true as const } : {}),
     ...(direction ? { direction, strengthOn: answers.strength, days: week.count, runs: holdsRun(week.kept, byId), ...(fitsWith !== undefined ? { fitsWith } : {}) } : {}),
     restDay: week.restDay,
@@ -398,7 +414,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
       ...calmLines,
       ...((running === 'long' || longerRace) && strengthIds.length === 1 && week.count === 4 ? inDutch(() => [running === 'long' ? ladderText.running.oneStrength : ladderText.running.thirdRun]) : []),
       // With an amount of your own the minutes differ from the bare step, so the line would name other ones than Week.
-      ...(known.ownAmounts ? [] : ownRunLines(direction && unknownRun ? withDirection(program, direction, week, templates, logs, today, known.budget) : program, templates, week.shape.days, { cap: sessionCap, race: answers.goalDate, from: known.from ?? today, sports: known.budget?.enabledSports, unknown: !!unknownRun })),
+      ...(known.ownAmounts ? [] : ownRunLines(direction && unknownRun ? withDirection(program, direction, week, templates, logs, today, known.budget) : program, templates, week.shape.days, { cap: sessionCap, race: answers.goalDate, from: begins ?? known.from ?? today, sports: known.budget?.enabledSports, unknown: !!unknownRun })),
       ...(sessionCap ? [`Elke training hoogstens ${sessionCap} minuten; een wedstrijd of test blijft zoals hij is.`] : []),
       ...(direction ? [`${weekHolds(week.kept, byId)}Andere sporten die je doet tellen straks gewoon mee.`] : []),
       ...week.notes,

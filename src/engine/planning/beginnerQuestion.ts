@@ -58,8 +58,8 @@ export function shortcutSteps(steps: readonly StartStep[]): StartStep[] {
 
 /** The advice for every question after the days; what you answered up to there stays, and the beginner answer. */
 export function shortcutAnswers(answers: StartAnswers): StartAnswers {
-  const { goal, race, goalDate, daysPerWeek, shelter, beginner, regular, running, tapped } = answers;
-  return { ...defaultAnswers(goal), race, goalDate, daysPerWeek, ...(shelter ? { shelter } : {}), ...(beginner !== undefined ? { beginner } : {}), ...(regular ? { regular } : {}), ...(running ? { running } : {}), ...(tapped ? { tapped } : {}) };
+  const { goal, race, goalDate, startOn, daysPerWeek, shelter, beginner, regular, running, tapped } = answers;
+  return { ...defaultAnswers(goal), race, goalDate, daysPerWeek, ...(startOn ? { startOn } : {}), ...(shelter ? { shelter } : {}), ...(beginner !== undefined ? { beginner } : {}), ...(regular ? { regular } : {}), ...(running ? { running } : {}), ...(tapped ? { tapped } : {}) };
 }
 
 export interface PlanSettings extends LadderSettings, Pick<PatternSettings, 'weekShape' | 'strengthTraining'> {

@@ -25,4 +25,15 @@ describe('the kept answers of the start', () => {
   it('ask the day again when it has passed', () => {
     expect(readStartDraft({ answers: { ...answers, goalDate: '2027-01-05' }, step: 'time', day: TODAY }, TODAY)?.step).toBe('date');
   });
+  it('of an older version had every day on, which is no preference now', () => {
+    expect(readStartDraft({ answers: { ...answers, allowedDays: [1, 2, 3, 4, 5, 6, 7] }, step: 'days', day: TODAY }, TODAY)?.answers.allowedDays).toEqual([]);
+    expect(readStartDraft({ answers: { ...answers, allowedDays: [1, 3, 5] }, step: 'days', day: TODAY }, TODAY)?.answers.allowedDays).toEqual([1, 3, 5]);
+  });
+  it('keep a start next week only as long as that is next week', () => {
+    const draft = { answers: { ...answers, startOn: '2027-01-11', tapped: { begin: true as const } }, step: 'days' as const, day: TODAY };
+    expect(readStartDraft(draft, TODAY)?.answers.startOn).toBe('2027-01-11');
+    const later = readStartDraft(draft, '2027-01-12');
+    expect(later?.answers.startOn).toBeUndefined();
+    expect(later?.answers.tapped?.begin).toBeUndefined();
+  });
 });

@@ -36,6 +36,7 @@ a pause and planning without a goal.
 - Recognise a training by a list of template ids, or count sets without `engine/forge/session/workSets.ts#isWorkSet`.
 - Place two leg-heavy sessions within 48 hours, or within 72 after a mountain hike with descent, except the weekend
   block, a sport day with its own rest and the settings listed in `docs/architecture/planning.md`.
+- Mark a day in the start before the user tapped it, or put a training on a day that was not chosen.
 - Make a program or planning at start: ask first, then propose (`engine/planning/firstPlan.ts`).
 - Store weeks: they are derived.
 - Write prescriptions anywhere but in `storage/planning/weeklyPrescriptionStep.ts`

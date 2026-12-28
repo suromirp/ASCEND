@@ -58,7 +58,7 @@ import { autoBackupFailureText } from '../engine/integrations/autoBackup';
 import { FreshStartCard } from '../components/planning/FreshStartCard';
 import { useFreshStart } from '../components/planning/useFreshStart';
 import { StartWelcome } from '../components/planning/start/StartWelcome';
-import { needsFirstPlan } from '../engine/planning/freshStart';
+import { needsFirstPlan, notStartedYet } from '../engine/planning/freshStart';
 import { asPlannedLog } from '../engine/today/asPlanned';
 import { REST_DAY_COPY } from '../data/restDayCopy';
 import { ScheduleAnomalyCard } from '../components/planning/ScheduleAnomalyCard';
@@ -389,7 +389,7 @@ function TodayContent() {
     />
   ) : (
     <QuietDayCard
-      title={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : mainTiming?.state === 'past' ? 'Je hoofddoel ligt achter je' : onHoliday ? 'Vakantie' : allTodayDone ? 'Vandaag geen training' : 'Rust of vrije dag'}
+      title={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : mainTiming?.state === 'past' ? 'Je hoofddoel ligt achter je' : onHoliday ? 'Vakantie' : allTodayDone ? 'Vandaag geen training' : notStartedYet(program, today)?.title ?? 'Rust of vrije dag'}
       body={mainTiming?.state === 'underway'
         ? 'De tocht is je training. Tot het eind staat er niets anders gepland.'
         : mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today })
@@ -399,7 +399,7 @@ function TodayContent() {
           ? illness
             ? 'Je bent ziek gemeld. Rust uit. Wat je mist, hoef je niet in te halen.'
             : 'Je training van vandaag is van de planning gehaald. Rust is ook training.'
-          : 'Vandaag staat er niets gepland.'}
+          : notStartedYet(program, today)?.body ?? 'Vandaag staat er niets gepland.'}
       tomorrow={quietTomorrow}
     />
   );

@@ -225,6 +225,15 @@ when nothing stands on it. When the direction asks for more, that stands beside 
 (`ascend-admin/docs/decisions/2026-10-25-ask-first-then-plan.md`,
 `ascend-admin/docs/decisions/2026-11-23-one-plan-first-proposal.md`).
 
+No day is on before you choose one: a tap chooses the day you train on, and from the first tap on there have to be as many
+as you want to train. No day at all is no preference (`StartAnswers.allowedDays` empty), and then every day may be used.
+Every training stays on the chosen days, except a race, which has its own day.
+
+You begin this week or next Monday (`firstPlan.ts#startMonday`). Next week is not offered when a goal comes before that
+week is over. The program, the direction, the calm start and the strength block then start on that Monday, so the plan is
+the one you would have made on the day itself (`storage/planning/startNextWeek.test.ts`). Nothing stands before it, nothing
+counts as missed, and Vandaag, Week and the week card say when you begin (`freshStart.ts#notStartedYet`).
+
 The choices of the start are an upper limit. A week shape can hold four strength sessions; choosing a direction in a running
 plan sets at most three (`engine/goals/directionStrength.ts#strengthTargetFor`) and changes the week shape with it.
 `seedIfEmpty()` without options still fills the full default program, for the tests and the demo data only.

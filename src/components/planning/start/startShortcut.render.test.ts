@@ -22,6 +22,7 @@ import { defaultAnswers, type StartAnswers } from '../../../engine/planning/firs
 const SKIP = 'De rest overslaan, het advies gebruiken';
 const BEGINNER = 'Sport je de laatste tijd regelmatig?';
 const RUNNING = 'Wat loop je nu?';
+const THIS_WEEK = todayISO() === addDays(mondayOfWeek(todayISO()), 6) ? 'Vandaag' : 'Deze week';
 const RACE_DAY = addDays(mondayOfWeek(todayISO()), 70 + 6);
 
 let root: Root;
@@ -59,6 +60,7 @@ async function tap(label: string) {
 // Past the questions before the days: a choice goes on at the tap, the date keeps "Volgende".
 async function toDays() {
   for (let i = 0; i < 5 && !text().includes(SKIP); i++) {
+    if (text().includes('Wanneer wil je beginnen?')) { await tap(THIS_WEEK); continue; }
     const choice = document.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
     if (text().includes('Waar slaap je onderweg?') || !choice) await tap(document.querySelector('input[type="date"]') && !document.querySelector<HTMLInputElement>('input[type="date"]')!.value ? 'Nog geen datum' : 'Volgende');
     else await act(async () => choice.click());
@@ -129,7 +131,7 @@ describe('the shortcut of the start', () => {
     await tap('Terug');
     expect(text()).toContain(SKIP);
     await tap('Volgende');
-    expect(text()).toContain('Op welke dagen kun je?');
+    expect(text()).toContain('Op welke dagen wil je trainen?');
   });
 
   it('asks nothing more when the log shows regular training', async () => {
@@ -189,7 +191,7 @@ describe('the taps of the start', () => {
   const answers = { goal: 'race' as const, race: '10k' as const, goalDate: RACE_DAY };
   const heading = () => document.querySelector('h2')?.textContent;
 
-  it('takes at most eleven taps from the first question to the plan', async () => {
+  it('takes at most twelve taps from the first question to the plan', async () => {
     await open(answers);
     let taps = 0;
     const one = async (label: string) => { taps++; await tap(label); };
@@ -199,6 +201,7 @@ describe('the taps of the start', () => {
     // The date and the button after it.
     taps++;
     await one('Volgende');
+    await one(THIS_WEEK);
     await one('Volgende');
     await one('Volgende');
     await one('Geen vaste grens');
@@ -206,7 +209,7 @@ describe('the taps of the start', () => {
     await one('Ik begin (weer) met sporten');
     await one('Bekijk je plan');
     expect(data.asked).toHaveLength(1);
-    expect(taps).toBeLessThanOrEqual(11);
+    expect(taps).toBeLessThanOrEqual(12);
   });
 
   it('marks nothing you did not tap', async () => {
@@ -241,5 +244,64 @@ describe('the taps of the start', () => {
     await act(async () => new Promise((r) => setTimeout(r, 300)));
     expect(heading()).toBe('Een tocht of een wedstrijd?');
     expect(closed).not.toHaveBeenCalled();
+  });
+});
+
+describe('the days and the week you begin', () => {
+  const dayBoxes = () => [...document.querySelectorAll<HTMLElement>('[role="checkbox"]')];
+  async function toWhich(first: Partial<StartAnswers>, week = THIS_WEEK) {
+    await open(first);
+    for (let i = 0; i < 6 && !text().includes('Wanneer wil je beginnen?'); i++) {
+      const choice = document.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+      if (choice) await act(async () => choice.click()); else await tap('Volgende');
+    }
+    await tap(week);
+    await tap('Volgende');
+  }
+
+  it('no day is on before you tap one, and a tap chooses that day', async () => {
+    await toWhich({ goal: 'fit', daysPerWeek: 3 });
+    expect(dayBoxes().map((b) => b.getAttribute('aria-checked'))).toEqual(Array(7).fill('false'));
+    for (const day of ['ma', 'wo']) await tap(day);
+    expect(text()).toContain('Je koos maandag en woensdag. Kies er nog 1');
+    expect([...document.querySelectorAll('button')].find((b) => b.textContent === 'Volgende')?.disabled).toBe(true);
+    await tap('vr');
+    expect(text()).toContain('Je koos maandag, woensdag en vrijdag.');
+    expect(dayBoxes().filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent)).toEqual(['ma', 'wo', 'vr']);
+  });
+
+  it('without a choice you go on, and with more days than you train it says so', async () => {
+    await toWhich({ goal: 'fit', daysPerWeek: 2 });
+    expect([...document.querySelectorAll('button')].find((b) => b.textContent === 'Volgende')?.disabled).toBe(false);
+    for (const day of ['di', 'do', 'za']) await tap(day);
+    expect(text()).toContain('Je wilt er 2 trainen');
+  });
+
+  it('keeps next week through the shortcut, and leaves the question out when the goal comes first', async () => {
+    data.logs = logs(3);
+    const monday = addDays(mondayOfWeek(todayISO()), 7);
+    await open({ goal: 'race', race: '10k', goalDate: RACE_DAY, startOn: monday, daysPerWeek: 3 });
+    await toDays();
+    await tap(SKIP);
+    // The helper chose this week again.
+    expect(input().program?.startDate).toBe(mondayOfWeek(todayISO()));
+    data.asked = [];
+    act(() => root.unmount());
+    root = createRoot(document.getElementById('root')!);
+    await open({ goal: 'race', race: '10k', goalDate: addDays(monday, 5), startOn: monday, daysPerWeek: 3 });
+    for (let i = 0; i < 5 && !text().includes(SKIP); i++) {
+      const choice = document.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+      if (choice) await act(async () => choice.click()); else await tap('Volgende');
+      expect(text()).not.toContain('Wanneer wil je beginnen?');
+    }
+  });
+
+  it('a start next week makes a plan from that Monday', async () => {
+    data.logs = logs(3);
+    const sunday = todayISO() === addDays(mondayOfWeek(todayISO()), 6);
+    await toWhich({ goal: 'race', race: '10k', goalDate: RACE_DAY, daysPerWeek: 3 }, sunday ? 'Morgen' : 'Volgende week');
+    await tap('Terug');
+    await tap(SKIP);
+    expect(input().program?.startDate).toBe(addDays(mondayOfWeek(todayISO()), 7));
   });
 });

@@ -37,6 +37,7 @@ import { WeekFloorRow } from '../components/week/WeekFloorRow';
 import { WeekProposalRow } from '../components/week/WeekProposalRow';
 import { SheetRow, SheetRows } from '../components/core/SheetRows';
 import { TextButton } from '../components/core/TextButton';
+import { notStartedYet } from '../engine/planning/freshStart';
 import { missedInWeek, replanSub, seasonRow, weekBox, weekSkyLine, weekSoFarRow } from '../engine/week/weekList';
 import { elsewhereNotes, hasWeekTally, onlyElsewhereText, shiftedProgress } from '../engine/week/weekGlance';
 import { raceDatesOf } from '../engine/goals/raceWindow';
@@ -340,7 +341,8 @@ export function WeekPage() {
       ))}
     </Card>
   );
-  const skyLine = weekSkyLine(heading.line, trainings);
+  const later = notStartedYet(program, today);
+  const skyLine = later && weekStart < later.from ? later.week : weekSkyLine(heading.line, trainings);
 
   return (
     <div className="animate-page-in flex flex-col gap-4 px-4 pb-6">

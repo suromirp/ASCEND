@@ -5,7 +5,8 @@ import { DIRECTIONS, GUIDELINE_MINUTES, type DirectionId } from '../../data/dire
 import type { TrainingGoal } from '../../models/goals';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { plannedByIdOf } from '../history/logDay';
-import { addDays, mondayOfWeek } from '../../utils/dates';
+import { startText } from '../../text/start';
+import { addDays, longDayNL, mondayOfWeek } from '../../utils/dates';
 import { activeDirection, parseDirectionStart } from '../goals/direction';
 import type { AnchorEntry } from '../../models/heartAnchor';
 import type { ZoneAnswer } from '../../models/zoneAnswer';
@@ -198,7 +199,9 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
       : progress.minutes === 0
         ? 'Deze week nog niets. Elke training telt.'
         : `Nog ${progress.remaining} ${progress.remaining === 1 ? 'minuut' : 'minuten'} te gaan.`;
-  const remainingShown = recovering && progress.minutes < progress.target ? undefined : remainingLine;
+  // A new plan that begins next Monday: this week asks nothing yet.
+  const notYet = start && start === addDays(weekStart, 7) && !input.recoveries?.length ? startText.begin.nextNote(longDayNL(start)) : undefined;
+  const remainingShown = notYet ?? (recovering && progress.minutes < progress.target ? undefined : remainingLine);
 
   const explain = choice.doubleHard
     ? `Matige minuten tellen 1, pittige tellen 2. ${GUIDELINE_MINUTES} is de beweegrichtlijn.`
