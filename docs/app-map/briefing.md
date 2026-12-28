@@ -23,12 +23,10 @@ min
 m omhoog als het kan
 
 --- card 2 ---
-[button: 6:55 tot 7:55per kmZone 2praten kan] (aria: Alle zones. Zone 2. Je moet nog hele zinnen kunnen praten.)
+[button: 6:55 tot 7:55per kmZone 2praten kanDit tempo is geschat uit je testloop.] (aria: Alle zones. Zone 2. Je moet nog hele zinnen kunnen praten.)
 [label: Leg klaar]
 [button: HorlogeWorkout zelf instellen] (aria: Horloge, Workout zelf instellen)
 [button: Opwarmenen rekken] (aria: Opwarmen, en rekken)
-[notice]
-Tempo uit je testloop van 10 oktober. Met 300 m klimmen is dat ongeveer 6 km, op het tempo van je laatste rustige lopen.
 
 --- card 3 ---
 Stop of schakel terug als

@@ -28,6 +28,7 @@ export function HorizonSheet({ plan, options, onBoth, onRespond, onClose }: {
       eyebrow={options.eyebrow}
       trainingsOnly={options.trainingsOnly}
       summary={[proposal.consequences !== NO_PLAN_CHANGE ? proposal.consequences : plan.hikes ? undefined : input.sameDays ?? NO_PLAN_CHANGE, plan.hikes].filter(Boolean).join(' ')}
+      points={plan.points}
       picture={plan.longRuns && <LongRunWeeks weeks={plan.longRuns} />}
       // The items are already the whole planning pass, so there is nothing to add to them.
       previewPass={(sessions) => sessions}

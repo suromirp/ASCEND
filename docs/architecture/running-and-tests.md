@@ -209,6 +209,10 @@ Decisions: `ascend-admin/docs/decisions/2026-11-09-pace-stable-pieces.md`,
 `ascend-admin/docs/decisions/2026-11-30-flat-stretch-smoothed-pace.md`,
 `ascend-admin/docs/decisions/2026-12-21-one-short-hard-stretch.md`.
 
+`easyAim.ts` decides what leads on the zone card of the Briefing: heart rate as long as that line says nothing, then the
+measured pace. It is for zone 2 only, never for a recovery run (zone 1) or a done training. The watch, the length of a
+route and the pace of a guided run do not read it.
+
 ## Easy run verdict
 An easy run is too hard when more than 55 percent of it lies above the top of zone 2 plus the margin, or when it felt like
 RPE 7 or more. Above the top but within the margin is near the limit. The margin is 3 beats by advice and widens with a low
@@ -254,6 +258,9 @@ Decisions: `ascend-admin/docs/decisions/2026-11-18-short-test.md`,
 
 - A run on time is judged in time: the distance plus five metres for every metre of climb, at your own pace on the flat
   (`planner/runTime.ts`). A training that asks a distance keeps its distance.
+- A race is as long as its goal says: the distance comes from the race goal of that date, or of one within a week of it
+  (`engine/goals/goalLabels.ts#raceKmOn`), never from a later race further away. Without such a goal the minutes of
+  the template decide, as for any run on time.
 - How much longer a loop may be: for running the setting `routeRunOver` (advice 3 percent), for walking always 12
   (`loopScore.ts#overLimitOf`).
 - How much longer for climb: `routeClimbPlan.ts#ascentLengthFor`, by advice not at all for running and 1.3 times the

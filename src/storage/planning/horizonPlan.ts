@@ -8,7 +8,7 @@ import type { Program } from '../../models/program';
 import { GoalMilestonesRepo, PlanChangeProposalsRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, TrainingGoalsRepo } from '../core/database';
 import { firstPlanSummary } from './firstPlanSummary';
 import { fixedRacesFor } from './fixedRaces';
-import { WHAT_STAYS, describeCounts } from '../../engine/goals/horizonChange';
+import { NO_PLAN_CHANGE, WHAT_STAYS, describeCounts } from '../../engine/goals/horizonChange';
 import { acceptConflicts, applyResolution, conflictsForGoals, newConflicts, type GoalConflict } from '../../engine/goals/goalConflicts';
 import { makeId } from '../../utils/id';
 import { addDays, isoWeekday, mondayOfWeek, todayISO } from '../../utils/dates';
@@ -20,9 +20,11 @@ import { capsTemplate, currentSessionCap, sessionCapLine, type CapCut } from '..
 import { withWavesConsent } from '../../engine/goals/noGoalWaves';
 import { withEaseBack, withoutTooClose } from '../../engine/running/easeBack';
 import { inDutch } from '../../text/language';
+import { steadyPoints } from '../../engine/running/steadyRuns';
+import { thresholdBlocks } from '../../engine/forge/session/thresholdBlocks';
 import { namesQuietWeek, racePrepLines } from '../../engine/running/raceLeadInOffer';
 import { longRunWeeks } from '../../engine/running/raceBuildUpOffer';
-import type { RaceLeadIn } from '../../engine/running/raceLeadIn';
+import { parseRaceLeadIn, type RaceLeadIn } from '../../engine/running/raceLeadIn';
 import { firstHikeNote } from './firstHikeNote';
 import { growsFurther, hikesAhead } from '../../engine/planning/trekRoute';
 import { planReachNotes } from './planReachNotes';
@@ -221,16 +223,24 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   }
   const { leadIn } = input;
   const raceName = goalsBefore.find((g) => g.id === leadIn?.goalId)?.name ?? '';
-  const leadInLines = leadIn ? inDutch(() => racePrepLines(leadIn, raceName, stored, done.run.after, templates, {
+  // Better days for a preparation you have already: what changes stands in the points.
+  const was = parseRaceLeadIn((await SettingsRepo.get()).raceLeadIn);
+  const spread = !!leadIn?.steady && !!was && !was.steady && JSON.stringify({ ...was, steady: leadIn.steady }) === JSON.stringify(leadIn);
+  // The points say what changes, so the sentence above them counts nothing.
+  if (spread && !proposal.consequences.includes(NO_PLAN_CHANGE)) proposal.consequences = WHAT_STAYS;
+  const points = leadIn?.steady ? inDutch(() => steadyPoints(leadIn, raceName,
+    { sessions: stored, blocks: thresholdBlocks(leadIn, stored, templatesNow, programs[0]) },
+    { sessions: done.run.after, blocks: withDurationScope(registers, () => thresholdBlocks(leadIn, done.run.after, templates, done.run.program)) }, templates)) : [];
+  const leadInLines = leadIn && !spread ? inDutch(() => racePrepLines(leadIn, raceName, stored, done.run.after, templates, {
     was: longestBefore(leadIn, stored, templates, programs[0]),
     now: withDurationScope(registers, () => longestBefore(leadIn, done.run.after, templates, done.run.program)),
-  })) : [];
+  }, points.some((p) => p.rule === 'spread'))) : [];
   const capNote = await sessionCapNote(input, registers, done.run.after, templates, done.run.program, today);
   const roads = await roadPlan(input.goals?.find((g) => g.id === deps.roadTo), done, settledPreview, today, logs, { program: programs[0], templates: templatesNow, sessions: stored });
   const reachLines = await planReachNotes({ goals: input.goals, said: !!text?.saysTooSoon || !!input.settings?.calmStart, afterBreak: !!input.settings?.reentryWeeks }, { goals: goalsBefore, program: programs[0], templates: templatesNow, sessions: stored }, done, settledPreview, today, logs);
   const step = await firstHikeNote(input, stored, done.run.after, templates, { was: programs[0], now: done.run.program }, registers, today);
   const raceLines = consent.raceLines({ program: programs[0], templates: templatesNow, sessions: stored }, { ...next, ...(leadIn && namesQuietWeek(leadIn.raceDate, stored, done.run.after) ? { quietToldFor: leadIn.goalId } : {}) });
-  const longRuns = leadIn || (raceLines.length > 0 && !input.goals) ? longRunWeeks({ program: programs[0], templates: templatesNow, sessions: stored }, next, goalsAsStored(goalsBefore, input.goals), today) : [];
+  const longRuns = (leadIn && !spread) || (raceLines.length > 0 && !input.goals) ? longRunWeeks({ program: programs[0], templates: templatesNow, sessions: stored }, next, goalsAsStored(goalsBefore, input.goals), today) : [];
   const walkLines = consent.walkLines(stored, done.run.after, templates);
   const sameDays = routeLines.length > 0 ? sameDaysHikes() : weekends.length > 0 ? sameDaysLine() : undefined;
   return {
@@ -245,6 +255,7 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
     ...(input.program ? { programWas: JSON.stringify(programs[0] ?? null) } : {}),
     ...(registers ? { registers } : {}),
     ...(hikes ? { hikes } : {}),
+    ...(points.length > 0 ? { points } : {}),
     ...roads,
     ...(step ? { bigStep: step } : {}),
     ...(done.run.program ? { programAfter: done.run.program } : {}),

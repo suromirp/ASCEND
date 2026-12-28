@@ -3,6 +3,7 @@
 // leaves the phone, not even a location request. Only "Maak dit Thuis" and "Bewaar als plek" save
 // a place. It plans nothing. `walk` searches for a self planned walk instead of a training.
 
+import { raceKmOn } from '../../../engine/goals/goalLabels';
 import { routeWayText } from '../../../text/routeWay';
 import { isFlatWay } from '../../../data/modalities';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -53,7 +54,7 @@ import { useSearchRun } from './useSearchRun';
 const CONSENT_LIMIT_MS = 3000;
 
 export function useRouteSearch({ template, walk, date, closing = false, enabled = true, sessionId, modalityKey }: RouteSearchFor & { date: string; closing?: boolean; enabled?: boolean; sessionId?: string; modalityKey?: string }): RouteSearchModel {
-  const { settings, program, sessionLogs, plannedSessions, updateSettings, weather, templates: allTemplates } = useAppData();
+  const { settings, program, sessionLogs, plannedSessions, updateSettings, weather, templates: allTemplates, trainingGoals } = useAppData();
   const guide = useGuideSpots(enabled);
   const place = settings.homeLocation;
   const lat = place?.lat;
@@ -121,16 +122,18 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const askOn = settings.routeAscentAsk !== false;
   const ascentChoice = askOn && !walk ? askFor(asks ?? {}, sessionId, date, todayISO()) : undefined;
   const lowered = loweredAscent(ascentChoice);
+  // A race is as long as its goal says.
+  const raceKm = raceKmOn(trainingGoals, date);
   const trainingTarget = useMemo(
     () => {
-      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
+      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver, raceKm, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
       // A running training gets its limit from routeTarget; a planned walk keeps its own.
       // "Rondje" adds the length tolerance and doubled share, for running and walking.
       return { ...base, ...(settings.routeLoopBand !== undefined ? { loopBand: settings.routeLoopBand } : {}), ...(settings.routeLoopRepeat !== undefined ? { loopRepeat: settings.routeLoopRepeat } : {}) };
     },
     // plannedSessions: the fixed length of a row is read through a register that follows them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [walk, template, date, program, sessionLogs, plannedSessions, settings, allTemplates, modalityKey, lowered],
+    [walk, template, date, program, sessionLogs, plannedSessions, settings, allTemplates, modalityKey, lowered, raceKm],
   );
   // The first loop follows the training: out and back for repeats on a slope, otherwise the
   // setting.

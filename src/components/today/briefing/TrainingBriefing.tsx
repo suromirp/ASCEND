@@ -425,6 +425,8 @@ export function TrainingBriefing({
   const search = () => { setDeclined(false); setTapped('here'); };
 
   const figures = panelFigures(heart.facts);
+  // A card that says where its pace comes from does not say it twice; the distance stands in the sheet with all zones.
+  const cardNote = heart.aim ? undefined : heart.paceNote;
   // With the blocks in the panel they do not stand above it as well.
   const stepsShown = heart.steps && !!plan;
   const showRoute = showSaved ? saved : searchOn && showLoop && !searching ? picked?.proposal : undefined;
@@ -451,7 +453,7 @@ export function TrainingBriefing({
   const searchDone = !byRoute || !searchOn || !(searching || model.stage === 'reading' || model.more || adviceLine?.searching);
   const say = (line: ReactNode, tone = dim) => (line ? <p role="status" className="px-1 text-sm leading-snug" style={tone}>{line}</p> : null);
   // Without a route the pace and the blocks stand where the map was; what the plan adds to them stays in the panel.
-  const effort = ownRound ? <>{stepsShown && say(heart.paceNote)}{say(heart.tomorrow)}</> : <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode || (byRoute && !searchOn && !showSaved)) && heart.paceNote ? <p className="text-xs leading-snug" style={dim}>{heart.paceNote}</p> : undefined} />;
+  const effort = ownRound ? <>{stepsShown && say(heart.paceNote)}{say(heart.tomorrow)}</> : <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode || (byRoute && !searchOn && !showSaved)) && cardNote ? <p className="text-xs leading-snug" style={dim}>{cardNote}</p> : undefined} />;
   // Where you train and why, and what is amiss with this route.
   const words = !resultMode && (
     <>
@@ -522,7 +524,7 @@ export function TrainingBriefing({
           {late && !heldBack && question && <div data-panel-block="question" tabIndex={-1} className="outline-none empty:hidden">{question}</div>}
           {late && words}
           {/* The pace belongs to the training as long as there is no loop with numbers of its own. */}
-          {late && searchOn && !showRoute && !searching && heart.zones && !stepsShown && say(heart.paceNote)}
+          {late && searchOn && !showRoute && !searching && heart.zones && !stepsShown && say(cardNote)}
           {showRoute && <RouteNotes model={model} route={showRoute} kept={showSaved} date={date} covered={!!adviceLine?.coversGoal} asks={searchDone} />}
           {showRoute && !showSaved && model.more && say(text.better)}
           {/* Only outside, with the question about OpenStreetMap. */}

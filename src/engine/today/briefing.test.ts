@@ -99,6 +99,13 @@ describe('a run with a connected watch', () => {
     expect(briefing(input({ date: '2026-11-12', session: plan('tpl_easy_run', '2026-11-12') }))?.map).toMatchObject({ search: 'open' });
     expect(briefing(input({ date: '2026-11-14', session: plan('tpl_easy_run', '2026-11-14') }))?.map).toMatchObject({ search: 'tap' });
   });
+  it('a race is as long as its goal says, also on the Briefing', () => {
+    const race = byId('tpl_race');
+    const of = (over: Partial<BriefingInput>) => briefing(input({ template: race, session: plan('tpl_race'), ...over }))?.map;
+    expect(of({ raceKm: 10 })).toMatchObject({ kind: 'route', target: { distanceKm: 10 } });
+    const without = of({});
+    expect(without?.kind === 'route' && without.target.distanceKm).not.toBe(10);
+  });
   it('sending failed: the watch row gets an amber dot and the full text', () => {
     expect(tile(briefing(input({ watchStatus: { kind: 'failed', reason: 'geen verbinding' } })), 'watch')).toMatchObject({ line: 'Versturen lukte niet. Afvinken gaat vanzelf.', tone: 'warn' });
   });

@@ -42,15 +42,16 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
             <span className="text-xs leading-snug" style={dim}>{m.sub}</span>
           </button>
         ))}
-        {/* Your own way asks no place, so it stands apart from the three that do. */}
-        <button type="button" onClick={onWithout} className="col-span-full flex min-h-[52px] min-w-0 items-center gap-3 rounded-xl border px-2.5 py-2 text-left active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
-          <span className="shrink-0" style={dim}><Icon name="lopen" size={20} /></span>
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="text-sm font-medium leading-snug" style={ink}>{text.without.name}</span>
-            <span className="text-xs leading-snug" style={dim}>{text.without.line}</span>
-          </span>
-        </button>
       </div>
+      {/* Your own way asks no place, so it stands apart from the three that do, and outside their grid: a row across it
+          would keep empty columns open. */}
+      <button type="button" onClick={onWithout} className="-mt-1 flex min-h-[52px] min-w-0 items-center gap-3 rounded-xl border px-2.5 py-2 text-left active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
+        <span className="shrink-0" style={dim}><Icon name="lopen" size={20} /></span>
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className="text-sm font-medium leading-snug" style={ink}>{text.without.name}</span>
+          <span className="text-xs leading-snug" style={dim}>{text.without.line}</span>
+        </span>
+      </button>
       <p className="text-sm leading-snug" style={dim}>{text.start.line}</p>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => setDetails(true)}>{text.start.details}</TextButton>

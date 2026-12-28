@@ -152,8 +152,9 @@ const NO_FINDER: Record<string, string> = {
   'engine/week/leaveBlock.ts': 'a walk or the long training on a free day you added on purpose',
   'storage/core/databaseHorizon.ts': 'madeOnOpenDays gets the chosen days themselves',
 };
+// `dayHasRoomFor` asks `dayTakes` itself.
 it('every search for a day that leaves out the rest day asks for the days you train on', () => {
-  const finders = Object.entries(RAW).filter(([, code]) => /isoWeekday\([^)]*\)\)? *[!=]== *[\w.(]*restDay/.test(code)).map(([path, code]) => ({ file: path.replace('/src/', ''), asks: /\bday(IsOpen|Takes)\(/.test(code) }));
+  const finders = Object.entries(RAW).filter(([, code]) => /isoWeekday\([^)]*\)\)? *[!=]== *[\w.(]*restDay/.test(code)).map(([path, code]) => ({ file: path.replace('/src/', ''), asks: /\bday(IsOpen|Takes|HasRoomFor)\(/.test(code) }));
   expect(finders.length).toBeGreaterThan(10);
   expect(finders.filter((f) => !f.asks).map((f) => f.file).sort()).toEqual(Object.keys(NO_FINDER).sort());
 });
