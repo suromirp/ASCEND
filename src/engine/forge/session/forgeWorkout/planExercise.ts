@@ -304,7 +304,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       const backRows = lightBack ? backSets.filter((b) => keptIds.has(b.rowId)).map((b) => ({ ...b, reps: Math.max(1, b.reps - lightBack.rirExtra) })) : backSets;
       const backReason = backProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : reasonBeside(back, backLighter);
       raise = {
-        line: stepLeft > 1e-6 ? raisedText({ ...raisedBy, stepKg: stepLeft }, exercise?.resistance === 'assisted_bodyweight') : crossNote!,
+        line: crossNote && stepLeft <= 1e-6 ? crossNote : raisedText({ ...raisedBy, stepKg: stepLeft }, exercise?.resistance === 'assisted_bodyweight'),
         reason: backNote ? (backReason ? `${backNote} ${backReason}` : backNote) : backReason,
         back: backRows.map(({ target: _t, ...b }) => {
           void _t;

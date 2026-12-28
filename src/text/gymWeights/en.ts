@@ -15,6 +15,12 @@ export const en: GymWeightsText = {
   undone: 'The move is undone.',
   failed: 'Moving took too long or failed. Try again.',
   undoFailed: 'Undoing took too long or failed. Try again.',
+  offRack: {
+    last: (kg) => `Your last weight (${kg}) doesn't fit your gym. Forge only asks for weights you have. Is that wrong? Change your gym in the menu of the exercise or in settings.`,
+    lighterSet: (kg) => `A lighter set from last time (${kg}) doesn't fit your gym. Forge only asks for weights you have. Is that wrong? Change your gym in the menu of the exercise or in settings.`,
+    nearest: 'This weight is the closest to last time.',
+    tired: (because) => `Your legs are still tired from ${because}, so the weight stays as close to last time as possible and one rep fewer is normal.`,
+  },
   gear: {
     menu: { all: 'Weights in your gym', dumbbells: 'Dumbbells in your gym', bar: 'Bar and plates in your gym' },
     title: 'Weights',
