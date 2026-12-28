@@ -111,10 +111,10 @@ function Days({ p }: { p: Extract<AnswerPicture, { kind: 'days' }> }) {
 export function LargePicture({ picture: p }: { picture: AnswerPicture }) {
   switch (p.kind) {
     case 'line': return (
-      <LineChart
+      <div className="mt-2"><LineChart
         label={[p.label, p.now?.label].filter(Boolean).join('. ')} sport={p.sport} values={p.values} planned={p.planned} startLabel={p.startLabel} endLabel={p.endLabel}
         axis={p.axis} goal={p.goal} peak={p.now} marks={p.now ? [p.now.index] : []}
-      />
+      /></div>
     );
     case 'time': return <TimeBand p={p} />;
     case 'lifts': return <Lifts p={p} />;

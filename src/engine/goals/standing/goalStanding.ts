@@ -15,11 +15,11 @@ import { withoutLog } from '../../history/logDay';
 import { isPlainWalk, isRestTemplate } from '../../history/sports';
 import { adherenceStatus } from '../../route/onCourse';
 import { goalTiming } from '../goalRoute';
-import { goalKindOf } from '../goalLabels';
+import { goalDetailsOf, goalKindOf } from '../goalLabels';
 import { MOUNTAIN_KINDS } from '../../forge/muscles/mountainMuscles';
 import { hasRole } from '../../planning/templateRoles';
 import { bodyRow, heldRow, missedRow, longestRunRow, spotRoute, strengthRow, thisWeekRow } from './rows';
-import { longestWeeks } from './weekLines';
+import { kmOf, longestWeeks } from './weekLines';
 import { openPain, spotWord } from './openPain';
 import { raceAnswer } from './raceAnswer';
 import { directionAnswer } from './directionAnswer';
@@ -49,7 +49,7 @@ function ill(i: StandingInputs): Found | undefined {
   const line = { above_neck: t.above, below_neck: t.below, stomach: t.stomach }[episode.kind];
   const day = pastDay(episode.startDate, i.today);
   return {
-    answer: { state: 'ill', answer: t.answer, line: line(day), warn: true, step: { kind: 'recover', label: t.step, ...(episode.kind === 'above_neck' ? { worse: t.worse } : {}) } },
+    answer: { state: 'ill', answer: t.answer, line: line(episode.kind === 'below_neck' ? sinceDay(episode.startDate, i.today) : day), warn: true, step: { kind: 'recover', label: t.step, ...(episode.kind === 'above_neck' ? { worse: t.worse } : {}) } },
     rows: [
       { id: 'since', question: t.since, answer: t.sinceDays(capitalize(sinceDay(episode.startDate, i.today)), daysBetween(episode.startDate, i.today)) },
       { id: 'after', question: t.after, answer: t.calm(rampDays(episode, i.today)) },
@@ -67,7 +67,9 @@ function underway(i: StandingInputs): Found | undefined {
   // Getting stronger has no day itself, only an end.
   if (kind === 'stronger') return undefined;
   const trek = kind === undefined || MOUNTAIN_KINDS.has(kind);
-  const raced = !trek && i.logs.some((l) => l.completedDate === i.today && i.templates.some((x) => x.id === l.templateId && hasRole(x, 'race')));
+  // A race logged as an ordinary run counts too, by its distance.
+  const { distanceKm } = goalDetailsOf(goal);
+  const raced = !trek && i.logs.some((l) => l.completedDate === i.today && ((distanceKm !== undefined && kmOf(l) >= 0.9 * distanceKm) || i.templates.some((x) => x.id === l.templateId && hasRole(x, 'race'))));
   const [answer, line] = raced ? [t.raced, t.racedLine] : trek ? [t.trek, t.trekLine] : [t.race, t.raceLine];
   return { answer: { state: raced ? 'raced' : 'underway', answer, line }, rows: [] };
 }
@@ -149,7 +151,10 @@ function firstWeeks(i: StandingInputs): GoalAnswer {
   const rest = new Set(i.templates.filter(isRestTemplate).map((x) => x.id));
   const days = i.logs.filter((l) => !rest.has(l.templateId) && l.completedDate <= i.today).map((l) => l.completedDate).sort();
   const from = i.program?.startDate ?? days[0] ?? i.today;
-  if (daysBetween(from, i.today) >= NEW_PLAN_DAYS) return { state: 'again', answer: t.again, line: t.goingLine(days.filter((d) => daysBetween(d, i.today) < 14).length, true) };
+  if (daysBetween(from, i.today) >= NEW_PLAN_DAYS) {
+    const lately = days.filter((d) => daysBetween(d, i.today) < 14).length;
+    return lately === 0 ? { state: 'planned', answer: t.ready, line: t.againLine } : { state: 'again', answer: t.again, line: t.goingLine(lately, true) };
+  }
   const done = days.filter((d) => d >= from).length;
   return done === 0 ? { state: 'planned', answer: t.planned, line: t.firstLine } : { state: 'started', answer: t.going, line: t.goingLine(done, false) };
 }
@@ -175,7 +180,7 @@ function course(i: StandingInputs): Found | undefined {
   const phase = i.program ? resolveProgramWeek(i.program, i.today)?.phase.id : undefined;
   if (adherenceStatus(a) === 'behind') {
     const late = phase === PHASE_TAPER || (goal.targetDate !== undefined && daysBetween(i.today, goal.targetDate) <= LAST_DAYS);
-    if (late) return { answer: { state: 'late', answer: text.course.late, line: `${did} ${text.course.taper}` }, rows: [longest(), heldRow(i, 'warning')] };
+    if (late) return { answer: { state: 'late', answer: text.course.late, line: kind === 'stronger' ? did : `${did} ${text.course.taper}` }, rows: [longest(), heldRow(i, 'warning')] };
     const race = kind === 'run_race' ? raceAnswer(i) : undefined;
     const time = race?.answer.verdict && race.answer.warn ? { id: 'time', question: text.run.goalTime, answer: race.answer.verdict, target: { to: '/ascend' } } : undefined;
     return {

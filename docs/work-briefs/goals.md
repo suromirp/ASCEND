@@ -1,23 +1,24 @@
 # Goals
 
-The Ascend tab as goals and how far you are: order, labels, conflicts, readiness, a race with a goal time, closing a goal, skills, and Je week without a goal.
+The Ascend tab: order, labels, conflicts, readiness, a race with a goal time, closing a goal, skills, and Je week without a goal.
 
 ## Files
 - `pages/Ascend.tsx` the tab: the goal list, one card per goal, or Je week without a goal
 - `components/goals/live/useGoalScreen.ts#useGoalScreen` a race (`run/`) and a trek (`trek/`) as one live proposal
-- `engine/goals/goalList.ts#moveGoal` the order of goals, with `goalList.ts#listedGoals` for what the list shows
+- `engine/goals/goalList.ts#moveGoal` the order of goals, `goalList.ts#listedGoals` what it shows
 - `engine/goals/goalLabels.ts#sortedForList` the one sort key, also for `engine/goals/goalConflicts.ts#goalConflicts`
-- `engine/goals/goalReadinessFor.ts#goalReadinessFor` which calculation belongs to which kind of goal, in one place
+- `engine/goals/goalReadinessFor.ts#goalReadinessFor` which calculation belongs to which goal
 - `engine/goals/gr5Readiness.ts#computeMainGoalReadiness` the one percentage for a trek
 - `engine/goals/raceReadiness.ts#computeRaceReadiness` speed as the main meter, and `raceReadiness.ts#expectedRaceTime`
 - `engine/running/racePaces.ts#raceOutlook` the one calculation for "does the goal time fit", also for TARGET-TIME
-- `engine/running/raceForecast.ts#raceForecast` the expected time as a range and whether the goal fits
+- `engine/running/raceForecast.ts#raceForecast` the expected time as a range
 - `engine/goals/goalCaution.ts#goalPageCautionKind` whose caution the goal page shows
 - `engine/goals/goalClosing.ts#closingRow` closing a goal, with `engine/goals/goalClosingState.ts#awaitsClosing`
 - `engine/route/trekShelter.ts#needsShelterCheck` huts, tent or both: one choice on the goal
 - `engine/goals/skillGoal.ts#clearedSkillSteps` a skill read from the logs; storage in `storage/goals/skillGoals.ts#recordSkillSteps`
 - `engine/week/yourWeek.ts#yourWeek` Je week without a goal, one ring
 - `state/goalActions.ts#useGoalActions` where goals are written
+- `engine/goals/standing/goalStanding.ts#goalStanding` the one answer on Je stand
 
 ## Never
 - A new label, a goal added or changed, "In hutten" or "Met tent", or an order that shifts a conflict without a

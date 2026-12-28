@@ -101,7 +101,7 @@ export function raceAnswer(i: StandingInputs): OwnAnswer | undefined {
   }
   const picture = line && linePicture(line, { sport: 'run', label: text.chart, until: goal.targetDate });
   const now = line?.longest?.minutes;
-  const grown = line?.first !== undefined && now !== undefined && now > line.first ? text.grew(timeText(line.first), timeText(now)) : now === undefined ? undefined : text.longest(timeText(now));
+  const grown = line?.first !== undefined && now !== undefined && now > line.first && now >= (line.peak ?? 0) ? text.grew(timeText(line.first), timeText(now)) : now === undefined ? undefined : text.longest(timeText(now));
   const test = upcomingTest(i);
   const unsure = target && expected?.status === 'none' ? (test ? text.planned(formatRaceTime(target), onComingDay(test, i.today)) : text.noTest(formatRaceTime(target))) : undefined;
   const next = line?.ahead !== undefined && now !== undefined && line.ahead > now ? text.ahead(timeText(line.ahead)) : undefined;

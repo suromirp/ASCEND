@@ -34,9 +34,12 @@ const COMPARE_WEEKS = 6;
 // An exercise you left is no exercise that is stuck.
 const ACTIVE_DAYS = 21;
 const LEAST_TRIES = 3;
+// After a break this long you build up again, so the best of before it says nothing about now.
+const BREAK_DAYS = 28;
 
-/** For how many weeks an exercise in use has not gone up: from the last time it did, with at least three trainings since. */
-function stuckWeeks(points: readonly ForgePoint[], today: string): number {
+/** For how many weeks an exercise in use has not gone up: from the last time it did since your last break, with at least three trainings since. */
+function stuckWeeks(all: readonly ForgePoint[], today: string): number {
+  const points = all.slice(Math.max(0, all.findLastIndex((p, n) => n > 0 && daysBetween(all[n - 1].date, p.date) >= BREAK_DAYS)));
   const last = points.at(-1);
   if (!last || daysBetween(last.date, today) > ACTIVE_DAYS) return 0;
   const best = Math.max(...points.map((p) => p.value));
@@ -54,6 +57,6 @@ export function liftFacts(views: readonly ExerciseView[], today: string): LiftFa
     const then = compareExercise(points, today, [COMPARE_WEEKS]).moments[0];
     const same = then.status === 'ok' && then.point && then.point.unit === now.unit && then.point.value > 0 ? then.point.value : undefined;
     const recent = points.filter((p) => daysBetween(p.date, today) <= 7 * COMPARE_WEEKS);
-    return [{ name: v.history.name, sessions: recent.length, unit: now.unit, now: now.value, ...(same === undefined ? {} : { then: same }), stuckWeeks: stuckWeeks(points, today) }];
+    return [{ name: v.history.name, sessions: recent.length, unit: now.unit, now: now.value, ...(same === undefined ? {} : { then: same }), stuckWeeks: same !== undefined && now.value > same ? 0 : stuckWeeks(points, today) }];
   });
 }

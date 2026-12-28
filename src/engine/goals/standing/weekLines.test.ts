@@ -57,12 +57,20 @@ describe('the longest run per week', () => {
     expect(line?.values).toHaveLength(12);
     expect(line?.values[9]).toBeNull();
     expect(line?.nowIndex).toBe(11);
-    expect(line?.longest?.minutes).toBe(35);
+    // Forty-two days ago still counts, as on Ascend.
+    expect(line?.longest?.minutes).toBe(36);
   });
 
   it('a race is no training run', () => {
     const race = { id: 'race', name: 'Wedstrijd', type: 'cardio', roles: ['race'], durationVariants: { full: 60, short: 60 } } as unknown as SessionTemplate;
     const logs = [run('2027-03-01', 40), { ...run('2027-02-28', 120), templateId: 'race' }];
     expect(longestWeeks(inputs({ plannedSessions: [], logs, templates: [...TEMPLATES, race] }), 'running', TODAY)?.longest?.minutes).toBe(40);
+  });
+
+  it('ends at the longest week of the plan, not at the easier ones before the day', () => {
+    const kinds = [90, 50].map((m) => ({ id: `r${m}`, name: 'Lange duurloop', type: 'cardio', sport: 'running', durationVariants: { full: m, short: m } })) as unknown as SessionTemplate[];
+    const program = { startDate: '2027-03-01', phases: [{ id: 'build', name: 'Opbouw', weekCount: 10 }] };
+    const line = longestWeeks(inputs({ program, templates: kinds, logs: [], plannedSessions: [plan('2027-03-10', 'r50'), plan('2027-03-17', 'r90'), plan('2027-03-24', 'r50'), plan('2027-03-31', 'r50')] }), 'running', '2027-05-08');
+    expect(line?.values.slice(line.nowIndex + 1)).toEqual([50, 90]);
   });
 });

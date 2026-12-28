@@ -38,6 +38,13 @@ describe('the exercises of Je stand', () => {
     expect(liftFacts([view('Optrekken met hulp', [['2027-02-20', -25], ['2027-03-01', -23.5]])], TODAY)).toEqual([]);
   });
 
+  it('an exercise that goes up again after a break is not stuck at its old best', () => {
+    const back: [string, number][] = [['2027-01-25', 60], ['2027-02-01', 65], ['2027-02-08', 70], ['2027-02-15', 75], ['2027-02-22', 80], ['2027-03-01', 85]];
+    expect(liftFacts([view('Squat', [['2026-03-05', 100], ...back])], TODAY)[0].stuckWeeks).toBe(0);
+    // Without a break in it: what you lift beside six weeks ago decides.
+    expect(liftFacts([view('Squat', [['2027-01-01', 100], ['2027-01-20', 60], ...back])], TODAY)[0].stuckWeeks).toBe(0);
+  });
+
   it('reads nothing after today', () => {
     expect(liftFacts([view('Later', [['2027-03-01', 40], ['2027-03-20', 60]])], TODAY)[0].now).toBe(40);
   });

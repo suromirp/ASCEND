@@ -8,7 +8,7 @@ import { plannedRaceMinutes } from '../../running/raceMinutes';
 import { spotForComplaint } from '../../body/bodyMap';
 import { openPain, spotWord } from './openPain';
 import type { InjuryNote } from '../../../models/injury';
-import type { MeterPart } from '../goalReadiness';
+import { LAST_DESCENT, type MeterPart } from '../goalReadiness';
 import { goalDetailsOf } from '../goalLabels';
 import { raceKm } from '../runGoalView';
 import { mostMissed, runVolume, type WeekLine } from './weekLines';
@@ -47,7 +47,7 @@ export function heldRow(i: StandingInputs, color: PictureColor): AnswerRow | und
 
 export function missedRow(i: StandingInputs): AnswerRow | undefined {
   const most = mostMissed(i);
-  return most && { id: 'often', question: text.often, answer: text.oftenOf(most.name, most.missed.filter(Boolean).length, most.missed.length), picture: { kind: 'bars', shares: most.missed.map((m) => (m ? 0 : 1)), color: 'run' }, target: { to: '/week' } };
+  return most && { id: 'often', question: text.often, answer: text.oftenOf(most.name, most.missed.filter(Boolean).length, most.missed.length), picture: { kind: 'bars', shares: most.missed.map((m) => (m ? 1 : 0)), color: 'run' }, target: { to: '/week' } };
 }
 
 /** In km beside what the race asks. Without a distance in the logs in time, beside the time the race takes. */
@@ -70,6 +70,8 @@ const plain = (part: MeterPart, n: number): string => (part.unit === 'min' ? tim
 
 /** Climb and descent together when both ask the same. Nothing done yet is said in words: "0 en 0" tells nobody anything. */
 function partText(parts: readonly MeterPart[]): string {
+  // The last descent is a moment, not an amount.
+  if (parts[0].name === LAST_DESCENT) return parts[0].bestDate === undefined ? text.noDescent(Math.round(parts[0].best / 7)) : text.daysAgo(parts[0].best);
   const need = amount(parts[0].unit, parts[0].need, parts[0].unit === 'km' || parts[0].unit === 'kg' ? 1 : 0);
   if (parts.every((p) => p.best === 0)) return text.nothingOf(need);
   const same = parts.every((p) => p.need === parts[0].need);
@@ -90,7 +92,7 @@ export function volumeRow(i: StandingInputs): AnswerRow | undefined {
 /** What the goal asks, as Ascend measures it: the pack, the climb, the longest day. */
 export function meterRows(i: StandingInputs, skip: readonly string[], color: PictureColor): AnswerRow[] {
   return (i.readiness?.meters ?? []).filter((m) => !skip.includes(m.key) && m.parts.length > 0)
-    .map((m) => ({ id: `meter-${m.key}`, question: (text.meters as Record<string, string>)[m.key] ?? m.label, answer: partText(m.parts), picture: { kind: 'part' as const, share: m.share, color }, target: GOAL }));
+    .map((m) => ({ id: `meter-${m.key}`, question: m.parts[0].name === LAST_DESCENT ? text.lastDescent : (text.meters as Record<string, string>)[m.key] ?? m.label, answer: partText(m.parts), picture: { kind: 'part' as const, share: m.share, color }, target: GOAL }));
 }
 
 export type LiftTrend = 'up' | 'same' | 'down' | 'early';

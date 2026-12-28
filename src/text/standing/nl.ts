@@ -23,12 +23,15 @@ export const nl = {
   ill: {
     answer: 'Eerst beter worden',
     above: (day: string) => `Je meldde ${day} een verkoudheid. Rustig wandelen of een rustige loop mag als je je goed voelt.`,
-    below: (day: string) => `Je meldde ${day} koorts of klachten op je borst, dus train nu niet. Wat je mist, hoef je niet in te halen.`,
+    below: (day: string) => `Je bent ziek sinds ${day} en hebt koorts of klachten op je borst, dus train nu niet. Wat je mist, hoef je niet in te halen.`,
     stomach: (day: string) => `Je meldde ${day} buikgriep, dus train nu niet. Wat je mist, hoef je niet in te halen.`,
-    step: 'Ik ben weer beter', worse: 'Toch koorts of klachten op je borst?',
+    step: 'Ik ben weer beter', worse: 'Ik heb nu koorts of klachten op mijn borst',
     since: 'Ziek sinds', sinceDays: (day: string, days: number) => (days < 1 ? day : `${day}, ${days} ${days === 1 ? 'dag' : 'dagen'}`),
     after: 'Als je beter bent', calm: (days: number) => `Eerst ${days} rustige dagen`,
     goal: 'Je doel', goalStays: 'Blijft staan',
+  },
+  spots: {
+    knie: 'knie', enkel: 'enkel', heup: 'heup', 'heup of lies': 'heup of lies', onderrug: 'onderrug', bovenrug: 'bovenrug', schouder: 'schouder', elleboog: 'elleboog', pols: 'pols', nek: 'nek', hamstring: 'hamstring', kuit: 'kuit', voet: 'voet', achillespees: 'achillespees', quadriceps: 'quadriceps', scheen: 'scheen', borst: 'borst', buik: 'buik', bil: 'bil', onderarm: 'onderarm',
   },
   pain: {
     answer: (spot: string) => `Eerst je ${spot}`,
@@ -53,6 +56,7 @@ export const nl = {
     notYet: 'Je plan begint bijna', first: 'Je eerste training komt nog', going: 'Je bent begonnen', planned: 'Je plan is begonnen', again: 'Je bent weer bezig',
     notYetLine: (day: string) => `Je plan begint ${day}. Voor die tijd hoef je geen training te doen.`,
     firstLine: 'Na twee volle weken zie je hier of je op schema ligt.',
+    ready: 'Je plan staat klaar', againLine: 'Je hebt de laatste twee weken niet getraind. Met één training ben je weer begonnen.',
     goingLine: (done: number, lately: boolean) => `Je deed ${lately ? `de laatste twee weken ${trainings(done)}` : `al ${trainings(done)}`}. Na twee volle weken zie je hier of je op schema ligt.`,
     next: 'Je eerste training', nextAgain: 'Je volgende training', what: (name: string, day: string) => `${name}, ${day}`,
     week: 'Trainingen deze week', weekOf: (done: number, planned: number) => `${done} van ${planned} gedaan`,
@@ -111,6 +115,7 @@ export const nl = {
   },
   rows: {
     and: ' en ', nothingOf: (need: string) => `Nog niets van ${need}`, days: (n: string) => `${n} dagen`,
+    lastDescent: 'Laatste afdaling', daysAgo: (n: number) => (n === 0 ? 'Vandaag' : `${n} ${n === 1 ? 'dag' : 'dagen'} geleden`), noDescent: (count: number) => `Niet in de laatste ${count} weken`,
     meters: { rugzak: 'Rugzak', hoogte: 'Stijgen en dalen', stijgen: 'Stijgen', dalen: 'Dalen', dagen: 'Dagen achter elkaar', dagenOpRij: 'Dagen achter elkaar', langsteDag: 'Langste dag', langsteInspanning: 'Langste inspanning', langsteRit: 'Langste rit', langsteFiets: 'Langste fietsrit', langsteLoop: 'Langste loop', klimmen: 'Klimmen' },
     held: (count: number) => `Volgehouden, ${weeks(count)}`, heldOf: (done: number, planned: number) => `${done} van ${trainings(planned)}`,
     longestRun: 'Langste loop', longestOut: 'Langste keer op pad', kmWeek: 'Kilometers per week', minutesWeek: 'Looptijd per week',

@@ -23,12 +23,15 @@ export const en: typeof nl = {
   ill: {
     answer: 'Get better first',
     above: (day) => `You reported a cold ${day}. Easy walking or an easy run is fine if you feel up to it.`,
-    below: (day) => `You reported fever or chest symptoms ${day}, so do not train now. You do not have to catch up on what you miss.`,
+    below: (day) => `You have been ill since ${day} and have a fever or chest symptoms, so do not train now. You do not have to catch up on what you miss.`,
     stomach: (day) => `You reported stomach flu ${day}, so do not train now. You do not have to catch up on what you miss.`,
-    step: 'I feel better again', worse: 'A fever or chest complaints after all?',
+    step: 'I feel better again', worse: 'I now have a fever or chest symptoms',
     since: 'Ill since', sinceDays: (day, days) => (days < 1 ? day : `${day}, ${days} ${days === 1 ? 'day' : 'days'}`),
     after: 'Once you are better', calm: (days) => `${days} easy days first`,
     goal: 'Your goal', goalStays: 'Stays as it is',
+  },
+  spots: {
+    knie: 'knee', enkel: 'ankle', heup: 'hip', 'heup of lies': 'hip or groin', onderrug: 'lower back', bovenrug: 'upper back', schouder: 'shoulder', elleboog: 'elbow', pols: 'wrist', nek: 'neck', hamstring: 'hamstring', kuit: 'calf', voet: 'foot', achillespees: 'Achilles tendon', quadriceps: 'quadriceps', scheen: 'shin', borst: 'chest', buik: 'stomach', bil: 'glute', onderarm: 'forearm',
   },
   pain: {
     answer: (spot) => `Pain comes first: ${spot}`,
@@ -53,6 +56,7 @@ export const en: typeof nl = {
     notYet: 'Your plan starts soon', first: 'Your first session is coming', going: 'You have started', planned: 'Your plan has started', again: 'You are back at it',
     notYetLine: (day) => `Your plan starts ${day}. You do not have to train before then.`,
     firstLine: 'After two full weeks you see here whether you are on course.',
+    ready: 'Your plan is ready', againLine: 'You have not trained in the last two weeks. One session and you are going again.',
     goingLine: (done, lately) => `${lately ? `You did ${trainings(done)} in the last two weeks` : `You already did ${trainings(done)}`}. After two full weeks you see here whether you are on course.`,
     next: 'Your first session', nextAgain: 'Your next session', what: (name, day) => `${name}, ${day}`,
     week: 'Sessions this week', weekOf: (done, planned) => `${done} of ${planned} done`,
@@ -111,6 +115,7 @@ export const en: typeof nl = {
   },
   rows: {
     and: ' and ', nothingOf: (need) => `Nothing yet of ${need}`, days: (n) => `${n} days`,
+    lastDescent: 'Last descent', daysAgo: (n) => (n === 0 ? 'Today' : `${n} ${n === 1 ? 'day' : 'days'} ago`), noDescent: (count) => `Not in the last ${count} weeks`,
     meters: { rugzak: 'Pack', hoogte: 'Up and down', stijgen: 'Climbing', dalen: 'Descending', dagen: 'Days in a row', dagenOpRij: 'Days in a row', langsteDag: 'Longest day', langsteInspanning: 'Longest effort', langsteRit: 'Longest ride', langsteFiets: 'Longest bike ride', langsteLoop: 'Longest run', klimmen: 'Climbing' },
     held: (count) => `Kept up, ${weeks(count)}`, heldOf: (done, planned) => `${done} of ${trainings(planned)}`,
     longestRun: 'Longest run', longestOut: 'Longest time out', kmWeek: 'Kilometres per week', minutesWeek: 'Running time per week',

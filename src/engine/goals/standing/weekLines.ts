@@ -29,6 +29,8 @@ export interface WeekLine {
   nowIndex: number;
   /** The first one in the picture, and the longest one you did lately with its week. */
   first?: number;
+  /** The longest one in the picture, also when it was a while ago. */
+  peak?: number;
   longest?: { minutes: number; index: number };
   /** The longest one still in the plan. */
   ahead?: number;
@@ -36,7 +38,7 @@ export interface WeekLine {
   complete: boolean;
 }
 
-const kmOf = (l: Pick<SessionLog, 'cardioData' | 'outdoorData'>): number => (l.outdoorData ?? l.cardioData)?.distanceKm ?? 0;
+export const kmOf = (l: Pick<SessionLog, 'cardioData' | 'outdoorData'>): number => (l.outdoorData ?? l.cardioData)?.distanceKm ?? 0;
 
 const dayOf = (i: Pick<StandingInputs, 'plannedSessions'>) => {
   const byId = plannedByIdOf(i.plannedSessions);
@@ -70,7 +72,7 @@ export function longestWeeks(i: StandingInputs, sport: DoneSport, until: string)
     if (at >= 0) values[at] = Math.max(values[at] ?? 0, d.minutes);
   }
   const behind = values.flatMap((m, index) => (m === null ? [] : [{ minutes: m, index }]));
-  const lately = done.filter((d) => daysBetween(d.day, i.today) < NOW_DAYS[sport]).map((d) => ({ minutes: d.minutes, index: daysBetween(from, mondayOfWeek(d.day)) / 7 }));
+  const lately = done.filter((d) => daysBetween(d.day, i.today) <= NOW_DAYS[sport]).map((d) => ({ minutes: d.minutes, index: daysBetween(from, mondayOfWeek(d.day)) / 7 }));
   const plan: RoadPlan = { program: i.program, templates: i.templates, sessions: i.plannedSessions };
   const run = sport === 'running' ? runRoad(plan, until, i.today, i.logs) : undefined;
   const hike = sport === 'hiking' ? hikeRoad(plan, until, i.today, i.logs) : undefined;
@@ -85,7 +87,7 @@ export function longestWeeks(i: StandingInputs, sport: DoneSport, until: string)
   if (behind.length === 0 && still.length === 0) return undefined;
   return {
     values: [...values, ...coming], from, nowIndex,
-    ...(behind.length > 0 ? { first: behind[0].minutes } : {}),
+    ...(behind.length > 0 ? { first: behind[0].minutes, peak: Math.max(...behind.map((b) => b.minutes)) } : {}),
     ...(lately.length > 0 ? { longest: lately.reduce((a, b) => (b.minutes > a.minutes || (b.minutes === a.minutes && b.index > a.index) ? b : a)) } : {}),
     ...(still.length > 0 ? { ahead: Math.max(...still) } : {}),
     complete: !!road && !road.stops && !!i.program && mondayOfWeek(until) <= programEndDate(i.program),
