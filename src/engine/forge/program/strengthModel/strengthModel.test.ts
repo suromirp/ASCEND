@@ -10,6 +10,7 @@ import { onDumbbellBasis, usedBefore, lastDateBefore } from './readBasis';
 import { warmupSets } from './warmupSets';
 import { readMacroFactorRows } from '../../../integrations/macrofactorImport';
 import { resolveStrengthSettings } from '../strengthSettings/strengthSettings';
+import { DEFAULT_PROFILE } from '../strengthSettings/gymProfile';
 import { candidatesFor } from '../strengthWeights';
 
 const ex = (id: string) => exerciseById(id)!;
@@ -756,6 +757,62 @@ describe('rounding to the nearest weight is not a step', () => {
     expect(p.sets[0].weightKg).toBe(22.5);
     expect(p.kind).toBe('same');
     expect(p.reason).not.toContain('lichter');
+  });
+});
+
+describe('a last weight your gym cannot make: the sentences fit the weight that is asked', () => {
+  const db = ex('incline-dumbbell-press');
+  // A rack of 1, 3, 5, 7, 9, 11.5, 14 and so on.
+  const profile = { ...DEFAULT_PROFILE, dumbbells: { startKg: 1, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 50 } };
+  const rack = [1, 3, 5, 7, 9, ...Array.from({ length: 16 }, (_, i) => 11.5 + 2.5 * i)];
+  const ask = (kg: number, reps: number, rir: number, over: Parameters<typeof resolveStrengthSettings>[0] = {}) => {
+    const sets = [work(reps, kg, rir), work(reps, kg, rir)];
+    return prescribe({ exercise: db, sessions: [{ date: '2026-09-01', sets }, { date: '2026-09-04', sets }], date: '2026-09-08', settings: resolveStrengthSettings({ profiles: [profile], activeProfileId: profile.id, ...over }), plan: { low: 10, high: 15, rir: 2 }, nearestOnMismatch: true })!;
+  };
+
+  it('more reps than last time asks 7 kg, and no sentence calls another weight the one below it', () => {
+    const p = ask(10, 3, 1);
+    expect(p.sets[0].weightKg).toBe(7);
+    expect(p.notice).toBe('Je vorige gewicht (10 kg) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.');
+  });
+
+  it('the top reached at 10 kg goes to 11.5, and that is 1.5 kg more and not 2.5', () => {
+    const p = ask(10, 15, 2);
+    expect(p.sets[0].weightKg).toBe(11.5);
+    expect(p.raised).toMatchObject({ fromKg: 10, stepKg: 1.5 });
+    expect(p.reason).toBe('1,5 kg erbij, je haalde vorige keer 15 met 2 over.');
+  });
+
+  it('the top reached at a weight that rounds up goes to that weight, not one further', () => {
+    for (const progression of ['weight_first', 'reps_first'] as const) {
+      const p = ask(28, 15, 2, { progression });
+      expect(p.sets[0].weightKg, progression).toBe(29);
+    }
+  });
+
+  it('the nearest weight is not called the same weight', () => {
+    const p = ask(16, 11, 2);
+    expect(p.sets[0].weightKg).toBe(16.5);
+    expect(p.kind).toBe('same');
+    expect(p.reason).toMatch(/^Dit gewicht ligt het dichtst bij dat van vorige keer\. Probeer /);
+  });
+
+  it('over many weights and reps: heavier is heavier, lighter is lighter, and the notice names only your last weight', () => {
+    for (let kg = 4; kg <= 40; kg += 0.5) {
+      if (rack.includes(kg)) continue;
+      for (const reps of [3, 6, 9, 12, 15, 17]) {
+        for (const rir of [0, 1, 2, 3]) {
+          const p = ask(kg, reps, rir);
+          const now = p.sets[0].weightKg;
+          const at = `${kg} kg x ${reps}, ${rir} over: ${now} kg, ${p.reason}`;
+          expect(rack, at).toContain(now);
+          expect(p.notice!.match(/[\d,]+ kg/g), at).toEqual([`${String(kg).replace('.', ',')} kg`]);
+          expect(p.reason, at).not.toMatch(/[Zz]elfde gewicht|blijft gelijk/);
+          if (/stap zwaarder|erbij|gewicht gaat rustig omhoog/.test(p.reason)) expect(now, at).toBeGreaterThan(kg);
+          if (/stap lichter|iets lichter|5% lichter|gewicht gaat rustig omlaag/.test(p.reason)) expect(now, at).toBeLessThan(kg);
+        }
+      }
+    }
   });
 });
 
