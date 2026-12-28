@@ -11,6 +11,7 @@ import { exerciseKey, fromTotalSource } from '../../forge/program/strengthHistor
 import { formatWeight } from '../../forge/program/strengthModel/prescription';
 import { isExtraSlot } from '../../forge/session/sessionExtras';
 import { isWorkSet } from '../../forge/session/workSets';
+import { kgLabel } from '../../../utils/kg';
 import { formatNumberNL } from '../../../utils/number';
 import { slotOf, type AskedDone } from './doneAsked';
 import type { DoneSetsRow, DoneSetWeights } from './doneModel';
@@ -53,38 +54,57 @@ function sizeOf(sets: readonly SetLog[]): string {
   return same ? `${sets.length} × ${reps}` : text.sets.count(sets.length);
 }
 
-// The weight of every set, when they were not all the same: each stands under its own reps, the unit once.
-function weightsOf(exercise: Exercise | undefined, sets: readonly SetLog[]): DoneSetWeights | undefined {
-  const assisted = exercise?.resistance === 'assisted_bodyweight';
-  const bodyweight = assisted || exercise?.resistance === 'bodyweight' || exercise?.resistance === 'pack_or_vest';
-  const shown = sets.map((s) => (s.weightKg === undefined ? '' : formatWeight(exercise, s.weightKg)));
-  if (new Set(shown).size < 2) return undefined;
-  // A set without a weight is nothing extra for your own body, and unknown for anything else.
-  const number = (kg: number | undefined) => (kg !== undefined ? formatNumberNL(assisted ? Math.abs(kg) : kg, 2) : bodyweight ? '0' : '?');
-  return { sets: sets.map((s) => ({ reps: repsOf(s), kg: number(s.weightKg) })), unit: text.sets.kg, ...(assisted ? { lead: text.sets.help } : {}) };
+const isBodyweight = (e: Exercise | undefined): boolean => e?.resistance === 'bodyweight' || e?.resistance === 'pack_or_vest';
+const isAssisted = (e: Exercise | undefined): boolean => e?.resistance === 'assisted_bodyweight';
+
+// The one weight of a row. The words for help and your own body are those of the app's language.
+function weightLabel(exercise: Exercise | undefined, kg: number): string {
+  if (isAssisted(exercise)) return kg === 0 ? text.sets.noHelp : `${text.sets.help} ${kgLabel(Math.abs(kg), 2)}`;
+  return kg === 0 && isBodyweight(exercise) ? text.sets.bodyweight : formatWeight(exercise, kg);
 }
+
+// The weight of every set, when they were not all the same: each stands under its own reps, the unit once. A set
+// without a known weight keeps an empty place: it is never zero.
+function weightsOf(exercise: Exercise | undefined, sets: readonly SetLog[]): DoneSetWeights | undefined {
+  const real = sets.some((s) => s.weightKg !== undefined && s.weightKg !== 0);
+  if (!real || new Set(sets.map((s) => s.weightKg)).size < 2) return undefined;
+  const number = (kg: number | undefined) => (kg === undefined ? '' : formatNumberNL(isAssisted(exercise) ? Math.abs(kg) : kg, 2));
+  return { sets: sets.map((s) => ({ reps: repsOf(s), kg: number(s.weightKg) })), unit: text.sets.kg, ...(isAssisted(exercise) ? { lead: text.sets.help } : {}) };
+}
+
+// Without a real weight in the row, "no help" may only stand when that is known of every set.
+function singleWeight(exercise: Exercise | undefined, sets: readonly SetLog[]): string | undefined {
+  const top = topWeight(exercise, sets);
+  if (!top || (isAssisted(exercise) && top.kg === 0 && sets.some((s) => s.weightKg === undefined))) return undefined;
+  return weightLabel(exercise, top.kg);
+}
+
+// Forge numbers the sets of the plan; one you added has another id.
+const ofPlan = (sets: readonly SetLog[]): number => sets.filter((s) => /:s\d+$/.test(s.rowId ?? '')).length;
 
 interface Entry { name: string; exercise: Exercise | undefined; sets: SetLog[]; slot: string | undefined; entry: ExerciseSetLog }
 
-// The sets of the plan each row stands for, so that the rows add up to the count in the title. Two entries in one
-// place share what was asked there: the last one takes what is left.
+// The asked sets each row stands for, so that the rows add up to the count in the title. Two entries in one place
+// share what was asked there: the last one takes what is left.
 function shares(entries: readonly Entry[], asked: AskedDone): (number | undefined)[] {
   const open = new Map(asked.slots);
   return entries.map(({ slot, sets }, i) => {
     const left = slot === undefined ? undefined : open.get(slot);
     if (slot === undefined || left === undefined) return undefined;
-    const share = entries.some((e, j) => j > i && e.slot === slot) ? Math.min(sets.length, left) : left;
+    const share = entries.some((e, j) => j > i && e.slot === slot) ? Math.min(ofPlan(sets), left) : left;
     open.set(slot, left - share);
     return share;
   });
 }
 
-// What stands under the name: what you did of what was asked, with what you did on top named apart.
+// What stands under the name: what you did of what was asked, with what you added named apart.
 function labelOf({ sets, slot }: Entry, share: number | undefined, asked: AskedDone | undefined): string {
   if (share === undefined) return asked && slot && isExtraSlot(slot) ? text.sets.extra(sets.length) : sizeOf(sets);
-  if (sets.length < share) return text.sets.partOf(sets.length, share);
-  if (sets.length === share) return sizeOf(sets);
-  return share === 0 ? text.sets.extra(sets.length) : text.sets.andExtra(share, sets.length - share);
+  const done = ofPlan(sets);
+  const extra = sets.length - done;
+  if (done < share) return extra > 0 ? text.sets.partAndExtra(done, share, extra) : text.sets.partOf(done, share);
+  if (extra === 0) return sizeOf(sets);
+  return share === 0 ? text.sets.extra(extra) : text.sets.andExtra(share, extra);
 }
 
 /** One row per exercise with at least one work set, in the order you did them. With `asked` what you left out
@@ -101,11 +121,12 @@ export function doneSets(log: SessionLog, logs: readonly SessionLog[], asked?: A
     const top = topWeight(e.exercise, e.sets);
     const before = top && lastLoad(e.entry, log, logs);
     const weights = weightsOf(e.exercise, e.sets);
+    const single = singleWeight(e.exercise, e.sets);
     return {
       name: e.name,
       asked: labelOf(e, share[i], asked),
       reps: e.sets.map(repsOf).join(' · '),
-      ...(weights ? { weights } : top !== undefined ? { weight: formatWeight(e.exercise, top.kg) } : {}),
+      ...(weights ? { weights } : single !== undefined ? { weight: single } : {}),
       heavier: top !== undefined && before !== undefined && top.load > before,
     };
   });

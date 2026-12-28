@@ -187,13 +187,14 @@ function sportReaction(log: SessionLog, template: SessionTemplate | undefined, o
 export const asksCalm = (note: string): boolean => [WORSE_TEXT, HARD_PLANNED_TEXT, HARD_LOOSE_TEXT, SPORT_HEAVY_TEXT, SPORT_PLAYED_TEXT].some((t) => note.startsWith(t));
 
 /**
- * The same note on a screen that just added work to tomorrow. The advice to take tomorrow easy drops out, and what
- * follows it (the sentence about progress) stays.
+ * The same note on a screen that just added work to tomorrow. Only the advice about tomorrow or the next training drops
+ * out, and what follows the note (the sentence about progress) stays. The note of a loose sport stays as it is. Empty:
+ * nothing is left worth a card ("Dit telt zwaarder dan gepland" alone is the app's bookkeeping).
  */
 export function noteBesideAddedWork(note: string): string {
-  const calm: [string, string][] = [[WORSE_TEXT, doneText.besideAdded.worse], [SPORT_HEAVY_TEXT, doneText.besideAdded.heavy], [SPORT_PLAYED_TEXT, doneText.besideAdded.played]];
+  const calm: [string, string][] = [[WORSE_TEXT, doneText.besideAdded.worse], [HARD_PLANNED_TEXT, ''], [HARD_LOOSE_TEXT, doneText.besideAdded.loose]];
   const found = calm.find(([from]) => note.startsWith(from));
-  return found ? `${found[1]}${note.slice(found[0].length)}` : note;
+  return found ? `${found[1]}${note.slice(found[0].length)}`.trim() : note;
 }
 
 export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number | 'unknown'; sportOff?: boolean; injuries?: readonly InjuryNote[] } = {}): string {

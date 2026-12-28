@@ -33,7 +33,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
 - Never change the kind of a training that has a log.
 - Never change a measured number, a date or an existing reference when a log is linked afterwards: fill only an empty
   `plannedSessionId`.
-- New source numbers never overwrite a trimmed log: only offered.
+- Never write new source numbers over a trimmed log: they are only offered.
 - Never let load, leg index or planning read the shown day of `logDay`: they keep `completedDate`.
 - Never let a deleted activity at the source change a log.
 
@@ -49,7 +49,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   (`onLate`), so close or clear nothing.
 - Write a new log through `add`, never with `getAll` and then `put`: the lists in memory are not shared between two tabs.
   Wait inside that transaction only for IndexedDB, or it closes.
-- A read-only check before `add` adds nothing.
+- No read-only check before `add`: it adds nothing.
 - A loose training has a key only while an attempt runs (`looseInFlight`: same training, same day). Keep its button off
   until saving is done, and free the key only when the row is still its own, or a third attempt writes beside the second.
 - An activity of the watch that is on its way is held on `externalId`, also with a `plannedSessionId`; otherwise it lands
@@ -75,8 +75,8 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   (`components/history/AdHocLogSheet.tsx#AdHocLogFlow`).
 
 ### Reading a log
-- A new log sheet function shows with `manage` too (`LogView.tsx`).
-- Strength rows add up to the verdict (`done/doneSets.ts`); tomorrow: `doneTomorrow.ts`.
+- A new function of the log sheet shows with `manage` too (`LogView.tsx`).
+- Strength rows add up to the verdict (`done/doneSets.ts`).
 - Reading `strengthData` or `gymProfileId` straight from a log misses the corrections. Use the selectors, or stand with a
   reason in `exerciseCorrection.scan.test.ts` or `gymCorrection.scan.test.ts`. Importing one proves nothing.
 - The sport that counts comes from `engine/history/sportOfLog.ts#sportOfLog`. `countedSport` or `customSport` alone misses

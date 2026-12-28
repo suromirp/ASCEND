@@ -130,8 +130,11 @@ export const nl = {
     partOf: (done: number, total: number) => `${done} van ${total} ${plural(total, 'set', 'sets')}`,
     extra: (n: number) => `${n} ${plural(n, 'set', 'sets')} extra`,
     andExtra: (n: number, extra: number) => `${n} ${plural(n, 'set', 'sets')} en ${extra} extra`,
+    partAndExtra: (done: number, total: number, extra: number) => `${done} van ${total} ${plural(total, 'set', 'sets')} en ${extra} extra`,
     kg: 'kg',
     help: 'hulp',
+    noHelp: 'geen hulp',
+    bodyweight: 'eigen gewicht',
   },
   next: {
     title: (name: string) => `Volgende ${name}`,
@@ -186,13 +189,12 @@ export const nl = {
     standsThen: (name: string) => `Dan staat ${name} klaar.`,
     rest: 'Morgen heb je rust.',
     next: (name: string, day: string) => `${capital(day)} staat ${name} klaar.`,
-    added: (names: string, minutes: number) => (minutes > 0 ? `${names} erbij, ongeveer ${minutesOf(minutes)} langer` : `${names} erbij`),
+    added: (names: string) => `${names} erbij`,
   },
   // The sentence of the coach on a screen that just added work to tomorrow (engine/today/coach.ts).
   besideAdded: {
     worse: 'Slechter dan normaal, dat hoort erbij. Goed slapen en eten kan helpen.',
-    heavy: 'Zwaar geweest.',
-    played: 'Zwaar gespeeld.',
+    loose: 'Dit was geen rustige loop.',
   },
 };
 

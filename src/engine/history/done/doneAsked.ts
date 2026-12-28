@@ -110,7 +110,8 @@ export function askedDone(input: AskedInput): AskedDone | undefined {
     if (!own && !leftOut.has(slot)) return undefined;
     count.asked += sets;
     if (!own) continue;
-    count.done += Math.min(own.sets, sets);
+    // A set you added is in neither number, so only the rows of the plan count.
+    count.done += own.rows.size;
     trained++;
     if (own.rows.size === sets) full++;
     // A set you added in the place of one of the plan cannot be told from a plan with fewer sets.

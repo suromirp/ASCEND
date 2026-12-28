@@ -198,19 +198,28 @@ export function RepeatsTile({ repeats }: { repeats: DoneRepeat[] }) {
   );
 }
 
-// One column per set, so that reps and kilos read as pairs. Beside a long name the block moves under it.
+// More columns than this do not fit beside each other at 360 px, so then the sets break into rows of the same length.
+const PAIRS_IN_A_ROW = 6;
+
+// One column per set, so that reps and kilos read as pairs, all columns as wide as the widest. The unit stands right
+// after the last set. Beside a long name the block moves under it.
 function SetPairs({ weights }: { weights: NonNullable<DoneSetsRow['weights']> }) {
-  const column = (top: string, bottom: string, key: number) => (
-    <span key={key} className="flex flex-col items-end whitespace-nowrap">
+  const count = weights.sets.length;
+  const perRow = count <= PAIRS_IN_A_ROW ? count : Math.ceil(count / Math.ceil(count / PAIRS_IN_A_ROW));
+  const lead = weights.lead ? 1 : 0;
+  const column = (top: string, bottom: string, at: { gridColumn: number; gridRow: number }, key: number, align = 'items-end') => (
+    <span key={key} className={`flex flex-col whitespace-nowrap ${align}`} style={at}>
       <span className="min-h-5 text-sm">{top}</span>
-      <span className="text-xs">{bottom}</span>
+      <span className="min-h-4 text-xs" style={ink}>{bottom}</span>
     </span>
   );
+  const at = (i: number) => ({ gridColumn: lead + (i % perRow) + 1, gridRow: Math.floor(i / perRow) + 1 });
+  const last = at(count - 1);
   return (
-    <span className="flex flex-wrap items-end justify-end gap-x-2.5 gap-y-1 tabular-nums" style={dim}>
-      {weights.lead && column('', weights.lead, -1)}
-      {weights.sets.map((set, i) => column(set.reps, set.kg, i))}
-      {column('', weights.unit, -2)}
+    <span className="grid justify-end gap-x-2 gap-y-1 tabular-nums" style={{ ...dim, gridTemplateColumns: `${lead ? 'auto ' : ''}repeat(${perRow}, 1fr) auto` }}>
+      {weights.lead && column('', weights.lead, { gridColumn: 1, gridRow: 1 }, -1)}
+      {weights.sets.map((set, i) => column(set.reps, set.kg, at(i), i))}
+      {column('', weights.unit, { ...last, gridColumn: last.gridColumn + 1 }, -2, 'items-start')}
     </span>
   );
 }

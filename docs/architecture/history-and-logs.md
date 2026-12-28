@@ -144,12 +144,19 @@ After strength the verdict and the rows must add up by eye (`engine/history/done
 
 - Every asked set done: "Alles gedaan". Some missing: the asked sets you did ("16 van 24 sets gedaan"), under it the
   asked exercises with at least one work set. Without a known plan: only the sets done.
-- A set on top of the plan and an added exercise are not in that count; their row says "extra".
+- A set you added and an added exercise are in neither number; their row says "extra", also beside a set of the plan
+  you skipped.
 - A row says "3 × 6" only when every set did 6 reps and Forge asked no other number. One weight stands once; different
-  weights stand per set, under their reps.
-- The screen speaks with one voice about tomorrow (`engine/history/done/doneTomorrow.ts`). With work that came back in
-  a training of tomorrow, "Morgen" names it, says neither "gewoon trainen" nor "houd het rustig", and the coach note
-  drops its advice about tomorrow (`engine/today/coach.ts#noteBesideAddedWork`). Legs that are not fresh stay said.
+  weights stand per set, under their reps, at most six in a row. A set without a known weight leaves its place empty,
+  never zero, and a row without one real weight has no line of weights.
+- The screen speaks with one voice about tomorrow (`engine/history/done/doneTomorrow.ts`). Work added by this screen
+  is only what this training left out and comes back tomorrow; an earlier leftover changes nothing. Then "Morgen" names
+  it (the minutes stay on the card), says neither "gewoon trainen" nor "houd het rustig", and legs that are not fresh
+  stay said.
+- The note of the coach then loses only its advice (`engine/today/coach.ts#noteBesideAddedWork`): "Houd het morgen
+  rustig" after "Slechter", "Houd je volgende training rustig" after a hard run (with nothing worth saying left there is
+  no note). "Morgen liever geen zware beendag" after a sport always stays. The note keeps the room of the longer one, so
+  "Ongedaan maken" moves nothing under the finger.
 
 ## A done training opened again
 

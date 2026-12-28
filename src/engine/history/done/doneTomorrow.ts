@@ -21,7 +21,7 @@ import { isPlainWalk } from '../sports';
 
 export interface DoneTomorrow {
   title: string;
-  /** `added`: what came back in this training, in words. */
+  /** `added`: what this training left out and comes back in this one, in words. */
   sessions: { id: string; name: string; note: string; added?: string; sport: SportKind; bodyweight: boolean }[];
   /** Absent when something argues against it that has its own place: pain, a note that asks for a calm day, or two
    * heavy trainings for the upper body. Then nothing here says that you can go on. */
@@ -42,13 +42,11 @@ export interface TomorrowInput {
 
 type AddedInput = Pick<TomorrowInput, 'log' | 'today' | 'plannedSessions' | 'templates' | 'model'> & { logs: readonly SessionLog[] };
 
-// What came back in this training, the same test as Forge. Nothing when it waits or was taken off again.
-function addedTo(session: PlannedSession, { plannedSessions, logs, templates, model }: AddedInput): string | undefined {
-  const rows = comesBackIn(session, { sessions: plannedSessions, logs, templates, model });
-  if (rows.length === 0) return undefined;
-  // A training with a fixed length gets no longer.
-  const minutes = session.plannedMinutes === undefined ? rows.reduce((n, r) => n + (r.minutes ?? 0), 0) : 0;
-  return text.tomorrow.added(joinNL(rows.map((r) => r.name)), minutes);
+// What the training on this screen left out and now stands in this one, the same test as Forge. Nothing when it waits
+// or was taken off again. What an earlier training left there was not added by this screen.
+function addedTo(session: PlannedSession, { log, plannedSessions, logs, templates, model }: AddedInput): string | undefined {
+  const rows = comesBackIn(session, { sessions: plannedSessions, logs, templates, model }).filter((r) => r.item.fromId === log.id);
+  return rows.length === 0 ? undefined : text.tomorrow.added(joinNL(rows.map((r) => r.name)));
 }
 
 /** The note of the coach as it may stand on the screen after this training. */

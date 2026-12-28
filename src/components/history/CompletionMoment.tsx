@@ -14,6 +14,7 @@ import { Icon } from '../core/icons';
 import { CompletionQuote } from './CompletionQuote';
 import { DoneMoment } from './done/DoneMoment';
 import { LeftOutCard } from './LeftOutCard';
+import { ReservedText } from './ReservedText';
 import { MeaningCardView } from '../running/MeaningCard';
 import { useMeaningCard } from '../running/useMeaningCard';
 import { TestVerdictCard } from '../running/TestVerdictCard';
@@ -126,12 +127,12 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
               </div>
             )}
 
-            {coachNote && (
+            {event.coachNote && (
               <p
-                className="completion-rise mt-5 border-l-2 pl-3 text-[14.5px] leading-snug"
+                className={`completion-rise mt-5 border-l-2 pl-3 text-[14.5px] leading-snug${coachNote ? '' : ' invisible'}`}
                 style={{ borderColor: 'var(--color-action)', color: 'var(--color-ink)', ...delay(440) }}
               >
-                {coachNote}
+                <ReservedText text={coachNote ?? ''} room={event.coachNote} />
               </p>
             )}
 
