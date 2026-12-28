@@ -84,8 +84,8 @@ export const TODAY_MISSION: SettingDef[] = [
     page: 'app',
     place: { in: 'bundel-gevoel' },
     title: 'Geluid',
-    note: 'Een paar lage tonen als je de app voor het eerst aanraakt en een alarm als een afteltimer afloopt, bijvoorbeeld bij rekken. Ook een klank bij een voltooide training.',
-    keywords: ['geluid', 'audio', 'tonen', 'klank', 'stil', 'trommel', 'uitzetten', 'timer', 'geluidseffecten'],
+    note: 'Een alarm als een afteltimer afloopt, bijvoorbeeld bij rekken, en een klank als je een training afrondt.',
+    keywords: ['geluid', 'audio', 'tonen', 'klank', 'stil', 'uitzetten', 'timer', 'geluidseffecten'],
     help: true,
   },
   {
