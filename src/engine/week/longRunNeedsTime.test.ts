@@ -23,6 +23,12 @@ describe('a long run that has to move', () => {
     expect(repairWeeks(check([long()], days(45, 45))).repairs).toMatchObject([{ sessionId: 'long', to: '2026-10-06' }]);
   });
 
+  it('never joins another training on a day without a set time while an empty day helps', () => {
+    const { sat: _sat, sun: _sun, ...weekdays } = days(60, 60);
+    const plan = [long(), row('upper', 'tpl_upper_a', '2026-10-10')];
+    expect(repairWeeks(check(plan, weekdays)).repairs).toMatchObject([{ sessionId: 'long', to: '2026-10-11' }]);
+  });
+
   it('and so does the proposal for one you put there yourself', () => {
     const yours = { lock: { by: 'user' as const, at: MONDAY } };
     const input = { ...check([row('legs', 'tpl_lower_a', MONDAY, yours), long({ ...yours, scheduledDate: '2026-10-06' })], { ...days(120, 45), fri: time(120) }), restDay: 7 };

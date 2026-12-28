@@ -210,9 +210,10 @@ export function repairWeeks(input: CheckInput): RepairResult {
     const slotDay = input.slotDays?.get(patternSlotOf(subject.templateId));
     if (slotDay) candidates.sort((a, b) => Number(isoWeekday(b) === slotDay) - Number(isoWeekday(a) === slotDay));
     // A long run or hike goes to a day with the time for it first; a day that is too short only when no other day helps.
+    // A day without a set time has room only when it is empty, as in `dayHasTime`.
     if (hasRole(t, 'long') || isHike(t.id)) {
       const long = plannedMinutes ?? subject.plannedMinutes ?? input.minutesOf?.(subject, t) ?? t.durationVariants.full;
-      const short = (d: string) => Number(tooLongFor(input.dailyTimeBudget, weekdayOf(d), long));
+      const short = (d: string) => Number(tooLongFor(input.dailyTimeBudget, weekdayOf(d), long) || !hasRoom(d, subject));
       candidates.sort((a, b) => short(a) - short(b));
     }
     // Short for the test or race of `alsoCheck`, so it gets its own length back when that goes.
