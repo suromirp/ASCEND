@@ -72,7 +72,7 @@ function stepKm(training: RouteTarget, shown: RouteProposal): number {
 
 /**
  * What a tap does: search, show the first loop of this search again, or say why not. `lead` is that first loop, and only
- * when something else is on the screen: the other kind or an "Andere lus".
+ * when something else is on the screen: the other kind or an "Andere route".
  */
 export function loopStep(i: { training: RouteTarget; deltaKm: number; dir: StepDirection; shown: RouteProposal; lead: RouteProposal | undefined }): { kind: 'search'; deltaKm: number } | { kind: 'lead' } | { kind: 'line'; line: string } {
   const { training, deltaKm, dir, shown, lead } = i;

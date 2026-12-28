@@ -65,6 +65,22 @@ describe('routeTarget', () => {
   });
 });
 
+describe('a race is its own distance', () => {
+  const race = byId('tpl_race');
+  it('with the distance of the race goal the loop is that long, whatever the minutes of the template give', () => {
+    // 60 minutes at the standard pace would give about 9 km.
+    expect(routeTarget({ template: race, date: '2027-03-13' }).distanceKm).toBeLessThan(10);
+    const t = routeTarget({ template: race, date: '2027-03-13', raceKm: 10 });
+    expect(t.distanceKm).toBe(10);
+    expect(t.run?.minutes).toBeUndefined();
+    expect(routeTarget({ template: race, date: '2027-03-13', raceKm: 21.1 }).distanceKm).toBe(21);
+  });
+  it('another training never reads it, and a broken number does not count', () => {
+    expect(routeTarget({ template: easy, date: '2026-11-12', raceKm: 10 })).toEqual(routeTarget({ template: easy, date: '2026-11-12' }));
+    expect(routeTarget({ template: race, date: '2027-03-13', raceKm: 0 })).toEqual(routeTarget({ template: race, date: '2027-03-13' }));
+  });
+});
+
 describe('wantsRoute, roundStart, resolveRouteStyle, targetText', () => {
   it('only a run training gets a route', () => {
     expect(wantsRoute(easy)).toBe(true);
@@ -228,7 +244,7 @@ describe('walking templates per phase', () => {
     expect(wantsRouteAt(recovery, 'recovery_walk')).toBe(true);
   });
 
-  it('a recovery walk searches only after a tap; the rest as the Lus zoeken setting says', () => {
+  it('a recovery walk searches only after a tap; the rest as the Route zoeken setting says', () => {
     expect(searchesOnOpen(recovery)).toBe(false);
     expect(searchesOnOpen(recovery, { minutes: 45 }, 'onzin')).toBe(false);
     expect(searchesOnOpen(recovery, { minutes: 45 }, 'withRecovery')).toBe(true);

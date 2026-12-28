@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { subscribePlaceStore } from '../../storage/route/places';
 import { prefetchSavedPlaces } from '../../storage/route/terrainPrefetch';
+import { wakeSearches } from '../../storage/route/searchMemory';
 
 // Prefetches the area map of your places a few seconds after opening and after saving a place;
 // not offline or in data saver mode. The rules are in storage/route/terrainPrefetch.ts.
@@ -11,6 +12,10 @@ const sparing = () =>
   (navigator.onLine === false || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true);
 
 export function usePlaceTerrainPrefetch(): void {
+  // The loops kept per start end after their days, also when no route is opened: this read removes the old ones.
+  useEffect(() => {
+    void wakeSearches();
+  }, []);
   useEffect(() => {
     let stop = false;
     let running = false;

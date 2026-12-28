@@ -80,7 +80,7 @@ describe('startView and maySearch: what the direction takes from the plan', () =
 });
 
 describe('the Briefing of an endurance run, far from Thuis', () => {
-  it('(a) a tap on Waar je nu bent: chip and line change at once, never again "De lus begint bij Thuis."', () => {
+  it('(a) a tap on Waar je nu bent: chip and line change at once, never again "De route begint bij Thuis."', () => {
     const plan = planStart({ mode: 'exact', home, picked: 'here' });
     expect(plan).toEqual({ kind: 'locate', chip: 'here', line: '' });
     expect(startView(plan).line).not.toContain(START_LINE_EXACT);

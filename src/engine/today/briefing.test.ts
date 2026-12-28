@@ -99,6 +99,13 @@ describe('a run with a connected watch', () => {
     expect(briefing(input({ date: '2026-11-12', session: plan('tpl_easy_run', '2026-11-12') }))?.map).toMatchObject({ search: 'open' });
     expect(briefing(input({ date: '2026-11-14', session: plan('tpl_easy_run', '2026-11-14') }))?.map).toMatchObject({ search: 'tap' });
   });
+  it('a race is as long as its goal says, also on the Briefing', () => {
+    const race = byId('tpl_race');
+    const of = (over: Partial<BriefingInput>) => briefing(input({ template: race, session: plan('tpl_race'), ...over }))?.map;
+    expect(of({ raceKm: 10 })).toMatchObject({ kind: 'route', target: { distanceKm: 10 } });
+    const without = of({});
+    expect(without?.kind === 'route' && without.target.distanceKm).not.toBe(10);
+  });
   it('sending failed: the watch row gets an amber dot and the full text', () => {
     expect(tile(briefing(input({ watchStatus: { kind: 'failed', reason: 'geen verbinding' } })), 'watch')).toMatchObject({ line: 'Versturen lukte niet. Afvinken gaat vanzelf.', tone: 'warn' });
   });
@@ -301,7 +308,7 @@ describe('a backpack training', () => {
     const at = (bodyKg?: number) => briefing(input({ template: heavy, session: plan('tpl_mountain_hike'), logs, bodyKg }))?.map;
     const withBody = at(75);
     const without = at(undefined);
-    if (withBody?.kind !== 'route' || without?.kind !== 'route') throw new Error('geen lus');
+    if (withBody?.kind !== 'route' || without?.kind !== 'route') throw new Error('geen route');
     expect(withBody.target).toStrictEqual(routeTarget({ template: heavy, date: TODAY, program: null, logs, bodyKg: 75 }));
     expect(withBody.target.distanceKm).toBeLessThan(without.target.distanceKm);
     expect(withBody.line).toBe('3 uur, ongeveer 8 km');
@@ -393,7 +400,7 @@ describe('Route voorstellen off', () => {
   });
 });
 
-describe('Lus zoeken (track 5)', () => {
+describe('Route zoeken (track 5)', () => {
   it('the advice is searching on opening, also for an old backup without the setting or a broken value', () => {
     expect(resolveRouteSearch(undefined)).toBe('open');
     expect(resolveRouteSearch('open')).toBe('open');

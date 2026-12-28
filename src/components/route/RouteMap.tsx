@@ -144,7 +144,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   tapActions?: (point: RoutePoint) => { label: string; run: () => void }[];
   // An "i" on the map for the sources and licences.
   onInfo?: () => void;
-  // Pick mode of "Via een punt": a tap sets a pin, "Lus erlangs" searches the loop. A tap does
+  // Pick mode of "Via een punt": a tap sets a pin, "Route erlangs" searches the loop. A tap does
   // no "Start hier" meanwhile.
   viaPick?: { onApply: (point: RoutePoint) => void; onCancel: () => void };
   // Only a pin ("Nieuwe plek"): the ring is where `pin` says and a tap reports the point. No
