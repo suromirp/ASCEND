@@ -252,7 +252,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
   },
   'route-start': {
     title: 'Startpunt van je route',
-    lead: 'Waar een voorgestelde route begint.',
+    lead: 'Waar een voorgestelde route begint en eindigt.',
     points: [
       { head: 'Waar je nu bent', text: 'het advies. Bij elke zoektocht komt één keer de vraag om je plek, op 50 m nauwkeurig, en die gaat naar de routeplanner (BRouter, anders Valhalla van FOSSGIS). Hij wordt niet als startpunt bewaard. Lukt het niet, dan wordt er niet gezocht: één regel zegt waarom, en je kiest Opnieuw, Thuis (als je die hebt) of Andere plek. Nooit stil bij Thuis, dat kan ver weg liggen als je op reis bent. Op het routescherm tik je op een plek in de rij, of op Andere plek, en de route voor deze training begint daar.' },
       { head: 'Thuis', text: 'je kiest hieronder Gebruik waar ik nu ben, bij je deur, of je tikt een punt op de kaart van je route en kiest Bewaar als plek, Maak dit Thuis. Dat punt gaat naar de routeplanner en wordt op dit toestel bewaard; het gaat mee in je back-up. Start hier op de kaart geldt alleen voor die zoektocht en verandert Thuis niet. Wis startpunt haalt Thuis weg.' },

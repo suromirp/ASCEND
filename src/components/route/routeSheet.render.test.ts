@@ -19,7 +19,7 @@ describe('the sheet Route, rendered', () => {
     const html = chosen(loop());
     expect(html).toMatch(/mx-primary[^>]*>GPX downloaden</);
     expect(html).not.toContain('hoogtemeters');
-    expect(html).not.toContain('zonder heen en terug');
+    expect(html).not.toContain('zonder stukken heen en terug');
     expect(html).not.toContain('Garmin Connect en sla');
   });
   it('with a way to share that is the main button, naming no app because the phone shows several, and GPX downloaden a text button', () => {

@@ -121,9 +121,9 @@ describe('the name says the shape', () => {
     expect(proposalTitle({ ...base, repeats: 6, deadEnds: 1 })).toBe('6 × de helling op en af');
   });
 
-  it('Avontuurlijk: "zonder heen en terug" only without a dead-end stretch', () => {
+  it('Avontuurlijk: "zonder stukken heen en terug" only without a dead-end stretch', () => {
     const adv: RouteProposal = { ...base, style: 'adventure', repeatedShare: 0 };
-    expect(proposalTitle(adv)).toBe('Route zonder heen en terug');
+    expect(proposalTitle(adv)).toBe('Route zonder stukken heen en terug');
     expect(proposalTitle({ ...adv, deadEnds: 1 })).toBe('Route met een stuk heen en terug');
     expect(proposalTitle({ ...adv, deadEnds: 2, hills: 3 })).toBe('Route langs 3 hellingen met twee stukken heen en terug');
   });
@@ -173,7 +173,7 @@ describe('the choice: a Y drops out when there is a better one', () => {
     expect(deadEnds(out.proposal.points)).toHaveLength(0);
     expect(out.proposal.distanceM).toBeCloseTo(lineLength(out.proposal.points), 6);
     expect(out.proposal.distanceM).toBeLessThan(lineLength(withSpur) - 250);
-    expect(proposalTitle(out.proposal)).toBe('Route zonder heen en terug');
+    expect(proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('Simpel does not stop at a fitting Y: the next candidate without a branch wins', async () => {
@@ -197,7 +197,7 @@ describe('edge cases of the whole search', () => {
   it('no slope nearby: Simpel finds nothing, Avontuurlijk is one loop without a branch', async () => {
     const plans = await proposeRoutes({ start: START, target: { distanceKm: 6, ascentM: 150 } }, straight);
     expect(plans.simple.ok).toBe(false);
-    expect(plans.adventure.ok && proposalTitle(plans.adventure.proposal)).toBe('Route zonder heen en terug');
+    expect(plans.adventure.ok && proposalTitle(plans.adventure.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('flat: out and back without branches is called that and has one dead-end stretch', async () => {

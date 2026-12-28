@@ -283,7 +283,7 @@ describe('outdoors plus a slope stays around the distance of the training', () =
     expect(row?.kind).toBe('spot');
     if (row?.kind !== 'spot') return;
     expect(row.spotLine).toMatch(/36 minuten lopen\.$/);
-    expect(row.facts).toBe('Geen route buiten: de helling is je route. Heuvel B, 3 keer op en neer, 100 hoogtemeters. Erheen en terug: 6 km. Meer past niet in 10 km: je mist ongeveer 200 hoogtemeters.');
+    expect(row.facts).toBe('Geen route buiten: je loopt alleen de helling. Heuvel B, 3 keer op en neer, 100 hoogtemeters. Erheen en terug: 6 km. Meer past niet in 10 km: je mist ongeveer 200 hoogtemeters.');
     expect(row.sum).toBe('Samen 10 km en 100 hoogtemeters.');
   });
 
@@ -309,7 +309,7 @@ describe('the other branches', () => {
   it('driving and the climb fills everything: no loop outdoors, and text and sum say the same', () => {
     const row = outdoorPlus({ outdoor: { distanceM: 10_000, ascentM: 110 }, target: TARGET, from: START, spots: [withLength(HILL, 1_000)], driveLimitMin: 30 });
     if (row?.kind !== 'spot') throw new Error('geen helling');
-    expect(row.facts).toBe('Geen route buiten: de helling is je route. Heuvel B, 5 keer op en neer, 200 hoogtemeters.');
+    expect(row.facts).toBe('Geen route buiten: je loopt alleen de helling. Heuvel B, 5 keer op en neer, 200 hoogtemeters.');
     expect(row.sum).toBe('Samen 10 km en 200 hoogtemeters.');
   });
 

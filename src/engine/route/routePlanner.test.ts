@@ -203,7 +203,7 @@ describe('Avontuurlijk: one loop along different slopes', () => {
     expect(first).toHaveLength(5);
     expect(out.proposal.repeatedShare).toBeLessThan(0.1);
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
-    expect(proposalTitle(out.proposal)).toMatch(/zonder heen en terug$/);
+    expect(proposalTitle(out.proposal)).toMatch(/zonder stukken heen en terug$/);
   });
 
   it('a point without a path nearby: another direction with three points again, not one point fewer', async () => {
@@ -219,7 +219,7 @@ describe('Avontuurlijk: one loop along different slopes', () => {
     expect(vias).toHaveLength(3);
     const route = fakeRoute();
     const out = await proposeAdventure({ start: START, target: { distanceKm: 8, ascentM: 0 } }, route);
-    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder heen en terug');
+    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('never asks more often than the limit, even when no loop fits', async () => {

@@ -71,7 +71,7 @@ describe('dead-end stretches of a loop: the approach does not count', () => {
     const line = walk(START, J, at(270, 300, J), J, ...loopPart, J, START);
     const route: RouteFn = async () => ({ ok: true, line: { source: 'brouter', points: line } });
     const out = await proposeAdventure({ start: START, target: { distanceKm: 5, ascentM: 0 } }, route);
-    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder heen en terug');
+    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
     expect(out.ok && out.proposal.deadEnds).toBeUndefined();
   });
 });
@@ -129,7 +129,7 @@ describe('Avontuurlijk: first a loop without a branch, even when the distance de
     const out = await proposeAdventure({ start: START, target: { distanceKm: f.km, ascentM: 0 }, terrain }, route);
     expect(calls.length).toBeGreaterThanOrEqual(2);
     expect(out.ok && out.proposal.deadEnds).toBeUndefined();
-    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder heen en terug');
+    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('a branch that stays (made up here) gets the amber line; the Rondje itself cuts it away', async () => {
@@ -164,7 +164,7 @@ describe('a stretch out and back is said once', () => {
   const twice = 'Een deel loop je twee keer.';
 
   it('without a stretch (0): title, no amber line, and walking twice is no sentence any more (a number, routeSheet#loopMark)', () => {
-    expect(proposalTitle(base)).toBe('Route zonder heen en terug');
+    expect(proposalTitle(base)).toBe('Route zonder stukken heen en terug');
     expect(deadEndLine(base)).toBeUndefined();
     expect(proposalNotes(base, target)).not.toContain(twice);
   });

@@ -108,7 +108,7 @@ describe('elevation gain with Rondje', () => {
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
     expect(out.proposal.hills).toBe(2);
     expect(out.proposal.ascentM).toBeGreaterThan(80);
-    expect(proposalTitle(out.proposal)).toBe('Route langs 2 hellingen, zonder heen en terug');
+    expect(proposalTitle(out.proposal)).toBe('Route langs 2 hellingen, zonder stukken heen en terug');
   });
 
   it('without an elevation gain target: stop at the first clean loop within the band, in the same direction', async () => {
