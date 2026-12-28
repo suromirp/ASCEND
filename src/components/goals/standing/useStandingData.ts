@@ -99,6 +99,6 @@ export function useStandingData() {
 
   return {
     today, inputs, program, curve, calendar, legNow, leg, weeks, mix, descent, checks, routeDescent, goalDay, goalPack, calibration,
-    rhythm, mainPast, restWeek, load, jump, empty: sessionLogs.length === 0,
+    adherence, rhythm, mainPast, restWeek, load, jump, empty: sessionLogs.length === 0,
   };
 }

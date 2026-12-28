@@ -117,7 +117,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
             <SummaryRow id="lange-loop-benen" title="Beenkracht de dag na de lange duurloop" facts={facts} onChange={(on) => void plan.changeSetting('Beenkracht de dag na de lange duurloop', { longRunThenLegs: on }, on ? 'Beenkracht mag de dag na de lange duurloop.' : 'Weer 48 uur tussen de lange duurloop en beenkracht.')} />
             <SummaryRow id="weekendblok" title="Weekendblok" facts={facts} onChange={(on) => void plan.changeSetting('Weekendblok', { weekendBlock: on }, on ? 'Heuvels en de lange duurloop weer achter elkaar.' : '48 uur tussen de heuvels en de lange duurloop.')} />
             <SummaryRow id="bundel-slepen" title="Trainingen slepen in Week" facts={facts} onClick={() => setSheet('bundel-slepen')} />
-            <SummaryRow id="volgorde-stand" title="Volgorde van Je stand" facts={facts} onClick={() => setSheet('volgorde-stand')} />
+            <SummaryRow id="volgorde-stand" title="Volgorde van Al je cijfers" facts={facts} onClick={() => setSheet('volgorde-stand')} />
           </>
         }
       >

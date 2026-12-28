@@ -21,7 +21,7 @@ Heuvels en lange duurloop achter elkaar
 Trainingen slepen in Week
 [button: Uitleg: Trainingen slepen in Week]
 Aan, ruilen
-[button: Volgorde van Je stand, Standaard]
-Volgorde van Je stand
-[button: Uitleg: Volgorde van Je stand]
+[button: Volgorde van Al je cijfers, Standaard]
+Volgorde van Al je cijfers
+[button: Uitleg: Volgorde van Al je cijfers]
 Standaard

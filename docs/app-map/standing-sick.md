@@ -8,15 +8,20 @@ Basis, week 1 van 4
 ## Je stand
 
 --- card 1 ---
-[button: BenenFris1 training werkt nog door] (aria: Benen: Fris, 1 training werkt nog door. Open Benen.)
-[button: BelastingRustigwordt 224, gewoonlijk 541] (aria: Belasting: Rustig, wordt 224, gewoonlijk 541. Open Belasting.)
-[button: RitmeNog nietsna twee weken] (aria: Ritme: Nog niets, na twee weken. Open Ritme.)
+Hardloopwedstrijd
+nog 18 weken
+### Eerst beter worden
+Je meldde vandaag een verkoudheid. Rustig wandelen of een rustige loop mag als je je goed voelt.
+[button: Ik ben weer beter]
+[button: Ik heb nu koorts of klachten op mijn borst]
 
 --- card 2 ---
-Tempo bij zone 2
-[button: Wat tempo bij zone 2 zegt]
-Je lopen hebben geen hartslag, daarom staat hier nog geen tempo.
+Ziek sinds
+Vandaag
+Als je beter bent
+Eerst 2 rustige dagen
+Je doel
+Blijft staan
 
 --- card 3 ---
-[button: Kracht1 oefening ging omhoog in 8 weken] (aria: Kracht: 1 oefening ging omhoog in 8 weken)
-[button: LopenTempo naast je test] (aria: Lopen: Tempo naast je test)
+[button: Al je cijfersBenen, belasting, ritme, tempo en meer]
