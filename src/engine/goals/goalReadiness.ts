@@ -19,10 +19,10 @@ export const COMPARE_DAYS = 28;
 
 type PartUnit = 'kg' | 'min' | 'm' | 'dagen' | 'km';
 
-/** One comparison within a meter: your best next to what the goal asks. */
 /** The part that holds the days since your last descent, a moment beside the other parts, which are amounts. */
 export const LAST_DESCENT = 'laatste afdaling';
 
+/** One comparison within a meter: your best next to what the goal asks. */
 export interface MeterPart {
   name: string;
   unit: PartUnit;

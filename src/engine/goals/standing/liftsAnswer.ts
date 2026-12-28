@@ -42,6 +42,9 @@ function stuckWeeks(all: readonly ForgePoint[], today: string): number {
   const points = all.slice(Math.max(0, all.findLastIndex((p, n) => n > 0 && daysBetween(all[n - 1].date, p.date) >= BREAK_DAYS)));
   const last = points.at(-1);
   if (!last || daysBetween(last.date, today) > ACTIVE_DAYS) return 0;
+  // Heavier than three trainings ago is no standstill, also below an older best.
+  const before = points.at(-1 - LEAST_TRIES);
+  if (!before || last.value > before.value) return 0;
   const best = Math.max(...points.map((p) => p.value));
   const at = points.findIndex((p) => p.value === best);
   return points.length - 1 - at >= LEAST_TRIES ? Math.floor(daysBetween(points[at].date, last.date) / 7) : 0;

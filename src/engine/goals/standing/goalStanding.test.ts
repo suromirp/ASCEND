@@ -341,6 +341,12 @@ describe('what the review found, each in its own words', () => {
     expect(standing({ injuries: [b, a] }).answer).toBe('Eerst je knie');
   });
 
+  it('of two complaints of the same weight the newest comes first', () => {
+    const [older, newer] = [note('Knie', 'matig', '2027-03-01', 'a'), note('Voet', 'matig', '2027-03-04', 'b')];
+    expect(standing({ injuries: [older, newer] }).answer).toBe('Eerst je voet');
+    expect(standing({ injuries: [newer, older] }).answer).toBe('Eerst je voet');
+  });
+
   it('whoever comes back and has not trained yet is told that, not "0 trainingen"', () => {
     const s = standing({ logs: [log('2027-01-10', 'run', 40)], adherence: NOT_YET });
     expect(s).toMatchObject({ answer: 'Je plan staat klaar', line: 'Je hebt de laatste twee weken niet getraind. Met één training ben je weer begonnen.' });

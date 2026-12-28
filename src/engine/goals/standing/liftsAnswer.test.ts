@@ -45,6 +45,11 @@ describe('the exercises of Je stand', () => {
     expect(liftFacts([view('Squat', [['2027-01-01', 100], ['2027-01-20', 60], ...back])], TODAY)[0].stuckWeeks).toBe(0);
   });
 
+  it('building up after a short break is no standstill', () => {
+    const days: [string, number][] = [['2026-12-28', 90], ['2027-01-04', 95], ['2027-01-07', 100], ['2027-02-01', 60], ['2027-02-08', 65], ['2027-02-15', 70], ['2027-02-22', 75], ['2027-03-01', 80]];
+    expect(liftFacts([view('Squat', days)], TODAY)[0].stuckWeeks).toBe(0);
+  });
+
   it('reads nothing after today', () => {
     expect(liftFacts([view('Later', [['2027-03-01', 40], ['2027-03-20', 60]])], TODAY)[0].now).toBe(40);
   });
