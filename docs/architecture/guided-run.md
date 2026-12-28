@@ -55,6 +55,14 @@ The log says when it woke, whether that helped, and how many satellites there we
 
 The phone can go on on another way during a run (`goOn` in `RouteCuesPlugin.java`, `goOnFrom` in `RouteFollower.java`): the new line is the
 same up to the crossing, so the place, the pace and the word you just heard stay. Past the crossing already, the places decide.
+On the map the other ways at the next two crossings stand as grey lines with what they cost in minutes (`engine/route/turns/otherWays.ts`,
+`useOtherWays.ts`); a tap takes one, after the code of the phone when it is locked, and the route you left is then the other way there.
+One request per crossing, only with the screen on, a network and an app that has `otherWay`. A way comes back on your own route within
+700 m and is at most a kilometre longer. Only at a turn of your route, not at every side street. The phone goes first: the map never
+shows a line that you do not hear.
+The planner's answer has no direction at its ends and names no turn there. So the lines are joined where neither has a turn, a way that begins or
+ends over your own route is refused, and the turn where the two part or meet is added when the planner leaves it out. Test with a crossing passed twice, a
+roundabout across the cut, and a planner that puts its points a little aside. The label (`wayLabel.ts`) stands on its own line, clear of your route and the buttons.
 Test choosing one past its crossing while you keep to the old way: you must hear "off". And test waking with a slow first place and with two
 underpasses on a phone that keeps its gps: a gps that comes back proves nothing.
 
