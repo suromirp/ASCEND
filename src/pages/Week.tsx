@@ -49,8 +49,7 @@ import { usePublicHolidays } from '../state/usePublicHolidays';
 import { quietHolidays } from '../engine/week/publicHolidays';
 import { returnShortens } from '../engine/history/durationScope';
 import { adjustedIdsOf, weekAdjustments } from '../engine/history/changeLog';
-import { placeReason } from '../engine/route/placeReason';
-import { patternDays } from '../engine/planning/planPass';
+import { usePlaceReason } from '../components/today/usePlaceReason';
 import { SeasonOverview } from '../components/planning/SeasonOverview';
 import { useSeasonHeader } from '../components/planning/useSeasonHeader';
 import { useRaceRoad } from '../components/planning/useRaceRoad';
@@ -158,12 +157,8 @@ export function WeekPage() {
   const position = program ? resolveProgramWeek(program, weekStart) : null;
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
   const selectedLog = selected ? sessionLogs.find((l) => l.plannedSessionId === selected.id) : undefined;
-  // "Waarom staat dit hier?": only from what is already stored.
-  const slotDays = useMemo(() => patternDays(templates, settings, settings.restDay ?? 1), [templates, settings]);
-  const selectedPlace = useMemo(
-    () => (selected ? placeReason({ session: selected, proposals: planChangeLog, patternDay: slotDays.get(selected.templateId), leavePeriods }) : undefined),
-    [selected, planChangeLog, slotDays, leavePeriods],
-  );
+  // "Waarom staat dit hier?"
+  const selectedPlace = usePlaceReason(selected);
 
   // Time done this week, the same sum as the week review (a loose training counts, a rest day does not).
   const plannedById = useMemo(() => plannedByIdOf(plannedSessions), [plannedSessions]);

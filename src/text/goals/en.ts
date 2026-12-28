@@ -4,6 +4,8 @@ const span = (weeks: number) => (weeks <= 1 ? 'One week' : `${weeks} weeks`);
 
 export const en: GoalsText = {
   zero: 'A 0 is not possible here. Fill in a higher number.',
+  readyAverage: (n, trek) =>
+    `This is the average of the ${n === 1 ? 'part' : `${n} parts`} below. Each part stops at 100%${trek ? ', so a heavy pack does not make up for a short day' : ''}.`,
   cautionTitle: 'Take care',
   caution: {
     trek_tent: 'Going alone? Without signal a satellite communicator is your safety net. Work out your water per day from your own sweat loss.',

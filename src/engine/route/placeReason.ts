@@ -1,13 +1,18 @@
 // "Waarom staat dit hier?" for a training in Week, only from what is already stored: the lock on
 // the row, the traces the planner sets, accepted proposals in the change log and the day of the
-// week pattern. Nothing new is saved, and when unknown it says so.
+// week pattern. Nothing new is saved. When no trace is left it says what the training is for and on which day the plan
+// puts it, never that something was not saved: that is about the app and answers nothing.
 
-import type { PlannedSession } from '../../models/training';
+import type { PlannedSession, SessionTemplate } from '../../models/training';
 import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange';
 import type { LeavePeriod } from '../../models/leave';
 import { formatWeekdayDayMonthNL, isoWeekday, localDateOf, weekdayLongNL } from '../../utils/dates';
 import { capitalize } from '../../utils/capitalize';
 import { coreText } from '../../text/core';
+import { placeText } from '../../text/place';
+import { hasRole, isTestOrRace } from '../planning/templateRoles';
+import { isLegHeavyTemplate } from '../planning/scheduler';
+import { isPlainWalk, templateSport } from '../history/sports';
 
 type PlaceReasonKind = 'catchUp' | 'proposal' | 'yours' | 'leave' | 'rule' | 'pattern' | 'unknown';
 
@@ -25,14 +30,28 @@ export interface PlaceReasonInput {
   // The fixed weekday (1 Monday to 7 Sunday) of this training in the week pattern, if any.
   patternDay?: number;
   leavePeriods?: LeavePeriod[];
+  // What the training is, so the answer can say what it is for.
+  template?: SessionTemplate;
+  // Still ahead and not done: only then the answer says that you can move it.
+  ahead?: boolean;
 }
 
-// Without a fixed day in the pattern or any other trace.
-export const UNKNOWN_PLACE = 'Waarom precies deze dag, is niet bewaard.';
-
-// The week pattern names another day than the one it sits on now.
-function otherPatternDay(patternDay: number, date: string): string {
-  return `Je weekpatroon zet hem op ${coreText.weekdaysLong[patternDay - 1]}. Waarom hij nu op ${weekdayLongNL(date)} staat, is niet bewaard.`;
+/** What a training is for, in one sentence that holds for every goal. */
+export function purposeOf(t: SessionTemplate): string | undefined {
+  const say = placeText.purpose;
+  if (hasRole(t, 'start_only')) return say.walkJog;
+  if (isPlainWalk(t)) return say.walk;
+  if (t.type === 'recovery') return say.rest;
+  if (hasRole(t, 'race')) return say.race;
+  if (hasRole(t, 'test')) return say.test;
+  if (t.type === 'strength') return hasRole(t, 'strength') ? (t.id === 'tpl_full_body' ? say.wholeBody : isLegHeavyTemplate(t) ? say.legs : say.upper) : say.wholeBody;
+  const sport = templateSport(t);
+  if (sport === 'hiking') return say.hike;
+  if (sport === 'cycling') return say.bike;
+  if (sport !== 'running') return undefined;
+  if (hasRole(t, 'long')) return say.longRun;
+  if (hasRole(t, 'hills') || hasRole(t, 'descent')) return say.hills;
+  return hasRole(t, 'hard_run') || hasRole(t, 'hard_load') ? say.fastRun : say.easyRun;
 }
 
 const day = (iso: string) => formatWeekdayDayMonthNL(iso);
@@ -87,12 +106,22 @@ function systemReason(s: PlannedSession, input: PlaceReasonInput): PlaceReason {
     return { kind: 'rule', text: `De planning ruilde hem van ${day(s.raceBlock.from)} naar hier, zodat je tempoloop of test niet naast zware benen staat.` };
   }
   const extra = s.afterGoal ? `Na je doel van ${day(s.afterGoal.date)} maakte de planning er een rustige loop van.` : undefined;
-  if (moved(s)) return { kind: 'rule', text: `De planning schoof hem hierheen van ${day(s.movedFromDate!)}. Welke regel dat was, is niet bewaard.`, ...(extra ? { extra } : {}) };
-  if (input.patternDay !== undefined && input.patternDay === isoWeekday(s.scheduledDate)) {
-    return { kind: 'pattern', text: `Volgens je weekpatroon: deze training staat op ${weekdayLongNL(s.scheduledDate)}.`, ...(extra ? { extra } : {}) };
+  const more = extra ? { extra } : {};
+  if (moved(s)) return { kind: 'rule', text: placeText.movedFrom(day(s.movedFromDate!)), ...more };
+  const { template, patternDay } = input;
+  const say = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
+  const purpose = template && purposeOf(template);
+  const weekday = weekdayLongNL(s.scheduledDate);
+  if (patternDay !== undefined && patternDay === isoWeekday(s.scheduledDate)) {
+    return { kind: 'pattern', text: say(purpose, placeText.usualDay(weekday)), ...more };
   }
-  const text = input.patternDay !== undefined && input.patternDay >= 1 && input.patternDay <= 7 ? otherPatternDay(input.patternDay, s.scheduledDate) : UNKNOWN_PLACE;
-  return { kind: 'unknown', text, ...(extra ? { extra } : {}) };
+  const known = patternDay !== undefined && patternDay >= 1 && patternDay <= 7;
+  if (known) return { kind: 'unknown', text: say(purpose, placeText.otherDay(coreText.weekdaysLong[patternDay - 1], weekday)), ...more };
+  // A walk is no training: what it is for is the whole answer, and its sheet has nothing to move.
+  if (template?.type === 'recovery' && purpose) return { kind: 'unknown', text: purpose, ...more };
+  // A race or test has its day for a reason, so it gets no invitation to move it.
+  const free = input.ahead && template && !isTestOrRace(template);
+  return { kind: 'unknown', text: say(purpose, free ? placeText.movable : placeText.planDay(weekday)), ...more };
 }
 
 export function placeReason(input: PlaceReasonInput): PlaceReason {

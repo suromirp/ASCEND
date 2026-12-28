@@ -38,6 +38,15 @@ export function tomorrowEntryOf(day: Pick<PlanDay, 'date' | 'strip' | 'stripRest
   return { kind: 'none' };
 }
 
+/**
+ * What a tap on a day on Vandaag opens: the one training or walk of that day, or else Week. Two trainings on one day
+ * leave the choice to Week, which shows them below each other.
+ */
+export function dayOpens(day: Pick<PlanDay, 'strip' | 'walk'>): { session: PlannedSession; name: string } | 'week' {
+  const only = day.strip.length === 1 ? day.strip[0] : day.strip.length === 0 ? day.walk : undefined;
+  return only ? { session: only.session, name: only.template.name } : 'week';
+}
+
 export function tomorrowText(entry: TomorrowEntry): string {
   if (entry.kind === 'training') {
     const names = entry.names ?? [];

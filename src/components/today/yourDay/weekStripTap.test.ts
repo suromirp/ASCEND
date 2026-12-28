@@ -24,7 +24,7 @@ describe('the strip as a control surface', () => {
     expect(html).toContain('gap-0');
   });
 
-  it('without tap (Vandaag) no day is a button and the space between the days stays', () => {
+  it('without tap no day is a button and the space between the days stays', () => {
     const html = renderToStaticMarkup(createElement(WeekStrip, { plan, today: '2026-11-19' }));
     expect(html).not.toContain('<button');
     expect(html).toContain('gap-1');

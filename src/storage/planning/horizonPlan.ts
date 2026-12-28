@@ -10,6 +10,7 @@ import { firstPlanSummary } from './firstPlanSummary';
 import { fixedRacesFor } from './fixedRaces';
 import { NO_PLAN_CHANGE, WHAT_STAYS, describeCounts } from '../../engine/goals/horizonChange';
 import { acceptConflicts, applyResolution, conflictsForGoals, newConflicts, type GoalConflict } from '../../engine/goals/goalConflicts';
+import { isPlainWalk } from '../../engine/history/sports';
 import { makeId } from '../../utils/id';
 import { addDays, isoWeekday, mondayOfWeek, todayISO } from '../../utils/dates';
 import { firstPlanLines, type FirstWeekRow } from '../../engine/planning/firstPlan';
@@ -64,7 +65,7 @@ function weekRows(after: PlannedSession[], templates: SessionTemplate[], from: s
   const byId = new Map(templates.map((t) => [t.id, t]));
   return after
     .filter((s) => s.status !== 'skipped' && s.scheduledDate >= from && s.scheduledDate <= until && byId.has(s.templateId))
-    .map((s) => { const t = byId.get(s.templateId)!; return { weekday: isoWeekday(s.scheduledDate), name: t.name, strength: t.type === 'strength', rest: t.type === 'recovery' }; });
+    .map((s) => { const t = byId.get(s.templateId)!; return { weekday: isoWeekday(s.scheduledDate), name: t.name, strength: t.type === 'strength', rest: t.type === 'recovery', walk: isPlainWalk(t) }; });
 }
 
 // The longest run between the start of the preparation and the race, in minutes.

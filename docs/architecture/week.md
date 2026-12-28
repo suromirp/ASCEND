@@ -17,8 +17,11 @@ ASCEND, missed, lapsed, before the start, still open in Forge, skipped, caught u
 done on another day, a fixed appointment, heavy legs. Above the days stands at most one box
 (`engine/week/weekList.ts#weekBox`): "Let op", else the rest day, else an extra training.
 
-The tap on a day of the strip opens the training done that day, or the list when there are more. That works in the
-review; on Vandaag the strip has no tap.
+The tap on a day of the strip opens, in the review, the training done that day, or the list when there are more. On
+Vandaag it opens the one training or walk of that day, or else Week (`engine/today/yourDay.ts#dayOpens`), and "Morgen" does
+the same when there is something to open. "Waarom staat dit hier?" is one answer for Vandaag and Week
+(`engine/route/placeReason.ts`): a lock, proposal or period when there is one, else what the training is for and its day.
+It never says that something was not saved.
 
 ## Warnings
 

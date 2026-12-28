@@ -2,7 +2,8 @@
 
 import type { Weekday } from '../../../models/goalEngineConfig';
 import { type DevicePermissions } from '../../core/deviceNotices';
-import { SPORT_LIST, type Sport } from '../../history/sports';
+import { parseWeekShape, SPORT_LIST, type Sport } from '../../history/sports';
+import { isStrengthTemplateId } from '../../week/weekShape';
 import { formatNumberNL } from '../../../utils/number';
 import { formatClock } from '../../../utils/clock';
 import type { SettingsFacts } from './summaryTypes';
@@ -28,6 +29,19 @@ const WEEKDAY_ORDER: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun
 
 export function trainingDays(f: SettingsFacts): number {
   return WEEKDAY_ORDER.filter((d) => (f.dailyTimeBudget[d]?.preferredMinutes ?? 0) > 0).length;
+}
+
+// The training days of a week you chose at the first questions, 1 Monday to 7 Sunday; empty without such a week.
+export function weekShapeDays(s: SettingsFacts['settings']): number[] {
+  const shape = parseWeekShape(s.weekShape);
+  if (!shape) return [];
+  return [...new Set(Object.entries(shape.days).filter(([id]) => id !== 'tpl_herstel').map(([, d]) => d))].sort((a, b) => a - b);
+}
+
+// A week you chose at the first questions without a strength day.
+export function weekWithoutStrength(s: SettingsFacts['settings']): boolean {
+  const shape = parseWeekShape(s.weekShape);
+  return !!shape && !Object.keys(shape.days).some(isStrengthTemplateId);
 }
 
 export function restDayIndex(f: SettingsFacts): number {

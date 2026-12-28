@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 import { Card, Eyebrow, PrimaryButton } from '../../core/ui';
+import { TextButton } from '../../core/TextButton';
+import type { TomorrowLine } from './useDayTaps';
 import { CheckGlyph, ValleyLines } from './glyphs';
+
+// "Morgen: ..." opens that training when there is one to open; a rest day is only text.
+function Tomorrow({ line: { text, open }, className = '' }: { line: TomorrowLine; className?: string }) {
+  if (!open) return <p className={`text-balance text-[13px] ${className}`} style={{ color: 'var(--color-ink-dim)' }}>{text}</p>;
+  return <TextButton tone="dim" icon="verder" onClick={open} data-sheet-from="" className={`text-left ${className}`}>{text}</TextButton>;
+}
 
 // On a day without a training this is the mission card of the screen, so it is the only one with contour lines.
 export function QuietDayCard({
@@ -24,7 +32,7 @@ export function QuietDayCard({
   linkLabel?: string;
   onLink?: () => void;
   // Such as "Morgen: duurloop, 40 min".
-  tomorrow?: string;
+  tomorrow?: TomorrowLine;
 }) {
   return (
     <section
@@ -43,7 +51,7 @@ export function QuietDayCard({
           {linkLabel && onLink ? (
             <button onClick={onLink} className="inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-medium" style={{ color: 'var(--color-ink-dim)' }}>{linkLabel}</button>
           ) : <span />}
-          {tomorrow && <span className="text-balance text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>{tomorrow}</span>}
+          {tomorrow && <Tomorrow line={tomorrow} />}
         </div>
       )}
     </section>
@@ -51,7 +59,7 @@ export function QuietDayCard({
 }
 
 // After ticking off, the mission becomes small. The moment itself, right after "Gedaan", is another screen.
-export function DoneTodayCard({ title, line, tomorrow, children }: { title: string; line: string; tomorrow?: string; children?: ReactNode }) {
+export function DoneTodayCard({ title, line, tomorrow, children }: { title: string; line: string; tomorrow?: TomorrowLine; children?: ReactNode }) {
   return (
     <Card className="flex items-start gap-3">
       <span
@@ -64,7 +72,7 @@ export function DoneTodayCard({ title, line, tomorrow, children }: { title: stri
       <div className="min-w-0 flex-1">
         <h2 className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{title}</h2>
         <p className="mt-0.5 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{line}</p>
-        {tomorrow && <p className="mt-2 text-balance text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>{tomorrow}</p>}
+        {tomorrow && <Tomorrow line={tomorrow} className={tomorrow.open ? '-mb-2' : 'mt-2'} />}
         {children}
       </div>
     </Card>

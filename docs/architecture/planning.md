@@ -220,7 +220,8 @@ The answers become what the planning already reads: goal, rest day, allowed days
 `AppSettings.weekShape`, the fixed sessions with their day (`engine/history/sports.ts#parseWeekShape`). The plan is always a
 proposal through `storage/planning/horizonPlan.ts#computeHorizonPlan`; Liever niet leaves the app empty. Its sentences come
 from the first full week of the preview (`engine/planning/firstPlan.ts#firstPlanLines`): the days, the number of strength
-sessions the plan really has, and the rest day. When the direction asks for more, that stands beside it
+sessions the plan really has, a walk as a walk, and the rest day Week shows: the recovery row, or else the fixed rest day
+when nothing stands on it. When the direction asks for more, that stands beside it
 (`ascend-admin/docs/decisions/2026-10-25-ask-first-then-plan.md`,
 `ascend-admin/docs/decisions/2026-11-23-one-plan-first-proposal.md`).
 

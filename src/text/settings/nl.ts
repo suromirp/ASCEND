@@ -1,6 +1,8 @@
 // The page with every switch of a card, a question or a proposal, by the place where you meet it.
 
 export const nl = {
+  // Beside Kracht, when your week has no strength day.
+  notInWeek: 'Niet in je week',
   groups: {
     week: 'Mijn week',
     goal: 'Mijn doel',

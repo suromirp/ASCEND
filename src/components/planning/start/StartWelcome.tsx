@@ -58,6 +58,7 @@ export function StartWelcome({ onHold }: { onHold: (hold: boolean) => void }) {
         <header className="flex flex-col gap-1">
           <Eyebrow>Welkom</Eyebrow>
           <h1 className="font-display text-[28px] leading-9" style={{ color: 'var(--color-ink)' }}>Welkom bij ASCEND</h1>
+          <p className="text-pretty text-base" style={{ color: 'var(--color-ink)' }}>{startText.what}</p>
         </header>
         {inAppleTab && (
           <Card className="flex flex-col gap-3">

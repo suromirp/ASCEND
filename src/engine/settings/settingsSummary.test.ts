@@ -93,6 +93,13 @@ describe('rowSummary: planning', () => {
     expect(s.value).toBe('Rust ma, 6 dagen');
     expect(s.sub).toBe('Hardlopen 3× per week');
   });
+
+  it('a week from the first questions counts its own days, and without a strength day Kracht does not say "Aan"', () => {
+    const settings = { ...facts().settings, weekShape: { days: { tpl_easy_run: 2, tpl_hill_intervals: 4, tpl_long_run: 6, tpl_herstel: 1 } } as never };
+    expect(groupSummary('planning', facts({ settings })).value).toBe('Rust ma, 3 dagen');
+    expect(groupSummary('forge', facts({ settings }))).toMatchObject({ value: 'Niet in je week', dim: true });
+    expect(groupSummary('forge', facts()).value).toBe('Aan');
+  });
 });
 
 describe('rowSummary: goal and treks', () => {

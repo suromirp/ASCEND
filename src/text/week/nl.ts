@@ -13,7 +13,11 @@ export const nl = {
   answerNotSaved: 'Je antwoord is niet bewaard. Probeer het zo nog eens.',
   stayed: 'Beide trainingen staan nog op hun eigen dag.',
   walk: (minutes: number) => `Wandelen op je eigen tempo, ${minutes} min.`,
+  alsoWalk: (days: string) => `Daarnaast wandel je op ${days}.`,
+  tomorrow: (what: string) => `Morgen: ${what}`,
   walkName: 'Wandeling',
+  openDay: (name: string, weekday: string) => `Open ${name} van ${weekday}`,
+  openWeek: (weekday: string) => `${weekday}, open je week`,
   gone: 'Sessie niet gevonden.',
   planStored: 'Je wijziging is opgeslagen. Het bijwerken daarna lukte niet; open ASCEND opnieuw als je hem niet ziet staan.',
   // In a proposal: trainings that get another length.

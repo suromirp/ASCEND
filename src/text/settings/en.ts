@@ -1,6 +1,7 @@
 import type { SettingsText } from './nl';
 
 export const en: SettingsText = {
+  notInWeek: 'Not in your week',
   groups: {
     week: 'My week',
     goal: 'My goal',

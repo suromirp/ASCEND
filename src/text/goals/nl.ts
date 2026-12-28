@@ -15,6 +15,9 @@ const span = (weeks: number) => (weeks <= 1 ? 'Een week' : `${weeks} weken`);
 
 export const nl = {
   zero: 'Een 0 kan hier niet. Vul een hoger getal in.',
+  // Under the ring of a goal: what the percentage is made of. The pack only counts for a trek.
+  readyAverage: (n: number, trek: boolean) =>
+    `Dit is het gemiddelde van ${n === 1 ? 'het onderdeel' : `de ${n} onderdelen`} hieronder. Elk onderdeel stopt bij 100%${trek ? ', dus een zware rugzak redt een korte dag niet' : ''}.`,
   cautionTitle: 'Let op',
   caution,
   // The day of a goal comes sooner than somebody can prepare for it. It informs; the choice stays.

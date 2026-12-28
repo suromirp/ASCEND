@@ -5,6 +5,7 @@ import type { PlannedSession, SessionLog, SessionTemplate, SessionVariant } from
 import { ExerciseLogger } from '../components/forge/exercises/ExerciseLogger';
 import { RescheduleDialog } from '../components/week/RescheduleDialog';
 import { WatchAskSheet } from '../components/integrations/WatchAskSheet';
+import { usePlaceReason } from '../components/today/usePlaceReason';
 import { resolveAfterRunQuestions } from '../engine/running/afterRun';
 import { SessionActionSheet } from '../components/today/SessionActionSheet';
 import { LogView } from '../components/history/LogView';
@@ -56,6 +57,7 @@ interface TodaySheetsProps {
 
 // Every layer Vandaag can open above its cards.
 export function TodaySheets({ program, settings, templateById, loggingSession, loggingTemplate, loggingVariant, loggingAtForm, setLoggingSession, setLoggingVariant, setLoggingAtForm, watchAskOpen, setWatchAskOpen, watchQuestion, actionSheetSession, actionSheetTemplate, actionSheetLog, setActionSheetSession, briefingFor, openLog, setOpenLog, shorter, setShorter, pendingProposal, setPendingProposal, suggestMoves, applyProposal, showFailure, proposeBackOnPlan, undoLog, isQuickComplete, startSession, handleMove, handleSuggestion, handleSkip }: TodaySheetsProps) {
+  const place = usePlaceReason(actionSheetSession);
   return (
     <>
       {loggingSession && loggingTemplate && (
@@ -91,6 +93,7 @@ export function TodaySheets({ program, settings, templateById, loggingSession, l
           template={actionSheetTemplate}
           program={program}
           quickComplete={isQuickComplete(actionSheetTemplate)}
+          placeReason={place}
           completedLog={actionSheetLog}
           onOpenLog={actionSheetLog ? () => setOpenLog(actionSheetLog) : undefined}
           onStart={(variant, feel, durationMinutes, extra) => {

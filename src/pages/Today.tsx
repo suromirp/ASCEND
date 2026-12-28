@@ -78,8 +78,9 @@ import { MORNING_ROUTINE, EVENING_ROUTINE } from '../data/stretches';
 import { Card, Eyebrow } from '../components/core/ui';
 import { DayRow, CreatineRow, YourDay, type YourDayEntry } from '../components/today/yourDay/DayRow';
 import { DoneTodayCard, QuietDayCard } from '../components/today/yourDay/QuietDayCard';
+import { useDayTaps } from '../components/today/yourDay/useDayTaps';
 import { todayMission } from '../engine/today/todayMission';
-import { looseTrainingDone, standingTomorrow, tomorrowEntryOf, tomorrowText, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
+import { looseTrainingDone, standingTomorrow, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
 import { flatChoice } from '../data/modalities';
 import { climbLimit } from '../engine/running/flatVersion';
 import { useTrainingPlaces } from '../components/route/useTrainingPlaces';
@@ -220,8 +221,7 @@ function TodayContent() {
     ? todayMission({ template: primaryTemplate, date: primary.scheduledDate, today, program, templates, logs: sessionLogs, paces, minutes: plannedRowMinutes(primary, primaryTemplate, program), exerciseCount, loweredAscentM, place: trainingPlaces?.[primary.id] })
     : undefined;
   // Tomorrow from the day plan, like the bar: what you already did today is gone, past Sunday too.
-  const tomorrow = tomorrowEntryOf(plan.day(addDays(today, 1)), program);
-  const tomorrowLine = `Morgen: ${tomorrowText(tomorrow)}`;
+  const { tomorrow, tomorrowLine, stripTap } = useDayTaps(plan, today, program, setActionSheetSession);
   // A quiet day already says there is nothing; "Morgen: Niets gepland" would repeat it.
   const quietTomorrow = tomorrow.kind === 'none' ? undefined : tomorrowLine;
   // Done today: a log that counts today (a MacroFactor training that began yesterday carries the file date but
@@ -492,7 +492,7 @@ function TodayContent() {
           )}
         </header>
         <DayWeatherStrip today={today} />
-        <WeekStrip plan={plan} today={today} />
+        <WeekStrip plan={plan} today={today} tap={stripTap} />
       </SkyBand>
 
       {/* Cards around the mission in a fixed order, at most two above it (engine/today/todayCards.ts). The mission has a
