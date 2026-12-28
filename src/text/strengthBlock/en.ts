@@ -119,7 +119,8 @@ export const en: StrengthBlockText = {
     allGone: 'Another length is no longer possible, your block has already run too long.',
   },
   goesOn: {
-    running: 'After this block your strength trainings go on until you choose a new one.',
+    same: 'After this block your strength trainings go on until you choose a new one.',
+    other: 'After this block other strength trainings are ready, until you choose a new block.',
     over: 'Your strength trainings go on until you choose a new block.',
   },
   change: {

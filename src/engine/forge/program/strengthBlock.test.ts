@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { PlannedSession } from '../../../models/training';
+import { buildDefaultProgramData } from '../../../data/defaultProgram';
+import { mondayOfWeek } from '../../../utils/dates';
 import { strengthBlockView } from './strengthBlock';
 import { NO_BLOCK_LINE } from './strengthTraining';
 
@@ -53,15 +55,24 @@ describe('strengthBlockView', () => {
     expect(v.trainings.map((t) => t.name)).toEqual(['Bovenlichaam A', 'Benen A', 'Bovenlichaam B']);
   });
 
-  it('says that the trainings go on after the end, only when the plan holds them', () => {
-    const row = (templateId: string, scheduledDate: string, status = 'planned') => ({ id: scheduledDate, templateId, scheduledDate, weekStartDate: scheduledDate, status, order: 0 }) as PlannedSession;
+  it('says what strength stands after the end, only when the plan holds it', () => {
+    const row = (templateId: string, scheduledDate: string, status = 'planned') => ({ id: scheduledDate, templateId, scheduledDate, weekStartDate: mondayOfWeek(scheduledDate), status, order: 0 }) as PlannedSession;
     const line = (today: string, planned: PlannedSession[], over: Partial<StrengthProgramStrategy> = {}) =>
-      strengthBlockView({ strategies: [strategy(over)], templates: TEMPLATES, strengthModel: undefined, today, planned }).goesOnLine;
-    expect(line('2026-11-20', [row('t_a', '2026-12-29')])).toBe('Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.');
-    expect(line('2027-01-02', [row('t_a', '2027-01-05')])).toBe('Je krachttrainingen lopen door tot je een nieuw blok kiest.');
-    // The last day itself, a skipped one, another training, one that is behind you, and a block without an end.
-    expect(line('2026-11-20', [row('t_a', '2026-12-28'), row('t_b', '2026-12-30', 'skipped'), row('t_x', '2026-12-30')])).toBeUndefined();
-    expect(line('2027-01-02', [row('t_a', '2026-12-30')])).toBeUndefined();
+      strengthBlockView({ strategies: [strategy(over)], templates: [...TEMPLATES, ...buildDefaultProgramData().templates], strengthModel: undefined, today, planned }).goesOnLine;
+    const same = 'Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.';
+    const over = 'Je krachttrainingen lopen door tot je een nieuw blok kiest.';
+    expect(line('2026-11-20', [row('t_a', '2026-12-29')])).toBe(same);
+    expect(line('2027-01-02', [row('t_a', '2027-01-05')])).toBe(over);
+    // After a block with new trainings the earlier ones stand there.
+    expect(line('2026-11-20', [row('tpl_upper_a', '2026-12-29')])).toBe('Na dit blok staan er andere krachttrainingen klaar, tot je een nieuw blok kiest.');
+    expect(line('2027-01-02', [row('tpl_upper_a', '2027-01-05')])).toBe(over);
+    // A block that ends midweek: the rest of that week is still its own.
+    const midweek = { plannedEndDate: '2026-12-30' };
+    expect(line('2026-11-20', [row('t_a', '2026-12-31')], midweek)).toBeUndefined();
+    expect(line('2026-11-20', [row('t_a', '2026-12-31'), row('t_a', '2027-01-05')], midweek)).toBe(same);
+    // A skipped one, a run, the one of today, and a block without an end.
+    expect(line('2026-11-20', [row('t_b', '2026-12-30', 'skipped'), row('tpl_easy_run', '2026-12-30')])).toBeUndefined();
+    expect(line('2027-01-05', [row('t_a', '2027-01-05')])).toBeUndefined();
     expect(line('2026-11-20', [row('t_a', '2026-12-29')], { plannedEndDate: undefined, plannedBlockWeeks: undefined })).toBeUndefined();
   });
 

@@ -121,7 +121,8 @@ export const nl = {
   },
   // What stays planned after the end of the block.
   goesOn: {
-    running: 'Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.',
+    same: 'Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.',
+    other: 'Na dit blok staan er andere krachttrainingen klaar, tot je een nieuw blok kiest.',
     over: 'Je krachttrainingen lopen door tot je een nieuw blok kiest.',
   },
   change: {

@@ -11,7 +11,7 @@ import { coreText } from '../../../text/core';
 import { addDays, daysBetween, formatDayMonthNL, mondayOfWeek } from '../../../utils/dates';
 import { workSetsOfLog } from '../../forge/muscles/muscleBudget';
 import { setsOf } from '../../forge/program/prescribedSets';
-import { blockEndDate, goesOnAfterEnd } from '../../forge/program/strengthBlock';
+import { blockEndDate, strengthAfterEnd } from '../../forge/program/strengthBlock';
 import { activeStrengthStrategy, blockWeeks } from '../../forge/program/strengthProgram';
 import { goalKindOf } from '../../goals/goalLabels';
 import { weeksUntil } from '../../goals/goalRoute';
@@ -59,6 +59,8 @@ const AXIS_ROOM = 0.13;
 // and a name that starts nearer the end than this is set against the end. A whole month is never left out, also on the
 // longest road, where four weeks are less wide than this.
 const MONTH_ROOM = 0.1;
+// What comes after a strength block is only worth a line when its end is near.
+const AFTER_BLOCK_DAYS = 14;
 // The pace that turns planned minutes into km is the middle one of this many last runs.
 const PACE_RUNS = 8;
 
@@ -174,8 +176,8 @@ function blockRoad(input: RoadInput): DoneRoad | undefined {
   const measure = measureOf('sets', false, input);
   const bars = measure && barsOf(input, 'sets', measure, first, weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), true);
   const { count, notes } = countOf(input);
-  const after = goesOnAfterEnd(strategy, input.plannedSessions, input.today) ? [strengthBlockText.goesOn.running] : [];
-  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...(count ? { count } : {}), notes: [...notes, ...after], ...(bars ? { bars } : {}) };
+  const after = daysBetween(input.today, end) <= AFTER_BLOCK_DAYS ? strengthAfterEnd(strategy, input.plannedSessions, input.templates, input.today) : undefined;
+  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...(count ? { count } : {}), notes: [...notes, ...(after ? [strengthBlockText.goesOn[after]] : [])], ...(bars ? { bars } : {}) };
 }
 
 function goalRoad(input: RoadInput, goal: TrainingGoal): DoneRoad {

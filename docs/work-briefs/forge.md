@@ -248,7 +248,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - In the sheet only Slim or Vast counts at once. Aim, trainings and emphasis change only on the screen Krachtblok with
   Akkoord; a second way to save loses the levels. The effect comes from `blockEffect`.
 - Offer a number of trainings only through `blockRoom.ts`; `planHoldsBlock` is only for the block unchanged.
-- On its last day the block still runs; its trainings stay after it on purpose (`strengthBlock.ts#goesOnAfterEnd`).
+- On its last day the block still runs.
 - Never import `strengthBlock.ts` in low modules such as `strengthTraining.ts`: that closes an import cycle. So
   `NO_BLOCK_LINE` lives there and `RUN_HILLS` in `aimBudget.ts`.
 - `focusTargets` stays for a block without `levels`; removing it changes a running week in silence. With `levels` the old
