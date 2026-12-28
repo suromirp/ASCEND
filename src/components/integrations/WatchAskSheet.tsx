@@ -38,7 +38,10 @@ export function WatchAskSheet({
   onAnswer,
   onReject,
   onClose,
+  over,
 }: {
+  // Opened from the screen after the training, so it lies over that screen.
+  over?: boolean;
   log: SessionLog;
   template: SessionTemplate | undefined;
   mode: AfterRunQuestions;
@@ -139,7 +142,7 @@ export function WatchAskSheet({
 
   return (
     <>
-      <SheetFrame closing={closing} sheetRef={sheetRef} onClose={requestClose} label={`${title}, ${AFTER_RUN_TEXT.row.toLowerCase()}`} scrollKey={String(step)} head={head} foot={foot}>
+      <SheetFrame closing={closing} sheetRef={sheetRef} over={over} onClose={requestClose} label={`${title}, ${AFTER_RUN_TEXT.row.toLowerCase()}`} scrollKey={String(step)} head={head} foot={foot}>
         <SheetMode.Provider value>
           <div className="quiet-form mt-4 flex flex-col gap-4">
             {step === 1 && info && (

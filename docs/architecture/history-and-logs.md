@@ -124,6 +124,22 @@ answer. `engine/integrations/activityFit.ts` judges whether an activity fits the
 and heart rate; it never changes one. Walking begins at 10:00 per km, or past your own easy pace when a slow test puts that
 beyond it, and at 12:00 for everybody.
 
+## The screen after a training opens by itself
+
+For a training the watch ticked off, the full screen opens by itself on Vandaag
+(`engine/history/done/doneAuto.ts`, `components/history/done/DoneAutoHost.tsx`): once per training, only of today or
+yesterday, oldest first, never over a sheet, moment or running training. The setting "Scherm na je training" switches it
+off. A recovery session has no such screen.
+
+- "Once" is `shown` on the note of the tick-off (`AutoLogged`), device only like the note itself: no backup field and no
+  migration. A training that never got its turn, because the screen was closed first, comes at the next start.
+- The question how it felt writes only `subjectiveFeel`, through the same `setLogFeedback` as the sheet. The other
+  questions, and "Klopt niet" while the note is still `asking`, are in that sheet, opened from the screen.
+- The card on Vandaag stays while the note is `asking`, also after that answer: it names the answer and opens the sheet
+  with it filled in. A partial answer never closes the only way to the other questions (effort, pain).
+- Whether the screen asks is judged when it opens, so nothing on it disappears while you read.
+- It takes no taps for its first 600 ms (`AUTO_TAP_GUARD_MS`).
+
 ## Backup and history
 
 An import only adds history: logs, milestones, proposals, series and mornings are written as new rows, checked in the same

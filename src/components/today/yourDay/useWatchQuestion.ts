@@ -36,16 +36,27 @@ export function useWatchQuestion(): WatchQuestion | undefined {
   const question = useMemo(() => openAfterRunQuestion(state, sessionLogs), [state, sessionLogs]);
   if (!question) return undefined;
   const template = templates.find((t) => t.id === question.log.templateId);
+  const { answer, reject } = watchAnswers(question, { setLogFeedback, undoLog });
   return {
     question,
     template,
     canReject: canRejectAutoLog(question.entry, question.log),
-    // After the answer on the log the question is done.
     answer: async (patch) => {
-      await setLogFeedback(question.log.id, patch);
-      await setAutoLoggedStatus(question.entry.externalId, 'done');
+      await answer(patch);
       // Then the calm moment with what it means, also for someone whose watch ticks off.
       showCalmMoment(question.log.id, isRestLog(question.log, templates));
+    },
+    reject,
+  };
+}
+
+/** What the sheet writes, also when it is opened from the screen after the training. */
+export function watchAnswers(question: AutoQuestion, { setLogFeedback, undoLog }: Pick<ReturnType<typeof useAppData>, 'setLogFeedback' | 'undoLog'>) {
+  return {
+    // After the answer on the log the question is done.
+    answer: async (patch: FeedbackPatch) => {
+      await setLogFeedback(question.log.id, patch);
+      await setAutoLoggedStatus(question.entry.externalId, 'done');
     },
     // Only the log that the app made itself, and only as long as that is allowed. The activity then comes back as a
     // normal proposal and is never ticked off by itself again.

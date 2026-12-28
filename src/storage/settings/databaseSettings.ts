@@ -36,6 +36,8 @@ export interface AppSettings extends PlanningSettings, BodySettings, RunningSett
   // A big proposal comes forward once as a sheet when the app opens (components/today/FirstAdviceHost.tsx). Absent =
   // on; off leaves the card.
   firstAdviceSheet?: boolean;
+  /** "Scherm na je training": it opens by itself for what the watch ticked off. Absent means on. */
+  doneScreenOpens?: boolean;
   // Which advice already came as a sheet: per advice id the day and how often you put it off
   // (engine/today/adviceFirst.ts). This is no answer to the advice; adviceResponses is not touched. Cleaned on import
   // (storage/core/migrations.ts#migrateFirstSheet).

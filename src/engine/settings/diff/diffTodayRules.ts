@@ -13,6 +13,7 @@ export const TODAY_RULES: AdviceRule[] = [
   choice('boven-missie', 'cardsAboveMission', 'bovenMissie'),
   flag('zweet-vragen', 'askSweat'),
   flag('advies-blad', 'firstAdviceSheet'),
+  flag('scherm-na-training', 'doneScreenOpens'),
   flag('twijfeltest', 'askDoubtTest'),
   flag('nieuwe-test', 'newTestOnStops'),
   flag('test-oud', 'testWhenOld'),

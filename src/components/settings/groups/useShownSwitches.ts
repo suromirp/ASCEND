@@ -88,6 +88,7 @@ export function useShownSwitches(): { switches: Record<ShownId, Switch>; legNote
     'sport-vragen': (on) => setCounting({ askNew: on }),
     'sport-zwaarte': (on) => setCounting({ askFelt: on }),
     'strava-tekst': flag('stravaText'),
+    'scherm-na-training': flag('doneScreenOpens'),
     // Forge
     'forge-1rm': forge('showOneRm'),
     'forge-extras': forge('showExtras'),

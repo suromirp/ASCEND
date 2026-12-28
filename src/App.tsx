@@ -7,6 +7,7 @@ import { AppDataProvider, useAppData } from './state/AppDataContext';
 import { BootScreen } from './components/core/BootScreen';
 import { PageLoading } from './components/core/PageLoading';
 import { CompletionMoment } from './components/history/CompletionMoment';
+import { DoneAutoHost } from './components/history/done/DoneAutoHost';
 import { UpdatePrompt, UpdatedNotice } from './components/core/UpdatePrompt';
 import { DeviceNoticesHost } from './components/core/DeviceNoticesHost';
 import { DeviceShellHost } from './components/core/DeviceShellHost';
@@ -412,6 +413,8 @@ function AppShell() {
       <AutoBackupHost ready={mainReady} />
       <PermissionWelcome ready={mainReady} />
       <CompletionMoment event={celebration} onDismiss={dismissCelebration} />
+      {/* For what the watch ticked off, the same screen opens by itself on Vandaag. */}
+      <DoneAutoHost ready={mainReady} />
     </>
   );
 }

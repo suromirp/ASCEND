@@ -6,7 +6,7 @@
 import { MetaRepo, SessionLogsRepo } from '../core/database';
 import { migrateWatchLeads } from '../core/migrations';
 import type { ExternalActivity } from '../../engine/integrations/activityImport/externalActivity';
-import { upsertAutoLogged, withAutoStatus, type AutoLogged, type AutoLoggedStatus } from '../../engine/core/autoTick';
+import { upsertAutoLogged, withAutoShown, withAutoStatus, type AutoLogged, type AutoLoggedStatus } from '../../engine/core/autoTick';
 import { clearWellness, pruneWellness, syncWellness } from './wellness';
 import { filterActivityDetails, nothingWanted, normalizeWatchUse, wellnessWanted, type WatchUse } from '../../engine/integrations/watchUse';
 import { historyStart } from '../../engine/integrations/watchAlign';
@@ -210,20 +210,36 @@ export async function setWatchUse(patch: Partial<WatchUse>): Promise<WatchUse> {
   return use;
 }
 
+// One write of the notes at a time: the screen marks a training as shown while the next one is still being ticked off.
+let noteQueue: Promise<unknown> = Promise.resolve();
+function writeNotes(change: (list: AutoLogged[]) => AutoLogged[]): Promise<void> {
+  const next = noteQueue.then(async () => {
+    const state = await getWatchState();
+    await putWatchState({ ...state, autoLogged: change(state.autoLogged) });
+  });
+  noteQueue = next.catch(() => undefined);
+  return next;
+}
+
 /**
  * Without a log for this activity there is no note and so no question: a failed tick-off stays an ordinary proposal.
  */
 export async function recordAutoTicked(externalId: string, now: Date = new Date()): Promise<boolean> {
   const log = (await SessionLogsRepo.getAll()).find((l) => l.externalId === externalId);
   if (!log) return false;
-  const state = await getWatchState();
-  await putWatchState({ ...state, autoLogged: upsertAutoLogged(state.autoLogged, { externalId, logId: log.id, at: now.toISOString(), status: 'asking' }) });
+  await writeNotes((list) => upsertAutoLogged(list, { externalId, logId: log.id, at: now.toISOString(), status: 'asking' }));
   return true;
 }
 
 export async function setAutoLoggedStatus(externalId: string, status: AutoLoggedStatus): Promise<void> {
-  const state = await getWatchState();
-  await putWatchState({ ...state, autoLogged: withAutoStatus(state.autoLogged, externalId, status) });
+  await writeNotes((list) => withAutoStatus(list, externalId, status));
+}
+
+/** The screen after this training was on show. */
+export async function markAutoShown(externalId: string): Promise<void> {
+  // The sync and the switches write the whole watch state outside this queue, so a note can very rarely be lost in
+  // between; the screen then comes once more.
+  await writeNotes((list) => withAutoShown(list, externalId));
 }
 
 // The fetch runs in the background at boot, and the card on Vandaag has to notice when it finishes.

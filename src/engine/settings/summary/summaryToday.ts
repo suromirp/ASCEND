@@ -60,6 +60,8 @@ export function todayRow(rowId: string, f: SettingsFacts): RowSummary | undefine
       return { checked: s.askGround !== false };
     case 'zweet-vragen':
       return { checked: s.askSweat !== false };
+    case 'scherm-na-training':
+      return { checked: s.doneScreenOpens !== false };
     case 'advies-blad':
       return { checked: s.firstAdviceSheet !== false, sub: 'Anders alleen de kaart op Vandaag' };
     case 'trillen':

@@ -36,7 +36,7 @@ import { WeightReminder } from '../components/body/WeightCard';
 import { useBlockEndRows, useCheckInRow, useJourneyRow, useCreatineRow, useWeightRow } from '../components/today/yourDay/yourDayRows';
 import { WatchActivityCard } from '../components/integrations/WatchActivityCard';
 import { useWatchQuestion } from '../components/today/yourDay/useWatchQuestion';
-import { afterRunTitle, AFTER_RUN_TEXT, withoutAskedTraining } from '../engine/running/afterRun';
+import { afterRunRowLabel, afterRunTitle, withoutAskedTraining } from '../engine/running/afterRun';
 import { WatchAlignCard } from '../components/integrations/WatchAlignCard';
 import { HeartAnchorNotice } from '../components/body/HeartAnchorNotice';
 import { MissedTrainingCard } from '../components/week/MissedTrainingCard';
@@ -282,7 +282,7 @@ function TodayContent() {
       done: false,
       word: 'hoe ging het',
       node: (
-        <DayRow label={AFTER_RUN_TEXT.row} template={t} onClick={() => setWatchAskOpen(true)} sheetFrom>
+        <DayRow label={afterRunRowLabel(watchQuestion.question.log)} template={t} onClick={() => setWatchAskOpen(true)} sheetFrom>
           {afterRunTitle(t?.name)}
         </DayRow>
       ),

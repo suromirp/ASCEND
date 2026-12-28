@@ -7,6 +7,8 @@ export const en: CoreText = {
   months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   minutes: (m) => `${m} min`,
+  feel: { better: 'Better', normal: 'Normal', worse: 'Worse' },
+  feelGiven: (word) => `Feeling: ${word} · add more`,
   hours: (h) => `${h} h`,
   hoursMinutes: (h, m) => `${h} h ${m} min`,
   listEnd: (start, last) => `${start} and ${last}`,

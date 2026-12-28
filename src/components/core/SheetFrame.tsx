@@ -2,16 +2,17 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Portal } from './Portal';
 import { SheetGrip } from './ui';
 
-// The head stays in view and only what is below it scrolls; `foot` is fixed below the scrolling part. All sheets
+// The head stays in view and only what is below it scrolls; `foot` is fixed below the scrolling part; `over` lays it
+// over a full screen. All sheets
 // share the height limits (`.animate-sheet-in` in index.css).
-export function SheetFrame({ closing, sheetRef, onClose, label, scrollKey, head, foot, children }: { closing: boolean; sheetRef: (node: HTMLElement | null) => void; onClose: () => void; label: string; scrollKey?: string; head: ReactNode; foot?: ReactNode; children: ReactNode }) {
+export function SheetFrame({ closing, sheetRef, onClose, label, scrollKey, head, foot, over = false, children }: { closing: boolean; sheetRef: (node: HTMLElement | null) => void; onClose: () => void; label: string; scrollKey?: string; head: ReactNode; foot?: ReactNode; over?: boolean; children: ReactNode }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   // A new step starts at its top.
   useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [scrollKey]);
   return (
     <Portal>
       <div
-        className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
+        className={`fixed inset-0 ${over ? 'z-[60]' : 'z-50'} flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
         onClick={onClose}
       >
         <div
