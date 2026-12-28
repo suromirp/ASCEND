@@ -100,6 +100,9 @@ describe('other roads', () => {
     expect(r?.bars?.unit).toBe('sets per week');
     expect(r?.bars?.axis[0].text).toBe('week 1');
     expect(r?.bars?.flag?.text).toMatch(/^blok klaar/);
+    expect(r?.notes.join(' ')).not.toContain('Na dit blok');
+    const on = road(l, { strategies: [block], plannedSessions: [plan('p', 'tpl_upper_a', addDays(start, 43))] });
+    expect(on?.notes).toContain('Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.');
   });
   it('a block that starts on a Thursday keeps its last week, with this training in it', () => {
     // Six weeks from a Thursday: the last day is today, a Wednesday in the seventh calendar week.

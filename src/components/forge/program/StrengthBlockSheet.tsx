@@ -72,6 +72,7 @@ export function StrengthBlockSheet({ onClose }: { onClose: () => void }) {
               <div className="flex flex-col gap-1">
                 <p className="text-sm leading-snug" style={INK}>{`Doel: ${aimLabel(view.aim)}`}</p>
                 {view.emphasisLine && <p className="text-sm leading-snug" style={INK}>{view.emphasisLine}</p>}
+                {view.goesOnLine && <p className="text-sm leading-snug" style={INK}>{view.goesOnLine}</p>}
                 {closedLine && <p className="text-sm leading-snug" style={INK}>{closedLine}</p>}
               </div>
             )}

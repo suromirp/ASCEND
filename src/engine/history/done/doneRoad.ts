@@ -6,11 +6,12 @@ import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { TrainingGoal } from '../../../models/goals';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
 import { doneText as text } from '../../../text/doneScreen';
+import { strengthBlockText } from '../../../text/strengthBlock';
 import { coreText } from '../../../text/core';
 import { addDays, daysBetween, formatDayMonthNL, mondayOfWeek } from '../../../utils/dates';
 import { workSetsOfLog } from '../../forge/muscles/muscleBudget';
 import { setsOf } from '../../forge/program/prescribedSets';
-import { blockEndDate } from '../../forge/program/strengthBlock';
+import { blockEndDate, goesOnAfterEnd } from '../../forge/program/strengthBlock';
 import { activeStrengthStrategy, blockWeeks } from '../../forge/program/strengthProgram';
 import { goalKindOf } from '../../goals/goalLabels';
 import { weeksUntil } from '../../goals/goalRoute';
@@ -172,7 +173,9 @@ function blockRoad(input: RoadInput): DoneRoad | undefined {
   if (weeks > MAX_BARS) return undefined;
   const measure = measureOf('sets', false, input);
   const bars = measure && barsOf(input, 'sets', measure, first, weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), true);
-  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...countOf(input), ...(bars ? { bars } : {}) };
+  const { count, notes } = countOf(input);
+  const after = goesOnAfterEnd(strategy, input.plannedSessions, input.today) ? [strengthBlockText.goesOn.running] : [];
+  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...(count ? { count } : {}), notes: [...notes, ...after], ...(bars ? { bars } : {}) };
 }
 
 function goalRoad(input: RoadInput, goal: TrainingGoal): DoneRoad {

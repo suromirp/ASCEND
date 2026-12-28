@@ -8,11 +8,11 @@ import { strengthBlockView, type StrengthBlockView } from '../../../engine/forge
 import { todayISO } from '../../../utils/dates';
 
 export function useStrengthBlock(): StrengthBlockView {
-  const { strengthProgramStrategies, templates, settings } = useAppData();
+  const { strengthProgramStrategies, templates, settings, plannedSessions } = useAppData();
   const today = todayISO();
   return useMemo(
-    () => strengthBlockView({ strategies: strengthProgramStrategies, templates, strengthModel: settings.strengthModel, caps: settings, today }),
-    [strengthProgramStrategies, templates, settings, today],
+    () => strengthBlockView({ strategies: strengthProgramStrategies, templates, strengthModel: settings.strengthModel, caps: settings, today, planned: plannedSessions }),
+    [strengthProgramStrategies, templates, settings, today, plannedSessions],
   );
 }
 

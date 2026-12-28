@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
+import type { PlannedSession } from '../../../models/training';
 import { strengthBlockView } from './strengthBlock';
 import { NO_BLOCK_LINE } from './strengthTraining';
 
@@ -50,6 +51,18 @@ describe('strengthBlockView', () => {
     expect(v.weeks).toBe(8);
     expect(v.factLine).toBe('3 keer per week, blok tot 28 december');
     expect(v.trainings.map((t) => t.name)).toEqual(['Bovenlichaam A', 'Benen A', 'Bovenlichaam B']);
+  });
+
+  it('says that the trainings go on after the end, only when the plan holds them', () => {
+    const row = (templateId: string, scheduledDate: string, status = 'planned') => ({ id: scheduledDate, templateId, scheduledDate, weekStartDate: scheduledDate, status, order: 0 }) as PlannedSession;
+    const line = (today: string, planned: PlannedSession[], over: Partial<StrengthProgramStrategy> = {}) =>
+      strengthBlockView({ strategies: [strategy(over)], templates: TEMPLATES, strengthModel: undefined, today, planned }).goesOnLine;
+    expect(line('2026-11-20', [row('t_a', '2026-12-29')])).toBe('Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.');
+    expect(line('2027-01-02', [row('t_a', '2027-01-05')])).toBe('Je krachttrainingen lopen door tot je een nieuw blok kiest.');
+    // The last day itself, a skipped one, another training, one that is behind you, and a block without an end.
+    expect(line('2026-11-20', [row('t_a', '2026-12-28'), row('t_b', '2026-12-30', 'skipped'), row('t_x', '2026-12-30')])).toBeUndefined();
+    expect(line('2027-01-02', [row('t_a', '2026-12-30')])).toBeUndefined();
+    expect(line('2026-11-20', [row('t_a', '2026-12-29')], { plannedEndDate: undefined, plannedBlockWeeks: undefined })).toBeUndefined();
   });
 
   it('puts the focus in the fact line as long as it runs', () => {
