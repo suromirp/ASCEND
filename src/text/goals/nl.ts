@@ -133,6 +133,13 @@ export const nl = {
     warm: (runs: number) => (runs === 1 ? '1 warme loop telt niet mee.' : `${runs} warme lopen tellen niet mee.`),
     other: 'Geen loop van de laatste weken telt mee. Wat meetelt staat achter de i.',
   },
+  // Planned strength in Belasting, counted as you usually do it.
+  load: {
+    usual: (times: number, same: boolean, shortened: boolean) =>
+      `${shortened ? 'Zwaarte zoals' : 'Zoals'} je laatste ${times} ${same ? 'keer' : 'krachttrainingen'}`,
+    ridgeNote: 'Geplande kracht telt zoals je die de laatste keren deed.',
+    info: 'Geplande kracht telt zoals je die de laatste keren deed, in minuten en zwaarte. Heb je nog geen drie krachttrainingen met een zwaarte, dan telt je plan.',
+  },
   // What a new or a changed goal asks of the planning.
   change: {
     title: (name: string) => `${name || 'Je doel'}: zo verandert je planning`,

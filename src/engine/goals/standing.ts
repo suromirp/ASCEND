@@ -17,6 +17,7 @@ import { hasRole } from '../planning/templateRoles';
 import { looseStandIns } from '../history/looseLog';
 import { EASY_PART_RPE, testEffortSplit, type EffortSplit } from '../running/testEffortSplit';
 import { formatNumberNL } from '../../utils/number';
+import { usualStrength, type UsualStrength } from './usualStrength';
 import { EASY_JUDGE_ADVICE, easyRunVerdict, type EasyJudge } from '../running/easyRunVerdict';
 
 // Weekly load is minutes times effort (session-RPE, Foster et al. 2001).
@@ -38,6 +39,8 @@ export interface LoadItem {
    * easy. Then `load` is not minutes times effort.
    */
   split?: EffortSplit;
+  /** Planned strength that counts as you usually do it, not as the plan has it. */
+  usual?: UsualStrength;
 }
 
 /** The sentence under a chart with a split test in it. */
@@ -50,7 +53,7 @@ export const SPLIT_NOTE = 'Bij een test met inlopen telt de rest als rustig.';
 export function loadItemText(it: Pick<LoadItem, 'minutes' | 'effort' | 'estimated' | 'split'>): string {
   const minutes = Math.round(it.minutes);
   // A non-breaking space after "zwaarte".
-  const effort = `zwaarte\u00a0${it.estimated ? '±' : ''}${formatNumberNL(it.effort, 0)}`;
+  const effort = `zwaarte\u00a0${it.estimated ? '±' : ''}${formatNumberNL(it.effort, 1)}`;
   if (!it.split) return `${formatNumberNL(minutes, 0)} min · ${effort}`;
   const hard = Math.min(minutes, Math.round(it.split.hardMinutes));
   return `${formatNumberNL(minutes, 0)} min · ${formatNumberNL(hard, 0)} op ${effort}, ${formatNumberNL(minutes - hard, 0)} rustig`;
@@ -79,6 +82,11 @@ export interface LoadInputs {
   isRestWeek?: (monday: string) => boolean;
   /** From your test, so that a slow run is not taken for a walk. */
   easyPace?: PaceRange;
+  /**
+   * The logs the usual strength comes from, when `logs` are copies on another day. Then Week and Je stand read the
+   * same trainings.
+   */
+  usualLogs?: SessionLog[];
 }
 
 const zero = (): Record<LoadSport, number> => ({ lopen: 0, kracht: 0, wandelen: 0, overig: 0 });
@@ -110,6 +118,7 @@ export function weeklyLoad(inputs: LoadInputs, weeksBack = 6, weeksAhead = 1): W
   const logged = new Set(inputs.logs.map((l) => l.plannedSessionId).filter(Boolean));
   const plannedMinutesOf = (s: PlannedSession, t: SessionTemplate) => s.plannedMinutes ?? inputs.minutesOf?.(s, t) ?? t.durationVariants.full;
   const standIns = looseStandIns({ plannedSessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, minutesOf: plannedMinutesOf, easyPace: inputs.easyPace });
+  const usualOf = usualStrength(inputs.usualLogs ?? inputs.logs, inputs.templates, inputs.today);
   const weeks: WeekLoad[] = [];
   for (let w = -weeksBack; w <= weeksAhead; w++) {
     const weekStart = addDays(current, 7 * w);
@@ -133,9 +142,12 @@ export function weeklyLoad(inputs: LoadInputs, weeksBack = 6, weeksAhead = 1): W
       if (!t || t.type === 'recovery') continue;
       // A loose log from a source stands in for it (looseLog.ts), so it counts once, as done.
       if (standIns.has(s.id)) continue;
-      const minutes = plannedMinutesOf(s, t);
-      const load = minutes * plannedEffort(t);
-      week.items.push({ date: s.scheduledDate, name: t.name, sport: sportOfTemplate(t), minutes, effort: plannedEffort(t), load, planned: true, estimated: false });
+      const asPlanned = plannedMinutesOf(s, t);
+      const usual = usualOf(s, t, asPlanned);
+      const minutes = usual?.minutes ?? asPlanned;
+      const effort = usual?.effort ?? plannedEffort(t);
+      const load = minutes * effort;
+      week.items.push({ date: s.scheduledDate, name: t.name, sport: sportOfTemplate(t), minutes, effort, load, planned: true, estimated: false, ...(usual ? { usual } : {}) });
       week.planned[sportOfTemplate(t)] += load;
       week.plannedTotal += load;
     }

@@ -13,6 +13,7 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - `storage/integrations/sourceAnchors.ts#syncSourceAnchors` adjusts heart rate numbers; `thresholdFromRuns.ts`, `heartMode.ts`
 - `engine/body/weightTrend.ts#weightTrend` body weight, with `engine/body/weightCard.ts` and `engine/body/weightOverview.ts`
 - `components/goals/standing/useStandingData.ts` everything Je stand and its screens read
+- `engine/goals/usualStrength.ts#usualStrength` planned strength in Belasting counts as the person usually does it
 - `engine/planning/influence.ts#affectedMorning` what was going on: the one rule for which morning a note touches
 - `state/bodyAndLeave.ts#useBodyAndLeave` where complaints and notes are written
 
@@ -22,6 +23,8 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - The urgent text of a spot (`direct` in `data/bodyCare.ts`) or the list "Naar een fysio of je huisarts bij" inside
   something that folds: they are always visible (`components/body/complaints/careWarning.scan.test.ts`).
 - Changing `legFatigueOn` or the planner from a card.
+- Using the usual minutes and effort of strength outside the load of what is still to come: the plan, the leg index and
+  what is done keep their own numbers.
 - Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, body check, proposal
   sheet): always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.
 - Changing a log to process a note or a judgment: what was going on is a list next to the history.
