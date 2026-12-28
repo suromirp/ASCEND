@@ -21,12 +21,12 @@ export interface ReadCell {
 /** What you look at. `name` replaces the distance, for a numbered kilometre or block. */
 export type ReadSubject =
   | { kind: 'whole'; totals: RunTotals }
-  | { kind: 'piece'; piece: RunPiece; label: string; name?: string }
+  | { kind: 'piece'; piece: RunPiece; label: string; name?: string; timed?: boolean }
   | { kind: 'spot'; spot: RunSpot; sec: number };
 
 const t = runDetailText.read;
 
-/** Four at most; without heart rate or height the time takes the place. */
+/** Four at most. The time stands there when it is the point, or when heart rate or height is missing. */
 export function runReadout(rd: RunDetail, subject: ReadSubject, hr: HeartRateSettings | undefined): ReadCell[] {
   const whole = subject.kind === 'whole' ? pieceBetween(rd.kms, 0, rd.totalM) : undefined;
   const at = subject.kind === 'spot' ? subject.spot : subject.kind === 'piece' ? subject.piece : whole;
@@ -47,12 +47,14 @@ export function runReadout(rd: RunDetail, subject: ReadSubject, hr: HeartRateSet
     const zone = hrZoneOf(bpm, hr);
     out.push({ key: 'heart', value: String(Math.round(bpm)), label: zone ? `${t.heart}, ${runDetailText.zone[zone]}` : t.heart });
   }
+  const timed = subject.kind === 'piece' && !!subject.timed;
   if (subject.kind === 'spot') {
     if (isNum(subject.spot.altitudeM)) out.push({ key: 'height', value: String(Math.round(subject.spot.altitudeM)), unit: 'm', label: t.height });
-  } else {
+  } else if (!timed) {
     const gain = subject.kind === 'whole' ? runGainTotal(rd) : subject.piece.gainM;
     if (gain !== undefined) out.push({ key: 'height', value: `${gain >= 0.5 ? '+' : ''}${Math.round(gain)}`, unit: 'm', label: t.up });
   }
-  if (out.length < 4) out.push({ key: 'time', value: clock(subject.kind === 'whole' ? subject.totals.sec : subject.kind === 'spot' ? subject.sec : subject.piece.sec), label: t.time });
+  const sec = subject.kind === 'whole' ? subject.totals.sec : subject.kind === 'spot' ? subject.sec : subject.piece.sec;
+  if (out.length < 4 && isNum(sec)) out.push({ key: 'time', value: clock(sec), label: t.time });
   return out;
 }

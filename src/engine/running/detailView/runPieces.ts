@@ -1,7 +1,7 @@
 // A piece of the run in numbers: a kilometre, a lap, a stretch or one spot under the finger. The top of "Run in
 // detail" shows one of them at a time.
 
-import type { RunKm, RunLap, RunLine } from '../../../models/runDetail';
+import type { RunDetail, RunKm, RunLap, RunLine } from '../../../models/runDetail';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
 import { WORKOUTS, type Intensity } from '../../../data/workoutStructure';
 import { idHasRole } from '../../planning/templateRoles';
@@ -15,7 +15,8 @@ export interface RunPiece {
   startM: number;
   endM: number;
   distanceM: number;
-  sec: number;
+  /** Absent when nothing measured this exact piece. */
+  sec?: number;
   paceSecKm?: number;
   hr?: number;
   hrMax?: number;
@@ -48,6 +49,56 @@ export function pieceBetween(kms: RunKm[], startM: number, endM: number): RunPie
   if (gainM !== undefined) out.gainM = gainM;
   if (lossM !== undefined) out.lossM = lossM;
   return out;
+}
+
+// The share of a stretch that must have a reading before it gets a pace.
+const LINE_SHARE = 0.9;
+
+/** A stretch that cuts through kilometres: its time and heart rate from the line, because the mean of a kilometre says
+ * nothing about a part of it. No pace when the line has holes there. */
+export function pieceAlong(rd: RunDetail, startM: number, endM: number): RunPiece {
+  const { line } = rd;
+  let metres = 0;
+  let sec = 0;
+  let hrSec = 0;
+  let beats = 0;
+  for (let i = 1; i < line.n; i++) {
+    const lo = Math.max(startM, line.distM[i - 1]);
+    const hi = Math.min(endM, line.distM[i]);
+    const paces = [line.paceSecKm[i - 1], line.paceSecKm[i]].filter(isNum);
+    if (hi <= lo || paces.length === 0) continue;
+    const part = ((hi - lo) * sum(paces)) / paces.length / 1000;
+    metres += hi - lo;
+    sec += part;
+    const hr = line.hr[i] ?? line.hr[i - 1];
+    if (isNum(hr)) {
+      hrSec += part;
+      beats += hr * part;
+    }
+  }
+  const { gainM, lossM } = pieceBetween(rd.kms, startM, endM);
+  const distanceM = endM - startM;
+  const out: RunPiece = { startM, endM, distanceM, gainM, lossM };
+  if (distanceM <= 0 || metres / distanceM < LINE_SHARE) return out;
+  const paceSecKm = (sec / metres) * 1000;
+  return { ...out, paceSecKm, sec: (paceSecKm * distanceM) / 1000, ...(hrSec / sec >= HEART_SHARE ? { hr: beats / hrSec } : {}) };
+}
+
+/** Laps taken together, without what lies between them. */
+export function pieceOfLaps(laps: RunLap[]): RunPiece {
+  const distanceM = sum(laps.map((l) => l.distanceM));
+  const sec = sum(laps.map((l) => l.sec));
+  const withHr = laps.filter((l) => isNum(l.hrAvg));
+  const hrSec = sum(withHr.map((l) => l.sec));
+  return {
+    startM: laps[0].startM,
+    endM: laps[laps.length - 1].endM,
+    distanceM,
+    sec,
+    ...(distanceM > 0 && sec > 0 ? { paceSecKm: (sec / distanceM) * 1000 } : {}),
+    ...(sec > 0 && hrSec / sec >= HEART_SHARE ? { hr: sum(withHr.map((l) => (l.hrAvg as number) * l.sec)) / hrSec } : {}),
+    ...(laps.some((l) => l.gainM !== undefined) ? { gainM: sum(laps.map((l) => l.gainM ?? 0)) } : {}),
+  };
 }
 
 export function pieceOf(p: RunKm | RunLap): RunPiece {

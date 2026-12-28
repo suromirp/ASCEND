@@ -26,5 +26,6 @@ export function useRemembered(): { has: (key: string) => boolean; toggle: (key: 
       return next;
     });
   }, []);
-  return { has: (key) => open.includes(key), toggle };
+  const has = useCallback((key: string) => open.includes(key), [open]);
+  return { has, toggle };
 }

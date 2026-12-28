@@ -8,13 +8,13 @@ import { isNum } from '../../../utils/guards';
 import { climbLimitFor } from '../../route/elevation';
 import { formatPace } from '../aerobicTrend';
 import { isUnavailable } from '../runMetrics';
-import { HILLY_M_PER_KM, PACING, cadenceRange, driftFromKms, formFacts } from '../runDetailRules';
+import { HILLY_M_PER_KM, MIN_REPEAT_M, PACING, cadenceRange, driftFromKms, formFacts } from '../runDetailRules';
 import { clock, pct, sum } from './detailText';
 import { runGainTotal } from './headline';
 import { halvesOf, heartOf, medianOf } from './halves';
 import { FORM_INFO, formSeries, type FormKey } from './runFormFacts';
 import { easyOrLong, verdictKms, type RunKind } from './runKind';
-import { DRIFT_ADVICE, type RunAdvice, type RunPattern } from './runPatterns';
+import { DRIFT_ADVICE, heartRose, type RunAdvice, type RunPattern } from './runPatterns';
 import { heartDrops, runRepeats } from './runRepeats';
 import { runVerdict, testFocusLine } from './runVerdict';
 
@@ -34,7 +34,7 @@ export type TilePicture =
   /** From the top of each repeat down to a minute later, in beats. */
   | { kind: 'drops'; drops: number[] };
 
-export type TileKey = 'split' | 'heart' | 'steps' | 'climb' | 'reps' | 'rest';
+export type TileKey = 'noticed' | 'split' | 'heart' | 'steps' | 'climb' | 'reps' | 'rest';
 
 export interface RunTile {
   key: TileKey;
@@ -88,6 +88,7 @@ function splitTile(rules: RunDetail, kind: RunKind): Bare | undefined {
     picture: { kind: 'bars', heights: speedHeights(test ? full : [h.firstPace, h.secondPace]), on: [] },
     lines: [v.sentence, ...(focus ? [focus] : [])],
     facts: [
+      ...(test ? [{ value: clock((rules.bestFive as NonNullable<RunDetail['bestFive']>).sec), label: text.split.bestTime }] : []),
       { value: formatPace(h.firstPace), unit: '/km', label: text.split.first },
       { value: formatPace(h.secondPace), unit: '/km', label: text.split.second },
       { value: signed(d), unit: 's', label: text.split.difference },
@@ -102,18 +103,21 @@ function heartTile(rules: RunDetail, kind: RunKind): Bare | undefined {
   if (!h) return undefined;
   const drift = driftFromKms(rules, { easyOrLong: easyOrLong(kind) });
   const known = !isUnavailable(drift);
-  const rose = known && drift.beyondNoise && drift.percent > 0;
+  const rose = known && heartRose(drift);
+  const slowed = known && !rose && drift.beyondNoise && drift.percent > 0;
   const mean = Math.round(h.mean);
   const d = Math.round(h.diff);
+  // One kilometre has no halves.
+  const split = kms.filter((k) => isNum(k.hrAvg)).length >= 2;
   const full = kms.filter((k): k is RunKm & { hrAvg: number } => k.distanceM >= PACING.fullKmM && isNum(k.hrAvg));
   const midHr = medianOf(full.map((k) => k.hrAvg));
   const midSpeed = medianOf(full.map((k) => 1 / k.paceSecKm));
   const tops = kms.map((k) => k.hrMax).filter(isNum);
   const words = rose
     ? { word: text.heart.rose, note: text.heart.roseNote(Math.round(drift.secondHeartRate - drift.firstHeartRate)) }
-    : known
+    : known && !slowed
       ? { word: text.heart.steady, note: text.heart.meanNote(mean) }
-      : { word: text.heart.mean(mean), note: d === 0 ? text.heart.same : d > 0 ? text.heart.higher(d) : text.heart.lower(-d) };
+      : { word: text.heart.mean(mean), note: !split ? undefined : d === 0 ? text.heart.same : d > 0 ? text.heart.higher(d) : text.heart.lower(-d) };
   return {
     key: 'heart',
     title: test ? text.heart.testTitle : known ? text.heart.title : text.heart.plainTitle,
@@ -122,10 +126,14 @@ function heartTile(rules: RunDetail, kind: RunKind): Bare | undefined {
     picture: { kind: 'pair', heart: full.map((k) => pct(k.hrAvg, midHr)), pace: full.map((k) => pct(1 / k.paceSecKm, midSpeed)) },
     lines: [],
     facts: [
-      { value: String(Math.round(h.first)), unit: 'bpm', label: text.heart.first },
-      { value: String(Math.round(h.second)), unit: 'bpm', label: text.heart.second },
+      ...(split
+        ? [
+            { value: String(Math.round(h.first)), unit: 'bpm', label: text.heart.first },
+            { value: String(Math.round(h.second)), unit: 'bpm', label: text.heart.second },
+          ]
+        : []),
       ...(tops.length > 0 ? [{ value: String(Math.round(Math.max(...tops))), unit: 'bpm', label: text.heart.max }] : []),
-      ...(known ? [{ value: formatNumberNL(drift.percent, 1), unit: '%', label: text.heart.drift }] : []),
+      ...(known ? [{ value: `${drift.percent > 0 ? '+' : ''}${formatNumberNL(drift.percent, 1)}`, unit: '%', label: text.heart.drift }] : []),
     ],
   };
 }
@@ -153,27 +161,38 @@ function stepsTile(rules: RunDetail, keys: FormKey[], repeats: boolean): Bare | 
     ...words,
     picture: { kind: 'line', values: formSeries(rules, first).map((p) => p.value) },
     lines: [],
-    facts: keys.map((key) => ({ value: shown(key), unit: FORM_INFO[key].unit, label: FORM_INFO[key].label.toLowerCase() })),
+    facts: keys.map((key) => ({ value: shown(key), unit: key === 'cadence' ? '/min' : FORM_INFO[key].unit, label: FORM_INFO[key].label.toLowerCase() })),
   };
 }
 
 function climbTile(shown: RunDetail, rules: RunDetail): Bare | undefined {
   const gain = runGainTotal(shown);
   if (!gain || rules.totalM <= 0) return undefined;
-  const perKm = sum(rules.kms.map((k) => k.gainM ?? 0)) / (rules.totalM / 1000);
+  const wordOf = (rd: RunDetail) => {
+    const perKm = sum(rd.kms.map((k) => k.gainM ?? 0)) / (rules.totalM / 1000);
+    return perKm < FLAT_M_PER_KM ? text.climb.flat : perKm > climbLimitFor(rules.counter, HILLY_M_PER_KM) ? text.climb.hilly : text.climb.rolling;
+  };
+  // An old count can be far too low: a word that does not fit the number beside it is left out.
+  const word = wordOf(rules);
+  const fits = word === wordOf(shown);
   const loss = Math.round(sum(shown.kms.map((k) => k.lossM ?? 0)));
   const most = shown.kms.reduce((a, b) => ((b.gainM ?? 0) > (a.gainM ?? 0) ? b : a));
   const top = Math.round(most.gainM ?? 0);
+  const heights = shown.line.altitudeM.filter(isNum);
   return {
     key: 'climb',
     title: text.climb.title,
-    word: perKm < FLAT_M_PER_KM ? text.climb.flat : perKm > climbLimitFor(rules.counter, HILLY_M_PER_KM) ? text.climb.hilly : text.climb.rolling,
-    note: text.climb.up(gain),
+    word: fits ? word : text.climb.up(gain),
+    ...(fits ? { note: text.climb.up(gain) } : {}),
     picture: { kind: 'height' },
     lines: [],
     facts: [
       { value: String(gain), unit: 'm', label: text.climb.factUp },
       { value: String(loss), unit: 'm', label: text.climb.factDown },
+      ...(heights.length > 0 ? [
+        { value: String(Math.round(Math.min(...heights))), unit: 'm', label: text.climb.lowest },
+        { value: String(Math.round(Math.max(...heights))), unit: 'm', label: text.climb.highest },
+      ] : []),
       ...(top > 0 && shown.kms.length > 1 ? [{ value: String(top), unit: 'm', label: text.climb.most(most.index) }] : []),
     ],
   };
@@ -195,7 +214,7 @@ function repsTile(rules: RunDetail, hills: boolean): Bare | undefined {
     title: hills ? text.reps.hills : text.reps.blocks,
     ...words,
     picture: { kind: 'bars', heights: spread ? speedHeights(r.work.map((l) => l.paceSecKm as number)) : r.work.map((l) => l.sec / longest), on: fade ? [n - 1] : [] },
-    lines: spread ? [] : [text.reps.short],
+    lines: spread ? [] : [r.work.every((l) => l.distanceM < MIN_REPEAT_M) ? text.reps.short : text.reps.someShort],
     facts: r.work.map((l, i) => (spread ? { value: formatPace(l.paceSecKm as number), unit: '/km', label: text.reps.one(i + 1, hills) } : { value: clock(l.sec), label: text.reps.one(i + 1, hills) })),
   };
 }
@@ -213,6 +232,11 @@ function restTile(rules: RunDetail, hills: boolean): Bare | undefined {
     lines: [],
     facts: list.map((d) => ({ value: String(Math.round(d.beats)), label: text.rest.after(d.after, hills) })),
   };
+}
+
+// A run too short or too oddly measured for any tile can still have something to say.
+function noticedTile(rules: RunDetail): Bare {
+  return { key: 'noticed', title: text.noticed.title, word: text.noticed.word, picture: { kind: 'bars', heights: speedHeights(rules.kms.map((k) => k.paceSecKm)), on: [] }, lines: [], facts: [] };
 }
 
 const TILE_OF: Record<RunPattern['topic'], TileKey> = { Tempo: 'split', Hartslag: 'heart', Loopvorm: 'steps', Terrein: 'climb', Wind: 'climb', Gewoonte: 'split', Omstandigheden: 'split' };
@@ -233,12 +257,15 @@ export function runTiles(shown: RunDetail, rules: RunDetail, o: TileInput): RunT
   const repeats = (o.kind === 'blocks' || o.hills) && !!runRepeats(rules);
   const wrong = runVerdict(rules, o.kind).tone === 'measure';
   const list = [
-    repeats ? repsTile(rules, o.hills) : splitTile(rules, o.kind),
+    repeats ? repsTile(rules, o.hills) : o.hills ? undefined : splitTile(rules, o.kind),
     repeats ? restTile(rules, o.hills) : wrong ? undefined : heartTile(rules, o.kind),
     stepsTile(rules, o.formKeys, repeats),
     o.indoor ? undefined : climbTile(shown, rules),
   ].filter((t): t is Bare => !!t);
-  if (list.length === 0) return [];
+  if (list.length === 0) {
+    if (rules.kms.length === 0 || (!o.patterns?.length && !o.advice)) return [];
+    list.push(noticedTile(rules));
+  }
   const has = (key: TileKey) => (list.some((t) => t.key === key) ? key : list[0].key);
   const patterns = (o.patterns ?? []).map((p) => ({ p, at: has(TILE_OF[p.topic]) }));
   const advice = (o.advice?.lines ?? []).map((line) => ({ line, at: has(line === DRIFT_ADVICE ? 'heart' : 'split') }));

@@ -1,18 +1,20 @@
 // The run in at most three stretches, each with a few plain words. Every word is a fact about pace, heart rate or
 // climb, never a cause.
 
-import type { RunDetail, RunKm, RunLap } from '../../../models/runDetail';
+import type { RunDetail, RunKm } from '../../../models/runDetail';
 import { runDetailText } from '../../../text/runDetail';
 import { isNum } from '../../../utils/guards';
 import { PACING } from '../runDetailRules';
-import { pct, distanceLabel } from './detailText';
-import { workLaps } from './runRepeats';
-import { pieceBetween, type RunPiece } from './runPieces';
+import { clock, pct, distanceLabel } from './detailText';
+import { runRepeats } from './runRepeats';
+import { pieceAlong, pieceBetween, pieceOfLaps, type RunPiece } from './runPieces';
 import type { RunKind } from './runKind';
 
 export interface RunStretch extends RunPiece {
   label: string;
   words: string;
+  /** The best 5 km of a test: its time is the point, so the top shows it. */
+  timed?: boolean;
 }
 
 const text = runDetailText.stretch;
@@ -31,7 +33,8 @@ function openingWords(first: RunPiece, middle: RunPiece): string {
   const d = pct(first.paceSecKm as number, middle.paceSecKm as number);
   if (d <= -PACING.fastStartPct) return text.fastStart;
   const calmer = isNum(first.hr) && isNum(middle.hr) && first.hr <= middle.hr - HEART_STEP;
-  return calmer || d >= PACING.halfPct ? text.calmStart : text.atOnce;
+  // The heart rate lags behind: a first kilometre that was faster was not calm.
+  return (calmer && d > -FASTER_PCT) || d >= PACING.halfPct ? text.calmStart : text.atOnce;
 }
 
 function middleWords(kms: RunKm[], middle: RunPiece): string {
@@ -58,43 +61,51 @@ function endIndex(kms: RunKm[], open: number): number {
   return Math.max(open + 1, n - Math.max(1, Math.round(n / 4)));
 }
 
-function byKilometre(rd: RunDetail): RunStretch[] {
-  const { kms } = rd;
-  if (kms.filter((k) => k.distanceM >= PACING.fullKmM).length < 3) return [];
-  const open = Math.max(1, Math.round(kms.length * 0.2));
-  const end = endIndex(kms, open);
-  const groups = [kms.slice(0, open), kms.slice(open, end), kms.slice(end)];
-  const [first, middle, last] = groups.map((g) => of(g, kms));
-  const words = [openingWords(first, middle), middleWords(groups[1], middle), endWords(last, middle)];
-  return [first, middle, last].map((p, i) => ({ ...p, words: words[i], label: text.kms(groups[i][0].index, groups[i][groups[i].length - 1].index) }));
+// The words come from `rules`, where the climb per kilometre is as it was counted; the numbers from `shown`.
+function byKilometre(shown: RunDetail, rules: RunDetail): RunStretch[] {
+  const last = rules.kms.findLastIndex((k) => k.distanceM >= PACING.fullKmM);
+  // A short piece at the end belongs to the last stretch and never makes one.
+  const whole = rules.kms.slice(0, last + 1);
+  if (whole.filter((k) => k.distanceM >= PACING.fullKmM).length < 3) return [];
+  const open = Math.max(1, Math.round(whole.length * 0.2));
+  const end = endIndex(whole, open);
+  const cuts: [number, number][] = [[0, open], [open, end], [end, rules.kms.length]];
+  const [first, middle, tail] = cuts.map(([a, b]) => of(rules.kms.slice(a, b), rules.kms));
+  const words = [openingWords(first, middle), middleWords(whole.slice(open, end), middle), endWords(tail, middle)];
+  return cuts.map(([a, b], i) => {
+    const kms = shown.kms.slice(a, b);
+    return { ...of(kms, shown.kms), words: words[i], label: text.kms(kms[0].index, kms[kms.length - 1].index) };
+  });
 }
+
+const edge = (rd: RunDetail, words: string, a: number, b: number): RunStretch[] =>
+  b - a >= MIN_EDGE_M ? [{ ...pieceAlong(rd, a, b), words, label: distanceLabel(b - a) }] : [];
 
 function byTest(rd: RunDetail, best: NonNullable<RunDetail['bestFive']>): RunStretch[] {
   const own = pieceBetween(best.kms, best.startM, best.endM);
-  const parts: [string, RunPiece][] = [
-    [text.warm, pieceBetween(rd.kms, 0, best.startM)],
-    [text.best, { ...own, sec: best.sec, paceSecKm: (best.sec / (best.endM - best.startM)) * 1000 }],
-    [text.cool, pieceBetween(rd.kms, best.endM, rd.totalM)],
+  return [
+    ...edge(rd, text.warm, 0, best.startM),
+    { ...own, sec: best.sec, paceSecKm: (best.sec / (best.endM - best.startM)) * 1000, words: text.best, label: text.bestIn(clock(best.sec)), timed: true },
+    ...edge(rd, text.cool, best.endM, rd.totalM),
   ];
-  return parts.filter(([, p]) => p.distanceM >= MIN_EDGE_M).map(([words, p]) => ({ ...p, words, label: distanceLabel(p.distanceM) }));
 }
 
-function byRepeat(rd: RunDetail, work: RunLap[], hills: boolean): RunStretch[] {
-  const start = work[0].startM;
-  const end = work[work.length - 1].endM;
-  const parts: [string, number, number][] = [
-    [text.warm, 0, start],
-    [hills ? text.hills(work.length) : text.blocks(work.length), start, end],
-    [text.cool, end, rd.totalM],
+// The middle one is about the repeats themselves, without the recovery between.
+function byRepeat(rd: RunDetail, r: NonNullable<ReturnType<typeof runRepeats>>, hills: boolean): RunStretch[] {
+  const n = r.work.length;
+  const all = pieceOfLaps(r.work);
+  return [
+    ...edge(rd, text.warm, 0, all.startM),
+    { ...all, paceSecKm: r.spread ? all.paceSecKm : undefined, words: hills ? text.hills(n) : text.blocks(n), label: distanceLabel(all.distanceM) },
+    ...edge(rd, text.cool, all.endM, rd.totalM),
   ];
-  return parts.filter(([, a, b]) => b - a >= MIN_EDGE_M).map(([words, a, b]) => ({ ...pieceBetween(rd.kms, a, b), words, label: distanceLabel(b - a) }));
 }
 
 /** Empty when the run is too short to split. */
-export function runStretches(rd: RunDetail, kind: RunKind, hills: boolean): RunStretch[] {
-  const work = kind === 'blocks' || hills ? workLaps(rd) : [];
-  if (work.length >= 2) return byRepeat(rd, work, hills);
-  const best = kind === 'test' ? rd.bestFive : undefined;
-  if (best && (best.startM >= MIN_EDGE_M || rd.totalM - best.endM >= MIN_EDGE_M)) return byTest(rd, best);
-  return byKilometre(rd);
+export function runStretches(shown: RunDetail, rules: RunDetail, kind: RunKind, hills: boolean): RunStretch[] {
+  const repeats = kind === 'blocks' || hills ? runRepeats(shown) : undefined;
+  if (repeats) return byRepeat(shown, repeats, hills);
+  const best = kind === 'test' ? shown.bestFive : undefined;
+  if (best && (best.startM >= MIN_EDGE_M || shown.totalM - best.endM >= MIN_EDGE_M)) return byTest(shown, best);
+  return byKilometre(shown, rules);
 }

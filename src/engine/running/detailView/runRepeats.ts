@@ -33,9 +33,12 @@ export function runRepeats(rd: RunDetail): RunRepeats | undefined {
  * two, or when it did not fall. */
 export function heartDrops(rd: RunDetail): { after: number; beats: number }[] {
   const laps = rd.laps ?? [];
+  const seen = new Set<number>();
   const list = laps.flatMap((l, i) => {
     const after = laps.slice(0, i).filter((w) => w.kind === 'work').length;
-    return l.kind === 'recovery' && after > 0 && isNum(l.hrDropFirstMinute) ? [{ after, beats: l.hrDropFirstMinute }] : [];
+    if (l.kind !== 'recovery' || after === 0 || seen.has(after) || !isNum(l.hrDropFirstMinute)) return [];
+    seen.add(after);
+    return [{ after, beats: l.hrDropFirstMinute }];
   });
   return list.length >= 2 && sum(list.map((d) => d.beats)) >= list.length ? list : [];
 }

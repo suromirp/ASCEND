@@ -44,7 +44,7 @@ function barsOf(items: Bare[], by: 'km' | 'lap'): PaceBars | undefined {
 export function paceBars(rd: RunDetail, kind: RunKind, hills = false): PaceBars | undefined {
   const laps = (rd.laps ?? []).filter((l) => isNum(l.paceSecKm));
   if ((kind === 'blocks' || hills) && laps.some((l) => l.kind === 'work') && laps.length >= 2) {
-    const work = laps.filter((l) => l.kind === 'work');
+    const work = (rd.laps ?? []).filter((l) => l.kind === 'work');
     return barsOf(
       laps.map((l) => ({
         index: l.index,

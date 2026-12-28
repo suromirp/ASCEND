@@ -46,7 +46,7 @@ export function RunEmpty({ log, eyebrow, title, onBack }: { log: SessionLog; eye
       <Outline />
       <div className="px-4">
         <Card>
-          <p className="text-base font-semibold" style={{ color: 'var(--color-ink)' }}>{file ? text.fileTitle : log.externalId ? text.title : text.noWatchTitle}</p>
+          <p className="text-base font-semibold" style={{ color: 'var(--color-ink)' }}>{file || outcome === 'no-series' ? text.fileTitle : log.externalId ? text.title : text.noWatchTitle}</p>
           <p className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }} role="status">
             {file ? activityFileText.detail.again : !log.externalId ? text.noWatch : said ?? text.text}
           </p>

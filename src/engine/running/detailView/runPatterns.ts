@@ -15,6 +15,7 @@ import {
   nextTimeAdvice,
   pacingOf,
   testConditions,
+  type KmDrift,
   type Pacing,
   type PlayedContext,
 } from '../runDetailRules';
@@ -32,6 +33,14 @@ export interface RunPattern {
   /** The sheet "Waarom". */
   why: { compared: string; strength: string; meaning: string };
 }
+
+// Drift is pace against heart rate, so it also grows when you slow down. Under this many beats the heart rate itself
+// did not rise.
+const ROSE_BEATS = 3;
+
+/** The heart rate went up by itself while the pace stayed about the same. */
+export const heartRose = (d: KmDrift): boolean =>
+  d.beyondNoise && d.percent > 0 && Math.round(d.secondHeartRate - d.firstHeartRate) >= ROSE_BEATS;
 
 interface PatternContext {
   kind: RunKind;
@@ -114,7 +123,7 @@ export function runPatterns(rd: RunDetail, ctx: PatternContext): RunPattern[] {
 
   if (easyOrLong(ctx.kind)) {
     const drift = driftFromKms(rd, { easyOrLong: true });
-    if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) {
+    if (!isUnavailable(drift) && heartRose(drift)) {
       out.push({
         topic: 'Hartslag',
         text: `Je hartslag liep ${beats(drift.secondHeartRate - drift.firstHeartRate)} op terwijl je tempo ongeveer gelijk bleef. Dat kan passen bij vermoeidheid of warmte.`,
@@ -293,7 +302,7 @@ export function runAdvice(rd: RunDetail, kind: RunKind, opts: { pain?: boolean; 
     }
     if (easyOrLong(kind)) {
       const drift = driftFromKms(rd, { easyOrLong: true });
-      if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) lines.push(DRIFT_ADVICE);
+      if (!isUnavailable(drift) && heartRose(drift)) lines.push(DRIFT_ADVICE);
     }
   }
   return lines.length > 0 ? { title: 'Voor de volgende keer', lines: lines.slice(0, 2), why: 'Uit de verdeling van je tempo en je hartslag in deze loop. Een suggestie: je planning verandert er niet door.' } : undefined;

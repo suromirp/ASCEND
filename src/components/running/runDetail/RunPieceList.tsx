@@ -54,6 +54,7 @@ export function RunPieceList({ rd, laps, first, hr, open, onToggle, selected, on
           const on = selected?.kind === mode && selected.index === p.index;
           return (
             <PieceRow key={p.index} piece={p} fastest={fastest} hr={hr} on={on} onClick={() => onSelect(mode, p.index)}>
+              {'label' in p && p.label && <p className="mb-2 text-sm font-medium" style={ink}>{p.label}</p>}
               <RunFacts facts={pieceFacts(p)} />
               {mode === 'km' && <Between lines={[kmWord(p as RunKm, meanPace), ...kmBetween(rd, p as RunKm)]} />}
             </PieceRow>

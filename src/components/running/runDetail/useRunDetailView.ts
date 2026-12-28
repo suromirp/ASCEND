@@ -72,7 +72,7 @@ export function useRunDetailView(log: SessionLog) {
     if (!rd || !rules) return undefined;
     return {
       bars: paceBars(rd, kind, hills),
-      stretches: runVerdict(rules, kind).tone === 'measure' ? [] : runStretches(rd, kind, hills),
+      stretches: runVerdict(rules, kind).tone === 'measure' ? [] : runStretches(rd, rules, kind, hills),
       band: heartBand(log, kind, hills, hr),
       totals: runTotalsOf(log, rd),
       laps: lapsForList(rd),
