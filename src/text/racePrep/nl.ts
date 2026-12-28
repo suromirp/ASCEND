@@ -75,7 +75,8 @@ export const nl = {
     keepHard: (now: number, was: number) => `Tussen twee stevige loopjes zitten hooguit ${now} dagen in plaats van ${was}, je testloop niet meegeteld.`,
     spread: (weeks: number) => (weeks === 1 ? 'In één week loop je niet meer op de dag na je lange loop.' : `In ${weeks} weken loop je niet meer op de dag na je lange loop.`),
     blocks: {
-      same: (blocks: number) => `Al je tempolopen hebben ${blocks} blokken.`,
+      one: (day: string, blocks: number) => `Je tempoloop op ${day} heeft ${blocks} blokken.`,
+      same: (day: string, blocks: number) => `Vanaf ${day} hebben je tempolopen steeds ${blocks} blokken.`,
       more: (first: number, last: number) => `Je tempolopen beginnen met ${first} blokken en gaan naar ${last}, nooit minder dan de keer ervoor.`,
       other: 'Een paar tempolopen krijgen een ander aantal blokken.',
     },

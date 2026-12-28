@@ -180,7 +180,8 @@ export function raceLeadInAdvice(input: {
     if (register.steady || input.responded?.(id)) return [];
     // The week you are in stays as it is.
     const next = addDays(mondayOfWeek(input.today), 7);
-    const entry: RaceLeadIn = { ...register, steady: register.from > next ? register.from : next };
+    // Never its own first week, which marks a new preparation (racePrep.ts).
+    const entry: RaceLeadIn = { ...register, steady: register.from >= next ? addDays(register.from, -7) : next };
     const raceMoves = movesFor(entry);
     if (raceMoves.length === 0) return [];
     return inDutch(() => {

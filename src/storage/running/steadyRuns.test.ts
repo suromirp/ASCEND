@@ -113,7 +113,7 @@ describe('better days for the runs toward a race', () => {
     const before = await rows();
     const [offer] = await offers();
     if (!offer) return;
-    expect(offer).toMatchObject({ id: steadyOfferId(entry.goalId, entry.raceDate), raceSpread: true, raceLeadIn: { ...entry, steady: entry.from } });
+    expect(offer).toMatchObject({ id: steadyOfferId(entry.goalId, entry.raceDate), raceSpread: true, raceLeadIn: { ...entry, steady: addDays(entry.from, -7) } });
     const plan = await propose(raceAdviceChange(offer, offer.raceLeadIn!));
     expect(await rows()).toEqual(before);
     const result = await store(plan);
@@ -254,6 +254,17 @@ describe('better days for the runs toward a race', () => {
     expect(await offers()).toEqual([]);
     // Only the two weeks with a test keep their easy run there.
     expect((await facts(now, entry)).afterLong).toBe(2);
+  });
+
+  it('a new preparation never puts a test on the day after the long run when the Saturday can take it', async () => {
+    const entry = await agreedBefore({ goalDate: '2027-03-11' });
+    const testDays = async () => (await rows()).filter((s) => s.templateId === 'tpl_test_run' && s.scheduledDate < entry.raceDate).map((s) => s.scheduledDate);
+    const older = await testDays();
+    await SettingsRepo.set({ raceLeadIn: undefined });
+    await openOn(TODAY);
+    await agree();
+    expect(await testDays()).toEqual(older);
+    expect(older.map(isoWeekday)).not.toContain(1);
   });
 
   it('the threshold runs never get fewer blocks than the one before', async () => {

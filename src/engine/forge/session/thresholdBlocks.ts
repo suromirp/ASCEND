@@ -11,7 +11,7 @@ export function thresholdBlocks({ from, steady, raceDate }: Pick<RaceLeadIn, 'fr
   const tempo = templates.find((t) => t.id === TEMPO_TEMPLATE_ID);
   if (!tempo) return [];
   return withFixedMinutesOf(sessions, () => sessions
-    .filter((s) => s.templateId === TEMPO_TEMPLATE_ID && s.status !== 'skipped' && s.scheduledDate >= (steady ?? from) && s.scheduledDate < raceDate)
+    .filter((s) => s.templateId === TEMPO_TEMPLATE_ID && s.status !== 'skipped' && s.scheduledDate >= from && s.scheduledDate >= (steady ?? from) && s.scheduledDate < raceDate)
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
     .map((s) => buildWorkoutPlan(tempo, s.scheduledDate, program)?.repeats ?? 0));
 }

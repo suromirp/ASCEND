@@ -31,7 +31,8 @@ export interface RaceLeadIn {
   choice: 'drempel' | 'opbouw';
   /** The distance you accepted it for, only with 'opbouw'. */
   km?: number;
-  /** The Monday from which the rules of steadyRuns.ts hold too, with your Akkoord: only with 'opbouw'. */
+  /** The Monday from which the rules of steadyRuns.ts hold too, with your Akkoord: only with 'opbouw'. A new preparation has
+   * them from its first week, one from before never from exactly that week. */
   steady?: string;
 }
 

@@ -224,7 +224,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
                 </div>
               )}
 
-              {/* The points already keep a run away from heavy legs. */}
+              {/* With points the proposal is about weeks of runs, and a line per day about tired legs is no help there. */}
               {!points && legNotes.map((n) => (
                 <p key={n.line} className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
                   {n.line} {n.explain}

@@ -70,7 +70,8 @@ export const en: RacePrepText = {
     keepHard: (now, was) => `There are at most ${now} days between two hard runs instead of ${was}, not counting your test run.`,
     spread: (weeks) => (weeks === 1 ? 'In one week you no longer run on the day after your long run.' : `In ${weeks} weeks you no longer run on the day after your long run.`),
     blocks: {
-      same: (blocks) => `All your tempo runs have ${blocks} blocks.`,
+      one: (day, blocks) => `Your tempo run on ${day} has ${blocks} blocks.`,
+      same: (day, blocks) => `From ${day} your tempo runs have ${blocks} blocks every time.`,
       more: (first, last) => `Your tempo runs start with ${first} blocks and go to ${last}, never fewer than the time before.`,
       other: 'A few tempo runs get another number of blocks.',
     },

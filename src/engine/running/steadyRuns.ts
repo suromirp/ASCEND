@@ -119,15 +119,17 @@ export function steadyMoves(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, facts:
 /** What the runs do in a plan, to compare it before and after. `blocks` are those of the threshold runs, by date. */
 export interface SteadyPlan { sessions: readonly PlannedSession[]; blocks: readonly number[] }
 
-const blocksLine = (blocks: readonly number[]): string => {
+// `from`: the first of these runs. The ones you did had their own number.
+const blocksLine = (blocks: readonly number[], from: string): string => {
   const [first, last] = [blocks[0], blocks[blocks.length - 1]];
   const text = racePrepText.steady.blocks;
-  if (blocks.every((n) => n === first)) return text.same(first);
+  if (blocks.length === 1) return text.one(formatWeekdayDayMonthNL(from), first);
+  if (blocks.every((n) => n === first)) return text.same(formatWeekdayDayMonthNL(from), first);
   return blocks.every((n, i) => i === 0 || n >= blocks[i - 1]) ? text.more(first, last) : text.other;
 };
 
 /** What changes, each with the rule behind it, and only what really differs. What fits the research comes first. */
-export function steadyPoints(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, name: string, before: SteadyPlan, after: SteadyPlan, templates: readonly SessionTemplate[]): ProposalPoint[] {
+export function steadyPoints(entry: Pick<RaceLeadIn, 'from' | 'raceDate' | 'steady'>, name: string, before: SteadyPlan, after: SteadyPlan, templates: readonly SessionTemplate[]): ProposalPoint[] {
   const text = racePrepText.steady;
   const byId = new Map(templates.map((t) => [t.id, t]));
   const runsOf = (plan: SteadyPlan) => plan.sessions.filter((s) => s.status !== 'skipped' && s.scheduledDate >= entry.from && s.scheduledDate < entry.raceDate && isRunTemplate(byId.get(s.templateId)));
@@ -149,7 +151,7 @@ export function steadyPoints(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, name:
   const rested = tired(before, was) - tired(after, now);
   if (rested > 0) points.push({ rule: 'spread', text: text.spread(rested) });
   if (longWas > LONG_WITHOUT && longNow > 0 && longNow < longWas) points.push({ rule: 'keepHard', text: text.keepHard(longNow, longWas) });
-  if (after.blocks.length > 0 && after.blocks.join() !== before.blocks.join()) points.push({ rule: 'moreBlocks', text: blocksLine(after.blocks) });
+  if (after.blocks.length > 0 && after.blocks.join() !== before.blocks.join()) points.push({ rule: 'moreBlocks', text: blocksLine(after.blocks, now.filter((s) => s.templateId === TEMPO_TEMPLATE_ID && s.scheduledDate >= (entry.steady ?? entry.from)).map((s) => s.scheduledDate).sort()[0] ?? entry.from) });
   return points;
 }
 

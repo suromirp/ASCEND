@@ -89,7 +89,7 @@ const MORE_FROM = 2;
  * numbers are coaching judgement, no study compares them. Undefined leaves them to the week of the wave. */
 export function prepTempoBlocks(date: string): number | undefined {
   const prep = currentRacePrep();
-  if (!prep?.steady || date < prep.steady || date >= prep.raceDate) return undefined;
+  if (!prep?.steady || date < prep.steady || date < prep.from || date >= prep.raceDate) return undefined;
   const raceWeek = mondayOfWeek(prep.raceDate);
   const tests = new Set(TEST_WEEKS_BEFORE_RACE.map((n) => addDays(raceWeek, -7 * n)));
   let earlier = 0;
@@ -112,6 +112,7 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
   const gone = new Set(remove.map((r) => r.id));
   const openIds = new Set(open.map((s) => s.id));
   const stored = new Map(everything.map((s) => [s.id, s]));
+  const agreedBefore = prep.steady !== prep.from;
   const now = (s: PlannedSession) => update.get(s.id) ?? s;
   const mine = open.filter((s) => free(s) && !gone.has(s.id) && s.templateId !== RACE_TEMPLATE_ID && s.scheduledDate >= prep.from && calmWeekOf(currentCalmStart(), s.scheduledDate) === undefined);
   const mineIds = new Set(mine.map((s) => s.id));
@@ -141,10 +142,11 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
     const legs = kind === TEMPO || kind === TEST ? 5 : POOR + 10;
     // The week check wants nothing heavy on the day after a test and would move the long run, and the test after it.
     const longAfter = kind === TEST ? POOR : 1;
-    // With the runs spread over the week the day after the long run is the last choice, and a test keeps its day.
+    // With the runs spread over the week the day after the long run is the last choice. The test of a preparation from
+    // before that rule keeps its day, that of a new one is still where the plan without a preparation had it.
     const steady = !!prep.steady && s.scheduledDate >= prep.steady;
-    const longBefore = steady && kind !== TEST ? POOR + 2 : POOR;
-    const stays = steady && kind === TEST && stored.get(s.id)?.templateId === TEST ? -1 : 0;
+    const longBefore = steady ? POOR + 2 : POOR;
+    const stays = steady && agreedBefore && kind === TEST && stored.get(s.id)?.templateId === TEST ? -3 : 0;
     return around().reduce((sum, o) => {
       if (o.id === s.id || skip.has(o.id)) return sum;
       // A leg day that swapped for a tempo run goes back once that run is gone.
