@@ -24,6 +24,8 @@ export interface DayLoad {
   // A test with a warm-up counts in two parts (`LoadItem.split`), so the height is no longer simply minutes times
   // effort. The explanation says so.
   split?: boolean;
+  // Planned strength on this day counts as you usually do it (`LoadItem.usual`), which the explanation says too.
+  usual?: boolean;
   // The training that is heaviest for the legs, when there is one.
   legTemplate?: SessionTemplate;
   // A flat version stands here: no heavy leg day, but no rest for the legs either.
@@ -52,7 +54,7 @@ export function dayLoads(inputs: WeekProfileInputs): DayLoad[] {
     const day = logDay(l, plannedById);
     return day === l.completedDate ? l : { ...l, completedDate: day };
   });
-  const weeks = weeklyLoad({ ...inputs, logs: shown }, Math.max(0, -offset), Math.max(0, offset));
+  const weeks = weeklyLoad({ ...inputs, logs: shown, usualLogs: inputs.usualLogs ?? inputs.logs }, Math.max(0, -offset), Math.max(0, offset));
   const week = weeks.find((w) => w.weekStart === monday);
   const byId = new Map(inputs.templates.map((t) => [t.id, t]));
   const logged = new Set(inputs.logs.map((l) => l.plannedSessionId).filter(Boolean));
@@ -83,6 +85,7 @@ export function dayLoads(inputs: WeekProfileInputs): DayLoad[] {
       minutes: items.reduce((n, i) => n + i.minutes, 0),
       hasTraining: items.length > 0,
       ...(items.some((i) => i.split) ? { split: true } : {}),
+      ...(items.some((i) => i.usual) ? { usual: true } : {}),
       legTemplate: rows.find((r) => r.heavy)?.t,
       ...(rows.some((r) => !r.heavy && isHeavyLegDay(r.t)) ? { flatLegs: true } : {}),
       ...(trekDays.has(date) ? { trekDay: true } : {}),

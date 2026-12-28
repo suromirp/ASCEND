@@ -32,6 +32,16 @@ describe('StandingLineChart', () => {
     expect(paths.every((p) => p.includes('var(--color-progress)'))).toBe(true);
   });
 
+  it('a long line label gets more room, and steps aside for the label of the last dot beside it', () => {
+    const lastLeft = (html: string) => Math.max(...[...html.matchAll(/left:([\d.]+)%/g)].map((m) => Number(m[1])));
+    const line = { value: 5, label: 'gewoonlijk' };
+    expect(lastLeft(render({ lines: [{ ...line, wide: true }] }))).toBeLessThan(lastLeft(render({ lines: [line] })));
+    const labelClass = (html: string) => /class="([^"]*)"[^>]*>gewoonlijk</.exec(html)?.[1] ?? '';
+    expect(labelClass(render({ lines: [line] }))).toContain('-translate-y-1/2');
+    expect(labelClass(render({ lines: [line], rest: 4 }))).toContain('translate-y-1.5');
+    expect(labelClass(render({ lines: [{ ...line, value: 15 }], rest: 4 }))).toContain('-translate-y-1/2');
+  });
+
   it('without dots only the chosen dot, with a rim in plain ink and no mint button', () => {
     const html = render({ dots: false });
     expect(html.match(/outline:2px solid var\(--color-ink\)/g)).toHaveLength(1);
