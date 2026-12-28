@@ -68,7 +68,7 @@ export const en: BriefingScreenText = {
     more: 'More places and the map',
     search: 'Find a loop',
     searchHill: 'Find a hill',
-    notKept: 'Your choice counts now, but saving it failed. Next time you choose it again.',
+    notKept: 'Your choice counts now, but saving it failed.',
   },
   exercises: (n) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
   sentSince: (day) => `On your watch since ${day}`,

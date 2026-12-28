@@ -77,6 +77,7 @@ import { routeCues } from '../../../integrations/routeCues';
 import { openGuidedRun } from '../../../state/guidedRun';
 import { guideText } from '../../../text/guide';
 import { routeStartText } from '../../../text/routeStart';
+import { routeWayText } from '../../../text/routeWay';
 import type { SettingsPageId } from '../../../data/settingsLayout';
 import { jumpRoute } from '../../settings/jump';
 import { ZonesSheet } from '../yourDay/ZonesSheet';
@@ -371,7 +372,7 @@ export function TrainingBriefing({
   // A place you travel to has its way there as the main button, as on the start screen.
   const away = showSaved ? undefined : wayThere;
   const shareLabel = model.sender ? watchText.route.label : routeStartText.gpx;
-  const shareRoute = () => { if (sendable) { takeRoute(); void send.go(sendable.style, sendable.proposal, false); } };
+  const shareRoute = () => { if (sendable) void send.go(sendable.style, sendable.proposal, false, takeRoute); };
   const runRoute = () => { if (sendable) { takeRoute(); openGuidedRun(sendable.proposal.points, template.id); } };
   // Without a watch that ticks off you do it yourself, also beside the route.
   const byHand = view.state.kind === 'manual' ? manual : undefined;
@@ -401,7 +402,11 @@ export function TrainingBriefing({
   // The other ways to do this training, for the row in the start screen. Choosing one outdoors also starts the search.
   const ways = { ...startWays({ places, chosen: view.place, advised: advisedPlaceKey(advice, defaultPlace(template)) }), onPick: (key: string) => {
     // The way the advice named is the way back to it: a loop you tapped is forgotten too.
-    if (key === advisedPlaceKey(found, defaultPlace(template))) { model.setChosen(undefined); backToAdvice(); } else choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped((now) => now ?? 'map'); } } };
+    if (key === advisedPlaceKey(found, defaultPlace(template))) { model.setChosen(undefined); backToAdvice(); } else choosePlace(key); if (placeIsOutdoor(template.id, key)) {
+      setDeclined(false);
+      // Only the map screen needs a search for it: on this screen your own way comes back with the way outdoors.
+      if (sheet === 'route' || !ownWay.on) setTapped((now) => now ?? (sheet === 'route' ? 'map' : 'here'));
+    } } };
   // The route that is kept with this training, for the start screen: also while another one is looked for.
   const kept = saved && session ? {
     route: saved,
@@ -456,7 +461,7 @@ export function TrainingBriefing({
       {byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}
       {showSaved && say(placeNote)}
       {say(chosenPlace.failLine, amber)}
-      {ownWay.failLine && <div className="flex items-center justify-between gap-3">{say(ownWay.failLine, amber)}<TextButton tone="ink" onClick={ownWay.retry}>{routeStartText.again}</TextButton></div>}
+      {ownWay.failLine && <div className="flex items-center justify-between gap-3">{say(ownWay.failLine, amber)}<TextButton tone="ink" className="shrink-0 whitespace-nowrap" onClick={ownWay.retry}>{routeWayText.panel.again}</TextButton></div>}
       {indoorNote && say(ADVICE_TEXT.indoorDefault)}
       {say(placeLine)}
       {/* One tap chooses it for this training, without a search. */}
@@ -578,7 +583,7 @@ export function TrainingBriefing({
       )}
       {sheet === 'route' && (
         // Indoors the screen shows what you do there in place of the map.
-        <RouteStartScreen share={mapShare} template={template} model={model} date={date} onClose={closeRoute} onDecline={decline} onTake={takeRoute} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme: <IndoorNumbers facts={heart.facts} plan={plan} />, how: <IndoorHow place={view.place} plan={plan} treadmill={treadmill} /> }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
+        <RouteStartScreen share={mapShare} template={template} model={model} date={date} onClose={closeRoute} onDecline={decline} onWithout={goWithout} onTake={takeRoute} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme: <IndoorNumbers facts={heart.facts} plan={plan} />, how: <IndoorHow place={view.place} plan={plan} treadmill={treadmill} /> }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
       )}
       {sheet === 'why' && adviceLine && (
         <WhyAdviceSheet eyebrow={template.name} view={adviceLine} {...(longer && advice ? { longer: longerForDriveText(longer, advice).why } : {})} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />

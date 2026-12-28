@@ -37,7 +37,7 @@ const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden 
 const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
-interface ScreenProps { kept?: { onRemove: () => unknown }; keep?: { onKeep: () => void }; onTake?: () => void; onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } }
+interface ScreenProps { kept?: { onRemove: () => unknown }; keep?: { onKeep: () => void }; onTake?: () => void; onWithout?: () => void; onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } }
 const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, weather: undefined as unknown, routes: [] as unknown[], screen: undefined as ScreenProps | undefined, update: vi.fn(async () => undefined as void) }));
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.none, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),
@@ -448,7 +448,7 @@ describe('without a route', () => {
     await x.tap(routeStartText.openWhere);
     await x.tap(briefingText.without.name);
     expect(x.box.textContent).toContain(briefingText.without.notKept);
-    await x.tap(routeStartText.again);
+    await x.tap(routeWayText.panel.again);
     expect(fake.update).toHaveBeenCalledTimes(2);
     expect(fake.update).toHaveBeenLastCalledWith({ withoutRoute: [EASY.id] });
     expect(x.box.textContent).not.toContain(briefingText.without.notKept);
@@ -545,6 +545,24 @@ describe('without a route', () => {
       await openMap(x);
       await act(async () => fake.screen?.onClose());
       expect(fake.update).not.toHaveBeenCalled();
+      await x.done();
+    });
+    it('from indoors to outdoors on the Briefing itself your own way comes back, without a search', async () => {
+      fake.settings = own;
+      fake.place = 'run_treadmill';
+      const x = await mount();
+      await act(async () => x.box.querySelector<HTMLButtonElement>('[data-ways] button[aria-pressed="false"], [data-ways] [role="radio"][aria-checked="false"]')?.click());
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      expect(fake.enabled).toBe(false);
+      expect(fake.update).not.toHaveBeenCalled();
+      await x.done();
+    });
+    it('Zonder route at the first question there closes on your own way', async () => {
+      const x = await mount(EASY, model({ stage: 'first-question', ...NO_LOOP }));
+      await openMap(x);
+      await act(async () => { fake.screen?.onWithout?.(); fake.screen?.onClose(); });
+      expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [EASY.id] });
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
       await x.done();
     });
     it('from indoors to outdoors on it searches, and staying indoors keeps the choice', async () => {

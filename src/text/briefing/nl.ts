@@ -70,7 +70,7 @@ export const nl = {
     more: 'Meer plekken en de kaart',
     search: 'Zoek een route',
     searchHill: 'Zoek een helling',
-    notKept: 'Je keuze geldt nu wel, maar bewaren lukte niet. De volgende keer kies je het opnieuw.',
+    notKept: 'Je keuze geldt nu, maar bewaren lukte niet.',
   },
   exercises: (n: number) => `${n} ${n === 1 ? 'oefening' : 'oefeningen'}`,
   sentSince: (day: string) => `Staat erop sinds ${day}`,

@@ -33,7 +33,8 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
   return (
     <PanelCard role="group" aria-label={target.plannedWalk ? text.start.walkTitle : text.start.title} className="flex flex-col gap-3">
       <p className={TITLE} style={ink}>{target.plannedWalk ? text.start.walkTitle : text.start.title}</p>
-      <div className="grid grid-cols-3 gap-2">
+      {/* In rem, so with large letters a tile takes a line of its own instead of spilling over its edge. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
         {modes.map((m) => (
           <button key={m.mode} type="button" onClick={() => void model.choose(m.mode)} className="flex min-h-[96px] min-w-0 flex-col items-start gap-1 rounded-xl border px-2.5 py-2.5 text-left active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
             <span style={dim}><Icon name={m.icon} size={20} /></span>
@@ -42,7 +43,7 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
           </button>
         ))}
         {/* Your own way asks no place, so it stands apart from the three that do. */}
-        <button type="button" onClick={onWithout} className="col-span-3 flex min-h-[52px] min-w-0 items-center gap-3 rounded-xl border px-2.5 py-2 text-left active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
+        <button type="button" onClick={onWithout} className="col-span-full flex min-h-[52px] min-w-0 items-center gap-3 rounded-xl border px-2.5 py-2 text-left active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
           <span className="shrink-0" style={dim}><Icon name="lopen" size={20} /></span>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span className="text-sm font-medium leading-snug" style={ink}>{text.without.name}</span>
