@@ -10,7 +10,8 @@ import { WORKOUTS, type StepKind } from '../../data/workoutStructure';
 import { addDays, formatWeekdayDayMonthNL } from '../../utils/dates';
 import { buildWorkoutPlan, formatClock, type PlanStep, type WorkoutPlan } from '../forge/session/workoutPlan';
 import { formatPace, type PaceRange, type RacePaces } from '../running/racePaces';
-import { hrPercentTarget, type WatchHrPlan } from './watchHeartRate';
+import { hrPercentTarget, stepBpm, type WatchHrPlan } from './watchHeartRate';
+import type { BeatCheck, Beats } from './watchBeats';
 import { resolvePlace } from '../route/trainingPlace';
 import { flatChoice, getModality } from '../../data/modalities';
 import { placeBrief } from '../../data/placeBrief';
@@ -73,6 +74,8 @@ export interface WatchWorkout {
   target: WatchTarget;
   /** Changes whenever anything that the watch would show changes. */
   fingerprint: string;
+  /** The beats that the percentages in the text stand for, each once. Absent when a step names a zone instead. */
+  beats?: Beats[];
 }
 
 // A race is never sent, whatever its structure says: you run your own race.
@@ -130,6 +133,19 @@ function hrTarget(step: PlanStep, hr?: WatchHrPlan | 'none'): string | undefined
   }
   if (step.intensity === 4) return 'Z4-Z5 HR';
   return `Z${step.intensity} HR`;
+}
+
+function beatsOf(plan: WorkoutPlan, template: SessionTemplate, hr: WatchHrPlan | undefined): Beats[] | undefined {
+  if (hr?.kind !== 'bpm') return undefined;
+  const out: Beats[] = [];
+  for (const step of plan.timeline) {
+    if (DISTANCE_STEPS[template.id] && step.kind === 'work') continue;
+    if (!hrTarget(step, hr)) continue;
+    const beats = hrPercentTarget(hr, step.intensity) ? stepBpm(step.intensity, hr.heartRate, hr.calm) : undefined;
+    if (!beats) return undefined;
+    if (!out.some((b) => b[0] === beats[0] && b[1] === beats[1])) out.push(beats);
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 const HEADER: Partial<Record<StepKind, string>> = { warmup: 'Warming-up', cooldown: 'Cooling-down' };
@@ -360,7 +376,12 @@ function watchWorkoutInDutch(
   const text = marked ? `Gepland door ASCEND voor ${formatWeekdayDayMonthNL(session.scheduledDate)}\n\n${steps}` : steps;
   const movingTimeSec = planSec;
   const base0 = { plannedId: session.id, externalId: externalIdFor(session.id), date: session.scheduledDate, name: `${prefix}${template.name}`, type, description: text, movingTimeSec, target };
-  return { ...base0, fingerprint: fingerprintOf(JSON.stringify([base0.date, base0.name, base0.type, base0.description, base0.movingTimeSec, base0.target])) };
+  const beats = type === 'Run' && target === 'HR' ? beatsOf(plan, template, options.hr) : undefined;
+  return {
+    ...base0,
+    fingerprint: fingerprintOf(JSON.stringify([base0.date, base0.name, base0.type, base0.description, base0.movingTimeSec, base0.target])),
+    ...(beats ? { beats } : {}),
+  };
 }
 
 export interface SelectInput {
@@ -405,6 +426,9 @@ export interface TrackedWorkout {
   sentAt?: string;
   /** The kind of workout that was written. Older records have none and were always the workout of the training. */
   type?: WatchSport;
+  /** The beats that were meant, and what intervals.icu made of them; `check` is absent until it was looked at. */
+  beats?: Beats[];
+  check?: BeatCheck;
 }
 
 export interface SyncPlan {

@@ -135,6 +135,8 @@ final class CuePlayer {
         if (released) return;
         playing = key;
         Sound sound = sounds.get(key);
+        // A web part from before this word.
+        if (sound == null && key.equals(RouteFollower.WRONG_WAY)) sound = sounds.get(RouteFollower.OFF);
         // Straight across a roundabout is only a word; a vibration or a tone would say that you turn.
         if (key.equals("roundStraight") && (sound == null || sound.say == null || !voiceReady)) {
             to.heard(key, "quiet", null);
@@ -231,7 +233,7 @@ final class CuePlayer {
         long[] pattern = SHORT;
         if (key.startsWith("left") || key.endsWith("Left")) pattern = LEFT;
         else if (key.startsWith("right") || key.endsWith("Right")) pattern = RIGHT;
-        else if (key.equals("around") || key.equals(RouteFollower.OFF) || key.equals(RouteFollower.LOST) || key.equals(RouteFollower.STOP)) pattern = ATTENTION;
+        else if (key.equals("around") || key.equals(RouteFollower.WRONG_WAY) || key.equals(RouteFollower.OFF) || key.equals(RouteFollower.LOST) || key.equals(RouteFollower.STOP)) pattern = ATTENTION;
         // As an alarm it also comes through with the screen off and in the quiet mode of the phone.
         vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1),
             new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());

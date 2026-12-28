@@ -170,6 +170,12 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
   const strip = () => {
     if (state.phase === 'waiting') return <TurnStrip title={guideText.waiting} sub={guideText.waitingSub} />;
     if (state.phase === 'lost') return <TurnStrip title={guideText.cues.lost} sub={guideText.lostSub} />;
+    if (off && state.backwards) {
+      const home = state.homeM === undefined ? undefined : metresText(state.homeM);
+      const far = home && `${home.value} ${home.unit}`;
+      if (state.turned) return <TurnStrip alert title={far ? guideText.toStart : guideText.cues.wrongWay} sub={far ? guideText.leftTo(far) : guideText.followBack} />;
+      return <TurnStrip alert sign="wrongWay" title={guideText.cues.wrongWay} sub={far ? guideText.homeOver(far) : guideText.wrongWaySub} />;
+    }
     if (off) {
       const line = pointAt(points, along, alongM);
       const far = me && metresText(metersBetween(me, line));

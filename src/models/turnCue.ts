@@ -74,4 +74,4 @@ export interface TurnCue {
 }
 
 /** Everything a guided run can say. */
-export type CueSound = CueKey | 'off' | 'on' | 'lost' | 'end' | 'stop';
+export type CueSound = CueKey | 'off' | 'wrongWay' | 'on' | 'lost' | 'end' | 'stop';

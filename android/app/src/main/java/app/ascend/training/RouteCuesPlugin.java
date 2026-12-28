@@ -413,6 +413,9 @@ public class RouteCuesPlugin extends Plugin {
         out.put("phase", state == null ? "none" : state.phase);
         if (state == null) return out;
         out.put("found", state.found);
+        if (state.backwards) out.put("backwards", true);
+        if (state.turned) out.put("turned", true);
+        if (state.backwards && !Double.isNaN(state.homeM)) out.put("homeM", state.homeM);
         out.put("alongM", state.alongM);
         out.put("locked", lockScreen().isDeviceLocked());
         if (state.speedMps > 0) out.put("speedMps", state.speedMps);

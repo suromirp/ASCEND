@@ -305,6 +305,18 @@ export const CONNECTIONS: SettingDef[] = [
     showWhen: [B.garmin, B.send],
   },
   {
+    id: 'horloge-drempel',
+    page: 'lichaam',
+    place: { in: 'bundel-horloge-sturen' },
+    title: watchText.threshold.title,
+    note: watchText.threshold.note,
+    keywords: ['drempel', 'lthr', 'intervals.icu', 'hartslag', 'zones', 'zone 2', 'gelijk', 'slagen', 'horloge'],
+    route: '/koppelen/horloge',
+    help: true,
+    helpKey: 'horlogeDrempel',
+    showWhen: [B.garmin, B.send, B.ascendHr],
+  },
+  {
     id: 'horloge-rustige-loop',
     page: 'lichaam',
     place: { in: 'bundel-horloge-sturen' },

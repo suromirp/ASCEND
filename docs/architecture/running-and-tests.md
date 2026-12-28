@@ -13,7 +13,14 @@ With the setting "Rustige loop: ruime grens" an easy step runs from the start of
 Intensity 4 runs up to the maximum, or to 110 percent of the threshold without one.
 Walking gets a fixed number of beats as text, never a zone (`engine/body/walkHeartRate.ts#walkBpm`).
 
+With "Drempel gelijk houden" on, asked once with "Akkoord" and kept on this device only, every round makes the running
+threshold in intervals.icu the one of ASCEND and moves its heart rate zones along
+(`storage/integrations/watchWorkouts.ts#syncWatchWorkouts`). A refused write changes nothing: the percentages stay based on
+the threshold that is there. After sending, the file intervals.icu made of each workout is read once and its beats are laid
+beside the ones that were meant (`engine/integrations/watchBeats.ts#checkBeats`). That says nothing about the watch itself.
+
 Decisions: `ascend-admin/docs/decisions/2026-10-25-heart-rate-on-the-watch.md`,
+`ascend-admin/docs/decisions/2026-12-28-threshold-kept-in-intervals.md`,
 `ascend-admin/docs/decisions/2026-11-15-walking-fixed-bpm.md`.
 
 ## Run in detail

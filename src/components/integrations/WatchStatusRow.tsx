@@ -61,7 +61,7 @@ export function WatchStatusRow({
   const status = statusOf(session, template);
   const line = watchStatusLine(status, todayISO());
   if (!line || (!offer && status.kind === 'unlinked')) return null;
-  if (onlyFailed && status.kind !== 'failed') return null;
+  if (onlyFailed && status.kind !== 'failed' && !status.offBeats) return null;
 
   async function send() {
     if (busy) return;
@@ -82,7 +82,7 @@ export function WatchStatusRow({
     navigate('/koppelen/horloge');
   }
 
-  const color = status.kind === 'sent' ? COLOR.sent : status.kind === 'failed' ? COLOR.failed : COLOR.other;
+  const color = status.offBeats ? COLOR.failed : status.kind === 'sent' ? COLOR.sent : status.kind === 'failed' ? COLOR.failed : COLOR.other;
   const body = (
     <>
       {plain

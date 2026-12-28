@@ -64,8 +64,40 @@ async function readBody(response: Response, alive: () => void): Promise<string> 
   }
 }
 
+async function readBytes(response: Response, alive: () => void, maxBytes: number): Promise<Uint8Array> {
+  const reader = response.body && typeof response.body.getReader === 'function' ? response.body.getReader() : undefined;
+  try {
+    if (!reader) return new Uint8Array(await response.arrayBuffer());
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      alive();
+      size += value.length;
+      if (size > maxBytes) throw new Error('too large');
+      parts.push(value);
+    }
+    const all = new Uint8Array(size);
+    let at = 0;
+    for (const part of parts) {
+      all.set(part, at);
+      at += part.length;
+    }
+    return all;
+  } catch {
+    throw new IntervalsError('response', MESSAGES.response);
+  }
+}
+
 // The error mapping is the same for every endpoint, so that the user reads the same sentence for the same problem.
-export async function getJson(connection: IntervalsConnection, urlFor: (athleteId: string) => string, options: FetchOptions): Promise<unknown> {
+async function getBody<T>(
+  connection: IntervalsConnection,
+  urlFor: (athleteId: string) => string,
+  options: FetchOptions,
+  accept: string,
+  read: (response: Response, alive: () => void) => Promise<T>,
+): Promise<T> {
   const { athleteId, apiKey } = normalizeConnection(connection);
   const doFetch = options.fetchImpl ?? fetch;
   return withinLimit(async (signal, alive) => {
@@ -73,7 +105,7 @@ export async function getJson(connection: IntervalsConnection, urlFor: (athleteI
     try {
       response = await doFetch(urlFor(athleteId), {
         method: 'GET',
-        headers: { Authorization: basicAuthHeader(apiKey), Accept: 'application/json' },
+        headers: { Authorization: basicAuthHeader(apiKey), Accept: accept },
         signal,
       });
     } catch {
@@ -89,6 +121,12 @@ export async function getJson(connection: IntervalsConnection, urlFor: (athleteI
 
     // The headers are in: from now on the clock counts per piece of the body.
     alive();
+    return read(response, alive);
+  });
+}
+
+export function getJson(connection: IntervalsConnection, urlFor: (athleteId: string) => string, options: FetchOptions): Promise<unknown> {
+  return getBody(connection, urlFor, options, 'application/json', async (response, alive) => {
     const text = await readBody(response, alive);
     try {
       return JSON.parse(text) as unknown;
@@ -96,6 +134,11 @@ export async function getJson(connection: IntervalsConnection, urlFor: (athleteI
       throw new IntervalsError('response', MESSAGES.response);
     }
   });
+}
+
+/** A file, never larger than `maxBytes`. */
+export function getFile(connection: IntervalsConnection, urlFor: (athleteId: string) => string, options: FetchOptions, maxBytes: number): Promise<Uint8Array> {
+  return getBody(connection, urlFor, options, '*/*', (response, alive) => readBytes(response, alive, maxBytes));
 }
 
 // The parsed body, when there is one. 404 on a delete is no error: the event is gone.

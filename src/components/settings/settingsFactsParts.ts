@@ -1,5 +1,7 @@
 import { ActivityStreamsRepo } from '../../storage/core/database';
-import type { IntervalsHrBasis } from '../../engine/integrations/watchHeartRate';
+import { beatsSummary } from '../../engine/integrations/watchBeats';
+import { todayISO } from '../../utils/dates';
+import type { IntervalsHrBasis, ThresholdKeeping } from '../../engine/integrations/watchHeartRate';
 import type { HealthConnectFacts, SettingsFacts } from '../../engine/settings/summary/summaryTypes';
 import type { SettingsSource } from '../../engine/settings/settingsPending';
 import { getHealthConnectState } from '../../storage/integrations/healthConnect';
@@ -27,6 +29,8 @@ export interface Loaded {
   watch: WatchActivityState | null;
   sendEnabled: boolean;
   hrBasis?: IntervalsHrBasis;
+  threshold?: ThresholdKeeping;
+  beats?: 'ok' | 'off';
   storage: PersistenceStatus | undefined;
   snapshots: number;
   folderChosen: boolean;
@@ -86,7 +90,7 @@ export function settingsParts(): Part<SettingsSource, Loaded>[] {
           return null;
         };
         const [connection, watch, workouts] = await Promise.all([getConnection().catch(unread), getWatchState().catch(unread), getWatchWorkoutState().catch(() => null)]);
-        return { linked: !!connection, watch, sendEnabled: !!workouts?.enabled, hrBasis: workouts?.hrBasis, watchUnreadable: unreadable };
+        return { linked: !!connection, watch, sendEnabled: !!workouts?.enabled, hrBasis: workouts?.hrBasis, threshold: workouts?.threshold, beats: beatsSummary(Object.values(workouts?.items ?? {}).filter((t) => t.date >= todayISO())), watchUnreadable: unreadable };
       },
     },
     { key: 'storage', ms: 3000, load: async () => ({ storage: await getPersistenceStatus() }) },

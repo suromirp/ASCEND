@@ -9,7 +9,7 @@ import { type TrekShelter } from '../../route/trekShelter';
 import { type NoticeSupport } from '../../body/morningNotice';
 import { type DevicePermissions } from '../../core/deviceNotices';
 import { type Figure } from '../figureSettings';
-import { type IntervalsHrBasis } from '../../integrations/watchHeartRate';
+import type { IntervalsHrBasis, ThresholdKeeping } from '../../integrations/watchHeartRate';
 import { type AutoBackupFailureReason, type BackupWhere } from '../../integrations/autoBackup';
 import { type StorageEstimate } from '../../core/storageUse';
 import { type SettingsSource } from '../settingsPending';
@@ -83,7 +83,7 @@ export interface SettingsFacts {
   // There are weights with a body fat percentage (engine/body/bodyFat.ts). Without them the switch is not there.
   hasBodyFat?: boolean;
   // The link with the watch; null when nobody has looked yet.
-  watch: { linked: boolean; syncedAt?: string; use: WatchUse; autoTick: boolean; leads: boolean; sendEnabled: boolean; corrections?: boolean; hrBasis?: IntervalsHrBasis } | null;
+  watch: { linked: boolean; syncedAt?: string; use: WatchUse; autoTick: boolean; leads: boolean; sendEnabled: boolean; corrections?: boolean; hrBasis?: IntervalsHrBasis; threshold?: ThresholdKeeping; beats?: 'ok' | 'off' } | null;
   // The stored duration per strength training, learned or estimated.
   strengthDurations: { name: string; minutes: number; source: 'learned' | 'estimate' | 'default'; basedOn: number }[];
   // Open tasks in the travel planner, and the base weight of the packing list in kg.

@@ -75,11 +75,13 @@ Android shell and updating it, and what ASCEND learns from that data.
 - A run at walking pace is no `run` after `proposeImport` and drops out of the older runs.
 - Without a plan with zones `isEasyRun` reads the profile: a run template with low intensity counts as easy.
 - Templates from storage come in key order: never pick by position; test with the list sorted by id.
-- A round on return belongs in `state/boot.ts#useResumeSync`, not on a card.
-- A Health Connect round without permission for weight counts as successful and waits 15 minutes.
-  `storage/integrations/healthConnect.ts#weightMayBeWaiting` allows a round as soon as the permission is there.
-- An own workout per way of training is in `engine/integrations/watchWorkout.ts#OWN_WORKOUT_PLACES` (the
-  StairMaster). A new way needs a decision, and the kind counts only when intervals.icu answers the same kind.
+- A round on return belongs in `boot.ts#useResumeSync`, not on a card.
+- A Health Connect round without permission for weight waits 15 minutes, until the permission is there
+  (`storage/integrations/healthConnect.ts#weightMayBeWaiting`).
+- A new way in `engine/integrations/watchWorkout.ts#OWN_WORKOUT_PLACES` needs a decision, and its kind counts only
+  when intervals.icu answers the same kind.
+- intervals.icu makes beats of percentages with its threshold. ASCEND writes it only after "Akkoord", never in
+  a setting another sport shares, and who restores it also sends or removes the workouts.
 - Every round to the calendar goes through `inRow` in `watchWorkouts.ts`; inside it use the `...Now` variants, or it
   waits for itself.
 - A walk or Stair Stepper from the watch fits a run with the StairMaster chosen, on that day only
@@ -168,8 +170,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - "Waar je nu bent" searches hills on three decimals; finer makes every step a new question.
 - `engine/route/nearbyTerrain.ts#periodRules` keeps its rule by the identity of the list of periods: never change a
   period or the list in place, make a new list.
-- The weight of a search within 75 km for places nearby is not measured. There is no fallback to 25 km: build it only
-  after a measurement on a phone.
+- A search within 75 km for places nearby was never measured on a phone; no fallback to 25 km.
 - The list of places nearby stays away when the advice is home or your place fits
   (`engine/route/placeAdviceUi.ts#nearbyAllowed`).
 
@@ -183,7 +184,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - Never say there are no hills when slopes lie below your place, and count nothing when there was no network or the
   planner did not answer. A number in a sentence comes from the constant.
 - Count a dead end in the line you show, not in the request. The foot of a hill you pass again and the ends of the line
-  are none: test with a Y, a loop with a branch, a real loop and six times the same hill.
+  are none: test a Y, a branch, a loop and six times one hill.
 - Pieces share the climb of the whole line (`hysteresisLine`): counting each with `ascentOf` gives each its own threshold.
 - `climbFromM` and `climbToM` belong to the order of `points`: who reverses or cuts takes them along or drops them.
 - `bigRoad` on a point is memory only: a saved route and GPX take only place and height.
@@ -247,7 +248,7 @@ Android shell and updating it, and what ASCEND learns from that data.
   (`nativeLevel.test.ts`).
 - An own native part (`registerPlugin` in MainActivity) is not in the fixed plugin list: ask
   `Capacitor.isPluginAvailable` and fall back, then the level can stay.
-- The APK is built only for a native change (`scripts/android-needed.mjs`): try one on a pull request first.
+- The APK is built only for a native change (`scripts/android-needed.mjs`): try it on a pull request.
 - The Android web view cannot share from the browser and Chrome refuses an unknown type: ask `canShare` and keep the GPX
   download next to it. Closing the chooser is no error, and after the limit it does not open any more.
 
