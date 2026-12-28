@@ -135,6 +135,8 @@ final class CuePlayer {
         if (released) return;
         playing = key;
         Sound sound = sounds.get(key);
+        // A web part from before this word.
+        if (sound == null && key.equals(RouteFollower.WRONG_WAY)) sound = sounds.get(RouteFollower.OFF);
         // Straight across a roundabout is only a word; a vibration or a tone would say that you turn.
         if (key.equals("roundStraight") && (sound == null || sound.say == null || !voiceReady)) {
             to.heard(key, "quiet", null);

@@ -84,6 +84,7 @@ public class RouteCueService extends Service implements LocationListener {
         boolean found;
         /** You run the route the wrong way round; then `phase` is off too. */
         boolean backwards;
+        boolean turned;
         /** How far back your start is then; NaN when you did not leave from it. */
         double homeM = Double.NaN;
         double alongM;
@@ -563,6 +564,7 @@ public class RouteCueService extends Service implements LocationListener {
         next.phase = follower.isDone() ? "done" : follower.isLost() ? "lost" : follower.isOff() ? "off" : follower.isMatched() ? "on" : "waiting";
         next.found = follower.isMatched() && !(follower.isLost() && follower.isOff());
         next.backwards = next.phase.equals("off") && follower.isBackwards();
+        next.turned = next.backwards && follower.isTurned();
         next.homeM = follower.homeM();
         next.alongM = follower.alongM();
         if (place != null) pace.at(ms, place.hasSpeed() ? place.getSpeed() : Double.NaN, place.hasAccuracy() ? place.getAccuracy() : Double.NaN);
@@ -628,6 +630,8 @@ public class RouteCueService extends Service implements LocationListener {
 
     private static String label(Guide guide, String key) {
         String label = guide.labels.get(key);
+        // A web part from before this word.
+        if (label == null && key.equals(RouteFollower.WRONG_WAY)) label = guide.labels.get(RouteFollower.OFF);
         return label == null ? "" : label;
     }
 

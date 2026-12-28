@@ -43,7 +43,7 @@ Run the line from its end to its begin and you hear "wrong way round" after abou
 comes first. It goes by the way you came, the last places on the line backwards and not forwards, and not by the direction of the phone:
 that one is wrong at walking pace, and put you on the last part of the loop. `phase` stays `off`, with `backwards` and how far back the start is
 (`homeM`). Turned round within a kilometre of the start that last part is not your finish: you begin at the start, and the loop still ends once. A road
-you run there and back fits both ways and says nothing. Test with a direction that is wrong, standing still for hours, a loop with a shared first
+you run there and back fits both ways and says nothing. After it test coming home over that shared piece, unsure places beside the line, and choosing another way: each must come back on, and never end at the start. Test with a direction that is wrong, standing still for hours, a loop with a shared first
 piece, a figure eight, and walking to the start along the first piece. An app from before this says "off the route" as it did.
 
 Power saving can slow down gps with the screen off (`getLocationPowerSaveMode`). `check()` tells the page, which warns before the

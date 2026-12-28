@@ -304,6 +304,40 @@ public class RouteFollowerTest {
     }
 
     @Test
+    public void homeOverTheSharedPieceAfterTheWholeLoopTheWrongWayIsTheEnd() {
+        double[][] stem = {{0, 0}, {0, 300}, {500, 300}, {500, 900}, {0, 900}, {0, 300}, {0, 0}};
+        Run run = new Run(follower(stem, Collections.emptyList()));
+        run.noise = 3;
+        run.along(new double[] {0, 0}, new double[] {0, 900}, new double[] {500, 900}, new double[] {500, 300}, new double[] {0, 300}, new double[] {0, 0});
+        assertEquals("wrongWay", run.heard.get(0));
+        assertEquals("on", run.heard.get(1));
+        assertEquals("end", run.heard.get(run.heard.size() - 1));
+    }
+
+    @Test
+    public void unsurePlacesBesideTheLineBringYouBackAfterTheWrongWay() {
+        for (int seed = 0; seed < 50; seed++) {
+            Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {300, 0}, new double[] {0, 0});
+            run.random.setSeed(seed);
+            run.accuracy = 35;
+            run.noise = 3;
+            run.along(new double[] {-28, 0}, new double[] {-28, 1028}, new double[] {1000, 1028});
+            assertEquals("seed " + seed, Arrays.asList("wrongWay", "on", "right"), run.heard.subList(0, 3));
+            assertTrue("seed " + seed, run.atM.get(2) < 1000);
+        }
+    }
+
+    @Test
+    public void anotherWayChosenWhileRunningBackwardsKeepsTheEndAway() {
+        for (int wrong : new int[] {90, 300, 600}) {
+            Run run = goOn(new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {wrong, 0}), 500);
+            assertTrue("after " + wrong, run.follower.isBackwards());
+            run.along(new double[] {wrong, 0}, new double[] {0, 0}, new double[] {0, 500}, new double[] {1000, 500}, new double[] {1000, 0}, new double[] {0, 0});
+            assertEquals("after " + wrong, Arrays.asList("on", "right", "right", "right", "end"), run.heard);
+        }
+    }
+
+    @Test
     public void walkingToTheStartAlongTheFirstPieceIsNotTheWrongWay() {
         double[] lat = {LAT, LAT + 1000 * M_LAT, LAT + 1000 * M_LAT};
         double[] lon = {LON, LON, LON + 1000 * M_LON};
