@@ -7,6 +7,8 @@ import { usableLt1, zoneAimText, zoneBpm, type HeartRateSettings } from './heart
 import { thresholdText } from '../../text/threshold';
 import type { PaceRange, RacePaces } from '../running/racePaces';
 import { paceRangeText } from '../today/missionFacts';
+import { aroundPace, type MeasuredEasy } from '../running/easyAim';
+import { briefingText } from '../../text/briefing';
 import { formatDateNL } from '../../utils/dates';
 
 export type ZoneNumber = 1 | 2 | 3 | 4 | 5;
@@ -39,7 +41,7 @@ export const ZONE_GUIDE_TEXT = {
   noHr: 'Hartslag: vul je drempel- of maximale hartslag in bij Instellingen, dan staan hier je eigen getallen.',
   toSettings: 'Naar je hartslag',
   five: 'Zone 5 is alles boven zone 4.',
-  pace: (date: string) => `Tempo: uit je testloop van ${formatDateNL(date)}.`,
+  pace: (date: string) => `Tempo: geschat uit je testloop van ${formatDateNL(date)}.`,
   noPace: 'Tempo: na een testloop staat hier je eigen tempo.',
 } as const;
 
@@ -51,7 +53,7 @@ function bpmOf(zone: ZoneNumber, hr: HeartRateSettings | undefined): string | un
     return four ? `boven ${four[1]} bpm` : undefined;
   }
   const band = zoneBpm(zone as Intensity, hr);
-  return band ? `${band[0]} tot ${band[1]} bpm` : undefined;
+  return band ? thresholdText.zoneRange(band[0], band[1]) : undefined;
 }
 
 function paceOf(zone: ZoneNumber, paces: RacePaces | undefined): PaceRange | undefined {
@@ -62,13 +64,15 @@ function paceOf(zone: ZoneNumber, paces: RacePaces | undefined): PaceRange | und
   return undefined;
 }
 
-/** `running`: only a run has a pace, because on the StairMaster or while walking a pace per km says nothing. */
-export function zoneGuide(today: ZoneNumber | undefined, hr: HeartRateSettings | undefined, paces: RacePaces | undefined, running = true): ZoneGuide {
-  if (!running) paces = undefined;
+/** `running`: only a run has a pace, because on the StairMaster or while walking a pace per km says
+ * nothing. `measured`: your own pace at zone 2, in place of the one from the test. */
+export function zoneGuide(today: ZoneNumber | undefined, hr: HeartRateSettings | undefined, paces: RacePaces | undefined, running = true, measured?: MeasuredEasy): ZoneGuide {
+  if (!running) paces = measured = undefined;
   const rows = ZONES.map((zone): ZoneGuideRow => {
     const bpm = bpmOf(zone, hr);
-    const pace = paceOf(zone, paces);
-    return { zone, today: zone === today, ...(bpm ? { bpm } : {}), ...(pace ? { pace: `${paceRangeText(pace)} /km` } : {}) };
+    const range = paceOf(zone, paces);
+    const pace = zone === 2 && measured ? aroundPace(measured) : range && paceRangeText(range);
+    return { zone, today: zone === today, ...(bpm ? { bpm } : {}), ...(pace ? { pace: `${pace} /km` } : {}) };
   });
   // Only the aim (the middle of the zone); the rows keep the full ranges.
   const todayBpm = today ? (today === 5 ? rows[4].bpm : zoneAimText(today as Intensity, hr)) : undefined;
@@ -78,7 +82,9 @@ export function zoneGuide(today: ZoneNumber | undefined, hr: HeartRateSettings |
     hasHr ? (lthr ? ZONE_GUIDE_TEXT.lthr : ZONE_GUIDE_TEXT.maxHr) : ZONE_GUIDE_TEXT.noHr,
     ...(usableLt1(hr) !== undefined ? [thresholdText.zone2Top] : []),
     ...(hasHr ? [ZONE_GUIDE_TEXT.five] : []),
-    ...(running ? [paces ? ZONE_GUIDE_TEXT.pace(paces.test.date) : ZONE_GUIDE_TEXT.noPace] : []),
+    ...(running && paces ? [ZONE_GUIDE_TEXT.pace(paces.test.date)] : []),
+    ...(running && !paces && !measured ? [ZONE_GUIDE_TEXT.noPace] : []),
+    ...(measured ? [briefingText.aim.source(measured.runs)] : []),
   ];
   return { rows, source, ownHr: hasHr, ...(todayBpm ? { todayBpm } : {}) };
 }
