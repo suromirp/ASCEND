@@ -25,6 +25,8 @@ export interface PlanContext {
   settings: ResolvedStrengthSettings;
   // The day of the training.
   date: string;
+  // The real day, when this training is done before the day it is planned. Only for the words.
+  today?: string;
   // The setting "Kracht meerekenen". Off: the template only.
   modelOn: boolean;
   // Soreness you reported makes your legs tired too.
@@ -84,7 +86,7 @@ export function noteDone(state: PlanState, exercise: Exercise | undefined, rows:
 
 export function planState(ctx: PlanContext): PlanState {
   const strengthLogs = ctx.logs.filter((l) => (effectiveStrengthData(l)?.length ?? 0) > 0);
-  const deps = { logs: ctx.logs, templates: ctx.templates, program: ctx.program, bodyKg: ctx.bodyKg, ...(ctx.sore ? { sore: ctx.sore } : {}), ...(ctx.legFactor !== undefined ? { factor: ctx.legFactor } : {}) };
+  const deps = { logs: ctx.logs, templates: ctx.templates, program: ctx.program, bodyKg: ctx.bodyKg, ...(ctx.sore ? { sore: ctx.sore } : {}), ...(ctx.legFactor !== undefined ? { factor: ctx.legFactor } : {}), ...(ctx.today ? { today: ctx.today } : {}) };
   const histories = new Map(exerciseHistories(strengthLogs, ctx.templates, deps).map((h) => [h.key, onOneBasis(h, ctx.settings)]));
   const crossOn = ctx.modelOn && ctx.settings.crossFatigue;
   const fatigueStart = ctx.modelOn ? fatigueStartOf(histories.values(), ctx.settings, ctx.bodyKg, ctx.date) : undefined;

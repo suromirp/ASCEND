@@ -10,6 +10,7 @@ export const en: LegsTiredText = {
   when: (what, daysAgo) => `${what} ${daysAgo <= 0 ? 'earlier today' : daysAgo === 1 ? 'yesterday' : 'two days ago'}`,
   tired: (because) => `Your legs are still tired from ${because}`,
   fresh: (because) => `Your legs are fresh, but ${because} still counts`,
+  neutral: (because) => `${because} still counts`,
   reported: 'You reported sore legs',
   line: (lead) => `${lead}. Same weight, and one rep fewer is normal.`,
   freshLine: (lead) => `${lead}. One rep fewer is normal.`,

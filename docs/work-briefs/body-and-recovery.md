@@ -1,18 +1,18 @@
 # Body and recovery
 
-The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate numbers, body weight and Je stand.
+Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate numbers, body weight and Je stand.
 
 ## Files
-- `engine/body/bodyMap.ts#hitBoxes` spots, tap areas and care per spot; the data in `data/bodySpots.ts` and `data/bodyCare.ts`
+- `engine/body/bodyMap.ts#hitBoxes` spots, tap areas and care per spot; data in `data/bodySpots.ts` and `data/bodyCare.ts`
 - `engine/body/bodyCheck.ts#bodyCheckEvents` the card "Hoe voelt je lijf?" on Vandaag, only with a reason
 - `engine/body/painProposal.ts#painSpotAdvice` PAIN-SPOT; `engine/body/painComplaint.ts#complaintsFromLog` a complaint from a log
 - `engine/body/legDayEase.ts#legEaseCardSession` a heavy leg day on tired legs: lighter or a day later
-- `engine/body/legFatigue.ts#legFatigueOn` the leg index; `engine/body/legIndexLearning.ts#legFactorsOf` your own factor
-- `engine/body/shortNight.ts#judgmentsInUse` the one rule for nights; `engine/body/sleepPattern.ts#sleepPattern` the pattern
+- `engine/body/legFatigue.ts#legFatigueOn` the leg index; `engine/body/legIndexLearning.ts#legFactorsOf` your factor
+- `engine/body/shortNight.ts#judgmentsInUse` the rule for nights; `engine/body/sleepPattern.ts#sleepPattern` the pattern
 - `engine/body/illnessSigns.ts` early signs of illness, with `components/body/useIllnessSign.ts`
 - `storage/integrations/sourceAnchors.ts#syncSourceAnchors` adjusts heart rate numbers; `thresholdFromRuns.ts`, `heartMode.ts`
 - `engine/body/weightTrend.ts#weightTrend` body weight, with `engine/body/weightCard.ts` and `engine/body/weightOverview.ts`
-- `components/goals/standing/useStandingData.ts` everything Je stand and its screens read
+- `components/goals/standing/useStandingData.ts` what Je stand reads
 - `engine/planning/influence.ts#affectedMorning` what was going on: the one rule for which morning a note touches
 - `state/bodyAndLeave.ts#useBodyAndLeave` where complaints and notes are written
 
@@ -20,26 +20,25 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - A report that changes the planning without a proposal with Akkoord.
 - Care texts with "voorkomt"; the wording is "kan helpen", with the strength of the evidence.
 - The urgent text of a spot (`direct` in `data/bodyCare.ts`) or the list "Naar een fysio of je huisarts bij" inside
-  something that folds: they are always visible (`components/body/complaints/careWarning.scan.test.ts`).
+  something that folds (`components/body/complaints/careWarning.scan.test.ts`).
 - Changing `legFatigueOn` or the planner from a card.
-- A sentence that calls the legs tired while `fatigueWord` calls them fresh. A long run of the last 48 hours is then only the
-  reason for a rep less (`engine/forge/program/legsTired.ts`).
+- Legs called tired while `fatigueWord` says fresh, or fresh after pain (`engine/forge/program/legsTired.ts`).
 - `engine/goals/usualStrength.ts` outside the load still to come, or longer than `minutesOf` (return, light start).
-- Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, body check, proposal
-  sheet): always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.
+- Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, proposal sheet):
+  always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.
 - Changing a log for a note or a judgment: it is a list beside it.
-- Naming or deriving alcohol or cannabis yourself; a reason never appears in a list, a notification or the Strava text.
+- Deriving alcohol or cannabis yourself; a reason never appears in a list, a notification or the Strava text.
 - Changing numbers at Garmin or intervals.icu for "Niet goed gemeten".
-- Taking over the threshold heart rate of a source, or erasing a line of the history of these numbers.
-- Changing a number on "Zelf ingesteld", a laboratory value, or one typed or put back after that run.
+- Taking over the threshold heart rate of a source, or erasing a line of its history.
+- Changing a number on "Zelf ingesteld", a lab value, or one typed or put back after that run.
 - Lowering the threshold from ordinary runs, or the maximum without a test or proven race.
 - A margin in beats without a measurement under it (`ThresholdMargin.sound`).
 
 ## Traps
 
 ### Complaints and pain
-- A complaint is stored under the name from `data/bodyAreas.ts` with the side after it; with any other name INJURY-LEGS
-  does not recognise it. A new leg spot belongs in `engine/body/legSpots.ts#LEG_BODY_PARTS`, for INJURY-LEGS and PAIN-SPOT.
+- A complaint is stored under the name from `data/bodyAreas.ts` with the side after it; INJURY-LEGS
+  knows no other name. A new leg spot belongs in `engine/body/legSpots.ts#LEG_BODY_PARTS`, for INJURY-LEGS and PAIN-SPOT.
 - An answered PAIN-SPOT proposal stays in the list that makes INJURY-LEGS give way (`engine/today/adviceCompute.ts`), or
   the same complaint is asked twice.
 - The morning question about a painful spot does not return after an answer on an earlier morning: pass the mornings to

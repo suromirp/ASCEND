@@ -510,7 +510,7 @@ describe('tomorrow', () => {
   it('a race asks fresher legs than a hard training', () => {
     const some = [after(1, { durationMinutes: 150, outdoorData: { durationMinutes: 150, distanceKm: 10, elevationGainM: 300, elevationLossM: 300, source: 'manual' } }), l];
     expect(verdict(some, 'tpl_intervals')?.kind).toBe('go');
-    expect(verdict(some, 'tpl_race')?.kind).toBe('notFresh');
+    expect(verdict(some, 'tpl_race')).toMatchObject({ kind: 'notFresh', title: 'Je benen zijn morgen nog niet fris genoeg voor je wedstrijd.' });
   });
   it('a training that spares the legs can go on with tired ones', () => {
     expect(verdict(heavy, 'tpl_upper_a')?.kind).toBe('go');

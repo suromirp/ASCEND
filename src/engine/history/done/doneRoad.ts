@@ -16,7 +16,7 @@ import { goalKindOf } from '../../goals/goalLabels';
 import { weeksUntil } from '../../goals/goalRoute';
 import { plannedMinutesOf } from '../../planning/substitutions';
 import { hasRole } from '../../planning/templateRoles';
-import { logNumbers, looseSportName, nextCamp, servedGoal, weekCount, type CompletionInputs } from '../completionSummary';
+import { anythingPlanned, logNumbers, looseSportName, nextCamp, servedGoal, weekCount, type CompletionInputs } from '../completionSummary';
 import { logSport, templateSport } from '../sports';
 
 export type RoadUnit = 'km' | 'hours' | 'sets';
@@ -152,14 +152,14 @@ function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: strin
 // A strength block counts its own trainings: a run of that week is no part of it.
 function countOf(input: RoadInput, only?: 'strength'): Pick<DoneRoad, 'count' | 'notes'> {
   const { log, today, templates } = input;
-  const all = weekCount(input, log.completedDate).week;
+  const { week: all } = weekCount(input, log.completedDate);
   const week = only ? all.filter((s) => templates.find((t) => t.id === s.templateId)?.type === only) : all;
   const logged = new Set(input.logs.map((l) => l.plannedSessionId));
   const done = week.filter((s) => logged.has(s.id)).length;
   const thisWeek = mondayOfWeek(log.completedDate) === mondayOfWeek(today);
   const whose = thisWeek ? text.road.inThisWeek : text.road.inThatWeek;
   const loose = log.plannedSessionId ? undefined : looseSportName(log);
-  const note = loose ? text.road.looseSport(loose) : all.length === 0 ? text.road.extra(whose) : log.plannedSessionId ? undefined : text.road.notInPlan;
+  const note = loose ? text.road.looseSport(loose) : log.plannedSessionId ? undefined : anythingPlanned(input, log.completedDate) ? text.road.notInPlan : text.road.extra(whose);
   return { ...(week.length > 0 ? { count: { value: text.road.ofWeek(done, week.length), unit: whose, done, total: week.length } } : {}), notes: note ? [note] : [] };
 }
 

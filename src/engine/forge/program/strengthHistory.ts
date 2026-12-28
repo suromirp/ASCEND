@@ -11,7 +11,7 @@ import { legsTiredText as text } from '../../../text/legsTired';
 import { cleanExerciseName, matchExercise, normalizeExerciseName } from '../exercises/exerciseMatch';
 import { FATIGUE_THRESHOLDS, clampFactor, fatigueEvents, fatigueWord, legFatigueOn, type FatigueEvent, type LegFatigueInputs } from '../../body/legFatigue';
 import { logSport } from '../../history/sports';
-import { legSorenessList, soreFromNotes, type SoreSource } from '../../body/legSoreness';
+import { legPainOpen, legSorenessList, soreFromNotes, type SoreSource } from '../../body/legSoreness';
 import { checkDone, checkProposal, checkRow, isNear, logOrigin, summariseChecks, targetIndexOf, targetOfSlot, type CheckOrigin, type CheckSummary, type RepTarget, type RowCheck } from './prescriptionCheck';
 import { analyseSessions, deriveRange, referenceWeight, topSetOf, type RepRange, type SessionInput, type SessionPoint } from './strengthModel/sessionAnalysis';
 import { dumbbellTotalFor, onDumbbellBasis, onReadBasis, lastDateBefore } from './strengthModel/readBasis';
@@ -61,13 +61,15 @@ export interface LegsDeps {
   sore?: SoreSource;
   /** Your own leg index (legIndexLearning.ts). Always at least 1 here, so it is never more lenient than the model. */
   factor?: number;
+  /** The real day, when a planned training is done earlier. Only for the words. */
+  today?: string;
 }
 
 const indexInputs = (date: string, deps: LegsDeps): LegFatigueInputs => ({ logs: deps.logs, plannedSessions: [], templates: deps.templates, today: date, bodyKg: deps.bodyKg, program: deps.program, factor: Math.max(1, clampFactor(deps.factor)) });
 
-function indexSaysFresh(date: string, deps: LegsDeps): boolean {
+function indexFor(date: string, deps: LegsDeps) {
   const inputs = { ...indexInputs(date, deps), ...(deps.sore ? { soreness: legSorenessList(deps.sore.checkIns, deps.sore.injuries) } : {}) };
-  return fatigueWord(legFatigueOn(date, inputs, deps.events ?? fatigueEvents(inputs)).index).level === 0;
+  return legFatigueOn(date, inputs, deps.events ?? fatigueEvents(inputs));
 }
 
 /**
@@ -76,9 +78,15 @@ function indexSaysFresh(date: string, deps: LegsDeps): boolean {
  */
 export function legsTiredAt(date: string, before: string | undefined, deps: LegsDeps): LegsTired | undefined {
   // The index leaves out the day itself, so after a hard run or hike of today it says nothing about these legs.
+  const day = deps.today && deps.today < date ? deps.today : date;
+  // For a training that is already logged, a report of soreness on that day itself does not count: it has no time and
+  // can be from after the training.
+  const sore = !!deps.sore && soreFromNotes(deps.sore.injuries, deps.sore.checkIns, date, !before);
   const withIndex = (because: string): LegsTired => {
-    const loadedToday = deps.logs.some((l) => l.completedDate === date && l.type !== 'strength' && hardLegLabel(l));
-    return !before && !loadedToday && indexSaysFresh(date, deps) ? { because, fresh: true } : { because };
+    if (before || deps.logs.some((l) => l.completedDate === day && l.type !== 'strength' && hardLegLabel(l))) return { because };
+    const { index, painRecent } = indexFor(day, deps);
+    if (fatigueWord(index).level > 0) return { because };
+    return { because, fresh: true, ...(sore ? { reported: 'sore' } : painRecent || legPainOpen(deps.sore?.injuries ?? [], day) ? { reported: 'pain' } : {}) };
   };
   for (const log of deps.logs) {
     if (log.type === 'strength') continue;
@@ -86,11 +94,9 @@ export function legsTiredAt(date: string, before: string | undefined, deps: Legs
     if (ago < 0 || ago > 2) continue;
     if (ago === 0 && before && log.completedAt >= before) continue;
     const label = hardLegLabel(log);
-    if (label) return withIndex(text.when(label, ago));
+    if (label) return withIndex(text.when(label, daysBetween(log.completedDate, day)));
   }
-  // For a training that is already logged, a report of soreness on that day itself does not count: it has no time and
-  // can be from after the training.
-  if (deps.sore && soreFromNotes(deps.sore.injuries, deps.sore.checkIns, date, !before)) return { ...withIndex(text.soreness), sore: true };
+  if (sore) return withIndex(text.soreness);
   const inputs = indexInputs(date, deps);
   const events = deps.events ?? fatigueEvents(inputs);
   const result = legFatigueOn(date, inputs, events);

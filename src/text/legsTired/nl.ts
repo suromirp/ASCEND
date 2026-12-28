@@ -11,6 +11,8 @@ export const nl = {
   when: (what: string, daysAgo: number) => `${what} ${daysAgo <= 0 ? 'eerder vandaag' : daysAgo === 1 ? 'gisteren' : 'eergisteren'}`,
   tired: (because: string) => `Je benen zijn nog moe van ${because}`,
   fresh: (because: string) => `Je benen zijn fris, maar ${because} telt nog mee`,
+  // Nothing about how the legs are, after pain.
+  neutral: (because: string) => `${because} telt nog mee`,
   reported: 'Je meldde spierpijn in je benen',
   line: (lead: string) => `${lead}. Zelfde gewicht, een herhaling minder is normaal.`,
   // Shorter, because this start is longer: two lines on a narrow phone.

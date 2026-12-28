@@ -256,7 +256,7 @@ function ForgeWorkoutInner({
   const legDay = isLegHeavyTemplate(template);
   const checkIns = settings.morningCheckIns;
   const legSafe = legFactorsOf(settings).safe;
-  const legLine = useMemo(() => (legDay ? legDayLine(date, { logs: sessionLogs, templates, program, bodyKg, sore: { injuries: injuryNotes, checkIns: checkIns ?? [] }, excludeId: plannedSessionId, factor: legSafe, noIndex: firstEver }) : undefined), [legDay, firstEver, date, sessionLogs, templates, program, bodyKg, injuryNotes, checkIns, plannedSessionId, legSafe]);
+  const legLine = useMemo(() => (legDay ? legDayLine(date, { today, logs: sessionLogs, templates, program, bodyKg, sore: { injuries: injuryNotes, checkIns: checkIns ?? [] }, excludeId: plannedSessionId, factor: legSafe, noIndex: firstEver }) : undefined), [legDay, firstEver, date, today, sessionLogs, templates, program, bodyKg, injuryNotes, checkIns, plannedSessionId, legSafe]);
   const guard = useGuardedSave();
   // Once something is ticked the training stays as it is: ticked rows never go.
   const started = workout.some((e) => e.rows.some((r) => r.done));

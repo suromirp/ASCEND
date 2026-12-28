@@ -23,6 +23,8 @@ export interface LegDayLineDeps {
   factor?: number;
   // In your very first strength training the bare index means nothing yet; a reason in words still does.
   noIndex?: boolean;
+  // The real day, when the training is done before the day it is planned.
+  today?: string;
 }
 
 export function legDayLine(date: string, deps: LegDayLineDeps): string | undefined {

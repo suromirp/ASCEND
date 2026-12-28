@@ -217,6 +217,14 @@ export function weekCount({ plannedSessions, templates, logs, today, counting }:
   return plannedWeekCount({ plannedSessions, templates, logs, asOf: today, ...counting }, mondayOfWeek(date));
 }
 
+const NOT_IN_PLAN = 'Deze training stond niet in je planning.';
+
+/** Whether anything but rest stood in the week of `date`, also what does not count, such as a day you were ill. */
+export function anythingPlanned({ plannedSessions, templates }: Pick<CompletionInputs, 'plannedSessions' | 'templates'>, date: string): boolean {
+  const rest = new Set(templates.filter((t) => t.type === 'recovery').map((t) => t.id));
+  return plannedSessions.some((s) => mondayOfWeek(s.scheduledDate) === mondayOfWeek(date) && !rest.has(s.templateId));
+}
+
 function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLine | undefined {
   const { templates, logs, today } = inputs;
   const ref = newLogs.reduce((d, l) => (l.completedDate > d ? l.completedDate : d), newLogs[0].completedDate);
@@ -233,6 +241,8 @@ function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLi
     return { id: 'week', text: `${who} ${distinct.length === 1 ? 'telt' : 'tellen'} niet mee in je geplande trainingen.` };
   }
 
+  if (week.length === 0 && !unlinked) return undefined;
+  if (week.length === 0 && anythingPlanned(inputs, ref)) return { id: 'week', text: NOT_IN_PLAN };
   if (week.length === 0) return { id: 'week', text: `Er stond ${whose} niets gepland, dit is een extra training.` };
   if (done >= week.length) return { id: 'week', text: weekText.allDone(week.length) };
 
@@ -240,7 +250,7 @@ function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLi
     .filter((s) => deriveSessionStatus(s, logs).status !== 'completed' && s.status !== 'skipped' && s.scheduledDate >= today)
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order)[0];
   const nextName = next ? templates.find((t) => t.id === next.templateId)?.name : undefined;
-  const note = unlinked ? 'Deze training stond niet in je planning.' : next && nextName ? `Daarna ${nextName}, ${dayWord(next.scheduledDate, today)}.` : undefined;
+  const note = unlinked ? NOT_IN_PLAN : next && nextName ? `Daarna ${nextName}, ${dayWord(next.scheduledDate, today)}.` : undefined;
   return { id: 'week', text: `${done} van ${week.length} ${week.length === 1 ? 'training' : 'trainingen'} ${whose} gedaan.`, note };
 }
 

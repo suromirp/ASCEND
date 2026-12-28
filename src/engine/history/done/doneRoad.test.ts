@@ -132,6 +132,14 @@ describe('other roads', () => {
     expect(road(run('2026-10-13', 5))?.notes[0]).toContain('die week');
     expect(road(log('sport_swimming', TODAY, { type: 'cardio', countedSport: 'swimming' as never }))?.notes[0]).toContain('telt niet mee');
   });
+  it('a week that does not count is not an empty week', () => {
+    const ill = { plannedSessions: [plan('p1', 'tpl_easy_run', '2026-10-20')], counting: { program: null, planChangeLog: [], illnessEpisodes: [{ id: 'i', startDate: '2026-10-19', endDate: '2026-10-20' }] as never, leavePeriods: undefined, openDraft: undefined } };
+    expect(road(run(TODAY, 5), ill)?.count).toBeUndefined();
+    expect(road(run(TODAY, 5), ill)?.notes).toEqual(['Deze training stond niet in je planning.']);
+    // Planned and done before the program began: it was planned.
+    const early = { ...ill, plannedSessions: [plan('p1', 'tpl_easy_run', TODAY)], counting: { ...ill.counting, program: { startDate: '2026-12-01' } as never } };
+    expect(road(run(TODAY, 5, { plannedSessionId: 'p1' }), early)).toBeUndefined();
+  });
   it('a goal in the past has no bars', () => {
     expect(road(run(TODAY, 5), { goals: [{ ...tenK, targetDate: '2026-10-01' }] })?.bars).toBeUndefined();
   });
