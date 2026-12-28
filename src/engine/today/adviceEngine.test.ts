@@ -191,12 +191,6 @@ describe('HARD-THEN-SPACE', () => {
     expect(computeAdvice(inputs({ templates: [...templates, first, second], plannedSessions: planned, logs })).find((a) => a.ruleId === 'HARD-THEN-SPACE')).toBeUndefined();
   });
 
-  it('"Slechter" the last time is not a training that felt light twice', () => {
-    const twice = (last: Partial<SessionLog>) => computeAdvice(inputs({ logs: [log('a', 'hike', addDays(asOf, -5), { rpe: 3 }), log('b', 'hike', asOf, { rpe: 3, ...last })] })).map((a) => a.ruleId);
-    expect(twice({})).toContain('LIGHT-TWICE');
-    expect(twice({ subjectiveFeel: 'worse' })).not.toContain('LIGHT-TWICE');
-  });
-
   it('an answer on Vandaag counts in Week for the same two trainings only', () => {
     const logs = [log('l1', 'run', asOf, { plannedSessionId: 'done' })];
     const answered = new Set([run({ rpe: 9 }, legs)!.id]);
@@ -408,19 +402,6 @@ describe('catching up into a week that has its own long training', () => {
     const advice = computeAdvice(inputs({ templates: [...templates, rest, longRun], plannedSessions: planned, asOf: '2026-10-11' })).find((a) => a.ruleId === 'SKIPPED-KEY-TO-REST')!;
     expect(advice.proposal?.changes[0]).toMatchObject({ plannedSessionId: 'lr', toDate: '2026-10-12', plannedMinutes: 45 });
     expect(advice.effect).toContain('Wel korter, 45 minuten');
-  });
-});
-
-describe('LIGHT-TWICE', () => {
-  it('stays quiet for easy sessions, where light is the point', async () => {
-    const { buildDefaultProgramData } = await import('../../data/defaultProgram');
-    const { templates: real, program } = buildDefaultProgramData();
-    const lg = (id: string, templateId: string, date: string, rpe: number): SessionLog => ({ id, templateId, type: real.find((t) => t.id === templateId)!.type, completedDate: date, completedAt: `${date}T10:00:00Z`, variant: 'full', durationMinutes: 60, rpe, source: 'manual' });
-    const base = { templates: real, program, asOf: '2026-10-12' };
-    const easy = [lg('a', 'tpl_long_run', '2026-10-04', 2), lg('b', 'tpl_long_run', '2026-10-12', 2)];
-    expect(computeAdvice(inputs({ ...base, logs: easy })).some((a) => a.ruleId === 'LIGHT-TWICE')).toBe(false);
-    const hard = [lg('c', 'tpl_hill_intervals', '2026-10-03', 3), lg('d', 'tpl_hill_intervals', '2026-10-10', 3)];
-    expect(computeAdvice(inputs({ ...base, logs: hard })).some((a) => a.ruleId === 'LIGHT-TWICE')).toBe(true);
   });
 });
 

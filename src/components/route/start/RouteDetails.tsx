@@ -21,7 +21,7 @@ const dim = { color: 'var(--color-ink-dim)' };
 
 // `proposal`: absent when there is no loop, and then only the climbing elsewhere shows. `offered`: the first place with
 // a hill that has a tile on this screen; the plan with a hill is then about that place and nothing here says there is none.
-export function RouteDetails({ model, proposal, date, style, offered, fileBelow = false }: { model: RouteSearchModel; proposal?: RouteProposal; date: string; style?: RouteStyle; offered?: ClimbPlace;
+export function RouteDetails({ model, proposal, date, style, offered, onTake, fileBelow = false }: { model: RouteSearchModel; proposal?: RouteProposal; date: string; style?: RouteStyle; offered?: ClimbPlace; onTake?: () => void;
   // The file already has its button under the main button.
   fileBelow?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
@@ -54,7 +54,7 @@ export function RouteDetails({ model, proposal, date, style, offered, fileBelow 
       {lines.map((n) => <p key={n} className="text-xs leading-snug" style={dim}>{n}</p>)}
       {plus && <RouteOutdoorPlus plus={plus} short />}
       {/* With a watch app the main way sends the route; the file itself comes straight from here, nothing sent. */}
-      {proposal && model.sender && !fileBelow && <GpxFallback key={proposal.distanceM} points={proposal.points} style={style ?? 'simple'} distanceM={proposal.distanceM} date={date} />}
+      {proposal && model.sender && !fileBelow && <GpxFallback key={proposal.distanceM} points={proposal.points} style={style ?? 'simple'} distanceM={proposal.distanceM} date={date} onTake={onTake} />}
       {/* An app from before the cues: here it says where the new one is. */}
       {proposal && routeCues() === 'missing' && <RunLoopButton telling points={proposal.points} />}
     </div>

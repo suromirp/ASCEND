@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -72,6 +73,38 @@ public class RunLogTest {
         assertTrue(replay.report(), replay.same());
         assertTrue(replay.report(), replay.missed().isEmpty());
         assertTrue(replay.report().contains("End: app, battery 88%"));
+    }
+
+    @Test
+    public void aReplayFollowsTheOtherWayYouChose() throws IOException {
+        double[] lat = {54, 54 + 600 * M_LAT, 54 + 600 * M_LAT, 54};
+        double[] lon = {4, 4, 4 + 600 * M_LON, 4};
+        double[] left = {4, 4, 4 - 600 * M_LON, 4};
+        List<RouteFollower.Cue> rightCue = Collections.singletonList(new RouteFollower.Cue("right", 600, 600));
+        List<RouteFollower.Cue> leftCue = Collections.singletonList(new RouteFollower.Cue("left", 600, 600));
+        RouteFollower follower = new RouteFollower(lat, lon, rightCue, 8);
+        RunLog log = RunLog.open(folder.getRoot(), START);
+        log.route(lat, lon, rightCue, 8);
+        for (int m = 0; m < 700; m += 3) {
+            long ms = 1000 + m / 3 * 1000L;
+            if (m == 300) {
+                RouteFollower other = new RouteFollower(lat, left, leftCue, 8);
+                other.goOnFrom(follower, 600);
+                follower = other;
+                log.route(ms, 600, lat, left, leftCue, 8);
+            }
+            double y = 54 + Math.min(600, m) * M_LAT;
+            double x = 4 - Math.max(0, m - 600) * M_LON;
+            follower.late(0.6);
+            String sound = follower.fix(y, x, 5, 3, m < 600 ? 0 : 270, ms);
+            log.place(ms, null, 0, 0.6, y, x, 5, 3, m < 600 ? 0 : 270, "on", follower.alongM(), sound);
+        }
+        log.close(300_000, "app", 88);
+        RunReplay replay = RunReplay.of(new File(folder.getRoot(), log.name));
+        assertEquals(replay.report(), 1, replay.now.size());
+        assertEquals("left", replay.now.get(0).key);
+        assertTrue(replay.report(), replay.same());
+        assertTrue(replay.report(), replay.missed().isEmpty());
     }
 
     @Test

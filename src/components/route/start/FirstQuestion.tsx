@@ -1,7 +1,8 @@
-// The first question of the route screen: one sentence, the three places a loop can start and "Liever niet". What goes
+// The first question of the route screen: one sentence, the three places a loop can start, "Zonder route" and "Liever niet". What goes
 // where is behind the "i". The Briefing and the walk sheet ask it in their own way (RoutePanel.tsx).
 
 import { useState } from 'react';
+import { briefingText } from '../../../text/briefing';
 import { routeStartText as text } from '../../../text/routeStart';
 import { routeWayText } from '../../../text/routeWay';
 import { useSheetClose } from '../../../utils/useSheetClose';
@@ -14,7 +15,7 @@ import type { RouteSearchModel } from '../search/routeSearchModel';
 const ink = { color: 'var(--color-ink)' };
 const dim = { color: 'var(--color-ink-dim)' };
 
-export function FirstQuestion({ model, onDecline }: { model: RouteSearchModel; onDecline: () => void }) {
+export function FirstQuestion({ model, onDecline, onWithout }: { model: RouteSearchModel; onDecline: () => void; onWithout?: () => void }) {
   const [info, setInfo] = useState(false);
   const say = routeWayText.panel;
   const choices = [['here', say.here], ['exact', say.home], ['approx', say.approx]] as const;
@@ -30,7 +31,10 @@ export function FirstQuestion({ model, onDecline }: { model: RouteSearchModel; o
           <SecondaryButton key={mode} tone="ink" className="flex-1 whitespace-nowrap" onClick={() => void model.choose(mode)}>{label}</SecondaryButton>
         ))}
       </div>
-      <div><TextButton tone="dim" onClick={onDecline}>{say.notNow}</TextButton></div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        {onWithout && <TextButton tone="ink" onClick={onWithout}>{briefingText.without.name}</TextButton>}
+        <TextButton tone="dim" onClick={onDecline}>{say.notNow}</TextButton>
+      </div>
       {info && <FirstQuestionSheet onClose={() => setInfo(false)} />}
     </div>
   );

@@ -250,8 +250,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   }, [closing]);
   // Closing also stops a running "Andere lus" search.
   useEffect(() => {
-    if (closing) otherStop.current?.abort();
-  }, [closing]);
+    if (closing || !enabled) otherStop.current?.abort();
+  }, [closing, enabled]);
 
   useEffect(() => {
     if (closing || !enabled || !asked || !locateNow(planKind, askedFor.current, attempt)) return;

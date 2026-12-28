@@ -33,6 +33,8 @@ interface RouteCuesCheck {
   roundabouts?: boolean;
   /** The phone saves power, and may then stop the gps with the screen off. */
   saver?: boolean;
+  /** Can go on on another line during a run. */
+  otherWay?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -90,6 +92,7 @@ interface RouteCuesPlugin {
   check(): Promise<RouteCuesCheck>;
   start(options: Omit<GuidedRun, 'points'> & { line: [number, number][] }): Promise<void>;
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
+  goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
   overLock(options: { on: boolean }): Promise<void>;
@@ -108,6 +111,8 @@ export interface RouteCues {
   start(run: GuidedRun): Promise<boolean>;
   /** Another sound while you run. Empty sounds without vibration are silence. */
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
+  /** The run goes on on this line, the same as the one before up to `sameM`. False when the phone stays on the old one. */
+  goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number }): Promise<boolean>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
   /** The run stands above the lock screen; an older app leaves it behind the lock. */
@@ -125,6 +130,7 @@ export interface RouteCues {
 }
 
 let plugin: RouteCuesPlugin | undefined;
+const pairs = (points: readonly RoutePoint[]) => points.map((p): [number, number] => [p.lat, p.lon]);
 
 /** `missing`: the installed app is older than this part. `null`: not the Android app. */
 export function routeCues(): RouteCues | 'missing' | null {
@@ -135,13 +141,14 @@ export function routeCues(): RouteCues | 'missing' | null {
     check: () => native.check(),
     async start({ points, ...run }) {
       try {
-        await native.start({ ...run, line: points.map((p) => [p.lat, p.lon]) });
+        await native.start({ ...run, line: pairs(points) });
         return true;
       } catch {
         return false;
       }
     },
     change: (options) => native.change(options),
+    goOn: ({ points, ...rest }) => native.goOn({ ...rest, line: pairs(points) }).then(() => true, () => false),
     stop: () => native.stop(),
     status: () => native.status(),
     overLock: (on) => native.overLock({ on }).catch(() => undefined),

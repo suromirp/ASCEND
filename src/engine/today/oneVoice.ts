@@ -5,8 +5,8 @@
 import type { Advice } from './adviceShared';
 
 // Most important first. Pain goes before everything. A test retry goes before rest after a hard training, because a
-// test has its own rest and follow-up. "Twice light" is last: it changes nothing in the plan.
-export const VOICE_RANK: readonly string[] = ['PAIN-SPOT', 'TEST-RETRY', 'HARD-THEN-SPACE', 'LIGHT-TWICE'];
+// test has its own rest and follow-up.
+export const VOICE_RANK: readonly string[] = ['PAIN-SPOT', 'TEST-RETRY', 'HARD-THEN-SPACE'];
 
 const rankOf = (a: Advice) => {
   const i = VOICE_RANK.indexOf(a.ruleId);

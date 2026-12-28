@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint } from '../../../models/route';
 import type { TurnAnswer, TurnLine } from '../../../models/turnCue';
 import { LEAD_SEC, cueLabels, soundsMissing, type CueChoice } from '../../../engine/route/turns/cueChoice';
+import type { OtherWay } from '../../../engine/route/turns/otherWays';
 import { withRoundabouts } from '../../../engine/route/turns/roundabouts';
 import { turnCues, withoutRounds } from '../../../engine/route/turns/turnCues';
 import { findTurns, guidedLine, type TurnSource } from '../../../engine/route/turns/turnRequest';
@@ -45,7 +46,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   const [state, setState] = useState<GuidedState>({ phase: 'waiting' });
   const [earbuds, setEarbuds] = useState(true);
   // What the installed app can do; an older one leaves both out.
-  const [can, setCan] = useState<{ testMode: boolean; spokenMetres: boolean; changeSound: boolean }>();
+  const [can, setCan] = useState<{ testMode: boolean; spokenMetres: boolean; changeSound: boolean; otherWay: boolean; roundabouts: boolean }>();
   const [saver, setSaver] = useState(false);
   // The phone kept this run, so there is something to share afterwards.
   const [logged, setLogged] = useState(false);
@@ -120,7 +121,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         if (!alive.current) return;
         setEarbuds(c.earbuds);
         setSaver(c.saver === true);
-        setCan({ testMode: c.testMode === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true });
+        setCan({ testMode: c.testMode === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true, otherWay: c.otherWay === true, roundabouts: c.roundabouts === true });
       }, () => undefined);
     };
     look();
@@ -213,6 +214,22 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     }
   }, [line, cues, templateId]);
 
+  /** The run goes on on another line; the phone first, so that the map never shows what you do not hear. */
+  const goOn = useCallback(async (way: OtherWay, choice: CueChoice): Promise<boolean> => {
+    const phone = routeCues();
+    if (!phone || phone === 'missing') return false;
+    const turns = turnCues(way.line);
+    const asked = phone.goOn({ points: way.line.points, cues: can?.roundabouts ? turns : withoutRounds(turns), leadSec: LEAD_SEC[choice.moment], sameM: way.sameM });
+    // Also when the answer comes after the limit: the map shows what the phone runs.
+    const follow = asked.then((taken) => {
+      if (!taken) return false;
+      keepRunningLine(way.line, templateId);
+      if (alive.current) setLine(way.line);
+      return true;
+    }, () => false);
+    return withTimeout(follow, START_MS).catch(() => false);
+  }, [can, templateId]);
+
   const retry = useCallback(() => {
     setStage('reading');
     setProblem(undefined);
@@ -225,5 +242,5 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     setStage('done');
   }, []);
 
-  return { line, cues, stage, busy, problem, state, earbuds, saver, can, logged, start, retry, end };
+  return { line, cues, stage, busy, problem, state, earbuds, saver, can, logged, start, goOn, retry, end };
 }

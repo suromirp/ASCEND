@@ -4,6 +4,7 @@
 import type { SettingsHelp } from '../../../../data/settingsHelp';
 import { PROPOSAL_LINE } from '../../../../data/proposalLine';
 import { coachText } from '../../../../text/coach';
+import { heartStrapText } from '../../../../text/heartStrap';
 import { thresholdText } from '../../../../text/threshold';
 
 const CAUSE_LEAD = 'In het blad van een training of een dag staat wat al bekend is, met de bron erbij.';
@@ -316,6 +317,15 @@ export const BODY_HELP: Record<string, SettingsHelp> = {
     points: [
       { head: 'Automatisch', text: 'standaard. Zodra minstens 14 ochtenden een getal hebben, gaat je hartslag in rust mee vanaf 2 slagen verschil.' },
       { head: 'Zelf ingesteld', text: 'jouw getal blijft staan. Wijzen je ochtenden 3 slagen of meer ergens anders heen, dan zie je dat bij het getal.' },
+    ],
+  },
+  'live-hartslag': {
+    title: heartStrapText.title,
+    lead: heartStrapText.helpLead,
+    points: [
+      { head: heartStrapText.help.watchHead, text: heartStrapText.help.watchText },
+      { head: heartStrapText.help.keepHead, text: heartStrapText.help.keepText },
+      { head: heartStrapText.help.planHead, text: heartStrapText.help.planText },
     ],
   },
   'hartslag-eigen-max': {
