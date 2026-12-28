@@ -1,6 +1,4 @@
-import { setTexts } from '../../text/language';
-import { texts as enTexts } from '../../text/all.en';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { buildFirstPlan, defaultAnswers, firstPlanLines, FOLLOW_WEEKS_LINE, kindOfExistingGoals, startDateProblem, startSteps, stepCounter, tapTooSoon, GOAL_OPTIONS, STEP_TAP_GUARD_MS } from './firstPlan';
 import { adviceDays } from '../week/weekShape';
@@ -277,12 +275,17 @@ describe('firstPlanLines: the text follows the week of the plan', () => {
     expect(lines).toContain('2 trainingen per week (dinsdag: Wandelen en joggen, zaterdag: Lange duurloop).');
   });
 
-  it('stays Dutch as a whole when the app is in English, because the proposal is stored', () => {
-    setTexts('en', enTexts);
+  it('stays Dutch as a whole when the app is in English, because the proposal is stored', async () => {
+    // The texts are picked when a file loads, so the language comes first.
+    vi.resetModules();
+    const { setTexts } = await import('../../text/language');
+    setTexts('en', (await import('../../text/all.en')).texts);
     try {
-      expect(firstPlanLines({ head: [], tail: [] }, [{ ...row(4, 'Wandeling', false, true), walk: true }])).toContain('Daarnaast wandel je op donderdag.');
+      const inEnglish = await import('./firstPlan');
+      expect((await import('../../text/week')).weekText.walkName).toBe('Walk');
+      expect(inEnglish.firstPlanLines({ head: [], tail: [] }, [{ ...row(4, 'Wandeling', false, true), walk: true }])).toContain('Daarnaast wandel je op donderdag.');
     } finally {
-      setTexts('nl', {});
+      vi.resetModules();
     }
   });
 

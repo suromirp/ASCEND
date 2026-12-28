@@ -113,9 +113,9 @@ function systemReason(s: PlannedSession, input: PlaceReasonInput): PlaceReason {
   const { template, patternDay } = input;
   const say = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
   const purpose = template && purposeOf(template);
-  if (moved(s)) return { kind: 'rule', text: say(purpose, placeText.movedFrom(day(s.movedFromDate!))), ...more };
   // You chose the day of a race yourself, with the goal.
   if (template && purpose && hasRole(template, 'race')) return { kind: 'yours', text: purpose };
+  if (moved(s)) return { kind: 'rule', text: say(purpose, placeText.movedFrom(day(s.movedFromDate!))), ...more };
   const weekday = weekdayLongNL(s.scheduledDate);
   if (patternDay !== undefined && patternDay === isoWeekday(s.scheduledDate)) {
     return { kind: 'pattern', text: say(purpose, placeText.usualDay(weekday)), ...more };

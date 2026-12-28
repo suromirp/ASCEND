@@ -41,9 +41,10 @@ function ownWeekDays(f: SettingsFacts): [string, number][] | undefined {
   return Object.entries(shape.days).filter(([id]) => id !== 'tpl_herstel' && (!placed || placed.has(id)));
 }
 
-// The training days of that week, 1 Monday to 7 Sunday; empty without such a week.
-export function weekShapeDays(f: SettingsFacts): number[] {
-  return [...new Set((ownWeekDays(f) ?? []).map(([, d]) => d))].sort((a, b) => a - b);
+// The training days of that week, 1 Monday to 7 Sunday; undefined without such a week.
+export function weekShapeDays(f: SettingsFacts): number[] | undefined {
+  const own = ownWeekDays(f);
+  return own && [...new Set(own.map(([, d]) => d))].sort((a, b) => a - b);
 }
 
 // A week you chose at the first questions without a strength day.

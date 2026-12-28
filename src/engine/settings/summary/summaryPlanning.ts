@@ -34,7 +34,7 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
     // Rows with a sheet: the summary of what is in it.
     case 'bundel-dagen': {
       // The same number as on the overview: the days of your own week go before the days with minutes.
-      const n = weekShapeDays(f).length || trainingDays(f);
+      const n = weekShapeDays(f)?.length ?? trainingDays(f);
       if (n > 0) return { value: plural(n, 'dag', 'dagen'), dim: false, sub: `Rust op ${lower(WEEKDAYS[restDayIndex(f)])}` };
       // No times per day, but a rest day: say what there is.
       return { value: `Rust ${lower(WEEKDAYS_SHORT[restDayIndex(f)])}`, dim: false };
@@ -49,7 +49,7 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
       return { value: choiceShort('tijdPerTraining', parseSessionCap(s.sessionCap) ?? 0) };
     case 'rustdag': {
       // A week you chose at the first questions: say so, with its days.
-      const days = weekShapeDays(f);
+      const days = weekShapeDays(f) ?? [];
       return { value: WEEKDAYS[restDayIndex(f)], ...(days.length > 0 ? { sub: `Eigen week: ${days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ')}` } : {}) };
     }
     case 'rustdag-doen':
