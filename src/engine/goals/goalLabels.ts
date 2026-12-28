@@ -3,6 +3,7 @@
 
 import type { GoalDetails, GoalKindId, GoalPriority, TrainingGoal } from '../../models/goals';
 import { GOAL_PRIORITIES } from '../../models/goals';
+import { daysBetween } from '../../utils/dates';
 import { hasNoBuildUp, recoveryDaysFor, taperDaysFor } from '../../data/goalKinds';
 
 export type GoalPlanRole = 'main' | 'secondary' | 'track';
@@ -74,6 +75,23 @@ export function goalDetailsOf(goal: TrainingGoal): GoalDetails {
     }
   }
   return d;
+}
+
+/** A race that moved a few days still belongs to its goal; further away it is another race. */
+const RACE_GOAL_REACH_DAYS = 7;
+
+/**
+ * The distance of the race on this day: of the race goal with this date, else of the nearest race goal within a week
+ * of it. Never of a later race further away: a practice race keeps the length its minutes give. A paused or archived
+ * goal does not count. Absent: no race goal near this day that knows its distance.
+ */
+export function raceKmOn(goals: readonly TrainingGoal[] | undefined, date: string): number | undefined {
+  const races = (goals ?? [])
+    .filter((g) => (g.status === 'active' || g.status === 'completed') && !!g.targetDate && goalKindOf(g) === 'run_race')
+    .map((g) => ({ days: Math.abs(daysBetween(date, g.targetDate as string)), date: g.targetDate as string, km: goalDetailsOf(g).distanceKm }))
+    .filter((r): r is { days: number; date: string; km: number } => r.km !== undefined && r.km > 0 && r.days <= RACE_GOAL_REACH_DAYS)
+    .sort((a, b) => a.days - b.days || a.date.localeCompare(b.date));
+  return races[0]?.km;
 }
 
 /** In days: none for a kind without a build-up, else that of the kind and label, or its own shorter taper when a conflict made it shorter. */
