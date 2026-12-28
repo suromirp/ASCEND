@@ -244,7 +244,7 @@ describe('walking templates per phase', () => {
     expect(wantsRouteAt(recovery, 'recovery_walk')).toBe(true);
   });
 
-  it('a recovery walk searches only after a tap; the rest as the Lus zoeken setting says', () => {
+  it('a recovery walk searches only after a tap; the rest as the Route zoeken setting says', () => {
     expect(searchesOnOpen(recovery)).toBe(false);
     expect(searchesOnOpen(recovery, { minutes: 45 }, 'onzin')).toBe(false);
     expect(searchesOnOpen(recovery, { minutes: 45 }, 'withRecovery')).toBe(true);

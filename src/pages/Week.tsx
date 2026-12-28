@@ -72,10 +72,11 @@ import { MuscleWeekEntry } from '../components/forge/muscles/MuscleWeekEntry';
 import type { ScheduleProposal } from '../engine/planning/scheduleProposals';
 import { catchUpEligibility, caughtUpMap, caughtUpNoteFor } from '../engine/week/catchUp';
 import { dragHandlesShown } from '../components/week/weekDragShown';
-import { decideMove, dragEligibility, type DecideOptions, type MoveDecision } from '../engine/week/weekDrag';
+import { askOfSuggestion, decideMove, dragEligibility, type DecideOptions, type MoveDecision } from '../engine/week/weekDrag';
 import { restDayFollowAfterMove, withRestDayFollow } from '../engine/week/restDayFollows';
 import { REST_DAY_COPY } from '../data/restDayCopy';
 import { keptAsk, keptRefusal } from '../engine/week/moveSuggestions';
+import { twiceAfterMove } from '../engine/week/twiceInWeek';
 import { applyOrTeller, proposeOrTell } from '../components/core/scheduleOrTell';
 import { weekText } from '../text/week';
 import { asPlannedLog, canTickOffAsPlanned } from '../engine/today/asPlanned';
@@ -256,7 +257,7 @@ export function WeekPage() {
     if (opts?.verdict?.kind === 'swap' && opts.verdict.swapWithId) return swapWith(sessionId, opts.verdict.swapWithId);
     const moved = proposeOrTell(() => moveSession(sessionId, date), showFailure);
     if (!moved) return 'none';
-    const decision = decideMove(moved, { ...opts, legsClose: legsCloseAt(sessionId, date), restDay: settings.restDay ?? 1 });
+    const decision = decideMove(moved, { ...opts, legsClose: legsCloseAt(sessionId, date), restDay: settings.restDay ?? 1, twice: twiceAfterMove(plannedSessions.find((s) => s.id === sessionId), date, { sessions: plannedSessions, logs: sessionLogs, templateById, today: todayISO(), leave: settings.leavePeriods, illness: settings.illnessEpisodes })?.ask });
     if (decision.action === 'none') return decision.action;
     // If your rest day moves along, it is one sheet with both and one undo.
     const follow = restFollow(decision.proposal);
@@ -537,7 +538,9 @@ export function WeekPage() {
           }}
           suggestions={suggestMoves(selected.id)}
           onPickSuggestion={(sug) => {
-            void applyOrTell(sug.proposal);
+            const asked = askOfSuggestion(sug);
+            if (asked) setPendingProposal(asked);
+            else void applyOrTell(sug.proposal);
             setSelected(null);
           }}
           onSkip={() => {

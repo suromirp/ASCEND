@@ -1,13 +1,17 @@
-// Runs the search for one key: from the loops of this visit without a call, else at the services. While it runs it
+// Runs the search for one key: from the loops kept for this place without a call, else at the services. While it runs it
 // holds what is already known: the step, the first loop and what the map can show in the meantime.
 
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject } from 'react';
 import { findRoutes, type RouteSearchDeps, type RouteSearchStep, type RouteSketch } from '../../../storage/route/routeProposal';
-import { keepSearch, rememberedPlans } from '../../../storage/route/searchMemory';
+import { dropSearch, keepSearch, rememberedPlans, searchesAwake, wakeSearches } from '../../../storage/route/searchMemory';
 import type { SearchEvent } from '../../../engine/route/routeSearchState';
 import type { RoutePlans } from '../../../engine/route/planner/planInput';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
 import { loadMapLibre } from '../../../integrations/mapLibre';
+import { withTimeout } from '../../../utils/withTimeout';
+
+// Reading the kept loops may not hold up a search.
+const WAKE_LIMIT_MS = 1_500;
 
 export interface SearchRunInput {
   // Whether this key may be searched now.
@@ -40,7 +44,17 @@ interface Running {
 }
 
 export function useSearchRun(i: SearchRunInput) {
-  const { may, key, attempt, choice, question, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target } = i;
+  const { key, attempt, choice, question, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target } = i;
+  // The loops kept from earlier days are read first, so a place you know opens without a call. It has a time limit.
+  const [awake, setAwake] = useState(searchesAwake);
+  useEffect(() => {
+    let here = true;
+    if (!awake) void withTimeout(wakeSearches(), WAKE_LIMIT_MS).catch(() => undefined).then(() => here && setAwake(true));
+    return () => {
+      here = false;
+    };
+  }, [awake]);
+  const may = i.may && awake;
   const [running, setRunning] = useState<Running>({ key: '' });
   // What may change without a new search.
   const latest = useRef(i);
@@ -57,6 +71,13 @@ export function useSearchRun(i: SearchRunInput) {
   else if (attempt > 0 && may && retried.key === undefined) setRetried({ ...retried, key });
   const again = attempt > 0 && (retried.attempt !== attempt || (retried.key === undefined ? retried.choice === choice : retried.key === key));
   const known = may && !again && at ? rememberedPlans(question, at) : undefined;
+  // For the search effect, which starts on the key alone.
+  const anew = useRef<RoutePoint | undefined>(undefined);
+  // Once per search: coming back to it must not drop the fresh answer.
+  const dropped = useRef('');
+  useEffect(() => {
+    anew.current = again ? at : undefined;
+  });
 
   // Before the paint, so loops you have seen are there at once.
   useLayoutEffect(() => {
@@ -68,6 +89,11 @@ export function useSearchRun(i: SearchRunInput) {
     if (!search || lat === undefined || lon === undefined) return;
     const stop = new AbortController();
     let answered = false;
+    // A search asked anew replaces what was kept for this place, also when its answer is not worth keeping.
+    if (anew.current && dropped.current !== key) {
+      dropped.current = key;
+      dropSearch(latest.current.question, anew.current);
+    }
     // Preload the map code so the map is there with the loops. The map reports errors itself.
     void loadMapLibre().catch(() => undefined);
     const tell = (news: Omit<Running, 'key'>) => {

@@ -21,11 +21,11 @@ describe('the advice line in the Briefing', () => {
   });
   it('do it here: the numbers are in the line and in the reason', () => {
     const v = adviceLineView({ kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 })!;
-    expect(v.line).toBe('Doe het hier: je lus haalt 280 m, je training vraagt 300.');
+    expect(v.line).toBe('Doe het hier: je route haalt 280 m, je training vraagt 300.');
     expect(v.reason).toContain('280 van de 300');
   });
   it('do it here with a loop that reaches amply enough: the same form', () => {
-    expect(adviceLineView({ kind: 'none', cause: 'fits', ascentM: 400, askedM: 110 })!.line).toBe('Doe het hier: je lus haalt 400 m, je training vraagt 110.');
+    expect(adviceLineView({ kind: 'none', cause: 'fits', ascentM: 400, askedM: 110 })!.line).toBe('Doe het hier: je route haalt 400 m, je training vraagt 110.');
   });
   it('searching: the search text at a fixed height, without i', () => {
     const v = adviceLineView({ kind: 'none', cause: 'searching' })!;
@@ -73,13 +73,13 @@ describe('amber stays for safety and a goal not reached', () => {
     expect(split.quiet.join(' ')).toContain('heen en terug');
   });
   it('a goal not reached is not stated twice when the advice line already says it', () => {
-    const p = loop({ ascentM: 60, notice: 'Deze lus stijgt 60 m; de training vraagt 200 m.' });
+    const p = loop({ ascentM: 60, notice: 'Deze route stijgt 60 m; de training vraagt 200 m.' });
     const notes = proposalNotes(p, target);
-    expect(splitLoopNotes(p, target, notes).amber).toEqual(['Deze lus stijgt 60 m; de training vraagt 200 m.']);
+    expect(splitLoopNotes(p, target, notes).amber).toEqual(['Deze route stijgt 60 m; de training vraagt 200 m.']);
     expect(splitLoopNotes(p, target, notes, { covered: true }).amber).toEqual([]);
   });
   it('at most two amber lines, the big road never drops out', () => {
-    const p = loop({ ascentM: 60, distanceM: 8_000, bigRoadM: 900, notice: 'Deze lus stijgt 60 m; de training vraagt 200 m.' });
+    const p = loop({ ascentM: 60, distanceM: 8_000, bigRoadM: 900, notice: 'Deze route stijgt 60 m; de training vraagt 200 m.' });
     const notes = proposalNotes(p, target);
     expect(splitLoopNotes(p, target, notes).amber).toHaveLength(2);
     const reserved = splitLoopNotes(p, target, notes, { reserved: 1 }).amber;
@@ -104,7 +104,7 @@ describe('fixes after the review: home, places, lack', () => {
   it('no start point, map or elevation: a quiet sentence above the existing layout', () => {
     expect(adviceNote({ kind: 'none', cause: 'start' })).toContain('Kies eerst waar je begint');
     expect(adviceNote({ kind: 'none', cause: 'terrain' })).toContain('geen advies over heuvels');
-    expect(adviceNote({ kind: 'none', cause: 'height' })).toContain('Hoogte van de lus onbekend');
+    expect(adviceNote({ kind: 'none', cause: 'height' })).toContain('Hoogte van de route onbekend');
     expect(adviceNote({ kind: 'none', cause: 'places' })).toContain('Nog niet alle plekken');
     expect(adviceNote({ kind: 'none', cause: 'flat' })).toBeUndefined();
     expect(adviceNote(drive)).toBeUndefined();
@@ -223,6 +223,6 @@ describe('why a kind of route is missing, in sentences', () => {
     expect(missingKindLine(hill, names, 'je training', true)).toBe('Heen en weer kan niet vanaf hier. Kies een plek met een helling.');
   });
   it('is two sentences for any other reason', () => {
-    expect(missingKindLine(round, names, 'je training', false)).toBe('Rondje kan hier niet. Geen lus gevonden vanaf je plek.');
+    expect(missingKindLine(round, names, 'je training', false)).toBe('Rondje kan hier niet. Geen route gevonden vanaf je plek.');
   });
 });

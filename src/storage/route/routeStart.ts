@@ -34,8 +34,9 @@ export async function saveRouteStartPoint(point: RoutePoint, source: PlaceSource
   if (!valid) return false;
   try {
     if (!(await setHomePoint(roundExact(valid), source))) return false;
-    // The hills around the previous point must not stay.
+    // The hills around the previous point must not stay, and the loops found there neither.
     await clearExactTerrain();
+    await forgetSearches();
     return true;
   } catch {
     return false;
@@ -49,8 +50,8 @@ export async function clearRouteStartPoint(): Promise<boolean> {
   // Also the hills saved around this point, which carry it to four decimals.
   await clearExactTerrain();
   forgetFoundTurns();
-  forgetSearches();
-  return (await getRouteStartPoint()) === undefined;
+  const forgotten = await forgetSearches();
+  return forgotten && (await getRouteStartPoint()) === undefined;
 }
 
 // `rough` is the last coarse position while following, in memory only; the centre of the map

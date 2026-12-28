@@ -412,7 +412,7 @@ function missNearer(input: PlaceAdviceInput, spot: PlaceAdviceSpot): string | un
 }
 
 const nearerReason = (s: PlaceAdviceSpot) => `${s.name} ligt op ${s.minutes} ${plural(s.minutes, 'minuut', 'minuten')} ${s.travel === 'walk' ? 'lopen' : 'rijden'}.`;
-const homeReason = (f: { asked: number; here: number }) => `Je lus haalt hier ${f.here} van je ${f.asked} hoogtemeters; de loopband op helling haalt ze wel.`;
+const homeReason = (f: { asked: number; here: number }) => `Je route haalt hier ${f.here} van je ${f.asked} hoogtemeters; de loopband op helling haalt ze wel.`;
 
 export interface PlaceAdviceText {
   // The main sentence, the fact first.
@@ -433,15 +433,15 @@ export function placeAdviceText(advice: PlaceAdvice): PlaceAdviceText | undefine
       case 'start':
         return { line: 'Kies eerst waar je begint. Dan zegt de app waar je dit het beste doet.' };
       case 'searching':
-        return { line: 'Een lus zoeken vanaf je plek.' };
+        return { line: 'Een route zoeken vanaf je plek.' };
       case 'terrain':
         return { line: 'De kaart antwoordde niet, dus geen advies over heuvels.' };
       case 'places':
         return { line: placesText.adviceUnread };
       case 'height':
-        return { line: 'Hoogte van de lus onbekend, dus geen advies over heuvels.' };
+        return { line: 'Hoogte van de route onbekend, dus geen advies over heuvels.' };
       case 'fits':
-        return { line: `Doe het hier: je lus haalt ${formatNumberNL(advice.ascentM, 0)} m, je training vraagt ${formatNumberNL(advice.askedM, 0)}.` };
+        return { line: `Doe het hier: je route haalt ${formatNumberNL(advice.ascentM, 0)} m, je training vraagt ${formatNumberNL(advice.askedM, 0)}.` };
     }
   }
   const miss = advice.miss ? { miss: advice.miss } : {};

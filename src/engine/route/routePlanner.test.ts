@@ -203,7 +203,7 @@ describe('Avontuurlijk: one loop along different slopes', () => {
     expect(first).toHaveLength(5);
     expect(out.proposal.repeatedShare).toBeLessThan(0.1);
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
-    expect(proposalTitle(out.proposal)).toMatch(/^Eén lus/);
+    expect(proposalTitle(out.proposal)).toMatch(/zonder stukken heen en terug$/);
   });
 
   it('a point without a path nearby: another direction with three points again, not one point fewer', async () => {
@@ -219,7 +219,7 @@ describe('Avontuurlijk: one loop along different slopes', () => {
     expect(vias).toHaveLength(3);
     const route = fakeRoute();
     const out = await proposeAdventure({ start: START, target: { distanceKm: 8, ascentM: 0 } }, route);
-    expect(out.ok && proposalTitle(out.proposal)).toBe('Eén lus');
+    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('never asks more often than the limit, even when no loop fits', async () => {
@@ -235,7 +235,7 @@ describe('Avontuurlijk: one loop along different slopes', () => {
     expect(out.ok).toBe(true);
     if (!out.ok) return;
     // The notice sits on the loop and then among the lines.
-    expect(proposalNotes({ ...out.proposal, notice: ascentNotice(out.proposal, { distanceKm: 10, ascentM: 300 }) }, { distanceKm: 10, ascentM: 300 })).toContain('Deze lus stijgt 0 m; de training vraagt 300 m.');
+    expect(proposalNotes({ ...out.proposal, notice: ascentNotice(out.proposal, { distanceKm: 10, ascentM: 300 }) }, { distanceKm: 10, ascentM: 300 })).toContain('Deze route stijgt 0 m; de training vraagt 300 m.');
     // Out and back gets a sentence, a round loop a number beside the distance.
     expect(proposalNotes({ ...out.proposal, style: 'simple', distanceM: 5000 }, { distanceKm: 10, ascentM: 0 })).toContain('5 km, korter dan de 10 km van je training.');
     expect(proposalNotes({ ...out.proposal, style: 'simple', distanceM: 14000 }, { distanceKm: 10.5, ascentM: 0 })).toContain('Langer dan de 10,5 km van je training.');
@@ -277,10 +277,10 @@ describe('proposeRoutes', () => {
   it('a walking training: the sentence and the number of the loop name what the training asks, not what fits in the duration', async () => {
     // The planner aims at less than the training asks (engine/goals/hikeTarget.ts).
     const hike = { distanceKm: 8, ascentM: 375, minutes: 180, packKg: 6, askedAscentM: 500 };
-    expect(ascentNotice({ ascentM: 360 }, hike)).toBe('Deze lus stijgt 360 m; de training vraagt 500 m.');
+    expect(ascentNotice({ ascentM: 360 }, hike)).toBe('Deze route stijgt 360 m; de training vraagt 500 m.');
     expect(ascentNotice({ ascentM: 380 }, hike)).toBeUndefined();
     // Without askedAscentM (a run) as usual.
-    expect(ascentNotice({ ascentM: 100 }, { distanceKm: 8, ascentM: 375 })).toBe('Deze lus stijgt 100 m; de training vraagt 380 m.');
+    expect(ascentNotice({ ascentM: 100 }, { distanceKm: 8, ascentM: 375 })).toBe('Deze route stijgt 100 m; de training vraagt 380 m.');
     const plans = await proposeRoutes({ start: START, target: hike, terrain: hills }, fakeRoute({ height: 50 }));
     const made = [plans.simple, plans.adventure].filter((o) => o.ok);
     expect(made.length).toBeGreaterThan(0);
@@ -314,14 +314,14 @@ describe('Wat er gevonden is', () => {
     expect(plans.simple.ok).toBe(false);
     // The loop says what is nearby itself; on top only where else to get the height.
     expect(searchLines(plans, hilly)).toEqual([SUBSTITUTE_LINE]);
-    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 300 m.');
+    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze route stijgt 0 m; de training vraagt 300 m.');
   });
 
   it('slopes found but no usable proposal: the count, the highest and the substitute', async () => {
     const plans = await proposeRoutes({ start: START, target: hilly, terrain: terrain(feature('hill', 40, 1500, 24), feature('hill', 160, 1400, 14), feature('hill', 300, 600, 8)) }, fakeRoute());
     expect(plans.simple).toEqual({ ok: false, reason: 'nothing' });
     expect(searchLines(plans, hilly)).toEqual([SUBSTITUTE_LINE]);
-    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('De hoogste helling dichtbij ligt 24 m boven je plek. Deze lus stijgt 0 m; de training vraagt 300 m.');
+    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('De hoogste helling dichtbij ligt 24 m boven je plek. Deze route stijgt 0 m; de training vraagt 300 m.');
   });
 
   it('a loop that reaches the height: no substitute and no notice on that loop', async () => {
@@ -399,14 +399,14 @@ describe('the words of a walk', () => {
     const p = loop(24.8, 0, { targetAscentM: undefined });
     const target = { ...hike, askedAscentM: undefined, ascentM: 0 };
     const notes = proposalNotes(p, target);
-    expect(notes).toContain('Deze lus duurt ongeveer 6 uur 10, langer dan de 3 uur van je training.');
+    expect(notes).toContain('Deze route duurt ongeveer 6 uur 10, langer dan de 3 uur van je training.');
     expect(notes.some((n) => n.startsWith('Langer dan de'))).toBe(false);
-    expect(loopLines(p, target, notes).warn).toContain('Deze lus duurt ongeveer 6 uur 10, langer dan de 3 uur van je training.');
+    expect(loopLines(p, target, notes).warn).toContain('Deze route duurt ongeveer 6 uur 10, langer dan de 3 uur van je training.');
     // When the chosen loop is too long too, only it says so: one warning per card.
     // The limit is 12 percent over the duration.
     const flat = { ...hike, askedAscentM: undefined, ascentM: 0 };
     expect(proposalNotes(loop(13, 0, { targetAscentM: undefined }), flat).some((n) => n.startsWith(LONGER_WALK_LEAD))).toBe(false);
-    expect(proposalNotes(loop(13.6, 0, { targetAscentM: undefined }), flat)).toContain('Deze lus duurt ongeveer 3 uur 25, langer dan de 3 uur van je training.');
+    expect(proposalNotes(loop(13.6, 0, { targetAscentM: undefined }), flat)).toContain('Deze route duurt ongeveer 3 uur 25, langer dan de 3 uur van je training.');
     // Just at the limit, so a 10 percent limit would show.
     expect(proposalNotes(loop(13.4, 0, { targetAscentM: undefined }), flat).some((n) => n.startsWith(LONGER_WALK_LEAD))).toBe(false);
     expect(proposalNotes(loop(13.5, 0, { targetAscentM: undefined }), flat).some((n) => n.startsWith(LONGER_WALK_LEAD))).toBe(true);
@@ -434,9 +434,9 @@ describe('the words of a walk', () => {
   it('no slope nearby on a walk: also where you do reach the metres, and at most two amber lines', () => {
     const none = { hills: 0, unknown: 0, lower: 0, radiusM: 3000 };
     const notice = ascentNotice({ ascentM: 0 }, hike, none);
-    expect(notice).toBe(`Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 500 m. ${SUBSTITUTE_LINE}`);
+    expect(notice).toBe(`Geen heuvels op loopafstand, binnen 3 km. Deze route stijgt 0 m; de training vraagt 500 m. ${SUBSTITUTE_LINE}`);
     // A run as usual: the substitute is in the line under the loops.
-    expect(ascentNotice({ ascentM: 0 }, { distanceKm: 8, ascentM: 500 }, none)).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 500 m.');
+    expect(ascentNotice({ ascentM: 0 }, { distanceKm: 8, ascentM: 500 }, none)).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze route stijgt 0 m; de training vraagt 500 m.');
     // Too long, the notice and a big road: still at most two amber lines.
     const p = loop(24.8, 0, { notice, bigRoadM: 900 });
     const { warn } = loopLines(p, hike, proposalNotes(p, hike));
@@ -464,7 +464,7 @@ describe('Searches without a current map', () => {
   it('without a map: one line that the loop was searched without a map', async () => {
     const plans = await proposeRoutes({ start: START, target, now }, fakeRoute());
     expect(plans.map).toBe('none');
-    expect(mapAgeLine(plans)).toBe('Er is geen actuele kaart van de omgeving, dus de lus is zonder heuvels, paden, water en bos gezocht.');
+    expect(mapAgeLine(plans)).toBe('Er is geen actuele kaart van de omgeving, dus de route is zonder heuvels, paden, water en bos gezocht.');
   });
   it('a map of a place nearby or past its time (stale): also an old map', async () => {
     const plans = await proposeRoutes({ start: START, target, terrain: { ...hills, stale: true }, now }, fakeRoute());

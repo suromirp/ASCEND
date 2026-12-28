@@ -14,7 +14,7 @@ vi.mock('../../../storage/route/routeProposal', () => ({
 }));
 
 import { useSearchRun } from './useSearchRun';
-import { forgetSearches, keepSearch } from '../../../storage/route/searchMemory';
+import { forgetSearches, keepSearch, wakeSearches } from '../../../storage/route/searchMemory';
 
 const plans = (name: string): RoutePlans => ({ simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0 }], distanceM: 1, ascentM: 0, repeatedShare: 0 } }, shown: 'adventure', ...{ name } });
 const dispatch = vi.fn();
@@ -29,11 +29,13 @@ function Probe({ input }: { input: SearchRunInput }) {
 }
 const run = async (input: SearchRunInput) => { await act(async () => root.render(createElement(Probe, { input }))); };
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   net.calls = [];
   dispatch.mockClear();
-  forgetSearches();
+  // The kept loops were read, as after the first moment of a visit (useSearchWake.render.test.ts has that moment).
+  await forgetSearches();
+  await wakeSearches();
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(document.getElementById('root')!);
 });
@@ -51,9 +53,16 @@ describe('one run of the search', () => {
     keepSearch('q', { lat: 51, lon: 5 }, plans('b'));
     await run(base(50, 1));
     expect(net.calls).toHaveLength(1);
+    await act(async () => net.calls[0].done({ kind: 'plans', plans: plans('new') }));
     await run(base(51, 1));
     expect(net.calls).toHaveLength(1);
     expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '1|51' }));
+    // The answer of the search asked anew is kept, and coming back to that same search does not drop it.
+    await run(base(50, 1));
+    await run(base(51, 1));
+    await run(base(50));
+    expect(net.calls).toHaveLength(2);
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '0|50', answer: { kind: 'plans', plans: plans('new') } }));
   });
   it('a retry of your position that another choice overtakes does not ask that place anew', async () => {
     keepSearch('q', { lat: 51, lon: 5 }, plans('b'));

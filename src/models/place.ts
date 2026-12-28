@@ -22,7 +22,7 @@ export interface Place {
   lat: number;
   lon: number;
   features?: PlaceFeature[];
-  /** At most one place is home. It stays home for "Startpunt van je lus" when you rename it. */
+  /** At most one place is home. It stays home for "Startpunt van je route" when you rename it. */
   home?: true;
   source: PlaceSource;
   /** ISO date. */
