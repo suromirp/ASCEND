@@ -13,6 +13,25 @@ export const nl = {
   eyebrow: (day: string) => `${day} · gedaan`,
   go: 'Verder',
   detail: 'Loop in detail',
+  // The screen that opens by itself for what your watch brought in.
+  queueEyebrow: (day: string, at: number, of: number) => `${day} · ${at} van ${of}`,
+  nextUp: (name: string) => `Volgende: ${name}`,
+  setting: {
+    title: 'Scherm na je training',
+    note: 'Komt je training binnen van je horloge, dan opent vanzelf hoe het ging. Uit: alleen de vraag op Vandaag.',
+    help: {
+      lead: 'Komt je training binnen van je horloge, dan opent op Vandaag vanzelf het scherm met hoe het ging.',
+      offHead: 'Uit',
+      off: 'Vandaag stelt alleen de vraag Hoe ging het?, en na je antwoord zie je het scherm.',
+    },
+    keywords: ['scherm', 'vanzelf', 'horloge', 'gedaan', 'hoe voelde het', 'na je training', 'openen', 'automatisch'],
+  },
+  feel: {
+    question: 'Hoe voelde het, vergeleken met normaal?',
+    more: 'Pijn, inspanning en meer',
+    slow: 'Opslaan duurt lang. Je kunt gewoon verder lezen.',
+    failed: 'Opslaan lukte niet. Tik nog eens op je antwoord.',
+  },
   fromWatch: 'Cijfers van je horloge',
   waiting: { title: 'Je grafiek komt er zo aan', text: 'Je cijfers staan er al.' },
   easy: {

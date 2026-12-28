@@ -26,6 +26,8 @@ export interface AutoLogged {
   // ISO date-time of the tick-off.
   at: string;
   status: AutoLoggedStatus;
+  // The screen after the training was on show; it does not open by itself again.
+  shown?: boolean;
 }
 
 export interface AutoTick {
@@ -134,6 +136,10 @@ export function upsertAutoLogged(list: AutoLogged[], entry: AutoLogged): AutoLog
 
 export function withAutoStatus(list: AutoLogged[], externalId: string, status: AutoLoggedStatus): AutoLogged[] {
   return list.map((a) => (a.externalId === externalId ? { ...a, status } : a));
+}
+
+export function withAutoShown(list: AutoLogged[], externalId: string): AutoLogged[] {
+  return list.map((a) => (a.externalId === externalId ? { ...a, shown: true } : a));
 }
 
 // Only what was asked; nothing else of the log changes. Empty values stay as the watch gave them.

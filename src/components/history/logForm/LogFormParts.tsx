@@ -21,9 +21,10 @@ import { useWatchBrand } from '../../integrations/useWatchBrand';
 import type { LogForm } from './useLogForm';
 import type { EnabledSports } from '../../../engine/history/sports';
 import { declineWarning } from '../../../engine/history/treadmillIncline';
+import { coreText } from '../../../text/core';
 import { asksPain, placeLabel, restBetweenHard, SheetMode, SHORT_TEXT, VARIANT_LABEL, visiblePlaces } from './formRules';
 
-const FEEL_LABEL: Record<'better' | 'normal' | 'worse', string> = { better: 'Beter', normal: 'Normaal', worse: 'Slechter' };
+const FEEL_LABEL: Record<'better' | 'normal' | 'worse', string> = coreText.feel;
 const LEGS_OPTIONS: [LegsAtStart, string][] = [['fris', 'Fris'], ['normaal', 'Normaal'], ['zwaar', 'Zwaar']];
 
 interface Part { form: LogForm; template: SessionTemplate }

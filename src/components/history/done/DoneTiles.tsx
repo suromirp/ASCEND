@@ -1,6 +1,10 @@
 // The blocks of the screen after a training. They draw what the engine says and calculate nothing.
 
 import { useState, type ReactNode } from 'react';
+import type { SubjectiveFeel } from '../../../models/training';
+import { attemptWithin } from '../../../engine/running/afterRun';
+import { haptics } from '../../../utils/haptics';
+import { TextButton } from '../../core/TextButton';
 import type { DoneBetter } from '../../../engine/history/done/doneBetter';
 import type { DoneFigure, DoneRepeat, DoneScreen, DoneSetsRow, DoneVerdict, DoneZones, LinePhase } from '../../../engine/history/done/doneModel';
 import type { DoneTomorrow } from '../../../engine/history/done/doneTomorrow';
@@ -77,6 +81,60 @@ export function Figures({ figures }: { figures: DoneScreen['figures'] }) {
       {row(main, true)}
       {row(extra, false)}
     </div>
+  );
+}
+
+const FEELS: SubjectiveFeel[] = ['better', 'normal', 'worse'];
+
+export interface FeelAsk {
+  /** Absent: nothing to ask, only the way to the other questions. */
+  value?: SubjectiveFeel;
+  ask: boolean;
+  answer: (feel: SubjectiveFeel) => Promise<void>;
+  /** Opens the other questions about this training. */
+  more?: () => void;
+}
+
+/** How it felt, inside the screen. Answering is never needed to read on. */
+export function FeelTile({ feel }: { feel: FeelAsk }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<'slow' | 'failed'>();
+  async function pick(value: SubjectiveFeel) {
+    if (busy || value === feel.value) return;
+    haptics.tap();
+    setBusy(true);
+    setNote(undefined);
+    const ok = await attemptWithin(() => feel.answer(value), () => setNote('slow'));
+    setBusy(false);
+    setNote(ok ? undefined : 'failed');
+  }
+  const more = feel.more && <TextButton tone="ink" icon="verder" onClick={feel.more}>{text.feel.more}</TextButton>;
+  if (!feel.ask) return more ? <div className="flex justify-end">{more}</div> : null;
+  return (
+    <Card>
+      <p id="done-feel" className="text-base font-semibold leading-snug" style={ink}>{text.feel.question}</p>
+      <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-labelledby="done-feel">
+        {FEELS.map((value) => {
+          const on = feel.value === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={on}
+              disabled={busy}
+              onClick={() => void pick(value)}
+              className={`min-h-[44px] rounded-xl border px-1 text-sm ${on ? 'font-semibold' : 'font-medium'}`}
+              style={{ borderColor: on ? 'var(--color-ink)' : 'var(--color-control-border)', background: on ? 'var(--color-track)' : 'transparent', color: feel.value && !on ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}
+            >
+              {coreText.feel[value]}
+            </button>
+          );
+        })}
+      </div>
+      {note && <p role="status" className="mt-2 text-xs leading-snug" style={note === 'failed' ? amber : dim}>{text.feel[note]}</p>}
+      {/* The button is taller than its words; the pull up leaves as much under them as above the question. */}
+      {more && <div className="-mb-3 mt-1 flex justify-end">{more}</div>}
+    </Card>
   );
 }
 

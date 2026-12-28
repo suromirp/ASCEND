@@ -19,7 +19,7 @@ export const SHOWN_IDS = {
     'hoogte-voorstel', 'langer-voor-rit', 'bergschoenen-herinnering', 'test-klaar-melden', 'horloge-status', 'datavelden',
   ],
   after: [
-    'loopinzicht', 'run-detail', 'run-detail-patronen', 'run-detail-advies', 'loop-waar', 'zweet-vragen', 'citaten', 'wat-teken',
+    'scherm-na-training', 'loopinzicht', 'run-detail', 'run-detail-patronen', 'run-detail-advies', 'loop-waar', 'zweet-vragen', 'citaten', 'wat-teken',
     'twijfeltest', 'nieuwe-test', 'test-oud', 'sport-vragen', 'sport-zwaarte', 'strava-tekst',
   ],
   forge: [

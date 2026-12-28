@@ -41,6 +41,7 @@ const everything: AppSettings = {
   askSweat: false,
   askGround: false,
   firstAdviceSheet: false,
+  doneScreenOpens: false,
   trekLegRest: 'strict',
   descentClock: 'uit',
   calibrationHike: 'uit',

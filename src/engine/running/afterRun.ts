@@ -2,6 +2,7 @@
 // questions as filling in by hand. What the watch knows is shown, not asked. Plans nothing.
 
 import type { SessionLog } from '../../models/training';
+import { coreText } from '../../text/core';
 import { pendingQuestions, type AutoLogged, type AutoQuestion } from '../core/autoTick';
 import { formatNumberNL } from '../../utils/number';
 
@@ -65,6 +66,11 @@ export function afterRunFacts(log: Pick<SessionLog, 'durationMinutes' | 'cardioD
 /** Without an answer and without a weight the button says "Klaar". */
 export function afterRunSaveLabel(answered: boolean): 'Opslaan' | 'Klaar' {
   return answered ? 'Opslaan' : 'Klaar';
+}
+
+/** The row names what you already said, so it does not ask that again as if nothing was answered. */
+export function afterRunRowLabel(log: Pick<SessionLog, 'subjectiveFeel'>): string {
+  return log.subjectiveFeel ? coreText.feelGiven(coreText.feel[log.subjectiveFeel]) : AFTER_RUN_TEXT.row;
 }
 
 /** The training the row "Hoe ging het?" names is not listed a second time in "Je dag". */
