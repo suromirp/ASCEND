@@ -18,6 +18,8 @@ import { templateSport } from '../history/sports';
 import { sportOfLog } from '../history/sportOfLog';
 import { hasRole, idHasRole, idIsTestOrRace, isTestOrRace } from '../planning/templateRoles';
 import { isMinutesOff } from './timeBudget';
+import { twinOfMoved } from './twiceInWeek';
+import { weekText } from '../../text/week';
 
 // Who may touch a session. 0 is history: logged, or its day has passed. 1 is yours: you placed or moved it, or an
 // accepted proposal did (a 'moved' session from before locks existed counts too). 2 is an anchor: a test or the race. 3
@@ -64,6 +66,8 @@ export type CheckRule =
   | 'TEST-REST'
   // One full long session a week.
   | 'ONE-LONG'
+  // The same training twice in a week, because you moved one to it from another week. Reported for Week only.
+  | 'TWICE'
   // The same training twice on one day.
   | 'DUPLICATE'
   // More on a day than the time you have for it.
@@ -346,6 +350,9 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
     if (sameDay.some((o) => o.templateId === s.templateId && o.id < s.id)) {
       findings.push({ rule: 'DUPLICATE', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} staat twee keer op ${day(s.scheduledDate)}.` });
     }
+
+    const twin = input.reportYours && !sameDay.some((o) => o.templateId === s.templateId) ? twinOfMoved(s, { sessions: input.sessions, logs: input.logs, templateById: byId, today: input.today }) : undefined;
+    if (twin) findings.push({ rule: 'TWICE', date: s.scheduledDate, sessionIds: [s.id, twin.id], subjectId: s.id, level: level(s), message: weekText.twice.headline(name) });
 
     const testBefore = (allByDate.get(addDays(s.scheduledDate, -1)) ?? []).find((o) => idIsTestOrRace(o.templateId, byId));
     // The long training the day after in its short version is how the race block plans it: easy legs and not a second

@@ -20,7 +20,7 @@ import { DAY_CAUSE_TEXT } from './dayRules';
  * HARD-DAYS only occurs with a sport in the week: a fixed appointment set to Zwaar or a logged hard sport day. When
  * the length after a sport is changed only through a proposal, it stays until you give Akkoord.
  */
-export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'TEST-FRESH', 'TEST-REST'];
+export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'TEST-FRESH', 'TEST-REST', 'TWICE'];
 
 interface ConcernText {
   // The same key as the finding, so it changes when something in the week changes.
@@ -311,6 +311,11 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
           why: 'Twee volle lange trainingen in een week zijn veel. Eén vol en de ander korter houdt de week te doen.',
           notes: { [last.id]: 'tweede lange training' },
         };
+      }
+      case 'TWICE': {
+        const text = weekText.twice;
+        const [first, second] = [a, b].map(dateOf).sort();
+        return { ...base, headline: text.headline(nameOf(a)), fact: text.fact(dayName(first), dayName(second)), title: text.title(nameOf(a)), why: text.why, notes: { [a]: text.note(dayName(dateOf(b))) } };
       }
       case 'TEST-REST': {
         // The plain fact first: the hours between the heavy day and the test, and how many ASCEND prefers.

@@ -15,7 +15,9 @@ import { manyStops } from '../running/bestEffort';
 import { hasRole, idIsTestOrRace } from '../planning/templateRoles';
 import { isRestTemplate, templateSport } from '../history/sports';
 import { freeDaysOfWeek, lockLevel, validateWeeks, type CheckInput, type Finding } from '../week/weekValidator';
-import { CONCERN_RULES } from '../week/weekConcerns';
+import { CONCERN_RULES, weekConcerns } from '../week/weekConcerns';
+import { planWeekFix } from '../week/weekFixProposal';
+import { twinOfMoved } from '../week/twiceInWeek';
 import { applyPlanChangeItems } from '../planning/proposalEngine';
 import { weatherAdvice } from '../weather/weatherSwap';
 import { restBackAdvice } from '../week/restDayBack';
@@ -482,6 +484,14 @@ function newConcernsOfEnd(end: PlannedSession[], touched: Set<string>, inputs: A
   return hit.size > 0 ? hit : undefined;
 }
 
+// A training you moved into this week while its own turn stands there too: the proposal of Week, also on Vandaag.
+function twiceAdvice(inputs: AdviceInputs): Advice[] {
+  const check: CheckInput = { sessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, today: inputs.asOf, restDay: inputs.restDay ?? inputs.extraSession?.restDay, program: inputs.program, dailyTimeBudget: inputs.dailyTimeBudget, sameDayPairingPreference: inputs.sameDayPairingPreference, leave: inputs.leave };
+  const facts = { sessions: inputs.plannedSessions, logs: inputs.logs, templateById: new Map(inputs.templates.map((t) => [t.id, t])), today: inputs.asOf };
+  if (!inputs.plannedSessions.some((s) => twinOfMoved(s, facts))) return [];
+  return weekConcerns(check, inputs.asOf).filter((c) => c.rule === 'TWICE').map((c) => planWeekFix(check, c, inputs.asOf)).filter((a): a is Advice => !!a);
+}
+
 /** Dutch, whatever the language of the app: an advice becomes a stored proposal, and its sentences are Dutch. */
 export function computeAdvice(inputs: AdviceInputs): Advice[] {
   return inDutch(() => computeAdviceInDutch(inputs));
@@ -553,6 +563,7 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   const catchUpDays = new Set(fresh([...missed, ...skippedKey, ...testRoom, ...retry, ...due]).flatMap((a) => [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])])
     .flatMap((p) => p?.changes.filter((c) => c.action !== 'remove').map((c) => c.toDate ?? c.newSessionDraft?.scheduledDate) ?? []));
   const restBackLeft = restBack.filter((a) => !a.proposal?.changes.some((c) => c.toDate && catchUpDays.has(c.toDate)));
+  const twice = fresh(inputs.noRetry || floorWeek ? [] : twiceAdvice(inputs)).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && retryUsed.has(c.plannedSessionId)));
   // Everything but the descent clock in one list, so that the descent clock sees the same proposals as the user.
   const rest = oneVoicePerLog([
     ...missed,
@@ -576,6 +587,7 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
     ...weather,
     ...morning,
     ...restBackLeft,
+    ...twice,
   ].filter((a) => !inputs.respondedIds.has(a.id)));
   // The descent clock comes last and gives way to everything: no stair session on or next to a day that another
   // proposal fills. Two proposals that are each right can clash together.

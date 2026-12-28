@@ -54,6 +54,15 @@ export const en: WeekText = {
   },
   closedDay: 'Not a training day',
   addedNotice: (count) => (count === 1 ? '1 training added' : `${count} trainings added`),
+  twice: {
+    ask: (name, day) => `${name} is already planned on ${day} that week. This one comes on top.`,
+    suggestion: (day) => `Already on ${day} that week`,
+    headline: (name) => `There is an extra ${name} this week.`,
+    fact: (first, second) => `You now do it on ${first} and on ${second}.`,
+    title: (name) => `Take the extra ${name} out`,
+    why: 'You moved this training here from another week. Without the extra one you have more time to recover.',
+    note: (day) => `also on ${day}`,
+  },
   otherKind: {
     period: (training, day, now) => `${training} on ${day} becomes ${now}: your week looks different because of your period.`,
     restDay: (training, now) => `${training} becomes ${now} in the week with your new rest day.`,

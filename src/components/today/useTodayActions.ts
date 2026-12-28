@@ -7,8 +7,9 @@ import { todayISO } from '../../utils/dates';
 import { resolveVariantDuration } from '../../engine/planning/substitutions';
 import type { PlannedSession, SessionTemplate, SessionVariant, SubjectiveFeel } from '../../models/training';
 import type { ScheduleProposal } from '../../engine/planning/scheduleProposals';
-import { decideMove, dragEligibility } from '../../engine/week/weekDrag';
-import { keptAsk, keptRefusal } from '../../engine/week/moveSuggestions';
+import { askOfSuggestion, decideMove, dragEligibility } from '../../engine/week/weekDrag';
+import { keptAsk, keptRefusal, type MoveSuggestion } from '../../engine/week/moveSuggestions';
+import { twiceAsk } from '../../engine/week/twiceInWeek';
 import type { useAppData } from '../../state/AppDataContext';
 
 type AppData = ReturnType<typeof useAppData>;
@@ -47,9 +48,15 @@ export function useTodayActions({ settings, sessionLogs, plannedSessions, templa
     if (refused) { showFailure('Niet verplaatst.', refused); return; }
     const moved = proposeOrTell(() => moveSession(sessionId, date), showFailure);
     if (!moved) return;
-    const decision = decideMove(moved, { askAlways: eligible?.ok ? eligible.askAlways : undefined, extraAsk: keptAsk(context, tpl, date, todayISO()), restDay: settings.restDay ?? 1 });
+    const decision = decideMove(moved, { askAlways: eligible?.ok ? eligible.askAlways : undefined, extraAsk: keptAsk(context, tpl, date, todayISO()), restDay: settings.restDay ?? 1, twice: twiceAsk(session, date, { sessions: plannedSessions, logs: sessionLogs, templateById, today: todayISO() }) });
     if (decision.action === 'apply') void applyProposal(decision.proposal);
     else if (decision.action === 'ask') setPendingProposal(decision.proposal);
+  }
+
+  function handleSuggestion(suggestion: MoveSuggestion) {
+    const asked = askOfSuggestion(suggestion);
+    if (asked) setPendingProposal(asked);
+    else void applyProposal(suggestion.proposal);
   }
 
   function handleSkip(sessionId: string) {
@@ -85,5 +92,5 @@ export function useTodayActions({ settings, sessionLogs, plannedSessions, templa
     }
   }
 
-  return { handleMove, handleSkip, isQuickComplete, startSession };
+  return { handleMove, handleSuggestion, handleSkip, isQuickComplete, startSession };
 }

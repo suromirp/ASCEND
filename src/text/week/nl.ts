@@ -58,6 +58,16 @@ export const nl = {
   // A day you switched off, where you may still put a training yourself.
   closedDay: 'Geen trainingsdag',
   addedNotice: (count: number) => (count === 1 ? '1 training erbij' : `${count} trainingen erbij`),
+  // The same training once more in a week, because you moved one to it from another week.
+  twice: {
+    ask: (name: string, day: string) => `${name} staat die week al op ${day}. Deze komt er dan bovenop.`,
+    suggestion: (day: string) => `Die week al op ${day}`,
+    headline: (name: string) => `Er staat een extra ${name} in deze week.`,
+    fact: (first: string, second: string) => `Je doet hem nu op ${first} en op ${second}.`,
+    title: (name: string) => `De extra ${name} weghalen`,
+    why: 'Je verplaatste deze training uit een andere week. Zonder de extra houd je meer tijd over om te herstellen.',
+    note: (day: string) => `ook al op ${day}`,
+  },
   // A run gets another kind because the week around it changed.
   otherKind: {
     period: (training: string, day: string, now: string) => `${training} op ${day} wordt ${now}: je week ziet er anders uit door je periode.`,

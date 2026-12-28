@@ -9,6 +9,7 @@ import type { PlanChangeAlternative, PlanChangeItem } from '../../models/planCha
 import type { GoalOverview } from '../goals/goalOverview';
 import { isDateAvailable } from './openDays';
 import { isPlanLeaveDay } from './leave';
+import { baseName } from './trainingName';
 import { respectsHeavySpacing } from '../planning/scheduler';
 import { dayHasRoomFor } from '../planning/scheduleProposals';
 import { hasRole, isTestOrRace } from '../planning/templateRoles';
@@ -153,11 +154,6 @@ export interface WeekReconciliation {
 function withPreference(target: ReconciliationTarget, request: PlacementRequest): PlacementRequest {
   const want = target.preferredWeekdayOf?.(request.template.id);
   return want === undefined ? request : { ...request, preferredWeekday: want };
-}
-
-// "Upper A (3)" and "Upper A" are the same training in another version of the block.
-function baseName(name: string | undefined): string {
-  return (name ?? '').replace(/\s*\(\d+\)\s*$/, '').trim().toLowerCase();
 }
 
 export function reconcileWeekComposition(

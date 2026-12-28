@@ -11,7 +11,7 @@ import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../../mo
 import { dayOrder } from './dayOrder';
 import { findHeavyConflicts, HEAVY_AXIS_LABEL, isHeavyBeforeTest, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
 import { dayHasTime, type ScheduleProposal } from '../planning/scheduleProposals';
-import { firstSentence, keptAskLine, keptDay, moveRules, type KeptReason, type MoveContext } from './moveSuggestions';
+import { firstSentence, keptAskLine, keptDay, moveRules, type KeptReason, type MoveContext, type MoveSuggestion } from './moveSuggestions';
 import { DAY_CAUSE_TEXT } from './dayRules';
 import { resolveEffectiveFullDuration } from '../planning/substitutions';
 import { lockLevel } from './weekValidator';
@@ -268,7 +268,7 @@ export function leaveAskReason(session: Pick<PlannedSession, 'leave' | 'plannedM
  * only reason. `extraAsk` is a question of the day itself without a verdict, for a date picked in the action sheet.
  * `restDay` runs from 1 (Monday) to 7, and a training pushed onto it is named in the sheet.
  */
-export interface DecideOptions { askAlways?: boolean | string; verdict?: DayVerdict; legsClose?: boolean; extraAsk?: string; restDay?: number }
+export interface DecideOptions { askAlways?: boolean | string; verdict?: DayVerdict; legsClose?: boolean; extraAsk?: string; twice?: string; restDay?: number }
 
 export const LEGS_ASK = 'Twee beendagen achter elkaar. Toch hier?';
 const LEGS_CONFIRM = { yes: 'Toch hier', no: 'Annuleren' } as const;
@@ -291,6 +291,11 @@ export function decideMove(proposal: ScheduleProposal, opts: DecideOptions = {})
     reasons.push(opts.extraAsk);
     resolved = false;
   }
+  // The week already holds the same training (`twiceInWeek.ts`).
+  if (opts.twice) {
+    reasons.push(opts.twice);
+    resolved = false;
+  }
   // Another training that this move brings to your rest day is named in the sheet.
   for (const c of proposal.changes.slice(1)) {
     if (opts.restDay && c.toDate !== c.fromDate && isoWeekday(c.toDate) === opts.restDay) reasons.push(`${c.templateName} gaat naar ${weekdayLongNL(c.toDate)} ${Number(c.toDate.slice(8, 10))}, je rustdag.`);
@@ -311,6 +316,11 @@ export function decideMove(proposal: ScheduleProposal, opts: DecideOptions = {})
   // A cascade or clash keeps its own reason, with the new ones in front.
   const kept = clean ? [] : [proposal.reason];
   return { action: 'ask', proposal: { ...proposal, resolved, reason: [...reasons, ...kept].join(' '), ...(legs && reasons.length === 1 ? { confirm: { ...LEGS_CONFIRM } } : {}) } };
+}
+
+/** A suggested day goes at once, except into a week that already holds the same training: then this is the question. */
+export function askOfSuggestion({ proposal, twice }: Pick<MoveSuggestion, 'proposal' | 'twice'>): ScheduleProposal | undefined {
+  return twice ? decideMove(proposal, { twice }).proposal : undefined;
 }
 
 /**

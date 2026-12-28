@@ -239,6 +239,11 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
       if (subject && (level(subject) === 1 || level(subject) === 3)) push(viaCheck([subject.id]));
       break;
     }
+    case 'TWICE': {
+      const [subject, twin] = concern.finding.sessionIds.map(sessionById);
+      if (subject && twin && level(subject) === 1) push([{ id: subject.id, from: subject.scheduledDate, removed: true, keeps: twin.id }]);
+      break;
+    }
     case 'ONE-LONG': {
       const later = [...sessions].sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate)).find((s) => level(s) === 1 || level(s) === 3);
       const short = later && templateOf(later)?.durationVariants.short;

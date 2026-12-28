@@ -138,8 +138,7 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - The closing layer of a sheet fades to nothing (`growOpacity`), or an empty box stays there.
 - The floating row hangs above the day under your finger (`engine/week/weekDrag.ts#ghostTop`), or it covers its label. It
   slides only when the day changes; without a day it follows the finger without a transition.
-- The chip of the target day hangs half over its top edge, never over the pill or the handle. Check at 360, 390 and
-  412 px.
+- The chip of the target day hangs half over its top edge, never over the pill or the handle.
 
 ### Catching up, merging and topping up
 - A missed training that goes to a later day is not a moved row. It is a new row with your lock and `catchUp`, and the
@@ -153,9 +152,9 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
   (`engine/today/adviceWeek.ts#missedAdvice`), never beside another hard run
   (`engine/running/hardRunApart.ts#weekAccepts`), with the 48 hours read across the edge of the week.
 - Leave the rest day of tomorrow while a training of today is open
-  (`engine/today/adviceShared.ts#findRestDayToUse`). Open is what Week calls open; a lapsed or dropped training holds
-  nothing back.
+  (`engine/today/adviceShared.ts#findRestDayToUse`). Open is what Week calls open.
 - A text about the long training, and `engine/week/restDayBack.ts`, read the focus from `engine/planning/keySession.ts`.
+- The same training twice in a week after a move of yours: `twiceInWeek.ts` asks first, TWICE proposes to drop it.
 - The catch-up advice title names days, never its own number: it looks three days back, the row at the whole week.
 
 ### Planning the week again
