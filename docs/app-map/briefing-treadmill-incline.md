@@ -18,7 +18,7 @@ zo 1 nov · BERGOP
 35
 minuten
 Zet de helling voor de harde minuten op 4 tot 5 procent. In de rust zet je hem weer omlaag.
-[button: Stopregels] (aria: Naar de stopregels)
+[button: Wanneer stoppen?]
 
 --- card 2 ---
 [button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
