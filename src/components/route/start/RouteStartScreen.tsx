@@ -105,7 +105,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
     if (mounted.current && sigNow.current === asked) setDone(result);
   };
   const line = routeOutcomeLine(!!model.sender, done === 'busy' ? undefined : done, brand);
-  return { canRun, ahead: canRun && model.stage !== 'searching' ? proposal.points : undefined, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => { if (proposal) { onTake?.(); openGuidedRun(proposal.points, templateId); } } };
+  return { canRun, ahead: canRun ? proposal.points : undefined, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => { if (proposal) { onTake?.(); openGuidedRun(proposal.points, templateId); } } };
 }
 
 // `ways`: the other ways to do this training, as a switch above the row of places; `programme` is what the screen
@@ -421,7 +421,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
 
   return (
     <Portal>
-      {actions.ahead && <TurnsAhead points={actions.ahead} />}
+      {actions.ahead && <TurnsAhead points={actions.ahead} search={model} />}
       <div
         ref={screenRef}
         role="dialog"

@@ -7,7 +7,7 @@ import { CueSign } from './CueSign';
 // How far the button is filled when a step begins, and at a standstill.
 const FLOOR: Record<TurnStep, number> = { turns: 0.08, again: 0.3, roundabouts: 0.6 };
 // The usual wait is a few seconds: the filling slows down towards this and never seems finished.
-const USUAL_MS = 12_000;
+const USUAL_MS = 20_000;
 
 /** On the place of Start while the turns are fetched: the button fills up, and says what it is doing. */
 export function TurnsLoading({ step }: { step: TurnStep }) {

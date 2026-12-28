@@ -9,6 +9,8 @@ vi.mock('../integrations/valhalla', () => ({ valhallaTurns: async () => ({ ok: f
 vi.mock('../integrations/overpass', () => ({ fetchRoundabouts: net.rings }));
 vi.mock('../integrations/routing', () => ({ isOffline: () => false, routeGate: async (job: () => unknown, skip?: () => unknown) => skip?.() ?? job() }));
 const { followTurns, useTurnsAhead } = await import('./routeTurns');
+vi.mock('./useAppData', () => ({ useAppData: () => ({ settings: {} }) }));
+const { TurnsAhead } = await import('../components/route/guide/TurnsAhead');
 const { foundTurns, keepFoundTurns } = await import('../storage/route/foundTurns');
 
 const M = 1 / 111_195;
@@ -16,11 +18,14 @@ const at = (e: number, n: number) => ({ lat: 54 + n * M, lon: 4 + (e * M) / Math
 const loop = [at(0, 0), at(500, 0), at(500, 500), at(0, 500), at(0, 0)];
 const other = loop.map((p) => ({ ...p, lat: p.lat + 0.01 }));
 const found = (points: typeof loop) => ({ ok: true, line: { points, hints: [{ at: 1, kind: 'turn', side: 'left', angle: -90 }] } });
+let now = Date.parse('2026-01-01T12:00:00Z');
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.useFakeTimers();
+  // An hour later for every test, so that a refusal is long ago.
+  now += 3_600_000;
+  vi.useFakeTimers({ now });
   localStorage.clear();
   net.turns.mockReset().mockImplementation(async (vias: typeof loop) => found(vias[0].lat === loop[0].lat ? loop : other));
   net.rings.mockReset().mockResolvedValue([]);
@@ -90,6 +95,17 @@ describe('one search for a route', () => {
   });
 });
 
+it('sends nothing more after the time limit, with the screen still open', async () => {
+  net.turns.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ ok: false, reason: 'busy' }), 40_000)));
+  const heard = vi.fn();
+  followTurns(loop, true, heard);
+  await pass(76_000);
+  expect(heard).toHaveBeenLastCalledWith('again', { ok: false, reason: 'busy' });
+  const asked = net.turns.mock.calls.length;
+  await pass(200_000);
+  expect(net.turns).toHaveBeenCalledTimes(asked);
+});
+
 describe('ahead of the run', () => {
   const Look = ({ points }: { points: typeof loop }) => {
     useTurnsAhead(points, true);
@@ -108,6 +124,35 @@ describe('ahead of the run', () => {
     expect(net.turns).toHaveBeenCalledTimes(1);
     expect(foundTurns(loop)?.whole).toBe(true);
     expect(foundTurns(other)).toBeUndefined();
+    await act(async () => root.unmount());
+  });
+
+  it('waits while the search for routes still runs, also with a first loop on the screen', async () => {
+    const root = createRoot(document.createElement('div'));
+    const show = (search: object) => act(async () => root.render(createElement(TurnsAhead, { points: loop, search: { stage: 'plans', more: false, other: { busy: false }, ...search } as never })));
+    for (const busy of [{ stage: 'searching' }, { more: true }, { other: { busy: true } }]) {
+      await show(busy);
+      await pass(5_000);
+    }
+    expect(net.turns).not.toHaveBeenCalled();
+    await show({});
+    await pass(2_100);
+    expect(net.turns).toHaveBeenCalledTimes(1);
+    await act(async () => root.unmount());
+  });
+
+  it('leaves a busy planner alone for a minute, but the start of the run may ask', async () => {
+    net.turns.mockResolvedValue({ ok: false, reason: 'busy', shut: true });
+    followTurns(loop, true, vi.fn());
+    await pass(100);
+    net.turns.mockClear();
+    const root = createRoot(document.createElement('div'));
+    await act(async () => root.render(createElement(Look, { points: other })));
+    await pass(5_000);
+    expect(net.turns).not.toHaveBeenCalled();
+    followTurns(other, true, vi.fn());
+    await pass(100);
+    expect(net.turns).toHaveBeenCalled();
     await act(async () => root.unmount());
   });
 

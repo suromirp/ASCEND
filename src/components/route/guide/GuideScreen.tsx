@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint } from '../../../models/route';
 import type { TurnLine } from '../../../models/turnCue';
 import { bearing, cumulative, metersBetween } from '../../../engine/route/routeGeometry';
+import { zoomEnd } from '../../../engine/route/turns/guideCamera';
 import { GUIDE_ATTRIBUTION, isDarkOutside } from '../../../engine/route/turns/guideMap';
 import { resolveCueChoice, type CueChoice } from '../../../engine/route/turns/cueChoice';
 import type { OtherWay } from '../../../engine/route/turns/otherWays';
@@ -13,6 +14,7 @@ import { pointAt, terrainOf } from '../../../engine/route/turns/terrain';
 import { judgmentOptions, pacesFromLogs } from '../../../engine/running/testJudgment';
 import { routeCues } from '../../../integrations/routeCues';
 import { useAppData } from '../../../state/useAppData';
+import { guideZoom } from '../../../storage/route/guideZoom';
 import { setTestMode, testModeOn } from '../../../storage/route/testMode';
 import { guideText } from '../../../text/guide';
 import { useAppHold } from '../../../utils/useAppHold';
@@ -53,6 +55,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
   const [asking, setAsking] = useState(false);
   const [tilted, setTilted] = useState(false);
   const [free, setFree] = useState(false);
+  const [size, setSize] = useState(guideZoom);
   const [markM, setMarkM] = useState<number>();
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<GuideMapView>();
@@ -193,7 +196,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
           setView(next);
           // A new map, after sunset, does not know where you had dragged the old one.
           setFree(false);
-        }} onFree={() => setFree(true)} onFailed={setFailed} />
+        }} onSize={setSize} onFree={() => setFree(true)} onFailed={setFailed} />
         <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: 'calc(env(safe-area-inset-top, 0px) + 12px)', background: 'linear-gradient(var(--color-bg), transparent)' }} />
         <div ref={top} className="absolute inset-x-0 top-0 px-3" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
           {going ? strip() : <MapRound label={guideText.close} icon="sluiten" onClick={requestClose} />}
@@ -205,7 +208,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
         <div className="pointer-events-none absolute inset-x-0 bottom-0">
           <div ref={above} className="flex items-end justify-between px-3 pb-3">
             <span className="flex flex-col items-start gap-2">
-              {found && !open && <MapSize onStep={(step) => view?.resize(step)} />}
+              {found && !open && <MapSize end={zoomEnd(size)} onStep={(step) => view?.resize(step)} />}
               <span data-corner className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>
             </span>
             {going && !open && (

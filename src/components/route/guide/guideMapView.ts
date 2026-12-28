@@ -155,6 +155,13 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
     return zoomFor(spot().lat, above, place.turnM === undefined ? undefined : place.turnM - place.alongM);
   };
 
+  /** Off the route you and the way back are both in sight. */
+  const wayBack = () => {
+    if (!place.off || !place.me) return undefined;
+    const padding = { top: top + 40, bottom: bottom + 40, left: 72, right: 72 };
+    return { padding, ...bothCamera(place.me, pointAt(points, along, place.alongM), Math.min(container.clientWidth - 144, container.clientHeight - padding.top - padding.bottom)) };
+  };
+
   /** On which pixel a place comes to lie once the camera that follows you has come to rest. */
   const openMap = (): OpenMap => {
     const me = spot();
@@ -215,10 +222,9 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
       return;
     }
     const at = spot();
-    if (place.off && place.me && size === undefined) {
-      // Off the route you and the way back are both in sight.
-      const padding = { top: top + 40, bottom: bottom + 40, left: 72, right: 72 };
-      const { center, zoom } = bothCamera(at, pointAt(points, along, place.alongM), Math.min(container.clientWidth - 144, height - padding.top - padding.bottom));
+    const back = wayBack();
+    if (back && size === undefined) {
+      const { center, zoom, padding } = back;
       map.easeTo({ center: [center.lon, center.lat], zoom, bearing: heading(), pitch: 0, padding, duration });
       return;
     }
@@ -315,7 +321,7 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
     },
     resize(step) {
       pinching = false;
-      const from = mode === 'free' ? map.getZoom() : nearZoom();
+      const from = mode === 'free' ? map.getZoom() : (size ?? wayBack()?.zoom ?? nearZoom());
       choose(stepZoom(from, step));
       draw();
       // Looking elsewhere you stay there.

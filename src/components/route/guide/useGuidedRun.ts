@@ -195,10 +195,10 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
 
   // Back on the network it goes on by itself.
   useEffect(() => {
-    if (stage !== 'unread') return;
+    if (stage !== 'unread' || problem !== guideText.offline) return;
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);
-  }, [stage, retry]);
+  }, [stage, problem, retry]);
 
   /** Stopped with the button; the screen stays for what comes after it. */
   const end = useCallback(() => {

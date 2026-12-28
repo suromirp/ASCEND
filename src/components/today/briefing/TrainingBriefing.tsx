@@ -392,7 +392,7 @@ export function TrainingBriefing({
   const searching = byRoute && searchOn && view.footer.kind === 'route' && model.stage === 'searching';
   // Without a loop "Gedaan" keeps its place too, so it never lands where your thumb aimed at the route.
   const noLoop = byRoute && searchOn && view.footer.kind === 'route' && !!byHand && model.stage !== 'first-question';
-  const footer: ReactNode = footerKind === 'route' && sendable ? <>{canRun && model.stage !== 'searching' && <TurnsAhead points={sendable.proposal.points} />}{routeButton}{runIcon}{watchIcon}{doneBeside}</>
+  const footer: ReactNode = footerKind === 'route' && sendable ? <>{canRun && <TurnsAhead points={sendable.proposal.points} search={model} />}{routeButton}{runIcon}{watchIcon}{doneBeside}</>
     : searching || noLoop ? <><PrimaryButton fullWidth={false} disabled>{cues !== null && cues !== 'missing' ? guideText.open : shareLabel}</PrimaryButton>{doneBeside}</>
     : footerKind === 'manual' && manual ? byRoute ? <SecondaryButton tall tone="ink" onClick={manual}>{doneLabel}</SecondaryButton> : <PrimaryButton onClick={manual}>{doneLabel}</PrimaryButton>
     : null;

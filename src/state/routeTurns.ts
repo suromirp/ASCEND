@@ -33,27 +33,32 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 interface Search {
   step: TurnStep;
   listeners: Set<Listener>;
-  /** Nobody waits any longer: no request goes out after this. */
+  /** Nobody waits any longer: no request goes out after this, and nothing is kept. */
   left: boolean;
+  /** The answer is there, also when that is the time limit: no request goes out after this. */
+  over: boolean;
 }
 
 const searches = new Map<string, Search>();
+// After a refusal nothing is fetched ahead for a while; the start of the run still asks.
+const REFUSED_MS = 60_000;
+let refusedAt = -Infinity;
 
-async function find(loop: readonly RoutePoint[], quiet: boolean, search: Search, tell: (step: TurnStep) => void): Promise<TurnAnswer> {
+async function find(loop: readonly RoutePoint[], quiet: boolean, ahead: boolean, search: Search, tell: (step: TurnStep) => void): Promise<TurnAnswer> {
   const kept = foundTurns(loop)?.line;
   const keep = (line: TurnLine, rings: Awaited<ReturnType<typeof fetchRoundabouts>>): TurnAnswer => {
     const whole = rings ? withRoundabouts(line, rings) : line;
     // Without the roundabouts it is good enough for now; the next time asks again.
-    keepFoundTurns(loop, whole, !!rings);
+    if (!search.left) keepFoundTurns(loop, whole, !!rings);
     return { ok: true, line: whole };
   };
-  const rings = fetchRoundabouts(loop);
+  const rings = fetchRoundabouts(loop, { automatic: ahead });
   if (kept) {
     tell('roundabouts');
-    return Promise.race([rings.then((found) => keep(kept, found)), wait(KEPT_AFTER_MS).then((): TurnAnswer => ({ ok: true, line: kept }))]);
+    return Promise.race([rings.then((found): TurnAnswer => (found ? keep(kept, found) : { ok: true, line: kept })), wait(KEPT_AFTER_MS).then((): TurnAnswer => ({ ok: true, line: kept }))]);
   }
   // The gate of the whole app: one request per second.
-  const gated = <T,>(job: () => Promise<T>) => routeGate<T | { ok: false; reason: 'none' }>(job, () => (search.left ? { ok: false, reason: 'none' } : undefined));
+  const gated = <T,>(job: () => Promise<T>) => routeGate<T | { ok: false; reason: 'none' }>(job, () => (search.left || search.over ? { ok: false, reason: 'none' } : undefined));
   const sources: TurnSource[] = [
     (route) => guidedLine(route, (vias) => gated(() => brouterTurns(vias, { quiet, timeoutMs: ANSWER_MS }))),
     (route) => tracedLine(route, (line) => gated(() => valhallaTurns(line, { timeoutMs: ANSWER_MS })), (line) => gated(() => valhallaPaths(line, { timeoutMs: ANSWER_MS }))),
@@ -64,21 +69,23 @@ async function find(loop: readonly RoutePoint[], quiet: boolean, search: Search,
   return keep(answer.line, await rings);
 }
 
-/** Tells every step, and at the end the answer. The returned function stops waiting. */
-export function followTurns(loop: readonly RoutePoint[], quiet: boolean, listener: Listener): () => void {
+/** Tells every step, and at the end the answer. The returned function stops waiting. `ahead`: nobody asked for it yet. */
+export function followTurns(loop: readonly RoutePoint[], quiet: boolean, listener: Listener, ahead = false): () => void {
   const key = `${routeKey(loop)}.${quiet}`;
   let search = searches.get(key);
   if (!search) {
-    const mine: Search = { step: 'turns', listeners: new Set(), left: false };
+    const mine: Search = { step: 'turns', listeners: new Set(), left: false, over: false };
     search = mine;
     searches.set(key, mine);
     const tell = (step: TurnStep, answer?: TurnAnswer) => {
       mine.step = step;
       [...mine.listeners].forEach((l) => l(step, answer));
     };
-    void find(loop, quiet, mine, tell)
+    void find(loop, quiet, ahead, mine, tell)
       .catch((): TurnAnswer => ({ ok: false, reason: 'busy' }))
       .then((answer) => {
+        mine.over = true;
+        if (!answer.ok && answer.reason === 'busy') refusedAt = Date.now();
         if (searches.get(key) === mine) searches.delete(key);
         tell(mine.step, answer);
       });
@@ -96,18 +103,19 @@ export function followTurns(loop: readonly RoutePoint[], quiet: boolean, listene
   };
 }
 
-/** Finds the turns while you look at the route, so that the run can start at once. */
-export function useTurnsAhead(points: readonly RoutePoint[], quiet: boolean): void {
-  const key = routeKey(points);
+/** Finds the turns while you look at the route, so that the run can start at once. Undefined: not now. */
+export function useTurnsAhead(points: readonly RoutePoint[] | undefined, quiet: boolean): void {
+  const key = points && routeKey(points);
   const loop = useRef(points);
   useEffect(() => {
     loop.current = points;
   });
   useEffect(() => {
+    if (key === undefined) return;
     let leave: (() => void) | undefined;
     const timer = setTimeout(() => {
       const now = loop.current;
-      if (!isOffline() && !foundTurns(now)?.whole) leave = followTurns(now, quiet, () => undefined);
+      if (now && !isOffline() && Date.now() - refusedAt > REFUSED_MS && !foundTurns(now)?.whole) leave = followTurns(now, quiet, () => undefined, true);
     }, LOOKING_MS);
     return () => {
       clearTimeout(timer);

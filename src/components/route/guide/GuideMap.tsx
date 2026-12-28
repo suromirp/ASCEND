@@ -13,13 +13,13 @@ const readColors = (night: boolean): GuideColors => {
 };
 
 /** Only the map. `onView` hands over its control; `onFailed` when it cannot draw or gets no answer. */
-export function GuideMap({ points, night, still, onView, onFree, onFailed }: { points: readonly RoutePoint[]; night: boolean; still: boolean; onView: (view: GuideMapView | undefined) => void; onFree: () => void; onFailed: (failed: boolean) => void }) {
+export function GuideMap({ points, night, still, onView, onSize, onFree, onFailed }: { points: readonly RoutePoint[]; night: boolean; still: boolean; onView: (view: GuideMapView | undefined) => void; /** Chosen by hand. */ onSize: (zoom: number) => void; onFree: () => void; onFailed: (failed: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const latest = useRef({ points, still, onView, onFree, onFailed });
+  const latest = useRef({ points, still, onView, onSize, onFree, onFailed });
   const shown = useRef<GuideMapView>(undefined);
   useEffect(() => {
-    latest.current = { points, still, onView, onFree, onFailed };
+    latest.current = { points, still, onView, onSize, onFree, onFailed };
   });
   useEffect(() => {
     let gone = false;
@@ -35,7 +35,10 @@ export function GuideMap({ points, night, still, onView, onFree, onFailed }: { p
         colors: readColors(night),
         still: () => latest.current.still,
         size: guideZoom(),
-        onSize: keepGuideZoom,
+        onSize: (zoom) => {
+          keepGuideZoom(zoom);
+          latest.current.onSize(zoom);
+        },
         onFree: () => latest.current.onFree(),
         onReady: () => {
           setReady(true);

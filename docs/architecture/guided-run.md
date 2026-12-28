@@ -36,6 +36,8 @@ route for two seconds in the Briefing or on the route screen (`TurnsAhead.tsx`, 
 joins that same search and never asks twice. When you go to another route or close the screen nothing more goes out. While it is
 searching the place of Start fills up and says what is fetched (`TurnsLoading.tsx`); the bar slows down and never seems finished. Kept
 turns without roundabouts ask only for the roundabouts, for six seconds at most. Without a network it goes on by itself once there is one.
+Trap: with a first loop on the screen the stage is `plans` while the search still runs (`model.more`), and nothing else may use the route gate then.
+After a refusal nothing is fetched ahead for a minute; the start itself still asks.
 
 ## The size of the map
 

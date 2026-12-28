@@ -171,3 +171,12 @@ it('changes the size where you look, and stops at the ends', () => {
   view.resize(-1);
   expect(eases.at(-1)).toMatchObject({ zoom: 13 });
 });
+
+it('off the route minus shows more than you saw, never less', () => {
+  const { view, eases } = setup();
+  view.camera('follow');
+  view.show({ alongM: 60, off: true, found: true, me: { lat: 52, lon: 5.006 } });
+  const seen = eases.at(-1)!.zoom as number;
+  view.resize(-1);
+  expect(eases.at(-1)!.zoom).toBeCloseTo(seen - 0.7, 5);
+});
