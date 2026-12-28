@@ -22,11 +22,12 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - The urgent text of a spot (`direct` in `data/bodyCare.ts`) or the list "Naar een fysio of je huisarts bij" inside
   something that folds: they are always visible (`components/body/complaints/careWarning.scan.test.ts`).
 - Changing `legFatigueOn` or the planner from a card.
+- `engine/goals/usualStrength.ts` outside the load still to come, or longer than `minutesOf` (return, light start).
 - Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, body check, proposal
   sheet): always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.
-- Changing a log to process a note or a judgment: what was going on is a list next to the history.
+- Changing a log for a note or a judgment: it is a list beside it.
 - Naming or deriving alcohol or cannabis yourself; a reason never appears in a list, a notification or the Strava text.
-- Changing measured numbers at Garmin or intervals.icu for "Niet goed gemeten".
+- Changing numbers at Garmin or intervals.icu for "Niet goed gemeten".
 - Taking over the threshold heart rate of a source, or erasing a line of the history of these numbers.
 - Changing a number on "Zelf ingesteld", a laboratory value, or one typed or put back after that run.
 - Lowering the threshold from ordinary runs, or the maximum without a test or proven race.
@@ -59,26 +60,26 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - Never calculate with `settings.nightJudgments` directly; use `judgmentsInUse`. Else a judgment still counts with
   "Vragen bij een korte nacht" off. Only `components/body/ShortNightAsk.tsx` and the backup read the raw list.
 - A question you open yourself never stores "Klopt", or the night line stays and the compact question disappears.
-- The sleep pattern compares with a fixed limit, never your own 28-day average: that sinks along with bad sleep.
+- The sleep pattern has a fixed limit, never your own 28-day average: that sinks along.
 - `engine/today/adviceSleep.ts#sleepAdvice` gives way to every proposal for the same days and never changes the volume.
 
 ### Illness and its early signs
 - Heavy again after illness: only from `calmDays`. Placing or putting back asks `dayTakes` or `tooEarlyFor`.
-- This rule gets the nights apart (`ignoredNights`): only the HRV drops out, the resting heart rate stays in.
+- Nights come apart (`ignoredNights`): only the HRV drops out, the resting heart rate stays.
 - A morning you cannot judge is no proof of health. Skip it when the resting heart rate is high; a normal or missing
   resting heart rate and an explained morning do break the series.
 - A morning without a night (no sleep, no HRV) has a higher, daytime heart rate. Skip it, also in the average of this
   signal; the morning card still counts every morning.
 - `from` of `IllnessSign` is the earliest morning that counts and can shift when you judge a night afterwards. Never read
   it as the start of the complaints or store it.
-- Test a change to this rule on a calm period of real length and count questions.
+- Test a change on a calm period of real length and count questions.
 
 ### Heart rate numbers
 - The sheet builds from what is in storage now (`patchSettings`), never its own copy; after a round call `refresh()`.
 - Own maximum: select on the sport, not `cardioData` or cadence.
 - Past weeks count with `heartRateOn`, so a plan stays.
 - `chestStrapSeen` is true from a tenth of a run: enough to raise the maximum, little else.
-- After a change to `anchorsAfterImport` test the round that follows a restore.
+- After a change to `anchorsAfterImport` test the round after a restore.
 
 ### Body weight
 - Everything reads `engine/body/bodyWeight.ts#weightsInUse`, never `settings.weightEntries`: a weighing of your own and
@@ -86,7 +87,7 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - Every calculation with it reads `engine/body/weightTrend.ts#loadBodyKg` (by `weightForLoad`), never `currentBodyKg` or `weightTrend`.
 - A trend weight from MacroFactor is not smoothed again and never counts as a weighing (`weightTrend.ts#weightLineAt`).
 - Never prefill a weighing with the trend.
-- The row Gewicht is on purpose not in `cardOrder`: fixed at the bottom of Je stand.
+- The row Gewicht is not in `cardOrder`: fixed at the bottom of Je stand.
 - Text in an svg scales with the width: choose the viewBox so that `fontSize` 12 stays 12 px at 360 px wide
   (`components/goals/standing/WeightChart.tsx`).
 

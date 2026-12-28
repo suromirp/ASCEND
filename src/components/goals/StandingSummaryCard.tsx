@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../../state/AppDataContext';
 import { useEasyPace } from '../../state/useEasyPace';
 import { useLegFatigueInputs } from '../body/useLegFatigueInputs';
+import { withoutReturnWeeks } from '../../engine/history/durationLearning';
 import { fatigueWord, legFatigueOn } from '../../engine/body/legFatigue';
 import { LOAD_JUMP, loadVersusBefore, weeklyLoad } from '../../engine/goals/standing';
 import { standingLines, type TomorrowEntry } from '../../engine/today/yourDay';
@@ -14,12 +15,12 @@ import { ChevronGlyph } from '../today/yourDay/glyphs';
  */
 export function StandingSummaryCard({ tomorrow, legsElsewhere, trainedSinceAnswer }: { tomorrow?: TomorrowEntry; legsElsewhere?: boolean; trainedSinceAnswer?: boolean }) {
   const navigate = useNavigate();
-  const { sessionLogs, plannedSessions, templates } = useAppData();
+  const { sessionLogs, plannedSessions, templates, settings } = useAppData();
   const inputs = useLegFatigueInputs({ shown: true });
   const today = inputs.today;
   const easyPace = useEasyPace();
   const legs = useMemo(() => legFatigueOn(today, inputs), [today, inputs]);
-  const load = useMemo(() => loadVersusBefore(weeklyLoad({ logs: sessionLogs, plannedSessions, templates, today, minutesOf: inputs.minutesOf, easyPace }, 4, 0)), [sessionLogs, plannedSessions, templates, today, inputs.minutesOf, easyPace]);
+  const load = useMemo(() => loadVersusBefore(weeklyLoad({ logs: sessionLogs, plannedSessions, templates, today, minutesOf: inputs.minutesOf, easyPace, usualLogs: withoutReturnWeeks(sessionLogs, settings.reentryWeeks) }, 4, 0)), [sessionLogs, plannedSessions, templates, today, inputs.minutesOf, easyPace, settings.reentryWeeks]);
   const { word, level } = fatigueWord(legs.index);
   const lines = standingLines({ legsWord: word, legsLevel: level, load, loadJump: LOAD_JUMP, tomorrow, legsElsewhere, trainedSinceAnswer });
   if (lines.length === 0) return null;

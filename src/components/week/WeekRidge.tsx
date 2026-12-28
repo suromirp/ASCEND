@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { DayLoad } from '../../engine/week/weekProfile';
 import { ridgeSentence } from '../../engine/week/weekProfile';
 import { SPLIT_NOTE } from '../../engine/goals/standing';
+import { goalsText } from '../../text/goals';
 import { weekdayLongNL } from '../../utils/dates';
 import { Card, Eyebrow } from '../core/ui';
 
@@ -98,7 +99,7 @@ export function WeekRidge({ days, previous, next, today }: { days: DayLoad[]; pr
       </div>
 
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{ridgeSentence(days, today, { before: previous.at(-1), after: next })}</p>
-      <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoogte: minuten maal zwaarte.{days.some((d) => d.split) ? ` ${SPLIT_NOTE}` : ''}</p>
+      <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoogte: minuten maal zwaarte.{days.some((d) => d.split) ? ` ${SPLIT_NOTE}` : ''}{days.some((d) => d.usual) ? ` ${goalsText.load.ridgeNote}` : ''}</p>
     </>
   );
   return <Card className="flex flex-col gap-2">{body}</Card>;

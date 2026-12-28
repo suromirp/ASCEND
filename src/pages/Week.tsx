@@ -13,6 +13,7 @@ import { useBackToClose } from '../utils/useBackToClose';
 import { scrollMainToTop } from '../utils/scrollMain';
 import { buildWeekReview } from '../engine/week/weekReview';
 import { weekHeading } from '../engine/week/weekLabel';
+import { withoutReturnWeeks } from '../engine/history/durationLearning';
 import { dayLoads, weekProgress } from '../engine/week/weekProfile';
 import { plannedByIdOf } from '../engine/history/logDay';
 import { leftOutOfCount, looseLogsOfWeek, weekDoneMinutes } from '../engine/week/weekLogs';
@@ -178,13 +179,14 @@ export function WeekPage() {
   const places = useTrainingPlaces();
   const profile = useMemo(() => {
     const minutesOf = (s: PlannedSession, t: SessionTemplate) => resolveVariantDuration(t, 'full', s.scheduledDate, program);
+    const usualLogs = withoutReturnWeeks(sessionLogs, settings.reentryWeeks);
     return {
-      days: dayLoads({ weekStart, plannedSessions, logs: sessionLogs, templates, today, minutesOf, easyPace, places }),
-      previous: dayLoads({ weekStart: addDays(weekStart, -7), plannedSessions, logs: sessionLogs, templates, today, minutesOf, easyPace, places }),
+      days: dayLoads({ weekStart, plannedSessions, logs: sessionLogs, templates, today, minutesOf, easyPace, places, usualLogs }),
+      previous: dayLoads({ weekStart: addDays(weekStart, -7), plannedSessions, logs: sessionLogs, templates, today, minutesOf, easyPace, places, usualLogs }),
       // The Monday of the next week, for the sentence on leg days across the week boundary.
-      next: dayLoads({ weekStart: addDays(weekStart, 7), plannedSessions, logs: sessionLogs, templates, today, minutesOf, easyPace, places })[0],
+      next: dayLoads({ weekStart: addDays(weekStart, 7), plannedSessions, logs: sessionLogs, templates, today, minutesOf, easyPace, places, usualLogs })[0],
     };
-  }, [weekStart, plannedSessions, sessionLogs, templates, today, program, easyPace, places]);
+  }, [weekStart, plannedSessions, sessionLogs, templates, today, program, easyPace, places, settings.reentryWeeks]);
   // Races in the planning: a taper training not done after the race lapses.
   const races = useMemo(() => raceDatesOf(plannedSessions, templateById), [plannedSessions, templateById]);
   // Catch-up and merge in the sheet: the same test.

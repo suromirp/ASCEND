@@ -189,7 +189,8 @@ describe('better days for the runs toward a race', () => {
     await agreedBefore();
     await agree();
     expect(await live('2027-03-20')).toEqual(without);
-  }, 60000);
+    // Two times ninety five days: about 40 seconds here, over a minute on a busy runner.
+  }, 180000);
 
   it('Liever niet leaves the plan and is not asked again; another race date asks anew', async () => {
     const entry = await agreedBefore();

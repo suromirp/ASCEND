@@ -14,6 +14,7 @@ import { buildWeekReview } from '../../../engine/week/weekReview';
 import { plannedByIdOf } from '../../../engine/history/logDay';
 import { fatigueWord, legFatigueOn } from '../../../engine/body/legFatigue';
 import { restWeekState } from '../../../engine/week/restWeek';
+import { withoutReturnWeeks } from '../../../engine/history/durationLearning';
 import { computeCurrentStreak } from '../../../engine/history/streak';
 import { leftOutOfCount } from '../../../engine/week/weekLogs';
 import { raceDatesOf } from '../../../engine/goals/raceWindow';
@@ -45,9 +46,10 @@ export function useStandingData() {
   const weeks = useMemo(
     () => weeklyLoad({
       logs: sessionLogs, plannedSessions, templates, today, minutesOf: inputs.minutesOf, easyPace,
+      usualLogs: withoutReturnWeeks(sessionLogs, settings.reentryWeeks),
       isRestWeek: (monday) => namedRestWeek(monday),
     }),
-    [sessionLogs, plannedSessions, templates, today, inputs.minutesOf, easyPace, namedRestWeek],
+    [sessionLogs, plannedSessions, templates, today, inputs.minutesOf, easyPace, namedRestWeek, settings.reentryWeeks],
   );
   const counting = resolveIntensityCounting(settings);
   const { easyJudgeMargin, easyJudgeFeel, easyJudgeDrift } = settings;

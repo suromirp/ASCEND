@@ -1,5 +1,6 @@
 import { LOAD_JUMP, loadItemText, loadVersusBefore, SPLIT_NOTE, type WeekLoad } from '../../../engine/goals/standing';
 import { formatNumberNL } from '../../../utils/number';
+import { goalsText } from '../../../text/goals';
 import { Card } from '../../core/ui';
 import { formatDayMonthNL, formatWeekdayDayMonthNL } from '../../../utils/dates';
 import { StandingLineChart } from './StandingLineChart';
@@ -26,7 +27,7 @@ export function WeeklyLoadChart({ weeks }: { weeks: WeekLoad[] }) {
         max={max}
         top="high"
         rest={currentIdx}
-        lines={jump ? [{ value: jump.before, label: 'gewoonlijk' }] : []}
+        lines={jump ? [{ value: jump.before, label: 'gewoonlijk', wide: true }] : []}
         axis={[
           { at: 0, label: formatDayMonthNL(weeks[0].weekStart) },
           { at: currentIdx / Math.max(1, weeks.length - 1), label: 'deze week', strong: true },
@@ -72,6 +73,7 @@ function WeekTally({ week, average }: { week: WeekLoad; average?: number }) {
               <div className="min-w-0 flex-1">
                 <p className="break-words">{it.name}</p>
                 <p style={{ color: 'var(--color-ink-dim)' }}>{formatWeekdayDayMonthNL(it.date)} · {loadItemText(it)}{it.planned ? ' · gepland' : ''}</p>
+                {it.usual && <p style={{ color: 'var(--color-status)' }}>{goalsText.load.usual(it.usual.times, it.usual.from === 'same', !!it.usual.planLength)}</p>}
               </div>
               <span className="shrink-0 tabular-nums" style={{ color: it.planned ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{formatNumberNL(it.load, 0)}</span>
             </li>
