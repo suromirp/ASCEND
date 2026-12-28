@@ -183,7 +183,7 @@ export function suggestMoveDates(
     // Free days first, then the days it can share, each by date, and a day you do not train last of all.
     .sort((a, b) => Number(dayIsOpen(b.date)) - Number(dayIsOpen(a.date)) || Number(a.sameDay.length > 0) - Number(b.sameDay.length > 0) || a.date.localeCompare(b.date))
     .map(({ date, sameDay }) => {
-      const twice = twiceAfterMove(session, date, { sessions, logs: recentLogs, templateById, today: asOf });
+      const twice = twiceAfterMove(session, date, { sessions, logs: recentLogs, templateById, today: asOf, leave: context.leave, illness: context.illness });
       return {
         date,
         free: sameDay.length === 0,

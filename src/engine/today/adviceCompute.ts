@@ -484,13 +484,18 @@ function newConcernsOfEnd(end: PlannedSession[], touched: Set<string>, inputs: A
   return hit.size > 0 ? hit : undefined;
 }
 
-// A training you moved into this week while its own turn stands there too: the proposal of Week, also on Vandaag.
-function twiceAdvice(inputs: AdviceInputs): Advice[] {
-  const check: CheckInput = { sessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, today: inputs.asOf, restDay: inputs.restDay ?? inputs.extraSession?.restDay, program: inputs.program, dailyTimeBudget: inputs.dailyTimeBudget, sameDayPairingPreference: inputs.sameDayPairingPreference, leave: inputs.leave };
+// A missed training you put in this week while its own turn stands there too: the proposal of Week, also on Vandaag.
+// `pair` holds both rows.
+function twiceAdvice(inputs: AdviceInputs): { advice: Advice; pair: readonly string[] }[] {
   if (inputs.weekFixProposal === false) return [];
-  const facts = { sessions: inputs.plannedSessions, logs: inputs.logs, templateById: new Map(inputs.templates.map((t) => [t.id, t])), today: inputs.asOf };
-  if (!inputs.plannedSessions.some((s) => ownTurnBeside(s, facts))) return [];
-  return weekConcerns(check, inputs.asOf).filter((c) => c.rule === 'TWICE').map((c) => planWeekFix(check, c, inputs.asOf)).filter((a): a is Advice => !!a);
+  const { plannedSessions: sessions, logs, templates, asOf: today, leave, illnessEpisodes: illness } = inputs;
+  const facts = { sessions, logs, templateById: new Map(templates.map((t) => [t.id, t])), today, leave, illness };
+  if (!sessions.some((s) => ownTurnBeside(s, facts))) return [];
+  const check: CheckInput = { sessions, logs, templates, today, leave, illness, restDay: inputs.restDay ?? inputs.extraSession?.restDay, program: inputs.program, dailyTimeBudget: inputs.dailyTimeBudget, sameDayPairingPreference: inputs.sameDayPairingPreference };
+  return weekConcerns(check, today).filter((c) => c.rule === 'TWICE').flatMap((c) => {
+    const advice = planWeekFix(check, c, today);
+    return advice ? [{ advice, pair: c.finding.sessionIds }] : [];
+  });
 }
 
 /** Dutch, whatever the language of the app: an advice becomes a stored proposal, and its sentences are Dutch. */
@@ -533,7 +538,10 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   for (const n of inputs.injuries) if (inputs.respondedIds.has(painProposalId(n))) painNotes.add(n.id);
   const injury = injuryAdvice(inputs, templateById, painNotes);
   const strength = strengthAdvice(inputs, templateById);
-  const spacing = spacingAdvice(inputs, templateById);
+  // An extra training goes before the space around it: taking it out often solves both.
+  const extra = inputs.noRetry || floorWeek ? [] : twiceAdvice(inputs).filter(({ advice: a, pair }) => !inputs.respondedIds.has(a.id) && !pair.some((id) => usedIds.has(id)));
+  const extraIds = new Set(extra.flatMap((e) => e.pair));
+  const spacing = spacingAdvice(inputs, templateById).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && extraIds.has(c.plannedSessionId)));
   // Nor an extra session on top of two weeks of short sleep.
   const extraSession = floorWeek || shortSleep ? [] : extraSessionAdvice(inputs, templateById);
   const restWeekSkip = floorWeek || shortSleep ? [] : restWeekSkipAdvice(inputs);
@@ -556,6 +564,9 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   for (const a of fresh([...restSwap, ...restPull, ...tooHard, ...painSpot, ...injury, ...strength, ...spacing, ...extraSession, ...restWeekSkip, ...repeatWeek, ...tentPack, ...targetTime, ...weather, ...morning, ...restBack])) {
     for (const p of [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])]) for (const c of p?.changes ?? []) if (c.plannedSessionId) retryUsed.add(c.plannedSessionId);
   }
+  // Another proposal about the extra training itself goes first.
+  const twice = extra.map((e) => e.advice).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && retryUsed.has(c.plannedSessionId)));
+  for (const id of twice.length > 0 ? extraIds : []) retryUsed.add(id);
   // Repeating a test does not fit a calm build-up.
   const retry = inputs.noRetry || holdCatchUp ? [] : testRetryAdvice(inputs, templateById, retryUsed, testRoom);
   // Two weeks of short sleep spoil a test as much as a hard day before it.
@@ -564,7 +575,6 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   const catchUpDays = new Set(fresh([...missed, ...skippedKey, ...testRoom, ...retry, ...due]).flatMap((a) => [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])])
     .flatMap((p) => p?.changes.filter((c) => c.action !== 'remove').map((c) => c.toDate ?? c.newSessionDraft?.scheduledDate) ?? []));
   const restBackLeft = restBack.filter((a) => !a.proposal?.changes.some((c) => c.toDate && catchUpDays.has(c.toDate)));
-  const twice = fresh(inputs.noRetry || floorWeek ? [] : twiceAdvice(inputs)).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && retryUsed.has(c.plannedSessionId)));
   // Everything but the descent clock in one list, so that the descent clock sees the same proposals as the user.
   const rest = oneVoicePerLog([
     ...missed,

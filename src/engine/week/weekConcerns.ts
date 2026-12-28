@@ -315,7 +315,7 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
       }
       case 'TWICE': {
         const row = byId.get(a);
-        const beside = row && ownTurnBeside(row, { sessions: input.sessions, logs: input.logs, templateById: new Map(input.templates.map((t) => [t.id, t])), today: input.today });
+        const beside = row && ownTurnBeside(row, { sessions: input.sessions, logs: input.logs, templateById: new Map(input.templates.map((t) => [t.id, t])), today: input.today, leave: input.leave, illness: input.illness });
         if (!beside) throw new Error(base.key);
         const { note, ...words } = twiceWords(row, beside, nameOf(a));
         return { ...base, ...words, notes: { [a]: note } };
@@ -349,9 +349,7 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
       }
     }
   });
-  // The two turns of one training are close together too; taking the extra one out solves both.
-  const twice = concerns.filter((c) => c.rule === 'TWICE').map((c) => c.finding.sessionIds);
-  return dedupeRestNoGym(concerns.filter((c) => c.rule !== 'LEG-SPACING' || !twice.some((ids) => c.finding.sessionIds.every((id) => ids.includes(id)))));
+  return dedupeRestNoGym(concerns);
 }
 
 /**

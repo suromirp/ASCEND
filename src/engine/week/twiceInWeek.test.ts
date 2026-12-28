@@ -7,8 +7,8 @@ import { catchUpRows } from './catchUp';
 import { suggestMoveDates } from './moveSuggestions';
 import { ownTurnBeside, twiceAfterMove } from './twiceInWeek';
 import { weekConcerns } from './weekConcerns';
-import { askOfSuggestion } from './weekDrag';
-import { planWeekFix } from './weekFixProposal';
+import { askOfSuggestion, newConcernLines } from './weekDrag';
+import { planWeekFix, weekNotice } from './weekFixProposal';
 import { repairWeeks } from './weekRepair';
 
 const { templates, program: made } = buildDefaultProgramData();
@@ -86,7 +86,7 @@ describe('the same training twice in a week', () => {
     expect(concerns.map((c) => c.fact)).toEqual(Array(2).fill('Hij staat op dinsdag 6, donderdag 8 en zaterdag 10.'));
     const fixes = concerns.map((c) => planWeekFix(check(all), c, TODAY)!);
     expect(new Set(fixes.map((f) => f.id)).size).toBe(2);
-    for (const f of fixes) expect(f.effect).toContain('Je houdt de bovenlichaam B op zaterdag 10.');
+    for (const f of fixes) expect(f.effect).toContain('Die van zaterdag 10 blijft staan.');
   });
 
   it('a turn done on another day counts on that day, and the sentence says it is done', () => {
@@ -94,14 +94,15 @@ describe('the same training twice in a week', () => {
     expect(twiceAsk(missed, '2026-10-09', { ...facts(), logs })).toBe('Bovenlichaam B deed je die week al op woensdag 7. Deze komt er dan bovenop.');
     const [concern] = twice(moved(), logs, '2026-10-08');
     expect(concern).toMatchObject({ fact: 'Je deed hem al op woensdag 7 en hij staat nog op donderdag 8.', notes: { extra: 'al gedaan op woensdag 7' } });
-    expect(planWeekFix({ ...check(moved()), logs, today: '2026-10-08' }, concern, TODAY)!.effect).not.toContain('Je houdt');
+    expect(planWeekFix({ ...check(moved()), logs, today: '2026-10-08' }, concern, TODAY)!.effect).toBe('Laat Bovenlichaam B op donderdag 8 gaan. Je deed hem deze week al.');
   });
 
   it('on the day of its own turn there is one concern with a proposal, not a second one about spacing', () => {
     const { skipped, added } = catchUpRows(missed, '2026-10-10', YOURS, 'extra');
-    const concerns = weekConcerns(check([skipped, added, ...plan.slice(1)]), TODAY);
+    const { concerns, fixes } = weekNotice(check([skipped, added, ...plan.slice(1)]), TODAY, true);
     expect(concerns.map((c) => c.rule)).toEqual(['TWICE']);
-    expect(concerns[0].fact).toBe('Hij staat twee keer op zaterdag 10.');
+    expect(concerns[0].fact).toContain('Hij staat twee keer op zaterdag 10.');
+    expect(fixes[concerns[0].key].effect).toBe('Je doet Bovenlichaam B dan één keer op zaterdag 10.');
   });
 
   it('never about a test or race, and not for a training that goes back to its own day', () => {
@@ -123,5 +124,25 @@ describe('the same training twice in a week', () => {
     expect(computeAdvice({ ...input, plannedSessions: after, removedByPlanIds: new Set(['extraLong']) }).filter((a) => a.ruleId === 'SKIPPED-KEY-TO-REST')).toEqual([]);
     // Taken out by hand it still asks, so the test sees the rule.
     expect(computeAdvice({ ...input, plannedSessions: after }).some((a) => a.ruleId === 'SKIPPED-KEY-TO-REST')).toBe(true);
+  });
+
+  it('two turns too close together stay named while you drag, and Week makes one point of them', () => {
+    const { skipped, added } = catchUpRows(row('oldLeg', 'tpl_lower_a', '2026-10-03'), '2026-10-06', YOURS, 'extraLeg');
+    const at = (date: string) => [skipped, { ...added, scheduledDate: date }, row('leg', 'tpl_lower_a', '2026-10-09')];
+    expect(newConcernLines(check(at('2026-10-06')), TODAY, 'extraLeg', '2026-10-08').join(' ')).toContain('te dicht op elkaar');
+    const { concerns } = weekNotice(check(at('2026-10-08')), TODAY, true);
+    expect(concerns.map((c) => c.rule)).toEqual(['TWICE']);
+    expect(concerns[0].fact).toBe('Hij staat op donderdag 8 en vrijdag 9. Daartussen zit weinig tijd om te herstellen.');
+    const rules = computeAdvice({ logs: [], plannedSessions: at('2026-10-08'), templates, injuries: [], program, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf: TODAY }).map((a) => a.ruleId);
+    expect(rules).toContain('WEEK-CHECK');
+    expect(rules).not.toContain('SAME-MUSCLE-SPACING');
+  });
+
+  it('a turn on a day you cannot train is no reason to drop the one you can do', () => {
+    for (const kind of ['no_training', 'no_gym'] as const) {
+      const leave = [{ id: 'v', kind, startDate: '2026-10-09', endDate: '2026-10-11', note: 'Weg' }] as never;
+      expect(weekConcerns({ ...check(moved()), leave }, TODAY).filter((c) => c.rule === 'TWICE')).toEqual([]);
+      expect(twiceAsk(missed, '2026-10-08', { ...facts(), leave })).toBeUndefined();
+    }
   });
 });

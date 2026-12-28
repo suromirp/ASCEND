@@ -24,6 +24,7 @@ import { countedBudget } from './timeBudget';
 import { ownLength } from './madeShort';
 import { dayTakes } from './openDays';
 import { inDutch } from '../../text/language';
+import { weekText } from '../../text/week';
 
 const SOURCE = ['engine/weekFixProposal.ts'];
 const MAX_OPTIONS = 3;
@@ -352,6 +353,11 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
   };
   const sentence = (changes: Change[]) => {
     const after = apply(changes);
+    if (concern.rule === 'TWICE') {
+      const [extra, own] = concern.finding.sessionIds.map(sessionById);
+      const kept = changes[0].keeps ? own : undefined;
+      if (extra) return weekText.twice.effect(nameOf(extra.id), dayName(extra.scheduledDate), kept && dayName(kept.scheduledDate));
+    }
     const freeNow = (date: string) => !after.some((o) => o.scheduledDate === date && o.status !== 'skipped' && !isRecovery(o));
     const parts: string[] = [];
     for (const c of changes) {
@@ -449,6 +455,15 @@ export function adviceSessionIds(advice: Advice[]): Set<string> {
   return ids;
 }
 
+// Two turns of one training can be too close together as well. Week then has one point: taking the extra one out solves
+// both. Only here, because the preview of a drag reads `weekConcerns` too and must name the short rest by itself.
+function withOneTwice(concerns: CheckConcern[]): CheckConcern[] {
+  const isPair = (twice: CheckConcern, c: CheckConcern) => c.rule === 'LEG-SPACING' && c.finding.sessionIds.every((id) => twice.finding.sessionIds.includes(id));
+  const twice = concerns.filter((c) => c.rule === 'TWICE');
+  return concerns.filter((c) => !twice.some((t) => isPair(t, c)))
+    .map((c) => (c.rule === 'TWICE' && concerns.some((o) => isPair(c, o)) ? { ...c, fact: `${c.fact} ${weekText.twice.close}` } : c));
+}
+
 // Legs for a test of next week stand in this week only when a training of this week can make them fresher and Vandaag has
 // no proposal for it. Moving the test itself can wait for its own week: the legs are often fresh by then.
 function shownConcerns(input: CheckInput, weekStart: string, taken: ReadonlySet<string>): CheckConcern[] {
@@ -457,7 +472,7 @@ function shownConcerns(input: CheckInput, weekStart: string, taken: ReadonlySet<
     const changes = planWeekFix(input, c, weekStart)?.proposal?.changes ?? [];
     return changes.length > 0 && changes.every((x) => !!x.fromDate && x.fromDate < next && !taken.has(x.plannedSessionId ?? ''));
   };
-  return weekConcerns(input, weekStart).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
+  return withOneTwice(weekConcerns(input, weekStart)).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
 }
 
 /**

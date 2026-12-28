@@ -153,8 +153,8 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
   (`engine/running/hardRunApart.ts#weekAccepts`), with the 48 hours read across the edge of the week.
 - Leave the rest day of tomorrow while a training of today is open, as in Week (`adviceShared.ts#findRestDayToUse`).
 - A text about the long training, and `engine/week/restDayBack.ts`, read the focus from `keySession.ts`.
-- Moved to a week that has the training already: `twiceInWeek.ts` asks, and TWICE proposes to drop a catch-up. A lock
-  with `movedFromDate` does not say who chose.
+- Moved to a week that has the training already: `twiceInWeek.ts`. `movedFromDate` does not say who chose.
+  The drag reads `weekConcerns` too: hide a point only in `shownConcerns`.
 - The catch-up advice title names days, never its own number: it looks three days back, the row at the whole week.
 
 ### Planning the week again

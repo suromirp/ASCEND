@@ -3,11 +3,14 @@
 // moved one out again.
 
 import { validCatchUp } from '../history/sessionMerge';
+import type { IllnessEpisode } from '../../models/illness';
+import type { LeavePeriod } from '../../models/leave';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { weekText } from '../../text/week';
 import { mondayOfWeek, weekdayLongNL } from '../../utils/dates';
 import { joinNL } from '../../utils/joinNL';
 import { isTestOrRace } from '../planning/templateRoles';
+import { dayRules } from './dayRules';
 import { baseName } from './trainingName';
 
 export interface TwiceFacts {
@@ -15,6 +18,8 @@ export interface TwiceFacts {
   logs: readonly SessionLog[];
   templateById: ReadonlyMap<string, SessionTemplate>;
   today: string;
+  leave?: LeavePeriod[];
+  illness?: IllnessEpisode[];
 }
 
 const sameTraining = (a: string, b: string, byId: ReadonlyMap<string, SessionTemplate>) => {
@@ -29,14 +34,18 @@ const dayOf = (s: PlannedSession, logs: readonly SessionLog[]) => logs.find((l) 
 /** One turn of the training in a week. `done` when there is a log for it. */
 export interface Turn { session: PlannedSession; day: string; done: boolean }
 
-/** The other turns of this training in the week of `date`, still to come or done. Never for a test or race. */
-function turnsIn(session: PlannedSession, date: string, { sessions, logs, templateById, today }: TwiceFacts): Turn[] {
+/**
+ * The other turns of this training in the week of `date`, still to come or done. Never for a test or race, and not a
+ * turn on a day you cannot train: then this one is no extra.
+ */
+function turnsIn(session: PlannedSession, date: string, { sessions, logs, templateById, today, leave, illness }: TwiceFacts): Turn[] {
   const t = templateById.get(session.templateId);
   if (!t || t.type === 'recovery' || isTestOrRace(t) || session.fixed || session.leave) return [];
+  const rules = dayRules({ today, leave, illness });
   return sessions
     .filter((o) => o.id !== session.id && o.status !== 'skipped' && !o.fixed && sameTraining(o.templateId, session.templateId, templateById))
     .map((o) => ({ session: o, day: dayOf(o, logs), done: logs.some((l) => l.plannedSessionId === o.id) }))
-    .filter((o) => mondayOfWeek(o.day) === mondayOfWeek(date) && (o.done || o.day >= today))
+    .filter((o) => mondayOfWeek(o.day) === mondayOfWeek(date) && (o.done || (o.day >= today && rules.may({ date: o.day, step: 'place', template: t, session: o.session }).ok)))
     .sort((a, b) => a.day.localeCompare(b.day));
 }
 
@@ -64,7 +73,9 @@ export function ownTurnBeside(session: PlannedSession, facts: TwiceFacts): { own
   if (session.lock?.by !== 'user' || session.scheduledDate < facts.today || !validCatchUp(session.catchUp)) return undefined;
   if (mondayOfWeek(session.catchUp.fromDate) === mondayOfWeek(session.scheduledDate)) return undefined;
   const others = turnsIn(session, session.scheduledDate, facts);
-  const own = others.find((o) => !validCatchUp(o.session.catchUp));
+  const planned = others.filter((o) => !validCatchUp(o.session.catchUp));
+  // One that you pulled forward from a later week is not the turn of this week either.
+  const own = planned.find((o) => !o.session.movedFromDate || mondayOfWeek(o.session.movedFromDate) === mondayOfWeek(o.day)) ?? planned[0];
   return own && { own, others };
 }
 

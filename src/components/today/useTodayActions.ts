@@ -48,7 +48,7 @@ export function useTodayActions({ settings, sessionLogs, plannedSessions, templa
     if (refused) { showFailure('Niet verplaatst.', refused); return; }
     const moved = proposeOrTell(() => moveSession(sessionId, date), showFailure);
     if (!moved) return;
-    const decision = decideMove(moved, { askAlways: eligible?.ok ? eligible.askAlways : undefined, extraAsk: keptAsk(context, tpl, date, todayISO()), restDay: settings.restDay ?? 1, twice: twiceAfterMove(session, date, { sessions: plannedSessions, logs: sessionLogs, templateById, today: todayISO() })?.ask });
+    const decision = decideMove(moved, { askAlways: eligible?.ok ? eligible.askAlways : undefined, extraAsk: keptAsk(context, tpl, date, todayISO()), restDay: settings.restDay ?? 1, twice: twiceAfterMove(session, date, { sessions: plannedSessions, logs: sessionLogs, templateById, today: todayISO(), leave: settings.leavePeriods, illness: settings.illnessEpisodes })?.ask });
     if (decision.action === 'apply') void applyProposal(decision.proposal);
     else if (decision.action === 'ask') setPendingProposal(decision.proposal);
   }

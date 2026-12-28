@@ -351,7 +351,7 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
       findings.push({ rule: 'DUPLICATE', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} staat twee keer op ${day(s.scheduledDate)}.` });
     }
 
-    const beside = input.reportYours ? ownTurnBeside(s, { sessions: input.sessions, logs: input.logs, templateById: byId, today: input.today }) : undefined;
+    const beside = input.reportYours ? ownTurnBeside(s, { sessions: input.sessions, logs: input.logs, templateById: byId, today: input.today, leave: input.leave, illness: input.illness }) : undefined;
     if (beside) findings.push({ rule: 'TWICE', date: s.scheduledDate, sessionIds: [s.id, beside.own.session.id], subjectId: s.id, level: level(s), message: weekText.twice.headline(name) });
 
     const testBefore = (allByDate.get(addDays(s.scheduledDate, -1)) ?? []).find((o) => idIsTestOrRace(o.templateId, byId));
