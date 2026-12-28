@@ -45,6 +45,7 @@ describe('the GPX file on an iPhone', () => {
     expect(share).toHaveBeenCalledTimes(1);
     expect(await out).toEqual({ ok: true, where: 'shared', name: NAME });
     const file = share.mock.calls[0][0].files[0];
+    expect(share.mock.calls[0][0]).not.toHaveProperty('title');
     expect([file.name, file.type, await file.text()]).toEqual([NAME, 'application/gpx+xml', '<gpx/>']);
     expect(click).not.toHaveBeenCalled();
   });
@@ -66,6 +67,10 @@ describe('the GPX file on an iPhone', () => {
     const out = save();
     await vi.advanceTimersByTimeAsync(BROWSER_LIMIT_MS);
     expect(await out).toEqual({ ok: false, sheet: 'open' });
+    // A second tap while that sheet is still pending.
+    phone(IPHONE, refuses('InvalidStateError'));
+    expect(await save()).toEqual({ ok: false, sheet: 'open' });
+    expect(click).not.toHaveBeenCalled();
   });
 
   it('downloads when sharing does not exist, is refused or breaks', async () => {

@@ -294,6 +294,13 @@ the map you chose. With "Geen" no tile is fetched.
 file holds that point. The name in the file is the kind of loop and the distance, never the name of the training.
 `storage/route/routeSend.ts#sendRouteGpx` offers the file through the chooser of Android or the share window of the browser.
 `storage/route/routeFile.ts#saveRouteGpx` saves it: the app folder on Android, the share sheet on an iPhone, else a download.
+On an iPhone a download link can hang in a home screen app, so it is only the fallback there. A second share while one is still
+pending gives InvalidStateError: that is an open sheet, no reason to download. The address of a download is revoked a minute
+later, never at once.
+
+A permission is asked only where it leads to something. `browserPort` says 'unavailable' for notifications in a browser that
+cannot wake the app (`utils/morningNotice.ts#canWakeInBackground`), such as on an iPhone; the row, the count and the dot
+follow.
 
 ## Briefing
 

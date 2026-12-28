@@ -208,6 +208,6 @@ describe('the Route sheet: under the main button only the outcome', () => {
     expect(routeOutcomeLine(true, { file: { ok: true, where: 'shared', name: 'x.gpx' } })).toEqual({ text: 'Je route is doorgegeven. Koos je Bewaar in Bestanden, dan staat hij daar.', warn: false });
     expect(routeOutcomeLine(true, { file: { ok: true, where: 'files', name: 'x.gpx' } })?.text).toBe('Gedownload als x.gpx. Kijk in Bestanden, map Downloads, of hij er staat.');
     expect(routeOutcomeLine(true, { file: { ok: false, sheet: 'closed' } })).toEqual({ text: 'Niets gedeeld.', warn: false });
-    expect(routeOutcomeLine(true, { file: { ok: false, sheet: 'open' } })).toBeUndefined();
+    expect(routeOutcomeLine(true, { file: { ok: false, sheet: 'open' } })).toEqual({ text: 'Het deelvenster is geopend. Kies daar Bewaar in Bestanden.', warn: false });
   });
 });

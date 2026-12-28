@@ -114,7 +114,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - `Filesystem.rename` deletes the target first. A stat error never means free, a read error never means not ours, and a
   fake plugin in a test must delete the target too. The old file goes only after the new one is checked.
 - A line in two places (Android folder, browser folder) has a test in both.
-- iPhone: `navigator.share` needs the tap: no await before it in `backupFileAdapter.ts`. A prepared file is valid
+- iPhone: `navigator.share`, no await before it (`backupFileAdapter.ts`, `routeFile.ts`). A prepared file holds
   while nothing is written.
 
 ### Mornings
@@ -251,10 +251,6 @@ Android shell and updating it, and what ASCEND learns from that data.
 - The APK is built only for a native change (`scripts/android-needed.mjs`): try it on a pull request.
 - The Android web view cannot share from the browser and Chrome refuses an unknown type: ask `canShare` and keep the GPX
   download next to it. Closing the chooser is no error, and after the limit it does not open any more.
-- iPhone: a file you save goes through the share sheet first (`routeFile.ts`, `backupFileAdapter.ts`); a download link can
-  hang in a home screen app. Revoke the address of a download a minute later, never at once.
-- Ask for a permission only where it leads to something: `browserPort` says 'unavailable' for notifications in a browser
-  without Periodic Background Sync, such as on an iPhone, and the row, the count and the dot go with it.
 
 ## Testing
 

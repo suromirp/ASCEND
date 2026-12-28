@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MORNING_NOTICE_IDS, WEEK_NOTICE_ID, type ScheduledNotice } from '../engine/core/deviceNotices';
+import { enableMorningNotice } from '../utils/morningNotice';
 import { browserPort, notificationPort, setNotificationPort, syncTimedNotices, type NotificationPort } from './notifications';
 
 // A made-up phone that remembers what was planned and cancelled.
@@ -42,8 +43,11 @@ describe('the layer for notifications', () => {
   });
 
   it('has no permission to ask for in a browser that can never show a notice, as on an iPhone', async () => {
-    vi.stubGlobal('Notification', { permission: 'default' });
+    const requestPermission = vi.fn(async () => 'granted');
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission });
     vi.stubGlobal('ServiceWorkerRegistration', class {});
+    expect(await enableMorningNotice()).toBe('no_background');
+    expect(requestPermission).not.toHaveBeenCalled();
     expect((await browserPort.permissions()).notifications).toBe('unavailable');
     vi.stubGlobal('ServiceWorkerRegistration', undefined);
     expect((await browserPort.permissions()).notifications).toBe('unavailable');

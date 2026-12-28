@@ -224,10 +224,7 @@ export const pickTransition = (motion: 'full' | 'calm' | 'off'): string =>
 // Under the main button only the outcome of a tap. The Garmin steps are behind the i.
 export function routeOutcomeLine(hasSender: boolean, done?: { send: RouteSendOutcome } | { file: RouteFileLine }, brand?: WatchBrand): SendLine | undefined {
   if (!done) return undefined;
-  if ('file' in done) {
-    if (done.file.ok) return { text: savedFileText(done.file), warn: false };
-    if (done.file.sheet === 'open') return undefined;
-  }
+  if ('file' in done && done.file.ok) return { text: savedFileText(done.file), warn: false };
   return routeActionLine(hasSender, done, brand);
 }
 

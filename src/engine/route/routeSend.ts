@@ -84,7 +84,7 @@ export function routeActionLine(hasSender: boolean, done?: { send: RouteSendOutc
   if ('send' in done) return sendLine(done.send, brand);
   if (!done.file.ok) {
     if (done.file.sheet === 'closed') return { text: routeWayText.send.cancelled, warn: false };
-    return done.file.sheet === 'open' ? { text: SAVE_HINT, warn: false } : { text: routeWayText.send.saveLost, warn: true };
+    return done.file.sheet === 'open' ? { text: routeWayText.send.fileOpen, warn: false } : { text: routeWayText.send.saveLost, warn: true };
   }
   return { text: `${savedFileText(done.file)} ${SAVE_HINT}`, warn: false };
 }
