@@ -114,7 +114,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - `Filesystem.rename` deletes the target first. A stat error never means free, a read error never means not ours, and a
   fake plugin in a test must delete the target too. The old file goes only after the new one is checked.
 - A line in two places (Android folder, browser folder) has a test in both.
-- iPhone: `navigator.share` needs the tap: no await before it in `backupFileAdapter.ts`. A prepared file is valid
+- iPhone: `navigator.share`, no await before it (`backupFileAdapter.ts`, `routeFile.ts`). A prepared file holds
   while nothing is written.
 
 ### Mornings

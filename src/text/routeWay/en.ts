@@ -90,8 +90,6 @@ export const en: RouteWayText = {
     noNetwork: 'Your phone had no connection.',
     shortStart: (km) => `${km} km, shorter than`,
     double: (share) => `${share}% twice`,
-    savedAs: (name, label) => `Saved as ${name} in ${label}.`,
-    downloaded: (name) => `Downloaded as ${name}.`,
   },
 
   proposal: {
@@ -246,6 +244,8 @@ export const en: RouteWayText = {
     stepWatch: 'On your watch: pick Running, then Navigation, Courses.',
     needsNet: 'That needs internet.',
     saveLost: 'Saving failed. Try again.',
+    fileOpen: 'The share sheet is open. Choose Save to Files there.',
+    fileShared: 'Your route has been passed on. If you chose Save to Files, it is there.',
     inFolder: (name: string, folder: string) => `Saved as ${name} in ${folder}.`,
     downloaded: (name: string) => `Downloaded as ${name}.`,
   },

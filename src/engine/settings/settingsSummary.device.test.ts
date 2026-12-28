@@ -56,6 +56,10 @@ describe('Toestemmingen in Instellingen', () => {
     expect(r).toMatchObject({ value: '2 staan uit', dim: true });
     expect(r.dot).toBeUndefined();
   });
+  it('a browser that can never show a notice counts none as off, also with the morning question on', () => {
+    const settings = { ...located, morningNotice: { enabled: true } };
+    expect(rowSummary('toestemmingen', facts({ device: { ...browser, notifications: 'unavailable' }, settings }))).toEqual({ value: 'Alles aan' });
+  });
 });
 
 describe('the rows of the app notifications', () => {

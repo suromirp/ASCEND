@@ -114,7 +114,7 @@ export function browserSender(nav: ShareNavigator | undefined, probe: { name: st
     platform: 'browser',
     async send(name, text, mimeType, title) {
       try {
-        await share({ files: [new File([text], name, { type: mimeType })], title });
+        await share({ files: [new File([text], name, { type: mimeType })], ...(title ? { title } : {}) });
         return 'shared';
       } catch (err) {
         // Closing the share sheet is no error.
