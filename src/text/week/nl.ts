@@ -16,7 +16,7 @@ export const nl = {
   alsoWalk: (days: string) => `Daarnaast wandel je op ${days}.`,
   tomorrow: (what: string) => `Morgen: ${what}`,
   walkName: 'Wandeling',
-  openDay: (name: string, weekday: string) => `Open ${name} van ${weekday}`,
+  openDay: (name: string, weekday: string, done: boolean) => `Open ${name} van ${weekday}${done ? ', gedaan' : ''}`,
   openWeek: (weekday: string) => `${weekday}, open je week`,
   gone: 'Sessie niet gevonden.',
   planStored: 'Je wijziging is opgeslagen. Het bijwerken daarna lukte niet; open ASCEND opnieuw als je hem niet ziet staan.',

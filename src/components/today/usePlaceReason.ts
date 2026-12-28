@@ -11,7 +11,6 @@ export function usePlaceReason(session: PlannedSession | null | undefined): Plac
   const slotDays = useMemo(() => patternDays(templates, settings, settings.restDay ?? 1), [templates, settings]);
   return useMemo(() => {
     if (!session) return undefined;
-    const ahead = session.scheduledDate >= todayISO() && session.status !== 'skipped' && !sessionLogs.some((l) => l.plannedSessionId === session.id);
-    return placeReason({ session, proposals: planChangeLog, patternDay: slotDays.get(session.templateId), leavePeriods, template: templateById.get(session.templateId), ahead });
+    return placeReason({ session, proposals: planChangeLog, patternDay: slotDays.get(session.templateId), leavePeriods, template: templateById.get(session.templateId), today: todayISO(), done: sessionLogs.some((l) => l.plannedSessionId === session.id) });
   }, [session, planChangeLog, slotDays, leavePeriods, templateById, sessionLogs]);
 }

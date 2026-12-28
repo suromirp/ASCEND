@@ -38,7 +38,7 @@ function groupSummaryNow(page: SettingsPageId, f: SettingsFacts): GroupSummary {
   const s = f.settings;
   switch (page) {
     case 'planning': {
-      const n = weekShapeDays(s).length || trainingDays(f) || 6;
+      const n = weekShapeDays(f).length || trainingDays(f) || 6;
       const fixed = SPORTS.flatMap((sp) => {
         const st = sportState(f, sp);
         return st.on && st.perWeek ? [`${SPORT_LABEL[sp]} ${st.perWeek}× per week`] : [];

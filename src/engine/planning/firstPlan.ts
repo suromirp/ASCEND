@@ -523,6 +523,8 @@ export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstW
   const recovery = daysOf(rows.filter((r) => r.rest && !r.walk));
   const fixedRest = text.restDay !== undefined && !rows.some((r) => r.weekday === text.restDay) ? [WEEKDAY_NAMES[text.restDay - 1]] : [];
   const restDays = recovery.length > 0 ? recovery : fixedRest;
+  // An empty fixed rest day is "Rustdag" in Week, whatever you do on a recovery row.
+  const restTitle = recovery.length > 0 ? REST_DAY_COPY[restMode].title : REST_DAY_COPY.rest.title;
   const strength = trainings.filter((r) => r.strength).length;
   const dayLine = trainings.map((r) => `${WEEKDAY_NAMES[r.weekday - 1]}: ${r.name}`).join(', ');
   const count = trainings.length;
@@ -536,11 +538,11 @@ export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstW
     firstWeekOnly
       ? `Je eerste volle week: ${count} ${count === 1 ? 'training' : 'trainingen'}${count > 0 ? ` (${dayLine})` : ''}.`
       : `${count} ${count === 1 ? 'training' : 'trainingen'} per week${count > 0 ? ` (${dayLine})` : ''}.`,
-    walkDays.length > 0 ? weekText.alsoWalk(joinNL(walkDays)) : '',
+    walkDays.length > 0 ? inDutch(() => weekText.alsoWalk(joinNL(walkDays))) : '',
     // The recovery rows, or else the fixed rest day that Week shows on an empty day.
     restDays.length === 0 ? ''
-      : restDays.length === 1 ? `${REST_DAY_COPY[restMode].title}: ${restDays[0]}.`
-      : `${REST_DAY_COPY[restMode].title}en: ${restDays.slice(0, -1).join(', ')} en ${restDays[restDays.length - 1]}.`,
+      : restDays.length === 1 ? `${restTitle}: ${restDays[0]}.`
+      : `${restTitle}en: ${restDays.slice(0, -1).join(', ')} en ${restDays[restDays.length - 1]}.`,
     ...text.tail,
   ].filter(Boolean);
 }

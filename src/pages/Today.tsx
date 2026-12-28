@@ -222,6 +222,7 @@ function TodayContent() {
     : undefined;
   // Tomorrow from the day plan, like the bar: what you already did today is gone, past Sunday too.
   const { tomorrow, tomorrowLine, stripTap } = useDayTaps(plan, today, program, setActionSheetSession);
+  const doneAsPlanned = (s: PlannedSession, t: SessionTemplate) => void tickOff(logSession, asPlannedLog(s, t, program, today), tickNotice);
   // A quiet day already says there is nothing; "Morgen: Niets gepland" would repeat it.
   const quietTomorrow = tomorrow.kind === 'none' ? undefined : tomorrowLine;
   // Done today: a log that counts today (a MacroFactor training that began yesterday carries the file date but
@@ -375,7 +376,7 @@ function TodayContent() {
       body={walk ? weekText.walk(plannedRowMinutes(restToday, walk, program)) : pauseRestDayLine({ logs: sessionLogs, templates, today, leave: leavePeriods, illness: settings.illnessEpisodes, mode: restMode, told: advice[0]?.ruleId === 'REENTRY' }) ?? REST_DAY_COPY[restMode].valley}
       detail={!walk && restMode === 'active' ? REST_DAY_COPY.active.detail : undefined}
       doneLabel={walk || restMode === 'active' ? 'Gedaan' : undefined}
-      onDone={() => { const t = templateById.get(restToday.templateId); if (t) void tickOff(logSession, asPlannedLog(restToday, t, program, today), tickNotice); }}
+      onDone={() => { const t = templateById.get(restToday.templateId); if (t) doneAsPlanned(restToday, t); }}
       linkLabel={walk || restMode === 'active' ? 'Invullen wat je deed' : 'Toch gewandeld?'}
       onLink={() => { const t = templateById.get(restToday.templateId); if (t) startSession(restToday, t, 'full'); }}
       tomorrow={quietTomorrow}
@@ -579,7 +580,7 @@ function TodayContent() {
 
       <BodyCheckCard />
 
-      <TodaySheets program={program} settings={settings} templateById={templateById} loggingSession={loggingSession} loggingTemplate={loggingTemplate} loggingVariant={loggingVariant} loggingAtForm={loggingAtForm} setLoggingSession={setLoggingSession} setLoggingVariant={setLoggingVariant} setLoggingAtForm={setLoggingAtForm} watchAskOpen={watchAskOpen} setWatchAskOpen={setWatchAskOpen} watchQuestion={watchQuestion} actionSheetSession={actionSheetSession} actionSheetTemplate={actionSheetTemplate} actionSheetLog={actionSheetLog} setActionSheetSession={setActionSheetSession} briefingFor={briefingFor} openLog={openLog} setOpenLog={setOpenLog} shorter={shorter} setShorter={setShorter} pendingProposal={pendingProposal} setPendingProposal={setPendingProposal} suggestMoves={suggestMoves} applyProposal={applyOrTell} proposeBackOnPlan={proposeBackOnPlan} showFailure={showFailure} undoLog={undoLog} isQuickComplete={isQuickComplete} startSession={startSession} handleMove={handleMove} handleSuggestion={handleSuggestion} handleSkip={handleSkip} />
+      <TodaySheets program={program} settings={settings} templateById={templateById} loggingSession={loggingSession} loggingTemplate={loggingTemplate} loggingVariant={loggingVariant} loggingAtForm={loggingAtForm} setLoggingSession={setLoggingSession} setLoggingVariant={setLoggingVariant} setLoggingAtForm={setLoggingAtForm} watchAskOpen={watchAskOpen} setWatchAskOpen={setWatchAskOpen} watchQuestion={watchQuestion} actionSheetSession={actionSheetSession} actionSheetTemplate={actionSheetTemplate} actionSheetLog={actionSheetLog} setActionSheetSession={setActionSheetSession} briefingFor={briefingFor} openLog={openLog} setOpenLog={setOpenLog} shorter={shorter} setShorter={setShorter} pendingProposal={pendingProposal} setPendingProposal={setPendingProposal} suggestMoves={suggestMoves} applyProposal={applyOrTell} proposeBackOnPlan={proposeBackOnPlan} showFailure={showFailure} undoLog={undoLog} isQuickComplete={isQuickComplete} startSession={startSession} handleMove={handleMove} handleSuggestion={handleSuggestion} handleSkip={handleSkip} onWalkDone={doneAsPlanned} />
 
     </div>
   );

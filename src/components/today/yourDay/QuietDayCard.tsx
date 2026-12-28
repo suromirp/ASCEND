@@ -7,7 +7,7 @@ import { CheckGlyph, ValleyLines } from './glyphs';
 // "Morgen: ..." opens that training when there is one to open; a rest day is only text.
 function Tomorrow({ line: { text, open }, className = '' }: { line: TomorrowLine; className?: string }) {
   if (!open) return <p className={`text-balance text-[13px] ${className}`} style={{ color: 'var(--color-ink-dim)' }}>{text}</p>;
-  return <TextButton tone="dim" icon="verder" onClick={open} data-sheet-from="" className={`text-left ${className}`}>{text}</TextButton>;
+  return <TextButton tone="dim" icon="verder" onClick={open} data-sheet-from="" className={`text-balance text-left ${className}`}>{text.replace(/(\d) min/g, '$1\u00a0min')}</TextButton>;
 }
 
 // On a day without a training this is the mission card of the screen, so it is the only one with contour lines.
@@ -51,7 +51,7 @@ export function QuietDayCard({
           {linkLabel && onLink ? (
             <button onClick={onLink} className="inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-medium" style={{ color: 'var(--color-ink-dim)' }}>{linkLabel}</button>
           ) : <span />}
-          {tomorrow && <Tomorrow line={tomorrow} />}
+          {tomorrow && <Tomorrow line={tomorrow} className={tomorrow.open && !linkLabel ? '-mt-2 -mb-2' : ''} />}
         </div>
       )}
     </section>

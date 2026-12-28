@@ -32,8 +32,9 @@ export interface PlaceReasonInput {
   leavePeriods?: LeavePeriod[];
   // What the training is, so the answer can say what it is for.
   template?: SessionTemplate;
-  // Still ahead and not done: only then the answer says that you can move it.
-  ahead?: boolean;
+  // Without a day the answer never offers to move the training.
+  today?: string;
+  done?: boolean;
 }
 
 /** What a training is for, in one sentence that holds for every goal. */
@@ -46,6 +47,8 @@ export function purposeOf(t: SessionTemplate): string | undefined {
   if (hasRole(t, 'test')) return say.test;
   if (t.type === 'strength') return hasRole(t, 'strength') ? (t.id === 'tpl_full_body' ? say.wholeBody : isLegHeavyTemplate(t) ? say.legs : say.upper) : say.wholeBody;
   const sport = templateSport(t);
+  if (hasRole(t, 'descent') && sport === 'hiking') return say.stairs;
+  if (t.id === 'tpl_bergconditie') return say.uphill;
   if (sport === 'hiking') return say.hike;
   if (sport === 'cycling') return say.bike;
   if (sport !== 'running') return undefined;
@@ -107,10 +110,12 @@ function systemReason(s: PlannedSession, input: PlaceReasonInput): PlaceReason {
   }
   const extra = s.afterGoal ? `Na je doel van ${day(s.afterGoal.date)} maakte de planning er een rustige loop van.` : undefined;
   const more = extra ? { extra } : {};
-  if (moved(s)) return { kind: 'rule', text: placeText.movedFrom(day(s.movedFromDate!)), ...more };
   const { template, patternDay } = input;
   const say = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
   const purpose = template && purposeOf(template);
+  if (moved(s)) return { kind: 'rule', text: say(purpose, placeText.movedFrom(day(s.movedFromDate!))), ...more };
+  // You chose the day of a race yourself, with the goal.
+  if (template && purpose && hasRole(template, 'race')) return { kind: 'yours', text: purpose };
   const weekday = weekdayLongNL(s.scheduledDate);
   if (patternDay !== undefined && patternDay === isoWeekday(s.scheduledDate)) {
     return { kind: 'pattern', text: say(purpose, placeText.usualDay(weekday)), ...more };
@@ -120,7 +125,8 @@ function systemReason(s: PlannedSession, input: PlaceReasonInput): PlaceReason {
   // A walk is no training: what it is for is the whole answer, and its sheet has nothing to move.
   if (template?.type === 'recovery' && purpose) return { kind: 'unknown', text: purpose, ...more };
   // A race or test has its day for a reason, so it gets no invitation to move it.
-  const free = input.ahead && template && !isTestOrRace(template);
+  const ahead = input.today !== undefined && s.scheduledDate >= input.today && !input.done && s.status !== 'skipped';
+  const free = ahead && template && !isTestOrRace(template);
   return { kind: 'unknown', text: say(purpose, free ? placeText.movable : placeText.planDay(weekday)), ...more };
 }
 

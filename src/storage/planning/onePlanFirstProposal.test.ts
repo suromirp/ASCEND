@@ -1,6 +1,8 @@
 // What the first proposal names must stand in Week afterwards, for every direction and a goal, with 2 to 6 days.
 // Made-up data with a fixed date.
 import { isPlainWalk } from '../../engine/history/sports';
+import { emptyDayText } from '../../engine/week/restDayBack';
+import { joinNL } from '../../utils/joinNL';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { runBootMigrations } from '../core/bootMigrations';
 import { wipeAllData, syncProgramHorizon, GoalEngineConfigRepo, PlannedSessionsRepo, SessionTemplatesRepo, TrainingGoalsRepo } from '../core/database';
@@ -135,13 +137,12 @@ function expectSameAsWeek(r: Awaited<ReturnType<typeof startWith>>, today: strin
   const isWalk = (s: PlannedSession) => tpls.some((t) => t.id === s.templateId && isPlainWalk(t));
   const rest = inWeek.filter((s) => type(s.templateId) === 'recovery' && !isWalk(s));
   const restLine = p.notes.find((n) => n.startsWith('Rustdag: '));
-  const fixedFree = !inWeek.some((s) => isoWeekday(s.scheduledDate) === r.restDay);
+  const fixedFree = emptyDayText(addDays(week, r.restDay - 1), r.restDay, inWeek, new Map(tpls.map((t) => [t.id, t]))).rest && !inWeek.some((s) => isoWeekday(s.scheduledDate) === r.restDay);
   if (rest.length > 0) expect(restLine).toBe(`Rustdag: ${days(rest)[0]}.`);
   else expect(restLine).toBe(fixedFree ? `Rustdag: ${WEEKDAY_NAMES[r.restDay - 1]}.` : undefined);
   const walks = inWeek.filter(isWalk).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
   const walkLine = p.notes.find((n) => n.startsWith('Daarnaast wandel je op '));
-  if (walks.length === 0) expect(walkLine).toBeUndefined();
-  else for (const d of days(walks)) expect(walkLine).toContain(d);
+  expect(walkLine).toBe(walks.length === 0 ? undefined : `Daarnaast wandel je op ${joinNL(days(walks))}.`);
   // The first two weeks of the preview are what stands there after "Akkoord" and one opening.
   const until = addDays(today, 13);
   const after = all.filter((s) => s.scheduledDate >= today && s.scheduledDate <= until).map((s) => `${s.scheduledDate} ${s.templateId}`).sort();

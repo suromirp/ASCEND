@@ -16,7 +16,7 @@ export const en: WeekText = {
   alsoWalk: (days) => `You also walk on ${days}.`,
   tomorrow: (what) => `Tomorrow: ${what}`,
   walkName: 'Walk',
-  openDay: (name, weekday) => `Open ${name} on ${weekday}`,
+  openDay: (name, weekday, done) => `Open ${name} on ${weekday}${done ? ', done' : ''}`,
   openWeek: (weekday) => `${weekday}, open your week`,
   gone: 'Training not found.',
   planStored: 'Your change is saved. Refreshing after it did not work; open ASCEND again if you do not see it.',

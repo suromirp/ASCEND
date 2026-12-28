@@ -1,3 +1,4 @@
+import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { calmStartOpen } from '../today/calmStart';
 import { describe, expect, it } from 'vitest';
 import { durationNote } from './summary/summaryForge';
@@ -99,6 +100,14 @@ describe('rowSummary: planning', () => {
     expect(groupSummary('planning', facts({ settings })).value).toBe('Rust ma, 3 dagen');
     expect(groupSummary('forge', facts({ settings }))).toMatchObject({ value: 'Niet in je week', dim: true });
     expect(groupSummary('forge', facts()).value).toBe('Aan');
+    expect(rowSummary('bundel-dagen', facts({ settings })).value).toBe('3 dagen');
+  });
+
+  it('strength switched off takes its days out of the count', () => {
+    const { templates } = buildDefaultProgramData();
+    const settings = { ...facts().settings, weekShape: { days: { tpl_easy_run: 2, tpl_upper_a: 3, tpl_lower_a: 5, tpl_long_run: 6 } } as never };
+    expect(groupSummary('planning', facts({ settings, templates })).value).toBe('Rust ma, 4 dagen');
+    expect(groupSummary('planning', facts({ settings: { ...settings, strengthTraining: false }, templates })).value).toBe('Rust ma, 2 dagen');
   });
 });
 

@@ -1,3 +1,5 @@
+import { setTexts } from '../../text/language';
+import { texts as enTexts } from '../../text/all.en';
 import { describe, expect, it } from 'vitest';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { buildFirstPlan, defaultAnswers, firstPlanLines, FOLLOW_WEEKS_LINE, kindOfExistingGoals, startDateProblem, startSteps, stepCounter, tapTooSoon, GOAL_OPTIONS, STEP_TAP_GUARD_MS } from './firstPlan';
@@ -270,7 +272,18 @@ describe('firstPlanLines: the text follows the week of the plan', () => {
     expect(lines).toContain('Daarnaast wandel je op donderdag.');
     expect(lines).toContain('Rustdag: maandag.');
     expect(lines.join(' ')).not.toContain('Rustdag: donderdag');
+    // The empty fixed rest day is "Rustdag" in Week, also when a recovery row would be a "Hersteldag".
+    expect(firstPlanLines(text, [walk], false, 'active')).toContain('Rustdag: maandag.');
     expect(lines).toContain('2 trainingen per week (dinsdag: Wandelen en joggen, zaterdag: Lange duurloop).');
+  });
+
+  it('stays Dutch as a whole when the app is in English, because the proposal is stored', () => {
+    setTexts('en', enTexts);
+    try {
+      expect(firstPlanLines({ head: [], tail: [] }, [{ ...row(4, 'Wandeling', false, true), walk: true }])).toContain('Daarnaast wandel je op donderdag.');
+    } finally {
+      setTexts('nl', {});
+    }
   });
 
   it('no fixed rest day in the text when something stands on it', () => {
