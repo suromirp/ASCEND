@@ -29,6 +29,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrientationPlugin.class);
         // Short cues at a turn while you run a loop (src/integrations/routeCues.ts).
         registerPlugin(RouteCuesPlugin.class);
+        // The live heart rate of a chest strap (src/integrations/heartStrap.ts).
+        registerPlugin(HeartStrapPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null) getBridge().addWebViewListener(new WebViewListener() {
             @Override

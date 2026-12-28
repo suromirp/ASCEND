@@ -22,7 +22,7 @@ import {
 } from '../runDetailRules';
 import { isNum } from '../../../utils/guards';
 import { type RunKind, verdictKms, easyOrLong, runKindOf } from './runKind';
-import { secs, beats, nl, pct, kmList, sum } from './detailText';
+import { secs, nl, pct, kmList, sum } from './detailText';
 
 // Patterns.
 

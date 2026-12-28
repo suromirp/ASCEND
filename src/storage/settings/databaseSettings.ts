@@ -24,8 +24,7 @@ export interface AppSettings extends PlanningSettings, BodySettings, RunningSett
   // An old switch for strength kept in MacroFactor. It stays in storage but nothing reads it as on
   // (engine/forge/program/strengthProgram.ts#strengthTrackedExternally).
   strengthTrackedExternally: boolean;
-  // Drum hits on opening the app and the sound of the countdown (utils/sound.ts). Browsers block sound without a tap,
-  // so the drums play at the first tap after the start.
+  // The alarm of a countdown (components/core/CountdownTimer.tsx). Named after the opening sound it once switched too.
   introSoundEnabled: boolean;
   // The season strip on Ascend (engine/goals/goalList.ts#seasonStrip). Absent = on.
   showSeasonStrip?: boolean;

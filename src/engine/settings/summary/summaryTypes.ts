@@ -38,6 +38,8 @@ export interface PhoneFacts {
   vibrates: boolean;
   staysAwake: boolean;
   appleMobile: boolean;
+  // The installed app can read a chest strap (integrations/heartStrap.ts).
+  strap?: boolean;
 }
 
 export interface SettingsFacts {

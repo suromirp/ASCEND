@@ -102,6 +102,7 @@ export const nl = {
   left: 'Nog',
   backAround: 'Terug om',
   paceNow: 'Tempo nu',
+  heart: 'Hartslag',
   paceAim: 'Je training',
   paceAimBlocks: 'Je blokken',
   slower: 'rustiger',
