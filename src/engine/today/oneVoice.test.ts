@@ -7,8 +7,8 @@ const advice = (id: string, ruleId: string, relatedLogId?: string, priority = 1)
 });
 
 describe('oneVoicePerLog', () => {
-  it('the fixed order: a new test attempt, then rest after heavy, then twice light', () => {
-    expect(VOICE_RANK).toEqual(['PAIN-SPOT', 'TEST-RETRY', 'HARD-THEN-SPACE', 'LIGHT-TWICE']);
+  it('the fixed order: a new test attempt, then rest after heavy', () => {
+    expect(VOICE_RANK).toEqual(['PAIN-SPOT', 'TEST-RETRY', 'HARD-THEN-SPACE']);
   });
 
   it('two advices for the same log become one: the most important wins, regardless of the order of arrival', () => {
@@ -30,7 +30,7 @@ describe('oneVoicePerLog', () => {
   });
 
   it('a rule outside the order gives way to a rule in it; two outside: highest priority, then id', () => {
-    const known = advice('k', 'LIGHT-TWICE', 'log-y', 1);
+    const known = advice('k', 'HARD-THEN-SPACE', 'log-y', 1);
     const other = advice('o', 'IETS-ANDERS', 'log-y', 9);
     expect(oneVoicePerLog([other, known])).toEqual([known]);
     const low = advice('b', 'X', 'log-z', 1);

@@ -354,12 +354,19 @@ function offsetFromSegment(p: RoutePoint, a: RoutePoint, b: RoutePoint): number 
 
 // The farthest point of a stretch and how far it lies. Ties (whole metres) go to the one nearest
 // the middle, or a zigzag only peels the ends.
+// A track that comes back along itself (up and down the same hill, twice) lies on the line between its ends, so its
+// distance to that line says nothing. There the way back counts: how far a point lies behind the farthest the track
+// had come along that line. Without it a second time up the hill would be thinned away.
 function worstOf(points: readonly RoutePoint[], from: number, to: number): { at: number; d: number } {
   const mid = (from + to) / 2;
+  const along = alongSegment(points[from], points[to]);
+  let far = 0;
   let at = -1;
   let d = -1;
   for (let i = from + 1; i < to; i++) {
-    const di = offsetFromSegment(points[i], points[from], points[to]);
+    const reach = along(points[i]);
+    far = Math.max(far, reach);
+    const di = Math.max(offsetFromSegment(points[i], points[from], points[to]), far - reach);
     const ri = Math.round(di);
     const rd = Math.round(d);
     if (ri > rd || (ri === rd && Math.abs(i - mid) < Math.abs(at - mid))) {
@@ -368,6 +375,16 @@ function worstOf(points: readonly RoutePoint[], from: number, to: number): { at:
     }
   }
   return { at, d };
+}
+
+// How far a point has come along the line from a to b, in metres on the same flat plane; behind a is below zero. A
+// line without length gives zero for every point.
+function alongSegment(a: RoutePoint, b: RoutePoint): (p: RoutePoint) => number {
+  const k = Math.cos((a.lat * Math.PI) / 180);
+  const bx = (b.lon - a.lon) * 111_320 * k;
+  const by = (b.lat - a.lat) * 110_574;
+  const len = Math.hypot(bx, by);
+  return (p) => (len === 0 ? 0 : ((p.lon - a.lon) * 111_320 * k * bx + (p.lat - a.lat) * 110_574 * by) / len);
 }
 
 interface Piece {

@@ -38,7 +38,7 @@ import type { DescentClockContext } from '../route/descentClock';
 import type { CalibrationContext } from '../route/calibrationTrek';
 import type { SleepPattern } from '../body/sleepPattern';
 
-export type AdviceTrigger = 'plan_update' | 'same_muscles_back_to_back' | 'session_missed' | 'session_too_hard' | 'session_too_light' | 'injury_active' | 'strength_irregular';
+export type AdviceTrigger = 'plan_update' | 'same_muscles_back_to_back' | 'session_missed' | 'session_too_hard' | 'injury_active' | 'strength_irregular';
 
 export interface Advice {
   // Deterministic (rule and subject), so that a response to it sticks.
