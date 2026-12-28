@@ -54,7 +54,7 @@ export function dayLoads(inputs: WeekProfileInputs): DayLoad[] {
     const day = logDay(l, plannedById);
     return day === l.completedDate ? l : { ...l, completedDate: day };
   });
-  const weeks = weeklyLoad({ ...inputs, logs: shown, usualLogs: inputs.logs }, Math.max(0, -offset), Math.max(0, offset));
+  const weeks = weeklyLoad({ ...inputs, logs: shown, usualLogs: inputs.usualLogs ?? inputs.logs }, Math.max(0, -offset), Math.max(0, offset));
   const week = weeks.find((w) => w.weekStart === monday);
   const byId = new Map(inputs.templates.map((t) => [t.id, t]));
   const logged = new Set(inputs.logs.map((l) => l.plannedSessionId).filter(Boolean));

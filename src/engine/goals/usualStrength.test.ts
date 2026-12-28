@@ -54,7 +54,39 @@ describe('planned strength counts as you usually do it', () => {
 
   it('a training made shorter on purpose keeps its own length', () => {
     const item = ahead(three(lower.id), planned(lower.id, '2026-10-23', { plannedMinutes: 30 }));
-    expect(item).toMatchObject({ minutes: 30, effort: 7, load: 210, usual: { shortened: true } });
+    expect(item).toMatchObject({ minutes: 30, effort: 7, load: 210, usual: { planLength: true } });
+  });
+
+  it('the length of the plan is the most it counts: a calm return, a shorter block, a length of your own', () => {
+    const logs = [1, 2, 3].map((d) => log(lower.id, `2026-10-0${d}`, 70, 8));
+    expect(ahead(logs, planned(lower.id, '2026-10-23'), { minutesOf: () => 35 })).toMatchObject({ minutes: 35, load: 280, usual: { planLength: true } });
+    expect(ahead(logs, planned(next.id, '2026-10-23'), { minutesOf: () => 45 })).toMatchObject({ minutes: 45, load: 360 });
+  });
+
+  it('bodyweight and the gym say nothing about each other', () => {
+    const home = base.find((t) => t.id === 'tpl_bodyweight')!;
+    const gymLogs = three(lower.id);
+    expect(ahead(gymLogs, planned(home.id, '2026-10-23')).usual).toBeUndefined();
+    const homeLogs = ['16', '17', '18', '19'].map((d) => log(home.id, `2026-10-${d}`, 20, 5));
+    expect(ahead(homeLogs, planned(lower.id, '2026-10-23')).usual).toBeUndefined();
+    expect(ahead([...gymLogs, ...homeLogs], planned(other.id, '2026-10-23'))).toMatchObject({ load: 350, usual: { times: 3, from: 'all' } });
+    expect(ahead([...gymLogs, ...homeLogs], planned(home.id, '2026-10-23'), { minutesOf: () => 25 })).toMatchObject({ load: 100, usual: { times: 4, from: 'same' } });
+  });
+
+  it('a new step of the light start does not count as the step before it', () => {
+    const step: SessionTemplate = { ...lower, startStage: 2, stageAfter: '2026-10-15' };
+    const inputs = { templates: [step, other] };
+    expect(ahead(three(lower.id), planned(lower.id, '2026-10-23'), inputs).usual).toBeUndefined();
+    const since = ['16', '17', '19'].map((d) => log(lower.id, `2026-10-${d}`, 45, 6));
+    expect(ahead([...three(lower.id), ...since], planned(lower.id, '2026-10-23'), inputs)).toMatchObject({ load: 270, usual: { times: 3 } });
+  });
+
+  it('the short weeks of a long return can be left out, and a quarter effort is rounded to a half', () => {
+    const logs = three(lower.id);
+    const session = planned(lower.id, '2026-10-23');
+    expect(ahead([...logs, log(lower.id, '2026-10-19', 20, 3), log(lower.id, '2026-10-20', 20, 3)], session, { usualLogs: logs }).load).toBe(350);
+    const item = ahead([7, 7, 7.5, 7.5].map((rpe, i) => log(lower.id, `2026-10-1${i}`, 50, rpe)), session);
+    expect(item).toMatchObject({ effort: 7.5, load: 375 });
   });
 
   it('a run and what is done stay as they were', () => {

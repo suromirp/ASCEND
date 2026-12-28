@@ -135,10 +135,10 @@ export const nl = {
   },
   // Planned strength in Belasting, counted as you usually do it.
   load: {
-    usual: (times: number, same: boolean, shortened: boolean) =>
-      `${shortened ? 'Zwaarte zoals' : 'Zoals'} je laatste ${times} ${same ? 'keer' : 'krachttrainingen'}`,
-    ridgeNote: 'Geplande kracht telt zoals je die de laatste keren deed.',
-    info: 'Geplande kracht telt zoals je die de laatste keren deed, in minuten en zwaarte. Heb je nog geen drie krachttrainingen met een zwaarte, dan telt je plan.',
+    usual: (times: number, same: boolean, planLength: boolean) =>
+      `${planLength ? 'Zwaarte zoals' : 'Zoals'} je laatste ${times} ${same ? 'keer' : 'krachttrainingen'}`,
+    ridgeNote: 'Geplande kracht telt zoals je krachttrainingen de laatste weken waren.',
+    info: 'Geplande kracht telt zoals je krachttrainingen de laatste acht weken waren, nooit langer dan je plan. Heb je er in die weken geen drie met een zwaarte, dan telt je plan.',
   },
   // What a new or a changed goal asks of the planning.
   change: {

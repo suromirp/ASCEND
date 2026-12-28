@@ -83,8 +83,8 @@ export interface LoadInputs {
   /** From your test, so that a slow run is not taken for a walk. */
   easyPace?: PaceRange;
   /**
-   * The logs the usual strength comes from, when `logs` are copies on another day. Then Week and Je stand read the
-   * same trainings.
+   * The logs the usual strength comes from: without the short weeks of a long return (`withoutReturnWeeks`), and never
+   * copies on another day, so Week and Je stand read the same trainings.
    */
   usualLogs?: SessionLog[];
 }
@@ -143,7 +143,7 @@ export function weeklyLoad(inputs: LoadInputs, weeksBack = 6, weeksAhead = 1): W
       // A loose log from a source stands in for it (looseLog.ts), so it counts once, as done.
       if (standIns.has(s.id)) continue;
       const asPlanned = plannedMinutesOf(s, t);
-      const usual = usualOf(s, t, asPlanned);
+      const usual = usualOf(t, asPlanned);
       const minutes = usual?.minutes ?? asPlanned;
       const effort = usual?.effort ?? plannedEffort(t);
       const load = minutes * effort;
