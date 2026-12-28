@@ -198,6 +198,23 @@ export function RepeatsTile({ repeats }: { repeats: DoneRepeat[] }) {
   );
 }
 
+// One column per set, so that reps and kilos read as pairs. Beside a long name the block moves under it.
+function SetPairs({ weights }: { weights: NonNullable<DoneSetsRow['weights']> }) {
+  const column = (top: string, bottom: string, key: number) => (
+    <span key={key} className="flex flex-col items-end whitespace-nowrap">
+      <span className="min-h-5 text-sm">{top}</span>
+      <span className="text-xs">{bottom}</span>
+    </span>
+  );
+  return (
+    <span className="flex flex-wrap items-end justify-end gap-x-2.5 gap-y-1 tabular-nums" style={dim}>
+      {weights.lead && column('', weights.lead, -1)}
+      {weights.sets.map((set, i) => column(set.reps, set.kg, i))}
+      {column('', weights.unit, -2)}
+    </span>
+  );
+}
+
 export function SetsTile({ sets }: { sets: DoneSetsRow[] }) {
   const arrow = <span style={{ color: 'var(--color-status)' }}><Icon name="omhoog" size={16} /></span>;
   return (
@@ -205,12 +222,17 @@ export function SetsTile({ sets }: { sets: DoneSetsRow[] }) {
       <Head right={sets.some((s) => s.heavier) && <span className="flex items-center gap-1 text-xs" style={ink} aria-hidden="true">{arrow}{text.sets.heavier}</span>}>{text.sets.title}</Head>
       <ul className="mt-1">
         {sets.map((s, i) => (
-          <li key={i} className={`flex min-h-[52px] items-center gap-3 py-2 ${i > 0 ? 'border-t' : ''}`} style={rule}>
-            <span className="min-w-0 flex-1">
+          <li key={i} className={`flex min-h-[52px] items-center gap-x-3 gap-y-1 py-2 ${s.weights ? 'flex-wrap' : ''} ${i > 0 ? 'border-t' : ''}`} style={rule}>
+            <span className={`flex-1 ${s.weights ? 'min-w-[55%]' : 'min-w-0'}`}>
               <span className="line-clamp-2 hyphens-auto break-words text-sm font-semibold leading-snug" style={ink}>{s.name}</span>
               {s.asked && <span className="block text-xs tabular-nums" style={dim}>{s.asked}</span>}
             </span>
-            <span className="max-w-[38%] text-right text-sm tabular-nums" style={dim}>{s.reps}</span>
+            {s.weights ? (
+              <span className="ml-auto flex max-w-full items-center gap-2">
+                {s.heavier && <>{arrow}<span className="sr-only">{text.sets.heavier}</span></>}
+                <SetPairs weights={s.weights} />
+              </span>
+            ) : <span className="max-w-[38%] text-right text-sm tabular-nums" style={dim}>{s.reps}</span>}
             {s.weight && (
               <span className="flex min-w-[60px] items-center justify-end gap-1 whitespace-nowrap text-sm font-semibold tabular-nums" style={ink}>
                 {s.heavier && <>{arrow}<span className="sr-only">{text.sets.heavier}</span></>}
@@ -321,6 +343,7 @@ export function TomorrowTile({ tomorrow }: { tomorrow: DoneTomorrow }) {
               <span className="min-w-0">
                 <span className="block text-sm font-semibold leading-snug" style={ink}>{s.name}</span>
                 <span className="block text-xs tabular-nums" style={dim}>{s.note}</span>
+                {s.added && <span className="block text-xs leading-snug tabular-nums" style={ink}>{s.added}</span>}
               </span>
             </li>
           ))}

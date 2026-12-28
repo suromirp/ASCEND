@@ -1,4 +1,5 @@
 // What stands on the plan tomorrow and whether your legs are ready for that training. Words only: it moves nothing.
+// The screen speaks about tomorrow with one voice: the note of the coach is made to agree here too.
 
 import type { Program } from '../../../models/program';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
@@ -8,17 +9,20 @@ import { addDays, mondayOfWeek, weekdayLongNL } from '../../../utils/dates';
 import { fatigueStatus, legFatigueOn, type FatiguePurpose, type LegFatigueInputs } from '../../body/legFatigue';
 import { painReports } from '../../body/pain';
 import { resolveEffectiveStressProfile } from '../../body/stressProfile';
+import { comesBackIn } from '../../forge/session/leftOutFacts';
 import { findHeavyConflicts, isHardRun, sharedHeavyAxes } from '../../planning/scheduler';
 import { makesHeavyLegDay } from '../../planning/strengthStart';
 import { plannedMinutesOf } from '../../planning/substitutions';
 import { hasRole } from '../../planning/templateRoles';
-import { asksCalm, feltHeavy } from '../../today/coach';
+import { asksCalm, feltHeavy, noteBesideAddedWork } from '../../today/coach';
+import { joinNL } from '../../../utils/joinNL';
 import { isBodyweightTemplate, sportKind, type SportKind } from '../sportKind';
 import { isPlainWalk } from '../sports';
 
 export interface DoneTomorrow {
   title: string;
-  sessions: { id: string; name: string; note: string; sport: SportKind; bodyweight: boolean }[];
+  /** `added`: what came back in this training, in words. */
+  sessions: { id: string; name: string; note: string; added?: string; sport: SportKind; bodyweight: boolean }[];
   /** Absent when something argues against it that has its own place: pain, a note that asks for a calm day, or two
    * heavy trainings for the upper body. Then nothing here says that you can go on. */
   verdict?: { kind: 'go' | 'easy' | 'notFresh' | 'rest'; title: string; text?: string };
@@ -33,6 +37,28 @@ export interface TomorrowInput {
   legs: LegFatigueInputs;
   /** What the coach says about this training on the same screen. */
   coachNote?: string;
+  model?: Parameters<typeof comesBackIn>[1]['model'];
+}
+
+type AddedInput = Pick<TomorrowInput, 'log' | 'today' | 'plannedSessions' | 'templates' | 'model'> & { logs: readonly SessionLog[] };
+
+// What came back in this training, the same test as Forge. Nothing when it waits or was taken off again.
+function addedTo(session: PlannedSession, { plannedSessions, logs, templates, model }: AddedInput): string | undefined {
+  const rows = comesBackIn(session, { sessions: plannedSessions, logs, templates, model });
+  if (rows.length === 0) return undefined;
+  // A training with a fixed length gets no longer.
+  const minutes = session.plannedMinutes === undefined ? rows.reduce((n, r) => n + (r.minutes ?? 0), 0) : 0;
+  return text.tomorrow.added(joinNL(rows.map((r) => r.name)), minutes);
+}
+
+/** The note of the coach as it may stand on the screen after this training. */
+export function doneCoachNote(note: string | undefined, input: AddedInput): string | undefined {
+  const { log, today, plannedSessions } = input;
+  if (!note || log.completedDate !== today) return note;
+  const date = addDays(today, 1);
+  const logged = new Set(input.logs.map((l) => l.plannedSessionId));
+  const added = plannedSessions.some((s) => s.scheduledDate === date && s.status !== 'skipped' && !logged.has(s.id) && addedTo(s, input) !== undefined);
+  return added ? noteBesideAddedWork(note) : note;
 }
 
 // What this training asks of the legs. Undefined: an easy one, or one that spares them.
@@ -113,10 +139,16 @@ export function doneTomorrow(input: TomorrowInput): DoneTomorrow | undefined {
     const next = ahead[0];
     return { title, sessions: [], verdict: { kind: 'rest', title: text.tomorrow.rest, ...(next ? { text: text.tomorrow.next(next.t.name, weekdayLongNL(next.s.scheduledDate)) } : {}) } };
   }
-  const sessions = day.map(({ s, t }) => ({
-    id: s.id, name: t.name, sport: sportKind(t), bodyweight: isBodyweightTemplate(t),
-    note: t.type === 'strength' ? text.tomorrow.strength : coreText.minutes(plannedMinutesOf(s, t, program)),
-  }));
-  const verdict = verdictOf(input, date, day);
+  const sessions = day.map(({ s, t }) => {
+    const added = addedTo(s, { ...input, logs: legs.logs });
+    return {
+      id: s.id, name: t.name, sport: sportKind(t), bodyweight: isBodyweightTemplate(t),
+      note: t.type === 'strength' ? text.tomorrow.strength : coreText.minutes(plannedMinutesOf(s, t, program)),
+      ...(added ? { added } : {}),
+    };
+  });
+  const found = verdictOf(input, date, day);
+  // Beside work that was just added nothing says to just go on or to take it easy. Legs that are not fresh stay said.
+  const verdict = sessions.some((s) => s.added) && found?.kind !== 'notFresh' ? undefined : found;
   return { title, sessions, ...(verdict ? { verdict } : {}) };
 }

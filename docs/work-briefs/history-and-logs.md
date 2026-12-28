@@ -33,7 +33,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
 - Never change the kind of a training that has a log.
 - Never change a measured number, a date or an existing reference when a log is linked afterwards: fill only an empty
   `plannedSessionId`.
-- Never write new source numbers over a trimmed log: they are only offered.
+- New source numbers never overwrite a trimmed log: only offered.
 - Never let load, leg index or planning read the shown day of `logDay`: they keep `completedDate`.
 - Never let a deleted activity at the source change a log.
 
@@ -49,7 +49,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   (`onLate`), so close or clear nothing.
 - Write a new log through `add`, never with `getAll` and then `put`: the lists in memory are not shared between two tabs.
   Wait inside that transaction only for IndexedDB, or it closes.
-- No read-only check before `add`: it adds nothing.
+- A read-only check before `add` adds nothing.
 - A loose training has a key only while an attempt runs (`looseInFlight`: same training, same day). Keep its button off
   until saving is done, and free the key only when the row is still its own, or a third attempt writes beside the second.
 - An activity of the watch that is on its way is held on `externalId`, also with a `plannedSessionId`; otherwise it lands
@@ -75,7 +75,8 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   (`components/history/AdHocLogSheet.tsx#AdHocLogFlow`).
 
 ### Reading a log
-- A new function of the log sheet shows with `manage` too (`components/history/LogView.tsx`).
+- A new log sheet function shows with `manage` too (`LogView.tsx`).
+- Strength rows add up to the verdict (`done/doneSets.ts`); tomorrow: `doneTomorrow.ts`.
 - Reading `strengthData` or `gymProfileId` straight from a log misses the corrections. Use the selectors, or stand with a
   reason in `exerciseCorrection.scan.test.ts` or `gymCorrection.scan.test.ts`. Importing one proves nothing.
 - The sport that counts comes from `engine/history/sportOfLog.ts#sportOfLog`. `countedSport` or `customSport` alone misses
@@ -87,8 +88,8 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   The first four stay after `restoreManual`: ask `runClimb.ts#isOnOwnNumbers` first; the weather still counts.
 - Check `engine/history/hrTime.ts#isStaleHrTime` before showing `hrTime`. Another gap setting (`maxStepSec`) reads only
   that field again from the kept series.
-- A done training shows the duration of the log (`engine/history/sessionStatus.ts#rowMinutes`), never that of the plan;
-  without a usable duration it shows no number.
+- A done training shows the log's duration (`engine/history/sessionStatus.ts#rowMinutes`), never the plan's;
+  without one no number.
 - Opslaan is off under one minute only where the field Duur is visible (`durationTooShort`), or nobody sees why.
 - A short training is only text (`engine/today/shortTraining.ts`): it still counts as done, and a log without work sets
   or duration is never called short.
@@ -112,7 +113,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   Test undo for a joined notice too.
 - A log the app makes with a `modality` takes the environment of that way of training, not the activity; indoor gets no
   `environment`.
-- The fixed id of a milestone line belongs to the milestone, not to the log. Write with `addOnce` and
+- A milestone line's fixed id belongs to the milestone, not the log. Write with `addOnce` and
   `milestoneProgressId`, delete with `deleteIfFromLog`, or you delete another log's line.
 
 - `durationMinutes` also stands in `cardioData` or `outdoorData`: change both. A milestone row and the time of a closed
@@ -130,7 +131,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   choice that steers a running plan goes into `NOT_RESET`.
 - Renaming stored templates is a start step, safe to run twice, with exact old names and only for `tpl_kb_` ids. It is no
   schema step and touches no log.
-- A start step runs again at every version. Turn one back with a new step that replaces it, and put the old one in
+- A start step reruns at every version. Turn one back with a new step that replaces it, and put the old one in
   `engine/core/bootWatch.ts#RETIRED_BOOT_MIGRATIONS`; two side by side undo each other.
 - A new state that does not count as missed must pass every total of past without a log: see the brief on Week.
 

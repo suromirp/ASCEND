@@ -1,8 +1,10 @@
 import { useState, type CSSProperties } from 'react';
 import type { Quote } from '../../data/quoteLibrary';
 import type { LeftOutMoment } from '../../engine/forge/session/leftOutExercise';
+import { doneCoachNote } from '../../engine/history/done/doneTomorrow';
 import { quoteFirstLanguage } from '../../engine/settings/quoteSettings';
 import { useAppData } from '../../state/AppDataContext';
+import { todayISO } from '../../utils/dates';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { useInSheetRow } from '../../state/sheetRow';
 import { Portal } from '../core/Portal';
@@ -61,7 +63,10 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
   // In the shared row of sheets: the sheet with important advice waits until this moment is gone.
   useInSheetRow('completion');
   const { closing, requestClose } = useSheetClose(onDismiss, CLOSE_MS);
-  const { settings } = useAppData();
+  const { settings, sessionLogs, plannedSessions, templates } = useAppData();
+  // A camp keeps this screen also for one strength training, with the card of what comes back below the note.
+  const log = event.logIds?.length === 1 ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
+  const coachNote = log ? doneCoachNote(event.coachNote, { log, today: todayISO(), plannedSessions, templates, logs: sessionLogs, model: settings.strengthModel }) : event.coachNote;
   const { summary, moment, card, adviceItems } = useMeaningCard({
     place: 'moment',
     logIds: event.logIds ?? [],
@@ -121,12 +126,12 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
               </div>
             )}
 
-            {event.coachNote && (
+            {coachNote && (
               <p
                 className="completion-rise mt-5 border-l-2 pl-3 text-[14.5px] leading-snug"
                 style={{ borderColor: 'var(--color-action)', color: 'var(--color-ink)', ...delay(440) }}
               >
-                {event.coachNote}
+                {coachNote}
               </p>
             )}
 

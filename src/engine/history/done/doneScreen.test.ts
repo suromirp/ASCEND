@@ -267,7 +267,7 @@ describe('strength', () => {
   it('names what went up since last time', () => {
     const s = show(now());
     expect(s.verdict).toEqual({ tone: 'good', title: 'Alles gedaan, één keer zwaarder', text: '2 oefeningen · 6 sets · 52 minuten' });
-    expect(s.sets?.map((r) => [r.asked, r.reps, r.heavier])).toEqual([['3 × 8', '8 · 8 · 8', true], ['3 × 8', '8 · 8 · 7', false]]);
+    expect(s.sets?.map((r) => [r.asked, r.reps, r.heavier])).toEqual([['3 × 8', '8 · 8 · 8', true], ['3 sets', '8 · 8 · 7', false]]);
     expect(s.figures.main).toEqual([]);
     expect(s.lessData).toBeUndefined();
   });
@@ -281,10 +281,10 @@ describe('strength', () => {
   });
   it('one of the asked sets missing is not everything', () => {
     const some = now({ strengthData: [did('Bankdrukken', sets(60)), did('Kabelroeien', sets(50, [8]))] as never });
-    expect(show(some).verdict).toEqual({ tone: 'plain', title: '1 van 2 oefeningen helemaal gedaan', text: '4 sets · 52 minuten' });
+    expect(show(some).verdict).toEqual({ tone: 'plain', title: '4 van 6 sets gedaan', text: '2 van 2 oefeningen · 52 minuten' });
     expect(show(some).sets?.map((r) => r.asked)).toEqual(['3 × 8', '1 van 3 sets']);
     const one = now({ strengthData: [did('Bankdrukken', sets(60, [8]))] as never, leftOut: [{ slot: 'Kabelroeien', name: 'Kabelroeien' }] });
-    expect(show(one).verdict).toMatchObject({ tone: 'plain', title: 'Een deel gedaan' });
+    expect(show(one).verdict).toEqual({ tone: 'plain', title: '1 van 6 sets gedaan', text: '1 van 2 oefeningen · 52 minuten' });
   });
   it('an exercise swapped for today still fills its place', () => {
     const swapped = now({ strengthData: [did('Bankdrukken', sets(60)), did('Iets anders', sets(20), 'Iets anders', 'Kabelroeien')] as never });
@@ -298,14 +298,14 @@ describe('strength', () => {
   });
   it('an exercise you left out is not everything', () => {
     const l = now({ strengthData: [did('Bankdrukken', sets(60))] as never, leftOut: [{ slot: 'Kabelroeien', name: 'Kabelroeien' }] });
-    expect(show(l).verdict).toMatchObject({ tone: 'plain', title: '1 van 2 oefeningen helemaal gedaan' });
+    expect(show(l).verdict).toEqual({ tone: 'plain', title: '3 van 6 sets gedaan', text: '1 van 2 oefeningen · 52 minuten' });
     expect(show(l).sets?.map((r) => r.asked)).toEqual(['3 × 8', '0 van 3 sets']);
   });
   it('an extra exercise never fills the place of one you did a part of', () => {
     const extra = did('Extra', sets(20, [8, 8, 8, 8, 8]), 'Extra', 'erbij:curl');
     const s = show(now({ strengthData: [did('Bankdrukken', sets(60)), did('Kabelroeien', sets(50, [8])), extra] as never }));
-    expect(s.verdict.title).toBe('1 van 2 oefeningen helemaal gedaan');
-    expect(s.sets?.map((r) => r.asked)).toEqual(['3 × 8', '1 van 3 sets', '5 × 8']);
+    expect(s.verdict.title).toBe('4 van 6 sets gedaan');
+    expect(s.sets?.map((r) => r.asked)).toEqual(['3 × 8', '1 van 3 sets', '5 sets extra']);
   });
   it('a log that does not fit the plan only counts its sets', () => {
     const neutral = /^\d+ sets? gedaan/;
@@ -326,7 +326,7 @@ describe('strength', () => {
       for (const leftOut of [undefined, [...(a ? [] : ['Bankdrukken']), ...(b ? [] : ['Kabelroeien'])].map((slot) => ({ slot, name: slot }))]) {
         const s = show(now({ strengthData: strengthData as never, ...(leftOut?.length ? { leftOut } : {}) }));
         // Every exercise that counts in the title stands in a row.
-        const total = / van (\d+) oefeningen/.exec(s.verdict.title)?.[1];
+        const total = / van (\d+) oefening/.exec(s.verdict.text ?? '')?.[1];
         if (total) expect(s.sets?.filter((r) => r.name !== 'erbij:curl')).toHaveLength(Number(total));
         if (s.verdict.title.startsWith('Alles gedaan')) {
           expect(s.sets?.some((r) => / van /.test(r.asked ?? ''))).toBe(false);
@@ -345,9 +345,10 @@ describe('strength', () => {
     // The help may also be stored with a minus.
     expect(heavier(-20, -30)?.heavier).toBe(false);
     expect(heavier(-30, -20)?.heavier).toBe(true);
-    // The set with the least help is the one shown.
+    // Another help per set: every set says its own, with the word once.
     const l = chins(0, { strengthData: [did('Optrekken met hulp', [...sets(20, [8]), ...sets(30, [8])], 'assisted-pull-up')] as never });
-    expect(show(l).sets?.[0].weight).toContain('20');
+    expect(show(l).sets?.[0].weight).toBeUndefined();
+    expect(show(l).sets?.[0].weights).toEqual({ lead: 'hulp', unit: 'kg', sets: [{ reps: '8', kg: '20' }, { reps: '8', kg: '30' }] });
   });
   it('a log made by hand shows the reps when they were all the same', () => {
     const byHand = now({ plannedSessionId: undefined, strengthData: [{ ...did('Bankdrukken', []), sets: [8, 8, 8].map((reps) => ({ reps, weightKg: 60 })) }, { ...did('Kabelroeien', []), sets: [8, 7].map((reps) => ({ reps, weightKg: 50 })) }] as never });
@@ -357,6 +358,99 @@ describe('strength', () => {
     const s = show(log('tpl_upper_a', { durationMinutes: 45 }));
     expect(s.verdict.title).toBe('Je trainde 45 minuten');
     expect(s.sets).toBeUndefined();
+  });
+});
+
+describe('the sets on the screen add up to the title', () => {
+  const asks = (name: string, sets = 3) => ({ id: name, exerciseName: name, sets, reps: '6', priority: 'core' });
+  const names = ['Een', 'Twee', 'Drie', 'Vier'];
+  const plain = templates.map((t) => (t.id === 'tpl_upper_a' ? { ...t, exercises: names.map((n) => asks(n)) as never } : t));
+  const row = (slot: string, reps: number[], kg: (number | undefined)[] = reps.map(() => 30), over: { name?: string; ids?: string[] } = {}) => ({
+    exerciseId: slot, exerciseName: over.name ?? slot,
+    sets: reps.map((r, i) => ({ reps: r, repsAsked: 6, ...(kg[i] !== undefined ? { weightKg: kg[i] } : {}), rowId: `${slot}:${over.ids?.[i] ?? `s${i}`}` })),
+  });
+  const show = (strengthData: unknown[], extra: Partial<SessionLog> = {}) => {
+    const l = log('tpl_upper_a', { durationMinutes: 40, plannedSessionId: 'p1', strengthData: strengthData as never, ...extra });
+    return screen(l, { templates: plain });
+  };
+  // The counts as a reader adds them: "a van b sets", "n sets (en e extra)", "n x r" and "n sets extra".
+  const byEye = (labels: (string | undefined)[]) => labels.reduce((sum, label = '') => {
+    const part = /^(\d+) van (\d+) sets?$/.exec(label);
+    if (part) return { done: sum.done + Number(part[1]), asked: sum.asked + Number(part[2]) };
+    if (/^\d+ sets? extra$/.test(label)) return sum;
+    const n = Number(/^(\d+)/.exec(label)?.[1] ?? 0);
+    return { done: sum.done + n, asked: sum.asked + n };
+  }, { done: 0, asked: 0 });
+  const title = (s: ReturnType<typeof show>) => /^(\d+) van (\d+) sets? gedaan$/.exec(s.verdict.title)?.slice(1).map(Number);
+
+  it('with full, partial, left out, extra, swapped, corrected and warm up sets', () => {
+    const one = row('Een', [6, 6, 6, 6], undefined, { ids: ['s0', 's1', 's2', 'a1'] });
+    const two = row('Twee', [8, 6], [20, 18]);
+    const swapped = { ...row('Drie', [6, 6, 6]), exerciseId: 'ander', exerciseName: 'Ander' };
+    const warm = { ...swapped, sets: [{ reps: 8, weightKg: 10, kind: 'warmup', rowId: 'Drie:a0' }, ...swapped.sets] };
+    const added = row('erbij:curl', [10, 10]);
+    const s = show([one, two, warm, added], {
+      leftOut: [{ slot: 'Vier', name: 'Vier' }],
+      exerciseCorrections: [{ entryIndex: 1, fromId: 'Twee', fromName: 'Twee', id: 'barbell-row', name: 'Barbell Row', at: `${TODAY}T12:00:00Z` }] as never,
+    });
+    expect(s.verdict).toEqual({ tone: 'plain', title: '8 van 12 sets gedaan', text: '3 van 4 oefeningen · 40 minuten' });
+    expect(s.sets?.map((r) => r.asked)).toEqual(['3 sets en 1 extra', '2 van 3 sets', '3 × 6', '2 sets extra', '0 van 3 sets']);
+    const sum = byEye(s.sets!.map((r) => r.asked));
+    expect([sum.done, sum.asked]).toEqual(title(s));
+  });
+  it('two entries in one place count its asked sets once', () => {
+    const first = row('Een', [6, 6]);
+    const second = { ...row('Een', [6], undefined, { ids: ['s2'] }), exerciseId: 'ander', exerciseName: 'Ander' };
+    const short = show([first, row('Twee', [6, 6]), row('Drie', [6, 6, 6]), row('Vier', [6, 6, 6])]);
+    expect(short.verdict.title).toBe('10 van 12 sets gedaan');
+    const all = show([first, second, row('Twee', [6, 6]), row('Drie', [6, 6, 6]), row('Vier', [6, 6, 6])]);
+    const sum = byEye(all.sets!.map((r) => r.asked));
+    expect([sum.done, sum.asked]).toEqual(title(all));
+    expect(title(all)).toEqual([11, 12]);
+  });
+  it('more sets than asked never count above what was asked', () => {
+    const extra = row('Een', [6, 6, 6, 6, 6], undefined, { ids: ['s0', 's1', 's2', 'a1', 'a2'] });
+    const s = show([extra, row('Twee', [6]), row('Drie', [6, 6, 6]), row('Vier', [6, 6, 6])]);
+    expect(s.verdict.title).toBe('10 van 12 sets gedaan');
+    expect(s.sets?.[0].asked).toBe('3 sets en 2 extra');
+    expect(show([extra, row('Twee', [6, 6, 6]), row('Drie', [6, 6, 6]), row('Vier', [6, 6, 6])]).verdict).toMatchObject({ title: 'Alles gedaan', text: '4 oefeningen · 14 sets · 40 minuten' });
+  });
+  it('names the size only when every set did what was asked', () => {
+    const s = show([row('Een', [8, 6, 6]), row('Twee', [8, 8, 8]), row('Drie', [6, 6, 6]), row('Vier', [6, 6, 6])]);
+    expect(s.sets?.map((r) => r.asked)).toEqual(['3 sets', '3 sets', '3 × 6', '3 × 6']);
+  });
+  it('one weight stands once, different weights stand per set', () => {
+    const s = show([row('Een', [7, 8, 7], [26, 24, 24]), row('Twee', [6, 6], [22.5, 22.5]), row('Drie', [6, 6], [30, undefined]), row('Vier', [6, 6], [undefined, undefined])]);
+    expect(s.sets?.map((r) => [r.weight, r.weights?.sets.map((x) => `${x.reps}@${x.kg}`)])).toEqual([
+      [undefined, ['7@26', '8@24', '7@24']], ['22,5 kg', undefined], [undefined, ['6@30', '6@?']], [undefined, undefined],
+    ]);
+  });
+});
+
+describe('one voice about tomorrow', () => {
+  const TOMORROW = '2026-10-22';
+  const asks = (name: string) => ({ id: name, exerciseName: name, sets: 3, reps: '8', priority: 'core' });
+  const plain = templates.map((t) => (t.id === 'tpl_upper_a' ? { ...t, exercises: [asks('Bankdrukken'), asks('Kuitheffen')] as never } : t.id === 'tpl_lower_a' ? { ...t, exercises: [asks('Squat')] as never } : t));
+  const l = log('tpl_upper_a', { id: 'gedaan', plannedSessionId: 'p1', durationMinutes: 40, subjectiveFeel: 'worse', leftOut: [{ slot: 'Kuitheffen', name: 'Kuitheffen' }] });
+  const host = (over: Partial<PlannedSession> = {}) => plan('p2', 'tpl_lower_a', TOMORROW, { forgeAdd: { kind: 'catchup', proposalId: 'c', at: TODAY, from: ['gedaan'], add: [{ slot: 'Kuitheffen', templateId: 'tpl_upper_a', sets: 3, fromId: 'gedaan', minutes: 7 }] }, ...over });
+  const note = coachReaction(l, plain.find((t) => t.id === l.templateId), program);
+  const show = (second: PlannedSession, coachNote = note) => screen(l, { templates: plain, plannedSessions: [plan('p1', 'tpl_upper_a', TODAY), second], coachNote });
+
+  it('with something added to tomorrow the note drops its advice and the tile says what was added', () => {
+    const s = show(host());
+    expect(s.coachNote).toBe('Slechter dan normaal, dat hoort erbij. Goed slapen en eten kan helpen.');
+    expect(s.tomorrow?.sessions.map((x) => x.added)).toEqual(['Kuitheffen erbij, ongeveer 7 minuten langer']);
+    expect(s.tomorrow?.verdict).toBeUndefined();
+    // The sentence about progress behind it stays.
+    expect(show(host(), `${note} Je wordt sneller.`).coachNote).toBe('Slechter dan normaal, dat hoort erbij. Goed slapen en eten kan helpen. Je wordt sneller.');
+  });
+  it('without it, or after taking it off again, everything stays as it was', () => {
+    const s = show(plan('p2', 'tpl_lower_a', TOMORROW));
+    expect(s.coachNote).toBe(note);
+    expect(s.tomorrow?.sessions[0].added).toBeUndefined();
+  });
+  it('added to a later day changes nothing about tomorrow', () => {
+    expect(show(host({ scheduledDate: '2026-10-24' })).coachNote).toBe(note);
   });
 });
 

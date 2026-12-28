@@ -140,6 +140,17 @@ off. A recovery session has no such screen.
 - Whether the screen asks is judged when it opens, so nothing on it disappears while you read.
 - It takes no taps for its first 600 ms (`AUTO_TAP_GUARD_MS`).
 
+After strength the verdict and the rows must add up by eye (`engine/history/done/doneAsked.ts`, `doneSets.ts`):
+
+- Every asked set done: "Alles gedaan". Some missing: the asked sets you did ("16 van 24 sets gedaan"), under it the
+  asked exercises with at least one work set. Without a known plan: only the sets done.
+- A set on top of the plan and an added exercise are not in that count; their row says "extra".
+- A row says "3 × 6" only when every set did 6 reps and Forge asked no other number. One weight stands once; different
+  weights stand per set, under their reps.
+- The screen speaks with one voice about tomorrow (`engine/history/done/doneTomorrow.ts`). With work that came back in
+  a training of tomorrow, "Morgen" names it, says neither "gewoon trainen" nor "houd het rustig", and the coach note
+  drops its advice about tomorrow (`engine/today/coach.ts#noteBesideAddedWork`). Legs that are not fresh stay said.
+
 ## A done training opened again
 
 A tap on a done training (calendar, logbook, Week, week review, Vandaag, the test line) opens `LogView`: the screen

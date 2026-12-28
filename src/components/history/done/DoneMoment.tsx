@@ -187,7 +187,7 @@ export function DoneMoment({ event, log, onDismiss, auto, back }: { event: Celeb
             )}
 
             {feel && <Rise at={250}><FeelTile feel={feel} /></Rise>}
-            {event.coachNote && <Rise at={260}><Coach note={event.coachNote} pain={hasSignificantPain(log)} /></Rise>}
+            {screen.coachNote && <Rise at={260}><Coach note={screen.coachNote} pain={hasSignificantPain(log)} /></Rise>}
             {moment.testLogId && (
               <Rise at={280}>
                 <Card>
