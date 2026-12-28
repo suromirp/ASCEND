@@ -9,7 +9,7 @@ zo 1 nov · LANG
 [button: Meer keuzes]
 [button: Nog geen weer] (aria: Weer en kleding: Nog geen weer)
 [button: Kies waar je traint]
-[button: Stopregels] (aria: Naar de stopregels)
+[button: Wanneer stoppen?]
 [button: Laat meer van je training zien]
 
 --- card 1 ---

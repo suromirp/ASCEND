@@ -61,11 +61,11 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
   card never appears twice.
 - A new card on Vandaag with a `PrimaryButton` picks its place in `pages/todayOneMint.scan.test.ts`: the mission, only in a
   sheet, or quiet. Sheets are checked by `components/core/oneMintPerLayer.scan.test.ts`.
-- The quiet map in the Briefing (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
+- The quiet Briefing map (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
 - The Briefing scrolls over a map (`route/MapPanel.tsx`), its height set per `moment` (your tap). What a search
   brings goes below what you can tap, offers last.
-- The stop rules stand whole. The bar holds at most two buttons.
+- Stop rules stand whole; their chip opens a sheet. The bar has at most two buttons.
 - "Zonder route" (`withoutRoute.ts`): only a tap searches; only a taken route ends it.
 
 ### Text
