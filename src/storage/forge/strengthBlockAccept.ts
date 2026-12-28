@@ -5,7 +5,7 @@
 
 import type { StrengthProgramStrategy } from '../../models/strengthProgram';
 import type { SessionTemplate } from '../../models/training';
-import { isGeneratedTemplateId } from '../../engine/forge/program/strengthBlockDraft';
+import { isGeneratedTemplateId } from '../../engine/forge/program/generatedTemplate';
 import type { StrengthSettings } from '../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import { carrySwaps, normalizeExerciseSwaps } from '../../engine/forge/session/exerciseSwaps';
 import { stableJson } from '../../engine/planning/weeklyPrescriptionDiff';

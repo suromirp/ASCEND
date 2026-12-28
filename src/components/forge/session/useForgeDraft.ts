@@ -38,9 +38,11 @@ interface DraftInput {
   added: AddedExercises | undefined;
   calAccepted: boolean;
   extra: readonly string[];
+  // The order the session opened with.
+  order: readonly string[] | undefined;
 }
 
-export function useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps, exerciseSwaps, added, calAccepted, extra }: DraftInput) {
+export function useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps, exerciseSwaps, added, calAccepted, extra, order }: DraftInput) {
   const pendingDraft = useRef<WorkoutDraft | null>(null);
   // Whether this session wrote before, or already ran when it opened. Then it no longer writes without its own
   // pointer.
@@ -66,9 +68,9 @@ export function useForgeDraft({ key, template, plannedSessionId, scheduledDate, 
   }, [key]);
   useEffect(() => {
     if (readOnly || startedAt === null) return;
-    pendingDraft.current = { v: DRAFT_VERSION, savedAt: Date.now(), startedAt, pauses, lastActionAt: lastAction.current, exercises: workout, eased: easeOn, ...(rest ? { rest } : {}), ...(column === 'previous' ? { column } : {}), ...(forgeLog.length > 0 ? { log: forgeLog } : {}), seen: seenAt, stepSwaps: stepSwaps ?? null, exerciseSwaps: exerciseSwaps ?? null, added: added ?? null, ...(calAccepted ? { calAccepted } : {}), ...draftExtraField(extra) };
+    pendingDraft.current = { v: DRAFT_VERSION, savedAt: Date.now(), startedAt, pauses, lastActionAt: lastAction.current, exercises: workout, eased: easeOn, ...(rest ? { rest } : {}), ...(column === 'previous' ? { column } : {}), ...(forgeLog.length > 0 ? { log: forgeLog } : {}), seen: seenAt, stepSwaps: stepSwaps ?? null, exerciseSwaps: exerciseSwaps ?? null, added: added ?? null, ...(calAccepted ? { calAccepted } : {}), ...draftExtraField(extra), ...(order ? { order: [...order] } : {}) };
     if (draftTimer.current === undefined) draftTimer.current = window.setTimeout(flushDraft, 300);
-  }, [readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps, exerciseSwaps, added, calAccepted, extra, flushDraft]);
+  }, [readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps, exerciseSwaps, added, calAccepted, extra, order, flushDraft]);
   // While this screen is open the pill is not there.
   useEffect(() => {
     if (readOnly) return;

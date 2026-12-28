@@ -64,14 +64,16 @@ export function useWorkoutPlan({ key, session, template, plannedSessionId, progr
   const { restored, sessionExtras, openPairs, slots } = session;
   // The plan of the rows is made once. Later only a choice of yours changes it, such as stopping the calm restart,
   // the build-up, or another gym.
-  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date, program), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date, program, template.id, slots) }));
+  // The build-up reads `capped.slots`, by importance: at equal sets the last one gives a set, so the order you do them
+  // in (`slots`) would take it from another exercise.
+  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date, program), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date, program, template.id, session.capped.slots) }));
   // The week number of the build-up for the line above the training, fixed when it opens like `baseCtx`.
   const [rampWeekNo, setRampWeekNo] = useState(() => rampOn({ model: settings.strengthModel, strategyId, logs: sessionLogs, date, program })?.week);
   // All sets again in a light week: the build-up of the block, which gives way to a light week, counts again.
   const withoutLight = (model: AppData['settings']['strengthModel']): PlanContext => {
     const { light: _gone, ...rest } = baseCtx;
     void _gone;
-    const next = { ...rest, ...rampCtx(model, strategyId, sessionLogs, date, program, template.id, slots) };
+    const next = { ...rest, ...rampCtx(model, strategyId, sessionLogs, date, program, template.id, session.capped.slots) };
     setBaseCtx(next);
     setRampWeekNo(rampOn({ model, strategyId, logs: sessionLogs, date, program })?.week);
     return next;

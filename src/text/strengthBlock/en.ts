@@ -203,4 +203,5 @@ export const en: StrengthBlockText = {
     undoneTitle: 'Undone',
     undone: 'Your block and your plan are back to what they were.',
   },
+  orderChanged: 'Your exercises are in a new order, so one muscle can rest while you train another.',
 };
