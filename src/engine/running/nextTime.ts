@@ -18,12 +18,20 @@ export const NEXT_TIME = {
   stretchAboveShare: 0.85,
   // The pace of the stretch and of the run before it differ at most this much.
   samePacePct: 3,
+  // Each half of the stretch and of the run before it stays this close to the stretch. Wider, because a few minutes
+  // swing more on GPS than a whole part.
+  halfPacePct: 5,
+  // The heart rate has to be known this far into the run, and for this share of the points of both parts.
+  knownUntilShare: 0.95,
+  knownShare: 0.85,
   // Start this much slower than the pace of this run.
   slowerPct: 3,
   // Blocks: how many, how much faster than the mean the first was and how much slower the last.
   minLaps: 4,
   firstFastPct: 2,
   lastSlowPct: 3,
+  // A last block shorter than this share of the ones before it was broken off and is no ending to judge.
+  lastWholeShare: 0.8,
   roundSec: 5,
 } as const;
 
@@ -72,6 +80,16 @@ function lastStretchFrom(line: RunLine, top: number): number | undefined {
   return from;
 }
 
+// A strap that fell off says nothing about the rest of the run.
+function heartKnown(line: RunLine, from: number, last: number): boolean {
+  const total = line.distM[last];
+  let end = last;
+  while (end > 0 && !isNum(line.hr[end])) end--;
+  if (line.distM[end] / total < NEXT_TIME.knownUntilShare) return false;
+  const share = (xs: readonly (number | null)[]) => xs.filter(isNum).length / xs.length;
+  return share(line.hr.slice(0, from)) >= NEXT_TIME.knownShare && share(line.hr.slice(from, last + 1)) >= NEXT_TIME.knownShare;
+}
+
 // Seconds per km and seconds of running between two points, from the pace of the line.
 function stretchOf(line: RunLine, from: number, to: number): { pace: number; sec: number } | undefined {
   let sec = 0;
@@ -84,6 +102,17 @@ function stretchOf(line: RunLine, from: number, to: number): { pace: number; sec
     metres += m;
   }
   return metres > 0 ? { pace: (sec / metres) * 1000, sec } : undefined;
+}
+
+// The mean of a part can hide that you went faster or slower inside it, and that moves the heart rate too.
+function evenPace(line: RunLine, from: number, last: number): boolean {
+  const stretch = stretchOf(line, from, last);
+  const before = stretchOf(line, 0, from);
+  if (!stretch || !before) return false;
+  const off = (pace: number) => Math.abs(pace / stretch.pace - 1) * 100;
+  const [a, b] = [Math.round(from / 2), Math.round((from + last) / 2)];
+  const halves = [stretchOf(line, 0, a), stretchOf(line, a, from), stretchOf(line, from, b), stretchOf(line, b, last)];
+  return off(before.pace) <= NEXT_TIME.samePacePct && halves.every((h) => !!h && off(h.pace) <= NEXT_TIME.halfPacePct);
 }
 
 function climbPerKm(line: RunLine, from: number, to: number): number {
@@ -104,9 +133,7 @@ export function driftAdvice({ rd, paceSecKm, zoneTop, band }: Pick<NextTimeInput
   const share = (total - line.distM[from]) / total;
   if (share < NEXT_TIME.stretchShare || line.distM[from] / total < NEXT_TIME.stretchFromShare) return undefined;
   const stretch = stretchOf(line, from, last);
-  const before = stretchOf(line, 0, from);
-  if (!stretch || !before || stretch.sec < NEXT_TIME.stretchMinutes * 60) return undefined;
-  if (Math.abs(stretch.pace / before.pace - 1) * 100 > NEXT_TIME.samePacePct) return undefined;
+  if (!heartKnown(line, from, last) || !stretch || stretch.sec < NEXT_TIME.stretchMinutes * 60 || !evenPace(line, from, last)) return undefined;
   // A climb at the end explains the heart rate by itself.
   if (climbPerKm(line, from, last) > HILLY_M_PER_KM.counted) return undefined;
   const wanted = round5(paceSecKm * (1 + NEXT_TIME.slowerPct / 100));
@@ -125,10 +152,16 @@ export function comparableLaps(laps: readonly RunLap[] | undefined): RunLap[] {
   return work.length > 0 && work.every((l) => isNum(l.paceSecKm) && l.distanceM >= MIN_REPEAT_M) ? work : [];
 }
 
+/** Whether the last block was as long as the ones before it, so that its pace says how you ended. */
+export function lastLapIsWhole(work: readonly RunLap[]): boolean {
+  if (work.length < 2) return false;
+  return work[work.length - 1].distanceM >= NEXT_TIME.lastWholeShare * mean(work.slice(0, -1).map((l) => l.distanceM));
+}
+
 /** Blocks begun too fast: start at the mean pace of the ones in the middle. */
 export function blocksAdvice(laps: readonly RunLap[] | undefined): NextTime | undefined {
   const work = comparableLaps(laps);
-  if (work.length < NEXT_TIME.minLaps) return undefined;
+  if (work.length < NEXT_TIME.minLaps || !lastLapIsWhole(work)) return undefined;
   const paces = work.map((l) => l.paceSecKm as number);
   const all = mean(paces);
   const first = paces[0];

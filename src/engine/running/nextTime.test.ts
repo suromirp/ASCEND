@@ -31,6 +31,23 @@ describe('an easy or long run', () => {
     expect(drift(line((i) => (i > 90 && i < 94 ? null : risesAt(80)(i))))?.fromM).toBe(8000);
   });
 
+  it('a strap that stops halfway gives no advice', () => {
+    // Above the zone from 30 percent, nothing known after 55 percent.
+    expect(drift(line((i) => (i > 60 ? null : risesAt(33)(i))))).toBeUndefined();
+    // Too many holes inside the stretch, or before it.
+    expect(drift(line((i) => (i >= 80 && i % 3 === 0 && i < 105 ? null : risesAt(80)(i))))).toBeUndefined();
+    expect(drift(line((i) => (i < 40 ? null : risesAt(80)(i))))).toBeUndefined();
+    // The last hundred metres may be missing.
+    expect(drift(line((i) => (i > 107 ? null : risesAt(80)(i))))).toBeDefined();
+  });
+
+  it('the same pace on the whole is not the same pace when you sped up or slowed down inside a part', () => {
+    // The stretch: first slow, then a fast last kilometre and a half.
+    expect(drift(line(risesAt(80), (i) => (i < 80 ? 480 : i < 95 ? 508 : 452)))).toBeUndefined();
+    // The run before it: a quick start that kept slowing down.
+    expect(drift(line(risesAt(80), (i) => (i < 40 ? 452 : i < 80 ? 508 : 480)))).toBeUndefined();
+  });
+
   it('says nothing under fifteen percent of the distance', () => {
     expect(drift(line(risesAt(94)))).toBeUndefined();
     expect(drift(line(risesAt(92)))).toBeDefined();
@@ -96,6 +113,12 @@ describe('blocks', () => {
     expect(blocksAdvice(laps([298, 296, 297, 312]))).toBeUndefined();
     expect(blocksAdvice(laps([285, 300, 316, 312]))).toBeUndefined();
     expect(blocksAdvice(laps([285, 299, 300, 303]))).toBeUndefined();
+  });
+
+  it('a last block that was broken off is no ending', () => {
+    const work = laps([285, 292, 299, 300, 315]);
+    work[8] = { ...work[8], distanceM: 450, endM: work[8].startM + 450 };
+    expect(blocksAdvice(work)).toBeUndefined();
   });
 
   it('leaves out repeats too short for a pace of their own', () => {
