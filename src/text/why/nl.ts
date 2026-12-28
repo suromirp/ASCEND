@@ -72,6 +72,10 @@ export const nl = {
     title: 'Advies van ASCEND',
     said: {
       afterBreak: 'Een richtlijn voor Amerikaanse studentsporters raadt na een pauze van twee weken of langer aan om eerst minder te trainen. Dat is ervaring van experts en geen bewijs, dus de precieze stappen en een rustige start na een kortere pauze zijn een keuze van ASCEND.',
+      lastRun: 'Wie voor een wedstrijd korter traint, maar even vaak en even snel, presteert beter. Dat is vooral gemeten bij wedstrijdsporters, en welke dag voor je laatste loop het beste is, is een keuze.',
+      keepHard: 'Wie minder vaak trainde maar even hard, hield zijn conditie vast, met minstens twee harde trainingen per week. Hoeveel dagen je zonder kunt, is niet gemeten.',
+      moreBlocks: 'Stap voor stap meer doen is een gewone manier van trainen. Steeds sneller lopen gaf in een onderzoek een hoger drempeltempo, maar op de 5 km evenveel winst als gelijk blijven, en over het aantal blokken vonden we niets.',
+      spread: 'Harde trainingen verspreiden of bij elkaar zetten gaf bij jonge langlaufers evenveel winst. Verspreiden geeft je benen wel rust na je lange loop.',
     },
   },
   source: {
@@ -178,6 +182,30 @@ export const nl = {
       said: 'Hard lopen in stukken werkt. Hoeveel stukken en hoe lang ze zijn, is een keuze.',
       who: '',
       unknown: 'Of een andere verdeling voor jou beter werkt.',
+    },
+    lastRun: {
+      title: 'Blijven lopen tot vlak voor je wedstrijd',
+      said: 'Wie korter traint maar even vaak en even snel, presteert beter op de wedstrijd.',
+      who: 'Vooral wedstrijdsporters, in 27 en in 14 onderzoeken.',
+      unknown: 'Of je laatste loop beter twee of drie dagen voor de wedstrijd kan.',
+    },
+    keepHard: {
+      title: 'Iets hards houden in je weken',
+      said: 'Wie minder vaak trainde maar even hard, hield zijn conditie wekenlang vast.',
+      who: 'Twaalf jonge volwassenen, die eerst tien weken zes dagen per week trainden.',
+      unknown: 'Hoe groot het verschil is als er al een testloop tussen zit.',
+    },
+    moreBlocks: {
+      title: 'Steeds een blok meer',
+      said: 'Wie elke training iets sneller liep, kreeg een hoger drempeltempo, maar geen snellere 5 km dan wie hetzelfde bleef doen.',
+      who: '28 gezonde mensen zonder training, zes weken lang.',
+      unknown: 'Of meer blokken beter werken dan steeds hetzelfde aantal.',
+    },
+    spread: {
+      title: 'Je loopjes over de week',
+      said: 'Harde trainingen bij elkaar of verspreid gaf evenveel winst. Na een halve marathon waren de benen binnen twee dagen hersteld.',
+      who: 'Twintig jonge langlaufers, en gewone lopers op een loopband.',
+      unknown: 'Of je sneller wordt als je je loopjes verspreidt.',
     },
     day: {
       title: 'De dag in je week',

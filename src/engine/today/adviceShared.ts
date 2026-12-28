@@ -88,6 +88,9 @@ export interface Advice {
   raceLeadIn?: RaceLeadIn;
   // With `raceLeadIn`: the build-up around your races rides along, so that one race asks one question.
   raceBuildUpToo?: true;
+  // With `raceLeadIn`: the runs that go to another day (steadyRuns.ts), and whether that is all it asks.
+  raceMoves?: PlanChangeItem[];
+  raceSpread?: true;
   // Rule REENTRY: a calmer re-entry after a break, first with a proposal of the planning run.
   reentry?: ReentryWeek;
   // After a long break: the weeks right after it, and the hard runs of the first week that become easy, with the same consent.
