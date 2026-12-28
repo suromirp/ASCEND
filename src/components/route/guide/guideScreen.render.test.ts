@@ -88,7 +88,7 @@ it('starts with the turns of the loop and shows the next one', async () => {
   expect(text()).toContain('70 m naar de lijn');
   await send({ phase: 'off', found: true, alongM: 0, lat: 52, lon: 5.001, backwards: true, homeM: 118 });
   expect(text()).toContain('Verkeerde kant op');
-  expect(text()).toContain('Keer om, je start ligt 120 m terug');
+  expect(text()).toContain('Keer om, 120 m naar je start');
   await send({ phase: 'off', found: true, alongM: 0, lat: 52, lon: 5.001, backwards: true, turned: true, homeM: 80 });
   expect(text()).toContain('Terug naar je startNog 80 m');
   expect(text()).not.toContain('naar de lijn');

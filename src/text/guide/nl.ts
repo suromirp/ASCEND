@@ -98,7 +98,7 @@ export const nl = {
   waitingSub: 'Ga naar buiten, naar de lijn',
   wrongWaySaid: 'Je loopt de route de verkeerde kant op. Keer om.',
   wrongWaySub: 'Keer om en volg de lijn',
-  homeOver: (far: string) => `Keer om, je start ligt ${far} terug`,
+  homeOver: (far: string) => `Keer om, ${far} naar je start`,
   toStart: 'Terug naar je start',
   leftTo: (far: string) => `Nog ${far}`,
   followBack: 'Volg de lijn terug',

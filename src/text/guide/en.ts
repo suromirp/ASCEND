@@ -93,7 +93,7 @@ export const en: GuideText = {
   waitingSub: 'Go outside, to the line',
   wrongWaySaid: 'You are running the route the wrong way round. Turn around.',
   wrongWaySub: 'Turn around and follow the line',
-  homeOver: (far: string) => `Turn around, your start is ${far} back`,
+  homeOver: (far: string) => `Turn around, ${far} to your start`,
   toStart: 'Back to your start',
   leftTo: (far: string) => `${far} to go`,
   followBack: 'Follow the line back',
