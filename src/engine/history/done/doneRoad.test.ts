@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { doneRoad, roadUnitOf, type RoadInput } from './doneRoad';
+import { buildDefaultProgramData } from '../../../data/defaultProgram';
+import type { TrainingGoal } from '../../../models/goals';
+import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
+import type { PlannedSession, SessionLog } from '../../../models/training';
+import { addDays, mondayOfWeek } from '../../../utils/dates';
+
+// Everything here is made up. A Wednesday.
+const TODAY = '2026-10-21';
+const { templates, program } = buildDefaultProgramData();
+let n = 0;
+const log = (templateId: string, date: string, extra: Partial<SessionLog> = {}): SessionLog => ({
+  id: `l${n++}`, templateId, type: templates.find((t) => t.id === templateId)?.type ?? 'cardio', completedDate: date, completedAt: `${date}T10:00:00Z`, variant: 'full', durationMinutes: 60, source: 'manual', ...extra,
+});
+const run = (date: string, km: number, extra: Partial<SessionLog> = {}) => log('tpl_easy_run', date, { durationMinutes: km * 6, cardioData: { durationMinutes: km * 6, distanceKm: km, source: 'manual' }, ...extra });
+const plan = (id: string, templateId: string, date: string, extra: Partial<PlannedSession> = {}): PlannedSession => ({ id, templateId, scheduledDate: date, weekStartDate: mondayOfWeek(date), status: 'planned', order: 0, ...extra });
+const tenK: TrainingGoal = {
+  id: 'g1', name: '10 km', status: 'active', targetDate: '2026-12-06', createdAt: '', updatedAt: '',
+  requirements: [{ id: 'r', kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 10, unit: 'km' }, discipline: 'running' }],
+};
+const trek: TrainingGoal = {
+  id: 'g2', name: 'Bergweek', status: 'active', targetDate: '2027-03-20', createdAt: '', updatedAt: '',
+  requirements: [{ id: 'r', kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 20, unit: 'km' }, discipline: 'hiking' }],
+};
+const road = (l: SessionLog, over: Partial<RoadInput> = {}) => doneRoad({
+  log: l, logs: [l], templates, plannedSessions: [], goals: [], goalMilestones: [], goalMilestoneProgress: [], today: TODAY, program, strategies: [], ...over,
+});
+
+describe('the road to a run', () => {
+  const now = run(TODAY, 8, { plannedSessionId: 'p1' });
+  const logs = [run('2026-09-30', 5), run('2026-10-07', 10), log('tpl_upper_a', '2026-10-08'), now];
+  const plannedSessions = [
+    plan('p1', 'tpl_easy_run', TODAY), plan('p2', 'tpl_long_run', '2026-10-24'), plan('gone', 'tpl_easy_run', '2026-10-13'),
+    plan('p3', 'tpl_test_run', '2026-11-04'), plan('p4', 'tpl_upper_a', '2026-11-12'), plan('p5', 'tpl_easy_run', '2026-11-18', { status: 'skipped' }),
+  ];
+  const r = road(now, { logs, plannedSessions, goals: [tenK] });
+
+  it('counts the weeks and the trainings of this week', () => {
+    expect(r?.title).toBe('Je weg naar 10 km');
+    expect(r?.left).toEqual({ value: '7 weken', unit: 'te gaan' });
+    expect(r?.count).toEqual({ value: '1 van 2', unit: 'deze week', done: 1, total: 2 });
+  });
+  it('has a bar per week from your first training to the goal', () => {
+    const bars = r?.bars;
+    expect(bars?.unit).toBe('km per week');
+    expect(bars?.list[0].week).toBe('2026-09-28');
+    // An older strength training counts no km, so it does not open the row.
+    expect(road(now, { logs: [log('tpl_upper_a', '2026-08-26'), ...logs], goals: [tenK] })?.bars?.list[0].week).toBe('2026-09-28');
+    expect(bars?.list.at(-1)?.week).toBe('2026-11-30');
+    expect(bars?.list.filter((b) => b.now)).toHaveLength(1);
+    expect(bars?.flag?.text).toContain('10 km');
+  });
+  it('done is done, planned is what still stands, and strength counts no km', () => {
+    const byWeek = new Map(r?.bars?.list.map((b) => [b.week, b]));
+    expect(byWeek.get('2026-10-05')?.done).toBeCloseTo((byWeek.get('2026-09-28')?.done ?? 0) * 2);
+    const thisWeek = byWeek.get('2026-10-19');
+    expect(thisWeek?.done).toBeGreaterThan(0);
+    expect(thisWeek?.planned).toBeGreaterThan(0);
+    // A planned run that was missed, a strength training and a skipped run.
+    for (const week of ['2026-10-12', '2026-11-09', '2026-11-16']) expect(byWeek.get(week)).toMatchObject({ done: 0, planned: 0 });
+  });
+  it('marks the week of a test, ahead or done', () => {
+    expect(r?.bars?.list.find((b) => b.week === '2026-11-02')?.test).toBe('ahead');
+    expect(r?.bars?.hasTests).toBe(true);
+    const done = road(now, { logs: [...logs, log('tpl_test_run', '2026-10-01', { durationMinutes: 40 })], plannedSessions, goals: [tenK] });
+    expect(done?.bars?.list[0].test).toBe('done');
+  });
+  it('no two labels under the bars touch', () => {
+    const at = r?.bars?.axis.map((a) => a.at) ?? [];
+    expect(at.length).toBeGreaterThan(0);
+    at.slice(1).forEach((a, i) => expect(a - at[i]).toBeGreaterThanOrEqual(0.13));
+  });
+  it('a run without a distance still gives a bar, in hours', () => {
+    const bare = log('tpl_easy_run', TODAY);
+    expect(road(bare, { goals: [tenK] })?.bars?.unit).toBe('uren per week');
+  });
+  it('a goal very far away has no flag at the end', () => {
+    const far = road(now, { logs, goals: [{ ...tenK, targetDate: '2028-10-01' }] });
+    expect(far?.bars?.flag).toBeUndefined();
+    expect(far?.bars?.list.length).toBeLessThanOrEqual(44);
+  });
+});
+
+describe('other roads', () => {
+  it('a trek counts hours, and names the camp that comes next', () => {
+    const l = log('tpl_mountain_hike', TODAY, { durationMinutes: 240 });
+    const r = road(l, { goals: [trek], goalMilestones: [{ id: 'm1', goalId: 'g2', order: 1, title: 'Eerste tocht', requirement: { kind: 'manual' } }] });
+    expect(roadUnitOf(trek)).toBe('hours');
+    expect(r?.bars?.unit).toBe('uren per week');
+    expect(r?.notes).toContain('Je volgende kamp is Eerste tocht.');
+  });
+  it('a strength training stands on its block', () => {
+    const start = '2026-10-05';
+    const block = { id: 's', source: 'ascend', startDate: start, plannedBlockWeeks: 6, sessionsPerWeek: 2, splitType: 'upper_lower', sessionTemplateIds: ['tpl_upper_a'], status: 'active' } as unknown as StrengthProgramStrategy;
+    const l = log('tpl_upper_a', TODAY, { strengthData: [{ exerciseId: 'a', exerciseName: 'Bankdrukken', sets: [{ reps: 8, weightKg: 60 }] }] });
+    const r = road(l, { strategies: [block], plannedSessions: [plan('p', 'tpl_upper_a', addDays(TODAY, 7))] });
+    expect(r?.title).toBe('Je krachtblok');
+    expect(r?.bars?.list).toHaveLength(6);
+    expect(r?.bars?.unit).toBe('sets per week');
+    expect(r?.bars?.axis[0].text).toBe('week 1');
+    expect(r?.bars?.flag?.text).toMatch(/^blok klaar/);
+  });
+  it('without a goal only the week, as dots', () => {
+    const l = run(TODAY, 5, { plannedSessionId: 'p1' });
+    const r = road(l, { plannedSessions: [plan('p1', 'tpl_easy_run', TODAY), plan('p2', 'tpl_long_run', '2026-10-24')] });
+    expect(r).toEqual({ title: 'Je week', count: { value: '1 van 2', unit: 'deze week', done: 1, total: 2 }, notes: [] });
+  });
+  it('an extra training, one outside the plan and a loose sport say so', () => {
+    expect(road(run(TODAY, 5))?.notes).toEqual(['Er stond deze week niets gepland, dit is een extra training.']);
+    expect(road(run(TODAY, 5), { plannedSessions: [plan('p2', 'tpl_long_run', '2026-10-24')] })?.notes).toEqual(['Deze training stond niet in je planning.']);
+    expect(road(run('2026-10-13', 5))?.notes[0]).toContain('die week');
+    expect(road(log('sport_swimming', TODAY, { type: 'cardio', countedSport: 'swimming' as never }))?.notes[0]).toContain('telt niet mee');
+  });
+  it('a goal in the past has no bars', () => {
+    expect(road(run(TODAY, 5), { goals: [{ ...tenK, targetDate: '2026-10-01' }] })?.bars).toBeUndefined();
+  });
+});

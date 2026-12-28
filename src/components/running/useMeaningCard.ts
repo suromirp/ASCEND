@@ -45,5 +45,5 @@ export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle }: 
     [place, summary, moment, insight, phase, log, detailsOn, today],
   );
   const adviceItems = moment.adviceIds.map((id) => advice.find((a) => a.id === id)).filter((a): a is Advice => !!a);
-  return { summary, moment, card, adviceItems, log };
+  return { summary, moment, card, adviceItems, insight, phase, notCompared: card.notCompared };
 }

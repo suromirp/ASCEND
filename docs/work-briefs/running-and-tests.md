@@ -10,6 +10,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - `engine/running/detail/buildRunDetail.ts#buildRunDetail` kilometres, laps and line; verdicts in `runDetailRules.ts`, screen in
   `engine/running/detailView/runVerdict.ts#testFocusLine`
 - `engine/running/afterRunMoment.ts#afterRunMoment` and `engine/running/meaningCard.ts#meaningCard` what a run means
+- `engine/history/done/doneScreen.ts#doneScreen` the screen after one training; `engine/running/nextTime.ts#nextTime`
 - `engine/running/runClimb.ts#runClimb` the one climb number of a log; counting in `engine/route/elevation.ts`
 - `engine/running/aerobicTrend.ts#aerobicTrend` pace at zone 2, from `engine/running/zone2Pieces.ts#stablePieces`,
   limits in `zone2Rules.ts`, chart in `engine/running/zone2Chart.ts#zone2Chart`
@@ -36,6 +37,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - Apply a new pace without Akkoord. A new test counts at once; Akkoord is for a pace change from a best 5 km found later,
   or from a new one with stops that is faster than the whole run. A race never changes the paces.
 - Move a test or a race without a proposal.
+- Let `nextTime` change the plan or a pace, or speak with pain, a test or a race.
 - Let the short test change zones, threshold or planning: its verdict is text only. It enters a run only after Akkoord.
 - Build your own set of logged sessions from `plannedSessionId` for the short test: read `engine/running/shortTest.ts#shortTestDone`,
   or a linked run counts on the wrong day.
@@ -49,17 +51,16 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 
 ## Traps
 - A new field on a draft is also copied in `state/logSession.ts#writeLog`; test it through `logSession`.
+- After a training a block that comes late keeps its place, also when nothing comes (`DoneMoment.tsx`).
 
 ### Tests and paces
 - A correction at the source changes the totals, so a stale `bestEffort` is read again. `bestEffortTried`
   stops endless fetching of a series that gave nothing: keep both tied to the totals.
-- A doubtful test waits for "Telt mee" or "Telt niet mee" and the old paces hold until then. At most one quiet line about
-  it on Vandaag.
-- `bestFive.startSec` is clock time and `bestFive.sec` leaves out standing still: never add them. Read the end by
-  distance from the series.
+- A doubtful test waits for "Telt mee" or "Telt niet mee"; until then the old paces hold. At most one line on Vandaag.
+- `bestFive.startSec` is clock time, `bestFive.sec` leaves out standing still: never add them. Read the end by distance.
 - `bestFive.startM` and `endM` are whole metres: look for the end with one metre of slack. A series that is
-  there but does not fit rejects the test and never falls back on the kilometres.
-- A proposal from kept series waits for all series. After a time limit, no other calculation as fallback.
+  there but does not fit rejects the test, without a fallback on the kilometres.
+- A proposal from kept series waits for all series, with no other calculation after a time limit.
 - A yardstick from own runs needs steady runs: whole-log pace of walk-jog, trail or intervals is no endurance pace.
   The fast side of the check (`isFasterThanRuns`) reads the last three steady runs and says nothing with fewer.
 - Pass own templates (`judgmentOptions(settings, templates)`) to every `countedTests` or `pacesFromLogs`.
@@ -83,24 +84,23 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - Cut the list only with `trimAnchors`: its line guards a lab value.
 
 ### Watch
-- Every change in `buildWorkoutPlan` changes the fingerprint and silently resends the workout. Compare old and new
-  over all sessions, also with Rustig and Minder, and put the numbers in the decision.
+- A change in `buildWorkoutPlan` changes the fingerprint and silently resends the workout. Compare all sessions, also with
+  Rustig and Minder, and put the numbers in the decision.
 - A repeat is not always hard: walk and jog has `byTalking`.
-- A workout steers on heart rate or on pace, never mixed. The easy run with the short test is therefore wholly a pace
-  workout: the test on pace, the rest without a target.
+- A workout steers on heart rate or on pace, never mixed: the easy run with the short test has only the test on
+  pace, the rest without a target.
 - A change in `shortTestWorkoutText` may change the fingerprint of that one run a week only; all others stay
   equal byte for byte (`watchWorkoutShortTest.test.ts`).
 - A new `WatchBuildOptions` option also goes in `WatchStatusContext` and `useWatchStatus.ts`. Test that the status
-  reads sent after sending, or it keeps saying that a change is not sent.
-- A setting title with "horloge" pushes Garmin out of the first five results for "horloge"
-  (`settingsSearch.test.ts`).
-- Several screens open the watch sheet: change its content through one hook, or one falls behind.
+  reads sent after sending.
+- A setting title with "horloge" pushes Garmin out of the first five results (`settingsSearch.test.ts`).
+- Several screens open the watch sheet: change its content through one hook.
 
 ### Short test
-- Which run gets the test depends on today and the logs: a missed run before today is not the first of its week. The
-  offer stands only on the run that gets the test after an Akkoord of today (`nextShortTestRun`).
-- What counts afterwards for the middle must not move with later logs. Test every change with an earlier run of the same
-  week that is ticked off or linked only after the test.
+- Which run gets the test depends on today and the logs: a missed run is not the first of its week. The offer stands
+  only on the run that gets it after an Akkoord of today (`nextShortTestRun`).
+- What counts for the middle must not move with later logs. Test with an earlier run of the same week that is ticked off
+  or linked only after the test.
 - A loose watch log counts as neither done nor for the middle until it is linked. Only a log with `linkedLater` counts on
   its own day; every other log counts on the day of the plan.
 - Briefing and watch read the same conditions (`shortTestFits`, `shortTestWay`). A new condition goes in
@@ -113,7 +113,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - `missingView` speaks only for the first planned easy run of the week of at least 25 minutes. A second run or one without
   a planned session stays silent; do not widen that without a decision.
 - Log sheet and moment read the series once, through `components/running/useShortTestView.ts`.
-- The link card reserves the place of its line, so the buttons do not jump while the series load.
+- The link card reserves the place of its line while the series load.
 
 ### Zone 2 and the easy run
 - Apply zones only when reading and count one measurement per run: pieces of one run are one measurement together.
@@ -121,12 +121,11 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - The slope per 30 seconds comes from height without the dead band: after the dead band a gentle slope shows too late.
 - A background step at the opening that works from kept series stays within the window that is read, goes newest first,
   has a budget per opening and comes after the syncs.
-- A chart draws one mark per run, and a line only with a statement that says something. Headline, line and sentence come
-  from road runs only. Never ask for the tile with the start or the finish.
+- A chart draws one mark per run, and a line only with a statement. Headline, line and sentence come from road runs only. Never ask for the tile with the start or the finish.
 - `aerobicTrend` reads `runDetail` only when it fits the log. The limit of 15 m per km, or 30 m with flat pace, is
   only for runs without a series.
 - Test the cut after a hard stretch with a flickering line and a dropout.
-- Near the limit is a fact without a verdict: on Je stand it never counts as too hard, and the verdict plans nothing.
+- Near the limit is a fact: on Je stand it never counts as too hard, and it plans nothing.
 - `engine/integrations/activityFit.ts#hardEffort` keeps its own 5 beats on the average heart rate: a run can be too
   hard there and near the limit on Je stand.
 - Without a margin (0) the old verdict holds byte for byte: feel and drift weigh nothing. A falling heart rate
