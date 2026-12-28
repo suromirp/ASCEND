@@ -21,6 +21,9 @@ export interface DeviceShell {
   // Turns other audio down while the rest bell sounds (audio focus with ducking). A browser cannot do this, so it is
   // absent there.
   duckAudio?(ms: number): void;
+  // Whether a sound nobody asked for is welcome: the phone rings aloud, is not on do not disturb and plays nothing
+  // else. Absent in a browser; false in an older app that cannot tell.
+  roomForSound?(): Promise<boolean>;
   // Lets the enlarged map turn with the phone until the returned function is called; after that the app is upright
   // again. Where a browser may not lock the orientation, nothing happens.
   freeRotation?(): () => void;
@@ -117,6 +120,7 @@ const browserShell: DeviceShell = {
 // older app without it does nothing.
 interface AudioFocusPlugin {
   duck(options: { ms: number }): Promise<void>;
+  room(): Promise<{ free: boolean }>;
 }
 let audioFocus: AudioFocusPlugin | undefined;
 
@@ -188,6 +192,11 @@ function androidShell(): DeviceShell {
       if (!Capacitor.isPluginAvailable('AudioFocus')) return;
       audioFocus ??= registerPlugin<AudioFocusPlugin>('AudioFocus');
       void audioFocus.duck({ ms: Math.max(200, Math.min(DUCK_MAX_MS, Math.round(ms))) }).catch(() => undefined);
+    },
+    async roomForSound() {
+      if (!Capacitor.isPluginAvailable('AudioFocus')) return false;
+      audioFocus ??= registerPlugin<AudioFocusPlugin>('AudioFocus');
+      return audioFocus.room().then((r) => r.free === true, () => false);
     },
     exitApp() {
       void app.then((m) => m.App.exitApp()).catch(() => undefined);

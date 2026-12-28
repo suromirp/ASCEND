@@ -72,6 +72,11 @@ becomes the light card by itself. The setting "Lucht bovenaan" gives a dark sky 
   icon is in `public/`, the small sign is `AppMark` (ring and ridge only). The opening screen is `AscendSplashLogo` and
   `AscendAnimatedLogo`, with only the tokens `--color-logo-*`. It builds up from glow to word and then moves quietly while
   it is in view; Rustig draws it briefly, Uit shows the end state at once.
+- The opening screen sounds only in the Android app (`src/utils/openingSound.ts`): once a day, together with the logo, soft,
+  the last chord as the path reaches the summit. Never at a tap, never late, never in a browser, and silent when the phone
+  is silent, on do not disturb, in a call or already playing something. In Rustig and Uit the logo is done sooner and the
+  sound ends over Vandaag, because Beweging is about what moves. The setting Geluid turns it off. Source and licence of the
+  recording: `public/sounds/opening/SOURCE.md`. A new sound is made from recorded instruments, not computed tones.
 
 ## Voice
 

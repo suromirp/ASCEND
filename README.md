@@ -70,4 +70,5 @@ is a decision with its reasons; those are kept in a private repository, the rule
 All rights reserved, see [LICENSE](LICENSE): the code is public to read, and any copying, changing or reuse needs written permission. The exercise drawings in
 `public/exercise-art/` are an exception, under [CC BY-SA 4.0](public/exercise-art/LICENSE.md)
 (see the [attribution](public/exercise-art/ATTRIBUTION.md)), and so are the training places in
-`src/data/openPlaces/`, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors, with heights from AHN (CC0).
+`src/data/openPlaces/`, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors, with heights from AHN (CC0). The opening sound in
+`public/sounds/opening/` is made from recordings of VSCO 2 Community Edition by Versilian Studios ([CC0](public/sounds/opening/SOURCE.md)).
