@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MORNING_NOTICE_IDS, WEEK_NOTICE_ID, type ScheduledNotice } from '../engine/core/deviceNotices';
 import { browserPort, notificationPort, setNotificationPort, syncTimedNotices, type NotificationPort } from './notifications';
 
@@ -27,7 +27,10 @@ function fakePort(timed = true) {
 
 const notice = (id: number, at: number): ScheduledNotice => ({ id, at, title: 't', body: 'b', channel: 'ascend-meldingen' });
 
-afterEach(() => setNotificationPort(undefined));
+afterEach(() => {
+  setNotificationPort(undefined);
+  vi.unstubAllGlobals();
+});
 
 describe('the layer for notifications', () => {
   it('in the browser (and in tests) is the quiet layer without notifications on time', async () => {
@@ -36,6 +39,20 @@ describe('the layer for notifications', () => {
     const p = await browserPort.permissions();
     expect(p.exactAlarm).toBe('unavailable');
     expect(p.healthConnect).toBe('unavailable');
+  });
+
+  it('has no permission to ask for in a browser that can never show a notice, as on an iPhone', async () => {
+    vi.stubGlobal('Notification', { permission: 'default' });
+    vi.stubGlobal('ServiceWorkerRegistration', class {});
+    expect((await browserPort.permissions()).notifications).toBe('unavailable');
+    vi.stubGlobal('ServiceWorkerRegistration', undefined);
+    expect((await browserPort.permissions()).notifications).toBe('unavailable');
+  });
+
+  it('asks in a browser that can wake the app', async () => {
+    vi.stubGlobal('Notification', { permission: 'default' });
+    vi.stubGlobal('ServiceWorkerRegistration', class { get periodicSync() { return {}; } });
+    expect((await browserPort.permissions()).notifications).toBe('prompt');
   });
 
   it('can be replaced in a test', () => {

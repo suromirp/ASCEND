@@ -34,10 +34,16 @@ function browserPermission(): PermissionState {
   return Notification.permission === 'default' ? 'prompt' : Notification.permission;
 }
 
+// Without a server the browser can only show a notice by waking the app itself (Periodic Background Sync). A browser
+// without that, as on an iPhone, never shows one, so there is no permission to ask for either.
+function browserCanNotify(): boolean {
+  return typeof ServiceWorkerRegistration !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype;
+}
+
 export const browserPort: NotificationPort = {
   timed: false,
   async permissions() {
-    return { timed: false, notifications: browserPermission(), exactAlarm: 'unavailable', healthConnect: 'unavailable' };
+    return { timed: false, notifications: browserCanNotify() ? browserPermission() : 'unavailable', exactAlarm: 'unavailable', healthConnect: 'unavailable' };
   },
   async requestNotifications() {
     if (typeof Notification === 'undefined') return 'unavailable';
