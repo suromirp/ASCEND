@@ -6,7 +6,9 @@ import { createElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../../data/defaultProgram';
+import { strengthBlockText } from '../../../text/strengthBlock';
 import type { StoredStrengthProgram } from '../../../engine/forge/program/strengthProgramStore';
+import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { PlannedSession, SessionTemplate } from '../../../models/training';
 
 const { templates, program } = buildDefaultProgramData();
@@ -24,12 +26,13 @@ const guest: SessionTemplate = { ...template, id: 'tpl_kb_blok_1_2', name: 'Bove
 interface Model { quickRir: boolean; learnStands: boolean; program?: StoredStrengthProgram }
 let settings: { strengthModel: Model; forgeLayout: string };
 let plannedSessions: PlannedSession[] = [];
+let strategies: Partial<StrengthProgramStrategy>[] = [];
 let show: () => void = () => undefined;
 const updateSettings = async (patch: Partial<typeof settings>) => { settings = { ...settings, ...patch }; show(); };
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({
     settings, updateSettings, strengthExternal: false, program, templates: [template, guest], plannedSessions, sessionLogs: [], injuryNotes: [], trainingGoals: [], goalMilestones: [],
-    strengthProgramStrategies: [], templateById: new Map([[template.id, template], [guest.id, guest]]), refresh: async () => undefined,
+    strengthProgramStrategies: strategies, templateById: new Map([[template.id, template], [guest.id, guest]]), refresh: async () => undefined,
     leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
   }),
 }));
@@ -51,6 +54,7 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'animate').mockReturnValue({ cancel: () => undefined } as Animation);
   localStorage.clear();
   plannedSessions = [];
+  strategies = [];
   settings = { strengthModel: { quickRir: false, learnStands: false }, forgeLayout: 'lijst' };
 });
 afterEach(() => {
@@ -90,6 +94,15 @@ describe('the order on the training screen', () => {
     localStorage.setItem(draftKey(), JSON.stringify(old));
     open();
     expect(names()).toEqual([PRESS, BENCH, PULL]);
+  });
+  it('says once above the training that the order is new, also after a reload', async () => {
+    strategies = [{ id: 'blok', status: 'active', createdAt: '2026-10-01T10:00:00.000Z', startDate: '2026-10-05', sessionTemplateIds: [template.id], splitType: 'upper_lower' }];
+    const view = open();
+    expect(document.body.textContent).toContain(strengthBlockText.orderChanged);
+    await tickFirst();
+    view.unmount();
+    open();
+    expect(document.body.textContent).toContain(strengthBlockText.orderChanged);
   });
   it('keeps the order of an imported program', async () => {
     const day = (name: string, equipment = '') => ({ name, equipment, sets: [{ repsLow: 6, repsHigh: 10, rir: 2 }] });

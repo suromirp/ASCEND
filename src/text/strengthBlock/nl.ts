@@ -210,6 +210,7 @@ export const nl = {
     undoneTitle: 'Ongedaan gemaakt',
     undone: 'Je blok en je planning staan weer zoals ze waren.',
   },
+  orderChanged: 'Je oefeningen staan in een nieuwe volgorde, zodat een spier kan rusten terwijl je een andere traint.',
 };
 
 export type StrengthBlockText = typeof nl;
