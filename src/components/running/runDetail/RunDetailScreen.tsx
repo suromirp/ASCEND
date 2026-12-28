@@ -11,7 +11,7 @@ import { edgePauseLine, heartNote, sourceLine } from '../../../engine/running/de
 import { pieceOf, spotAt } from '../../../engine/running/detailView/runPieces';
 import { runReadout, type ReadSubject } from '../../../engine/running/detailView/runReadout';
 import { readsInsight } from '../../../engine/running/meaningCard';
-import { judgmentOptions, testBasisLine, testState } from '../../../engine/running/testJudgment';
+import { judgmentOptions, testState } from '../../../engine/running/testJudgment';
 import { useAppData } from '../../../state/AppDataContext';
 import { runDetailText } from '../../../text/runDetail';
 import { formatDateNL } from '../../../utils/dates';
@@ -72,7 +72,7 @@ export function RunDetailScreen({ logId, templateName, onClose }: { logId: strin
 
 function Page({ log, title, scrolled, onClose }: { log: SessionLog; title: string; scrolled: number; onClose: () => void }) {
   const view = useRunDetailView(log);
-  const eyebrow = [formatDateNL(log.completedDate), minutesText(log.durationMinutes), isIndoorLog(log) ? text.treadmill : undefined].filter(Boolean).join(' · ');
+  const eyebrow = [formatDateNL(log.completedDate), view ? clock(view.totals.sec) : minutesText(log.durationMinutes), isIndoorLog(log) ? text.treadmill : undefined].filter(Boolean).join(' · ');
   if (!view) return <RunEmpty log={log} eyebrow={eyebrow} title={title} onBack={onClose} />;
   return <Filled log={log} view={view} eyebrow={eyebrow} title={title} scrolled={scrolled} onClose={onClose} />;
 }
@@ -153,7 +153,6 @@ function Below({ log, view, choice, onPick, has, toggle }: {
     heartNote(rd, coverage),
     rd.pauseSec > 0 ? text.note.stopped(clock(rd.pauseSec)) : undefined,
     edgePauseLine(view.edge),
-    test && !asks ? testBasisLine(test.result) : undefined,
     `${sourceLine(view.indoor ? undefined : coverage, fromFile(log))}${view.indoor ? ` ${text.note.indoor}` : ''}`,
   ].filter((n): n is string => !!n);
 
