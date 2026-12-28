@@ -25,7 +25,8 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - `engine/forge/session/forgeTimeCap.ts#capSlots` and `muscleBudget.ts#trimByBudget` shortening.
 - `engine/forge/session/forgeSlim.ts#weekAimTargets` the weekly goal per muscle.
 - `engine/forge/program/strengthBlock.ts#strengthBlockView` the block; `blockReview.ts` what it brought.
-- `engine/forge/program/focusPlan.ts#focusPlan` emphasis; `weekFromRules.ts#weekFromRules` the week.
+- `engine/forge/program/focusPlan.ts#focusPlan` emphasis; `weekFromRules.ts#weekFromRules` the week;
+  `exerciseOrder.ts#exerciseOrder` the order within a training.
 - `forge/strengthBlock/BlockScreen.tsx` Krachtblok; `storage/forge/strengthBlockAccept.ts#acceptStrengthBlock` its Akkoord.
 - `engine/forge/program/strengthLevel.ts#levelNow` the level; `engine/forge/program/lightWeek.ts#lightRows` light weeks.
 - `engine/goals/skillLadder.ts#ladderState` the calisthenics ladders; `engine/goals/stepSwaps.ts#withStepSwaps` steps.
@@ -258,6 +259,9 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - Akkoord stores the resolved layout (`strengthBlockDraft.ts#resolveLayout`), never Automatisch; compare a draft through it.
 - Push and pull days take exercises by main muscle (`fitsKind`): curls and triceps share a pattern.
   `push_pull_legs` is free text and stays Automatisch.
+- Two orders exist on purpose: `byImportance` in `weekFromRules.ts` decides what gives up sets, `exerciseOrder` what you do
+  after what. Two big exercises for the same muscle keep their mutual order, or their advised weights shift. Without
+  `levels` only the first counts. `otherWeek` ignores the order, so a running block never changes for it.
 - Never remake `weekFromRulesPhase1.test.ts.snap` or `weekFromRulesTrunk.test.ts.snap` to hide a difference. The deviations in
   `engine/forge/program/weekFromRulesPhase2.test.ts` are on purpose; do not bend the rule for them.
 - `priority: 'core'` in a template is the core of a training, not the trunk; the trunk is the muscle `core`. Pallof press

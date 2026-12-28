@@ -8,6 +8,7 @@ import type { ExercisePrescription } from '../../../models/training';
 import { aimPrescription, AIM_MAX_SETS, STARTER_MAX_SETS, STARTER_RPE, fixedReps, type RepsKind } from './aimPrescription';
 import { FOCUS_GROUPS, type FocusGroupId } from './focusAdvice';
 import { DAY_KINDS, UPPER_HEAVY_FOUR, layoutKinds, layoutOfKinds, type BlockLayout, type DayKind } from './blockLayout';
+import { exerciseOrder } from './exerciseOrder';
 import { exerciseKey } from './strengthHistory';
 import { focusCapacity, focusDayKinds, focusPlanInput, type FocusPlan, type FocusPlanInput } from './focusPlan';
 import { setsText, spokenMuscle, verb } from '../session/forgeReasons';
@@ -226,12 +227,13 @@ export function repsKindOf(e: Exercise): RepsKind {
   return e.pattern === 'core' ? 'romp' : 'klein';
 }
 
-// The order within the session: focus exercises first, then compound, then isolation, and when equal the preference.
-// The first compound exercise is the core.
-function sessionOrder(d: DayFill, focus: ReadonlySet<MuscleGroup>): DayFill['slots'] {
-  const isFocus = (e: Exercise) => [...focus].some((m) => weightOf(e, m) >= 1 - EPS);
+// By importance: focus exercises first, then compound, then isolation, and when equal the preference. The first compound
+// exercise is the core. This decides what gives up sets when the time is short; exerciseOrder.ts makes the order you do
+// them in out of it.
+const inFocus = (e: Exercise, focus: ReadonlySet<MuscleGroup>): boolean => [...focus].some((m) => weightOf(e, m) >= 1 - EPS);
+function byImportance(d: DayFill, focus: ReadonlySet<MuscleGroup>): DayFill['slots'] {
   const rank = (e: Exercise) => RULE_EXERCISE_IDS.indexOf(e.id);
-  return [...d.slots].sort((a, b) => Number(isFocus(b.exercise)) - Number(isFocus(a.exercise)) || Number(COMPOUND.has(b.exercise.pattern)) - Number(COMPOUND.has(a.exercise.pattern)) || rank(a.exercise) - rank(b.exercise));
+  return [...d.slots].sort((a, b) => Number(inFocus(b.exercise, focus)) - Number(inFocus(a.exercise, focus)) || Number(COMPOUND.has(b.exercise.pattern)) - Number(COMPOUND.has(a.exercise.pattern)) || rank(a.exercise) - rank(b.exercise));
 }
 
 /**
@@ -246,7 +248,7 @@ function coreFirst(days: DayFill[], focus: ReadonlySet<MuscleGroup>, room: Room,
   const added = emptyBudget();
   const want = Math.min(CORE_MIN_SETS_STRENGTH, maxSets);
   for (const d of days) {
-    const order = sessionOrder(d, focus);
+    const order = byImportance(d, focus);
     const core = order.find((s) => COMPOUND.has(s.exercise.pattern));
     if (!core) continue;
     const e = core.exercise;
@@ -284,8 +286,10 @@ function freeTime(d: DayFill, order: DayFill['slots'], core: DayFill['slots'][nu
   return true;
 }
 
-function toSlots(d: DayFill, focus: ReadonlySet<MuscleGroup>, weekday: number, aim: StrengthAim, followAim: boolean, starter: boolean): ExercisePrescription[] {
-  const sorted = sessionOrder(d, focus);
+// Without levels the order stays that of importance, as an old block has it.
+function toSlots(d: DayFill, focus: ReadonlySet<MuscleGroup>, weekday: number, aim: StrengthAim, followAim: boolean, starter: boolean, spread: boolean): ExercisePrescription[] {
+  const important = byImportance(d, focus);
+  const sorted = spread ? exerciseOrder(important.map((s) => ({ ...s, emphasis: inFocus(s.exercise, focus) }))) : important;
   let coreGiven = false;
   return sorted.map((s) => {
     const core = !coreGiven && COMPOUND.has(s.exercise.pattern);
@@ -516,7 +520,7 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const days: RulesDay[] = filled
     .map((d, i) => ({ d, weekday: on.weekdays[i] }))
     .sort((a, b) => a.weekday - b.weekday)
-    .map(({ d, weekday }) => ({ weekday, kind: d.kind, label: DAY_KINDS[d.kind].label, patterns: [...PATTERNS[d.kind]], slots: toSlots(d, focusSet, weekday, input.aim, input.repsFollowAim === true, input.starter === true), minutes: dayMinutes(d) }));
+    .map(({ d, weekday }) => ({ weekday, kind: d.kind, label: DAY_KINDS[d.kind].label, patterns: [...PATTERNS[d.kind]], slots: toSlots(d, focusSet, weekday, input.aim, input.repsFollowAim === true, input.starter === true, input.levels !== undefined), minutes: dayMinutes(d) }));
   const lines: MuscleRuleLine[] = TARGET_MUSCLES.concat(MUSCLE_GROUPS.filter((m) => !TARGET_MUSCLES.includes(m) && targets[m] > 0)).map((m) => {
     const done = Math.round(week[m] * 100) / 100;
     return { muscle: m, done, target: targets[m], minimum: targets[m] > 0 ? Math.min(BUDGET_ADVICE.minimum, targets[m]) : 0, text: `${setsText(done)}/${setsText(targets[m])}` };

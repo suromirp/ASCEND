@@ -183,7 +183,9 @@ state in `useWizard.ts`) shows the proposal and keeps the draft until Akkoord (`
 
 `engine/forge/program/focusPlan.ts` turns the emphasis per muscle into sets, with no more muscles in front than fit.
 `engine/forge/program/weekFromRules.ts` builds the trainings, by day kinds from `engine/forge/program/focusAdvice.ts` and
-`engine/forge/program/blockLayout.ts`, with a short and a minimum version. Two baselines guard this:
+`engine/forge/program/blockLayout.ts`, with a short and a minimum version.
+`engine/forge/program/exerciseOrder.ts` sets the order within a training: the core first, no two big exercises for the same
+muscle side by side while something else fits between them, no small muscle before a big exercise that needs it. Two baselines guard this:
 `engine/forge/program/setsInvariants.test.ts` over every scenario, and the snapshots of `weekFromRules`.
 
 With 3 or 5 trainings push and pull can have days of their own; Automatisch never picks that
