@@ -29,7 +29,7 @@ import { doneFigures, doneRepeats, doneZones, zoneSecondsOf } from './doneFigure
 import type { DoneScreen, LinePhase } from './doneModel';
 import { doneRoad } from './doneRoad';
 import { doneSets } from './doneSets';
-import { doneTomorrow } from './doneTomorrow';
+import { doneCoachNote, doneTomorrow } from './doneTomorrow';
 import { doneVerdict } from './doneVerdict';
 
 /** Where the series of the watch stands: not asked for, on its way, not in time, not there because the watch only gave
@@ -171,7 +171,9 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
     plannedClimbM: planned && template && plannedMinutes !== undefined ? askedClimb(template.id, step?.elevationGainM ?? template.outdoorTarget?.targetElevationM, plannedMinutes) : undefined,
     plannedPackKg: planned ? step?.backpackKg ?? template?.outdoorTarget?.backpackWeightKg : undefined,
   });
+  const coachNote = doneCoachNote(input.coachNote, { ...input, model: input.settings.strengthModel });
   return {
+    ...(coachNote ? { coachNote } : {}),
     eyebrow: text.eyebrow(formatShortDayNL(log.completedDate)),
     title: input.title,
     verdict,
@@ -185,6 +187,6 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
     next: nextTile(next, input.title, zone),
     nextWaits: line === 'loading' && isRun && !outdated && !pain && (kind === 'blocks' || ((kind === 'easy' || kind === 'long') && zoneTop !== undefined)),
     road: doneRoad(input),
-    tomorrow: doneTomorrow(input),
+    tomorrow: doneTomorrow({ ...input, model: input.settings.strengthModel }),
   };
 }

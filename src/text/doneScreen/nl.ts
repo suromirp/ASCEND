@@ -74,8 +74,9 @@ export const nl = {
   strength: {
     all: 'Alles gedaan',
     setsDone: (n: number) => `${n} ${plural(n, 'set', 'sets')} gedaan`,
-    some: (done: number, total: number) => `${done} van ${total} oefeningen helemaal gedaan`,
-    part: 'Een deel gedaan',
+    ofSets: (done: number, total: number) => `${done} van ${total} ${plural(total, 'set', 'sets')} gedaan`,
+    partSizes: (done: number, total: number, minutes: number) =>
+      [`${done} van ${total} ${plural(total, 'oefening', 'oefeningen')}`, minutes && minutesOf(minutes)].filter(Boolean).join(' · '),
     heavier: (title: string, n: number) => `${title}, ${count(n)} keer zwaarder`,
     // What the title already names is 0 here.
     sizes: (exercises: number, sets: number, minutes: number) =>
@@ -127,6 +128,13 @@ export const nl = {
     seconds: (n: number) => `${n} sec`,
     count: (n: number) => `${n} ${plural(n, 'set', 'sets')}`,
     partOf: (done: number, total: number) => `${done} van ${total} ${plural(total, 'set', 'sets')}`,
+    extra: (n: number) => `${n} ${plural(n, 'set', 'sets')} extra`,
+    andExtra: (n: number, extra: number) => `${n} ${plural(n, 'set', 'sets')} en ${extra} extra`,
+    partAndExtra: (done: number, total: number, extra: number) => `${done} van ${total} ${plural(total, 'set', 'sets')} en ${extra} extra`,
+    kg: 'kg',
+    help: 'hulp',
+    noHelp: 'geen hulp',
+    bodyweight: 'eigen gewicht',
   },
   next: {
     title: (name: string) => `Volgende ${name}`,
@@ -181,6 +189,12 @@ export const nl = {
     standsThen: (name: string) => `Dan staat ${name} klaar.`,
     rest: 'Morgen heb je rust.',
     next: (name: string, day: string) => `${capital(day)} staat ${name} klaar.`,
+    added: (names: string) => `${names} erbij`,
+  },
+  // The sentence of the coach on a screen that just added work to tomorrow (engine/today/coach.ts).
+  besideAdded: {
+    worse: 'Slechter dan normaal, dat hoort erbij. Goed slapen en eten kan helpen.',
+    loose: 'Dit was geen rustige loop.',
   },
 };
 

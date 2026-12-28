@@ -42,8 +42,8 @@ export interface VerdictInput {
   plannedClimbM?: number;
   plannedPackKg?: number;
   sets: readonly DoneSetsRow[];
-  /** Strength: how many exercises got every set that was asked. Absent when that is not known. */
-  asked?: { full: number; total: number };
+  /** Strength: what was asked and what you did of it. Absent when that is not known. */
+  asked?: { full: number; total: number; trained: number; sets: { done: number; asked: number } };
   /** Every repeat went uphill. */
   uphill: boolean;
   /** Beats the heart rate fell after each repeat. */
@@ -133,8 +133,7 @@ function strength({ log, sets, asked }: VerdictInput): DoneVerdict | undefined {
   // Without knowing what was asked nobody can say that nothing is missing, so then it only counts.
   if (!asked) return { tone: 'plain', title: withHeavier(t.setsDone(n.sets)), text: t.sizes(n.exercises, 0, minutes) };
   if (asked.full === asked.total) return { tone: 'good', title: withHeavier(t.all), text: t.sizes(n.exercises, n.sets, minutes) };
-  if (asked.full === 0) return { tone: 'plain', title: t.part, text: t.sizes(n.exercises, n.sets, minutes) };
-  return { tone: 'plain', title: t.some(asked.full, asked.total), text: t.sizes(0, n.sets, minutes) };
+  return { tone: 'plain', title: t.ofSets(asked.sets.done, asked.sets.asked), text: t.partSizes(asked.trained, asked.total, minutes) };
 }
 
 // What you did beside the plan.
