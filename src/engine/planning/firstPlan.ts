@@ -145,7 +145,7 @@ export interface StartAnswers {
   // Only toward a race, and only when you train: what you run now. It stands on the same question as `beginner`.
   running?: RunNow;
   // The questions with a tap of yours. Before it nothing is marked, because a mark looks like advice.
-  tapped?: Partial<Record<'goal' | 'target' | 'race' | 'begin', true>>;
+  tapped?: Partial<Record<'goal' | 'target' | 'race' | 'begin' | 'days', true>>;
   // Minutes per training; empty or 0 is no fixed limit, the advice.
   sessionCap?: number;
   // Empty is "Niet nu", and then no level is stored. Apart from `beginner`: neither answer fills in the other.

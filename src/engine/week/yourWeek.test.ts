@@ -105,10 +105,12 @@ describe('yourWeek', () => {
   });
 
   it('asks nothing of the week before a plan that begins next Monday', () => {
-    const w = yourWeek(base({ settings: { direction: 'maintain', directionStart: '2026-11-02' }, plannedRest: 0 }))!;
+    const w = yourWeek(base({ settings: { direction: 'maintain', directionStart: '2026-11-02' }, programStart: '2026-11-02', plannedRest: 0 }))!;
+    expect(w.minutesLine).toBe('Je bent nog niet begonnen');
+    expect(w.strengthLine).toBeUndefined();
     expect(w.remainingLine).toBe('Je eerste week begint op maandag 2 november.');
-    // After a goal the recovery decides, and a start further away is not a first week.
-    expect(yourWeek(base({ settings: { direction: 'maintain', directionStart: '2026-11-09' }, plannedRest: 0 }))!.remainingLine).toContain('Met wat er nog staat');
+    // Another direction that starts next Monday in a plan that runs already is no first week.
+    expect(yourWeek(base({ settings: { direction: 'maintain', directionStart: '2026-11-02' }, programStart: '2026-09-07', plannedRest: 0 }))!.remainingLine).toContain('Met wat er nog staat');
   });
 
   it('uses no thought dashes or exclamation marks in its sentences', () => {

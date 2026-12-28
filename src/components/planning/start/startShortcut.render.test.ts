@@ -263,7 +263,7 @@ describe('the days and the week you begin', () => {
     await toWhich({ goal: 'fit', daysPerWeek: 3 });
     expect(dayBoxes().map((b) => b.getAttribute('aria-checked'))).toEqual(Array(7).fill('false'));
     for (const day of ['ma', 'wo']) await tap(day);
-    expect(text()).toContain('Je koos maandag en woensdag. Kies er nog 1');
+    expect(text()).toContain('Kies er nog 1');
     expect([...document.querySelectorAll('button')].find((b) => b.textContent === 'Volgende')?.disabled).toBe(true);
     await tap('vr');
     expect(text()).toContain('Je koos maandag, woensdag en vrijdag.');
@@ -274,7 +274,7 @@ describe('the days and the week you begin', () => {
     await toWhich({ goal: 'fit', daysPerWeek: 2 });
     expect([...document.querySelectorAll('button')].find((b) => b.textContent === 'Volgende')?.disabled).toBe(false);
     for (const day of ['di', 'do', 'za']) await tap(day);
-    expect(text()).toContain('Je wilt er 2 trainen');
+    expect(text()).toContain('Je koos 3 dagen en traint er 2.');
   });
 
   it('keeps next week through the shortcut, and leaves the question out when the goal comes first', async () => {

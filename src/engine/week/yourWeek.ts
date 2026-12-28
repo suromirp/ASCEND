@@ -32,6 +32,8 @@ export interface YourWeekInputs {
   goals: readonly Pick<TrainingGoal, 'id' | 'status' | 'kind' | 'targetDate'>[];
   // The recovery after a closed goal (`closingRecoveries`): then there is no encouragement to do more.
   recoveries?: readonly { from: string; until: string }[];
+  /** The first Monday of the program: before it nothing is asked of the week. */
+  programStart?: string;
   milestones: Ladder;
   logs: readonly SessionLog[];
   templates: readonly Pick<SessionTemplate, 'id' | 'type' | 'baseStressProfile'>[];
@@ -199,9 +201,9 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
       : progress.minutes === 0
         ? 'Deze week nog niets. Elke training telt.'
         : `Nog ${progress.remaining} ${progress.remaining === 1 ? 'minuut' : 'minuten'} te gaan.`;
-  // A new plan that begins next Monday: this week asks nothing yet.
-  const notYet = start && start === addDays(weekStart, 7) && !input.recoveries?.length ? startText.begin.nextNote(longDayNL(start)) : undefined;
-  const remainingShown = notYet ?? (recovering && progress.minutes < progress.target ? undefined : remainingLine);
+  // Nothing is asked of the week before a plan that is still to begin.
+  const notYet = input.programStart && input.programStart > input.today ? longDayNL(input.programStart) : undefined;
+  const remainingShown = notYet ? startText.begin.nextNote(notYet) : recovering && progress.minutes < progress.target ? undefined : remainingLine;
 
   const explain = choice.doubleHard
     ? `Matige minuten tellen 1, pittige tellen 2. ${GUIDELINE_MINUTES} is de beweegrichtlijn.`
@@ -217,8 +219,8 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
     progress,
     wave,
     bars,
-    minutesLine: `${progress.minutes} van ${progress.target} minuten`,
-    strengthLine: strengthOn ? `Kracht: ${progress.strengthDone} van ${times(progress.strengthTarget)}` : undefined,
+    minutesLine: notYet ? startText.begin.todayTitle : `${progress.minutes} van ${progress.target} minuten`,
+    strengthLine: strengthOn && !notYet ? `Kracht: ${progress.strengthDone} van ${times(progress.strengthTarget)}` : undefined,
     strengthExplain: strengthOn ? 'Kracht telt apart, als keer. Een volledige krachttraining is een keer.' : undefined,
     waveLine,
     ...(remainingShown ? { remainingLine: remainingShown } : {}),

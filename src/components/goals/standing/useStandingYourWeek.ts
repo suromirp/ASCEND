@@ -16,7 +16,7 @@ export function useStandingYourWeek(): YourWeek | undefined {
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     if (steeringGoals(listedGoals(trainingGoals, ladder, today).map((l) => l.goal), settings).length > 0) return undefined;
     return yourWeek({
-      settings, goals: [], milestones: ladder, logs: sessionLogs, templates, plannedSessions, today, recoveries: closingRecoveries(trainingGoals),
+      settings, goals: [], milestones: ladder, logs: sessionLogs, templates, plannedSessions, today, recoveries: closingRecoveries(trainingGoals), programStart: program?.startDate,
       plannedRest: plannedRestFor({ plannedSessions, templates, logs: sessionLogs, program, settings, today }),
       startBudgets: startBudgetsFor({ plannedSessions, templates, program, settings, today }),
     });

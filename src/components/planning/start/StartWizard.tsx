@@ -161,7 +161,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
                   onPick={(goal) => {
                     const keep = goal === 'trek' && answers.goal === 'race' ? 'race' : goal;
                     // The same answer again keeps what you chose after it.
-                    pick({ ...(keep === answers.goal ? answers : { ...defaultAnswers(keep), race: answers.race, goalDate: isDirectionKind(keep) ? undefined : answers.goalDate }), tapped: { ...answers.tapped, goal: true } });
+                    pick({ ...(keep === answers.goal ? answers : { ...defaultAnswers(keep), race: answers.race, startOn: answers.startOn, goalDate: isDirectionKind(keep) ? undefined : answers.goalDate }), tapped: { ...answers.tapped, goal: true } });
                   }}
                 />
               </>
@@ -173,7 +173,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
                   label={title.target}
                   options={TARGET_OPTIONS.map((o) => ({ value: o.id, label: o.label, note: o.note }))}
                   value={!answers.tapped?.target ? undefined : answers.goal === 'race' ? 'race' : 'trek'}
-                  onPick={(goal) => pick({ ...(goal === answers.goal ? answers : { ...defaultAnswers(goal), race: answers.race, goalDate: answers.goalDate }), tapped: { ...answers.tapped, target: true } })}
+                  onPick={(goal) => pick({ ...(goal === answers.goal ? answers : { ...defaultAnswers(goal), race: answers.race, startOn: answers.startOn, goalDate: answers.goalDate }), tapped: { ...answers.tapped, target: true } })}
                 />
                 <SheetButtons>
                   <button type="button" className="st-btn" onClick={() => go(-1)}>Terug</button>
@@ -235,7 +235,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
                   <button type="button" className="st-btn gold" disabled={!answers.goalDate || !!dateProblem} onClick={() => go(1)}>Volgende</button>
                 </SheetButtons>
                 <div className="mt-1 flex justify-center">
-                  <TextButton tone="dim" onClick={() => { set({ goalDate: undefined }); go(1); }}>Nog geen datum</TextButton>
+                  <TextButton tone="dim" onClick={() => pick({ ...answers, goalDate: undefined })}>Nog geen datum</TextButton>
                 </div>
               </>
             )}
@@ -295,7 +295,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
                         aria-label={name}
                         onClick={() => {
                           haptics.tap();
-                          set({ allowedDays: on ? answers.allowedDays.filter((d) => d !== day) : [...answers.allowedDays, day].sort((a, b) => a - b) });
+                          set({ allowedDays: on ? answers.allowedDays.filter((d) => d !== day) : [...answers.allowedDays, day].sort((a, b) => a - b), tapped: { ...answers.tapped, days: true } });
                         }}
                         className="flex min-h-[48px] min-w-[44px] items-center justify-center rounded-xl border text-sm font-medium"
                         style={{
@@ -309,10 +309,10 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
                     );
                   })}
                 </div>
-                <p className="st-hint" style={{ marginLeft: 0, marginRight: 0 }} role="status">
+                <p className="st-hint" style={{ marginLeft: 0, marginRight: 0, minHeight: '3em' }} role="status">
                   {answers.allowedDays.length === 0 ? startText.which.none
-                    : tooFewDays ? startText.which.few(chosen, needDays - answers.allowedDays.length)
-                    : answers.allowedDays.length > answers.daysPerWeek ? startText.which.more(chosen, answers.daysPerWeek)
+                    : tooFewDays ? startText.which.few(needDays - answers.allowedDays.length)
+                    : answers.allowedDays.length > answers.daysPerWeek ? startText.which.more(answers.allowedDays.length, answers.daysPerWeek)
                     : startText.which.exact(chosen)}
                 </p>
                 <SheetButtons>

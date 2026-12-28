@@ -16,7 +16,7 @@ import { calmStartOpen, hikesJoinLine, isSteadyLadder, parseCalmLadder, parseCal
 import { isMountainGoal, isOtherRace, ladderRaceOf, raceLadderOf, type LadderSettings } from '../running/ladderRaces';
 import { ladderText } from '../../text/ladder';
 import { inDutch } from '../../text/language';
-import { addDays, mondayOfWeek } from '../../utils/dates';
+import { addDays, firstMondayFor } from '../../utils/dates';
 import { isBeginnerStart } from './beginnerStart';
 import { defaultAnswers, type FirstPlanSetup, type StartAnswers, type StartStep } from './firstPlan';
 import { layoutPhases, programEndDate, type PhaseLengthOverrides } from './programLayout';
@@ -56,10 +56,13 @@ export function shortcutSteps(steps: readonly StartStep[]): StartStep[] {
   return [...steps.slice(0, steps.indexOf('days') + 1), ...steps.filter((s) => s === 'beginner')];
 }
 
-/** The advice for every question after the days; what you answered up to there stays, and the beginner answer. */
+/**
+ * The advice for every question after the days; what you answered up to there stays, the days you tapped when there are
+ * enough of them, and the beginner answer.
+ */
 export function shortcutAnswers(answers: StartAnswers): StartAnswers {
-  const { goal, race, goalDate, startOn, daysPerWeek, shelter, beginner, regular, running, tapped } = answers;
-  return { ...defaultAnswers(goal), race, goalDate, daysPerWeek, ...(startOn ? { startOn } : {}), ...(shelter ? { shelter } : {}), ...(beginner !== undefined ? { beginner } : {}), ...(regular ? { regular } : {}), ...(running ? { running } : {}), ...(tapped ? { tapped } : {}) };
+  const { goal, race, goalDate, startOn, daysPerWeek, allowedDays, shelter, beginner, regular, running, tapped } = answers;
+  return { ...defaultAnswers(goal), race, goalDate, daysPerWeek, ...(startOn ? { startOn } : {}), ...(allowedDays.length >= daysPerWeek ? { allowedDays } : {}), ...(shelter ? { shelter } : {}), ...(beginner !== undefined ? { beginner } : {}), ...(regular ? { regular } : {}), ...(running ? { running } : {}), ...(tapped ? { tapped } : {}) };
 }
 
 export interface PlanSettings extends LadderSettings, Pick<PatternSettings, 'weekShape' | 'strengthTraining'> {
@@ -170,12 +173,12 @@ function hikesAhead(facts: StartFacts, ladder: RaceLadder, trekDay: string | und
 // One or two hikes and then none is no build-up to promise.
 const buildsUp = ({ hikes, other, whole }: ReturnType<typeof hikesAhead>): boolean => hikes.length >= 3 || (whole && other.length === 0 && hikes.length > 0);
 
-/** What a yes adds to the proposal: the ladder of walking and jogging from this week on, and the lines that say so. */
+/** What a yes adds to the proposal: the ladder of walking and jogging from this week on or from the first week of a plan that is still to begin, and the lines that say so. */
 export function beginnerStart(facts: StartFacts & { withStrength?: boolean }): GentleStart {
   const { settings, goals, logs, today, templates } = facts;
   // The lines name strength only when the plan has it.
   const withStrength = facts.withStrength ?? strengthTrainingOn(settings);
-  const start = mondayOfWeek(today);
+  const start = firstMondayFor(facts.program, today);
   // Strength is short as well, also when an older start kept it as it was.
   const consent = { calmStart: start, calmLadder: 'gentle' as const, calmStrength: undefined };
   const race = goals.filter((g) => isRace(g) && g.status === 'active' && isPlanned(g, undefined))

@@ -27,7 +27,11 @@ describe('the kept answers of the start', () => {
   });
   it('of an older version had every day on, which is no preference now', () => {
     expect(readStartDraft({ answers: { ...answers, allowedDays: [1, 2, 3, 4, 5, 6, 7] }, step: 'days', day: TODAY }, TODAY)?.answers.allowedDays).toEqual([]);
-    expect(readStartDraft({ answers: { ...answers, allowedDays: [1, 3, 5] }, step: 'days', day: TODAY }, TODAY)?.answers.allowedDays).toEqual([1, 3, 5]);
+    // What was left in it may be the days you did not want, so the question comes back.
+    const old = readStartDraft({ answers: { ...answers, allowedDays: [2, 4, 6, 7] }, step: 'time', day: TODAY }, TODAY);
+    expect(old).toMatchObject({ step: 'which', answers: { allowedDays: [] } });
+    const own = { ...answers, allowedDays: [1, 3, 5], tapped: { days: true as const } };
+    expect(readStartDraft({ answers: own, step: 'time', day: TODAY }, TODAY)).toMatchObject({ step: 'time', answers: { allowedDays: [1, 3, 5] } });
   });
   it('keep a start next week only as long as that is next week', () => {
     const draft = { answers: { ...answers, startOn: '2027-01-11', tapped: { begin: true as const } }, step: 'days' as const, day: TODAY };
@@ -35,5 +39,6 @@ describe('the kept answers of the start', () => {
     const later = readStartDraft(draft, '2027-01-12');
     expect(later?.answers.startOn).toBeUndefined();
     expect(later?.answers.tapped?.begin).toBeUndefined();
+    expect(later?.step).toBe('begin');
   });
 });
