@@ -274,6 +274,7 @@ const PATHS = {
       <circle cx="12" cy="12" r="2" />
     </>
   ),
+  lijnen: <path d="M3.5 9l4.5-3.5 4 4 4-3.5 4.5 3M3.5 17l4.5 1.5 4-3 4 2 4.5-2" />,
   verloop: (
     <>
       <path d="M6.5 4.5v15" />

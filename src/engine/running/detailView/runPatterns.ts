@@ -36,6 +36,8 @@ export interface RunPattern {
 interface PatternContext {
   kind: RunKind;
   indoor?: boolean;
+  /** The climbs were the training, so a slow kilometre with one is no news. */
+  hills?: boolean;
   played?: PlayedContext;
   /** A fast start in several of the latest hard runs. */
   recurring?: RecurringStart;
@@ -160,7 +162,7 @@ export function runPatterns(rd: RunDetail, ctx: PatternContext): RunPattern[] {
     const climbs = rd.kms
       .filter((k) => k.distanceM >= PACING.fullKmM && (k.gainM ?? 0) >= PACING.climbM && pct(k.paceSecKm, meanPace) >= PACING.sagPct)
       .sort((a, b) => b.paceSecKm - a.paceSecKm);
-    if (climbs.length > 0) {
+    if (climbs.length > 0 && !ctx.hills) {
       const k = climbs[0];
       const cost = k.paceSecKm - meanPace;
       out.push({
@@ -256,6 +258,9 @@ export interface RunAdvice {
   why: string;
 }
 
+/** The one line of advice that is about the heart rate. */
+export const DRIFT_ADVICE = 'Neem bij warm weer water mee en begin het eerste half uur rustig. Dat kan helpen je hartslag laag te houden.';
+
 /** One or two suggestions from a fixed list; never a time or promise, never a planning change. Gone after
  * pain or "Slechter". */
 export function runAdvice(rd: RunDetail, kind: RunKind, opts: { pain?: boolean; feltWorse?: boolean; indoor?: boolean } = {}): RunAdvice | undefined {
@@ -288,7 +293,7 @@ export function runAdvice(rd: RunDetail, kind: RunKind, opts: { pain?: boolean; 
     }
     if (easyOrLong(kind)) {
       const drift = driftFromKms(rd, { easyOrLong: true });
-      if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) lines.push('Neem bij warm weer water mee en begin het eerste half uur rustig. Dat kan helpen je hartslag laag te houden.');
+      if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) lines.push(DRIFT_ADVICE);
     }
   }
   return lines.length > 0 ? { title: 'Voor de volgende keer', lines: lines.slice(0, 2), why: 'Uit de verdeling van je tempo en je hartslag in deze loop. Een suggestie: je planning verandert er niet door.' } : undefined;

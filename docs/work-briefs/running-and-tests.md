@@ -9,6 +9,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - `storage/history/activityDetail.ts#ensureRecentTestEfforts` reads recent tests in the background
 - `engine/running/detail/buildRunDetail.ts#buildRunDetail` kilometres, laps and line; verdicts in `runDetailRules.ts`, screen in
   `engine/running/detailView/runVerdict.ts#testFocusLine`
+- `engine/running/detailView/runTiles.ts#runTiles` and `runStretches.ts#runStretches` the screen "Run in detail" in tiles and words
 - `engine/running/afterRunMoment.ts#afterRunMoment` and `engine/running/meaningCard.ts#meaningCard` what a run means
 - `engine/running/runClimb.ts#runClimb` the one climb number of a log; counting in `engine/route/elevation.ts`
 - `engine/running/aerobicTrend.ts#aerobicTrend` pace at zone 2, from `engine/running/zone2Pieces.ts#stablePieces`,
@@ -48,6 +49,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - Let `planGolden.test.ts` move for this topic; scenarios A and C never move.
 
 ## Traps
+- In `runDetail.laps` the drop of the heart rate stands on the recovery, not on the hard lap before it.
 - A new field on a draft is also copied in `state/logSession.ts#writeLog`; test it through `logSession`.
 
 ### Tests and paces

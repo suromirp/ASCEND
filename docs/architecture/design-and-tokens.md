@@ -23,7 +23,7 @@ The look of ASCEND: colours, type, buttons, icons, voice and motion, and the tok
   tabs it is mint.
 - Contour lines (`topo-texture`, `.topo-mission`) are mint at very low opacity. Only the mission card has them, one per
   screen, and they are never a page background (`ascend-admin/docs/decisions/2026-11-29-rule-3-two-card-styles.md`).
-  Seven screens still break this rule through the `texture` option of `Card`: RunDetailScreen, Etappes, Knowledge,
+  Six screens still break this rule through the `texture` option of `Card`: Etappes, Knowledge,
   PackList, SoloOnTrail, Journey and TrainingSpots. Do not add another one.
 
 ## The sky
