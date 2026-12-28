@@ -132,11 +132,8 @@ Strength training: the session, the prescription per exercise, adjusting, the co
   number pad. A sheet that changes its content scrolls to the top and takes the focus.
 - Text only when rows, a number, an icon or a colour cannot say it; an explanation sits behind the icon, a warning or
   action is visible. A new appearing row gets `mx-row-in`: `animate-fade-in` still plays in Rustig.
-- A sentence about a weight is written before the row is final: the reps of the plan, fatigue between exercises and a
-  light week still move it. So `notice` never names the weight that is asked, "zelfde gewicht" is never said of the
-  nearest one, a new sentence names no number of reps, and a first set made lighter drops a reason that says otherwise (`planExercise.ts#reasonBeside`).
-- A weight that does not fit your gym is `notice`, never glued to `reason`. The reason under the name wraps,
-  never `truncate`.
+- A weight that does not fit your gym is `notice`, never in `reason`, and names no weight asked: the row can change.
+  The reason under the name wraps, never `truncate`.
 - The line under the clock reads active time and is absent in a pause, when viewing and with MacroFactor.
 - "kan niet precies" always shows, also with `showPlates` off, without an empty line under the other sets.
 - "weg door je tijdsgrens" counts against the slots after Lichter (`effSlots` in `capRemovedFor`). With Slim the core
