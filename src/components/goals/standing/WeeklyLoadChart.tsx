@@ -27,7 +27,7 @@ export function WeeklyLoadChart({ weeks }: { weeks: WeekLoad[] }) {
         max={max}
         top="high"
         rest={currentIdx}
-        lines={jump ? [{ value: jump.before, label: 'gewoonlijk' }] : []}
+        lines={jump ? [{ value: jump.before, label: 'gewoonlijk', wide: true }] : []}
         axis={[
           { at: 0, label: formatDayMonthNL(weeks[0].weekStart) },
           { at: currentIdx / Math.max(1, weeks.length - 1), label: 'deze week', strong: true },

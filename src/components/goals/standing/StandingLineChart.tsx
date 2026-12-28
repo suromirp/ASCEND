@@ -28,9 +28,9 @@ const BOTTOM = 10;
 const LEFT = 8;
 // Room on the right for the label of the last dot and the labels of the thin lines.
 const RIGHT = 48;
-const plotW = W - LEFT - RIGHT;
+// The same beside a long word such as "gewoonlijk", which would otherwise lie under the last dot.
+const RIGHT_WIDE = 70;
 const plotH = H - TOP - BOTTOM;
-const px = (f: number) => LEFT + f * plotW;
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
 
 export function StandingLineChart({
@@ -42,7 +42,8 @@ export function StandingLineChart({
   top: 'low' | 'high';
   /** The fixed dot, where the label stands while nobody slides: today or this week. */
   rest: number;
-  lines?: { value: number; label: string }[];
+  /** `wide`: a long label, which gets more room on the right. */
+  lines?: { value: number; label: string; wide?: boolean }[];
   axis: { at: number; label: string; strong?: boolean }[];
   /** The words left of the chart: what is at the top and what is at the bottom. */
   scale?: [string, string];
@@ -57,6 +58,8 @@ export function StandingLineChart({
   const gesture = useRef<{ id: number; x: number; y: number; mode?: 'scrub' | 'scroll' } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   if (points.length === 0) return null;
+  const plotW = W - LEFT - (lines.some((l) => l.wide) ? RIGHT_WIDE : RIGHT);
+  const px = (f: number) => LEFT + f * plotW;
   const restAt = Math.max(0, Math.min(points.length - 1, rest));
   const shown = Math.min(points.length - 1, scrub ?? held ?? restAt);
   const y = (v: number) => TOP + yFraction(v, min, max, top) * plotH;
@@ -122,6 +125,12 @@ export function StandingLineChart({
   const labelClass = shown === points.length - 1
     ? '-translate-y-1/2 pl-2.5'
     : `${labelFrac < 0.3 ? 'translate-y-2.5' : '-translate-y-[calc(100%+10px)]'} ${s.x < 0.1 ? '-translate-x-1' : s.x > 0.9 ? '-translate-x-full' : '-translate-x-1/2'}`;
+  // The label of the last dot stands on the same side, so a line label close to it steps aside.
+  const lineLabelClass = (l: { value: number }) => {
+    const gap = y(points[points.length - 1].value) - y(l.value);
+    if (shown !== points.length - 1 || Math.abs(gap) >= 14) return '-translate-y-1/2';
+    return gap > 0 ? '-translate-y-[calc(100%+6px)]' : 'translate-y-1.5';
+  };
   const marks = points.some((p) => p.mark);
 
   return (
@@ -165,7 +174,7 @@ export function StandingLineChart({
               ))}
             </svg>
             {lines.map((l) => (
-              <span key={l.label} className="pointer-events-none absolute right-0 -translate-y-1/2 text-xs" style={{ top: pct(y(l.value), H), color: 'var(--color-ink-dim)' }} aria-hidden>{l.label}</span>
+              <span key={l.label} className={`pointer-events-none absolute right-0 text-xs ${lineLabelClass(l)}`} style={{ top: pct(y(l.value), H), color: 'var(--color-ink-dim)' }} aria-hidden>{l.label}</span>
             ))}
             {/* The dots are HTML, so that they stay round when the chart is wider than its viewBox. */}
             {points.map((p, i) => (dots || i === shown) && (
