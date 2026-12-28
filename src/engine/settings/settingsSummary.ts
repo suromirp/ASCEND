@@ -28,6 +28,7 @@ export function rowContext(f: SettingsFacts): RowContext {
   return {
     garminWatch: resolveWatchBrand(f.settings.watchBrand, f.phone?.appleMobile === true) === 'garmin',
     androidPhone: f.phone?.appleMobile !== true,
+    strap: f.phone?.strap === true,
     garmin: f.watch?.linked === true,
     healthConnect: f.healthConnect?.enabled === true,
     activities: f.watch?.use.activities !== false,
