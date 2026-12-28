@@ -20,6 +20,7 @@ import { DAY_KINDS, asBlockLayout, layoutOfKinds } from './blockLayout';
 import { blockWeeks } from './strengthProgram';
 import { weekValue } from '../muscles/muscleBudget';
 import { HALF_SET } from './fillWeek';
+import { GENERATED_PREFIX } from './generatedTemplate';
 import { exerciseKey } from './strengthHistory';
 import { groupMuscles, layoutsFor, resolvedKinds, RUNNING_LEGS, weekFromRules, type BlockLayout, type DayKind, type RunDay, type WeekFromRules, type WeekRulesInput } from './weekFromRules';
 
@@ -257,13 +258,12 @@ const cooldownFor = (k: DayKind): Stretch[] => {
   return d.upper ? [...COOLDOWN_UPPER, ...COOLDOWN_LOWER] : COOLDOWN_LOWER;
 };
 
-const ID_PREFIX = 'tpl_kb_';
 /**
  * The ids are `tpl_kb_<block id>_<revision>_<n>`. The revision is the first one that does not exist yet, so a changed
  * block gets new ids and a training is never overwritten.
  */
 export function nextRevision(blockId: string, existingIds: readonly string[]): number {
-  const head = `${ID_PREFIX}${blockId}_`;
+  const head = `${GENERATED_PREFIX}${blockId}_`;
   let max = 0;
   for (const id of existingIds) {
     if (!id.startsWith(head)) continue;
@@ -272,8 +272,6 @@ export function nextRevision(blockId: string, existingIds: readonly string[]): n
   }
   return max + 1;
 }
-
-export const isGeneratedTemplateId = (id: string): boolean => id.startsWith(ID_PREFIX);
 
 /**
  * The short version: 75 percent of your minutes, rounded to 5, the same rule as shortOf in adviceShared.ts. Without
@@ -298,7 +296,7 @@ export function draftTemplates(args: { draft: StrengthBlockDraft; week: WeekFrom
     const family = DAY_KINDS[d.kind].family;
     const n = seen[family] ?? 0;
     seen[family] = n + 1;
-    const id = `${ID_PREFIX}${blockId}_${rev}_${i + 1}`;
+    const id = `${GENERATED_PREFIX}${blockId}_${rev}_${i + 1}`;
     const full = estimatedMinutesOf(d.minutes, draft.minutes);
     const short = shortMinutesOf(full);
     return {

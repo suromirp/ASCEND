@@ -1,3 +1,4 @@
+import { inDoingOrder } from '../exerciseOrder';
 import type { ExercisePrescription, SessionTemplate } from '../../../../models/training';
 import { DAY_KINDS, regionDays, type DayKind } from '../blockLayout';
 import type { MuscleGroup } from '../../../../models/exercise';
@@ -95,7 +96,7 @@ export function overviewView(args: {
       sets,
       ...(week1 !== undefined ? { week1Sets: week1, week1Line: `Week 1: ${setsText(week1)}.` } : {}),
       totalLine: `${setsText(sets)}, ${minutes} min`,
-      exercises: slots.map((s) => ({ id: s.id, name: s.exerciseName, sets: prescribedSets(s), reps: s.reps })),
+      exercises: inDoingOrder(t.id, slots).map((s) => ({ id: s.id, name: s.exerciseName, sets: prescribedSets(s), reps: s.reps })),
     };
   });
   const totalSets = trainings.reduce((n, t) => n + t.sets, 0);
