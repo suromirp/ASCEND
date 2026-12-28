@@ -22,7 +22,7 @@ import type { RouteSearchModel } from '../search/routeSearchModel';
 import { TRAY_START, cardMessage, cardStatus, panelLines, type TraySize } from '../../../engine/route/startTray';
 import { nextPlaceName, savedAt } from '../../../engine/route/placeSearch';
 import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
-import { routeOutcomeLine } from '../../../engine/route/routeSheet';
+import { routeLeft, routeOutcomeLine } from '../../../engine/route/routeSheet';
 import { loopFailures, missingKindLine } from '../../../engine/route/placeAdviceUi';
 import { aimWord } from '../../../engine/route/planner/loopScore';
 import { MIN_ASCENT_TARGET_M } from '../../../engine/route/planner/planInput';
@@ -69,7 +69,7 @@ type Done = { send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | un
 
 // What the main button does with this route, and the outcome of the last tap. In the Android app you run the route
 // with cues and the watch is the button beside it; elsewhere sharing the route is the main button.
-function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string, templateId: string) {
+function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string, templateId: string, onTake?: () => void) {
   const brand = useWatchBrand();
   const [done, setDone] = useState<Done>();
   const mounted = useRef(true);
@@ -99,19 +99,21 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
     const asked = sig;
     sigNow.current = sig;
     const result: Done = model.sender ? { send: await sendRouteGpx(gpx, style, date, model.sender) } : { file: await saveRouteGpx(gpx, style, date) };
+    if (routeLeft(result)) onTake?.();
     // Another route came meanwhile: this outcome is not about what is on the screen.
     if (mounted.current && sigNow.current === asked) setDone(result);
   };
   const line = routeOutcomeLine(!!model.sender, done === 'busy' ? undefined : done, brand);
-  return { canRun, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => proposal && openGuidedRun(proposal.points, templateId) };
+  return { canRun, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => { if (proposal) { onTake?.(); openGuidedRun(proposal.points, templateId); } } };
 }
 
 // `ways`: the other ways to do this training, as a switch above the row of places; `programme` is what the screen
 // shows in place of the map when the chosen way is indoors and `how` under the ways switch. `kept`: the route that is kept with this training; it is
-// on the map and in the panel until you ask for another. `keep`: keep this route with the training.
+// on the map and in the panel until you ask for another. `keep`: keep this route with the training. `onTake`: you run the
+// route on the screen, or it went out. `onWithout`: your own way, without a route.
 export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; how?: ReactNode }
 
-export function RouteStartScreen({ template, model, date, onClose, onDecline, advisedSpot, ways, keep, share, kept: keptNow }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi }) {
+export function RouteStartScreen({ template, model, date, onClose, onDecline, onWithout, onTake, advisedSpot, ways, keep, share, kept: keptNow }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; onWithout?: () => void; onTake?: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi }) {
   const screenRef = useRef<HTMLDivElement>(null);
   const grow = useMapGrow(share, screenRef);
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
@@ -154,7 +156,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const avoidCount = model.adjust?.avoid.length ?? 0;
   // The stretch of the old loop you tapped, as long as that holds.
   const avoidedStretch = avoidCount > 0 ? avoidedLines[avoidCount - 1] : undefined;
-  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date, template.id);
+  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date, template.id, onTake);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
   const waysNow = switchWays(ways);
@@ -275,7 +277,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       {/* The way there is the main button, and the start stays beside it: the phone does not always know you arrived. */}
       {away && actions.canRun && <SecondaryButton onClick={actions.run}>{guideText.open}</SecondaryButton>}
       {outcome}
-      {fileBelow && <GpxFallback key={shared.distanceM} points={shared.points} style={showKept ? kept.route.style : old?.style ?? picked ?? 'simple'} distanceM={shared.distanceM} date={date} />}
+      {fileBelow && <GpxFallback key={shared.distanceM} points={shared.points} style={showKept ? kept.route.style : old?.style ?? picked ?? 'simple'} distanceM={shared.distanceM} date={date} onTake={onTake} />}
       {keep?.failed && !showKept && <p role="status" className="text-xs leading-snug" style={amber}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
     </>
   );
@@ -291,7 +293,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       <div className="flex flex-col gap-2 pb-3">
         {waySwitch}
         {stage === 'no-place' && placesNow && row}
-        <PreStartCard model={model} onDecline={() => { onDecline(); requestClose(); }} />
+        <PreStartCard model={model} onDecline={() => { onDecline(); requestClose(); }} {...(onWithout ? { onWithout: () => { onWithout(); requestClose(); } } : {})} />
       </div>
     );
   } else if (showKept) {
@@ -398,7 +400,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       <div className="flex flex-col gap-2">
         {placeRow}
         <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!failedTap || !other.busy, ...(avoided && said === avoided ? { undo: model.resetAdjust } : {}) }} stays={stays} message={message} {...(status ? { status } : {})} climb={climbNode} climbWaits={size === 'open' && message !== 'climb'} details={detailsOpen} onDetails={openDetails} {...(model.noMap ? { onSources: () => setSources(true) } : {})} />
-        {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} style={picked} fileBelow={fileBelow} {...(tiles?.places[0] ? { offered: tiles.places[0] } : {})} />}
+        {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} style={picked} fileBelow={fileBelow} onTake={onTake} {...(tiles?.places[0] ? { offered: tiles.places[0] } : {})} />}
         {size === 'open' && (
           <div className="flex flex-col gap-2">
             {rhythmLine && <p className="text-sm leading-snug" style={dim}>{rhythmLine}</p>}

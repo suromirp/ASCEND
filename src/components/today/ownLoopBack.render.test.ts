@@ -50,6 +50,8 @@ describe('back to the advice on the route screen', () => {
     act(() => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session, date: TODAY, program, onClose: () => undefined, onManual: () => undefined }))));
     const open = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Kies waar je traint')!;
     act(() => open.click());
+    // The start opens the choice how you go; the map with its ways is one tap further.
+    act(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Meer plekken en de kaart')!.click());
     const advised = fake.ways!.all.find((w) => w.key === 'incline_treadmill_intervals')!;
     const another = fake.ways!.all.find((w) => w.key !== advised.key)!;
     act(() => fake.ways!.onPick(another.key));

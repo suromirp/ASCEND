@@ -22,7 +22,7 @@ const TITLE = 'text-[15px] font-semibold leading-snug';
 
 type FirstMode = Parameters<RouteSearchModel['choose']>[0];
 
-function WhereQuestion({ model, target, onDecline, eyebrow }: { model: RouteSearchModel; target: RouteTarget; onDecline: () => void; eyebrow: string }) {
+function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model: RouteSearchModel; target: RouteTarget; onDecline: () => void; onWithout: () => void; eyebrow: string }) {
   const [details, setDetails] = useState(false);
   const { panel } = routeWayText;
   const modes: { mode: FirstMode; name: string; sub: string; icon: IconName; note: string }[] = [
@@ -33,7 +33,8 @@ function WhereQuestion({ model, target, onDecline, eyebrow }: { model: RouteSear
   return (
     <PanelCard role="group" aria-label={target.plannedWalk ? text.start.walkTitle : text.start.title} className="flex flex-col gap-3">
       <p className={TITLE} style={ink}>{target.plannedWalk ? text.start.walkTitle : text.start.title}</p>
-      <div className="grid grid-cols-3 gap-2">
+      {/* In rem, so with large letters a tile takes a line of its own instead of spilling over its edge. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
         {modes.map((m) => (
           <button key={m.mode} type="button" onClick={() => void model.choose(m.mode)} className="flex min-h-[96px] min-w-0 flex-col items-start gap-1 rounded-xl border px-2.5 py-2.5 text-left active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
             <span style={dim}><Icon name={m.icon} size={20} /></span>
@@ -41,6 +42,14 @@ function WhereQuestion({ model, target, onDecline, eyebrow }: { model: RouteSear
             <span className="text-xs leading-snug" style={dim}>{m.sub}</span>
           </button>
         ))}
+        {/* Your own way asks no place, so it stands apart from the three that do. */}
+        <button type="button" onClick={onWithout} className="col-span-full flex min-h-[52px] min-w-0 items-center gap-3 rounded-xl border px-2.5 py-2 text-left active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
+          <span className="shrink-0" style={dim}><Icon name="lopen" size={20} /></span>
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="text-sm font-medium leading-snug" style={ink}>{text.without.name}</span>
+            <span className="text-xs leading-snug" style={dim}>{text.without.line}</span>
+          </span>
+        </button>
       </div>
       <p className="text-sm leading-snug" style={dim}>{text.start.line}</p>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -78,7 +87,7 @@ function Failed({ lines, again, onAgain, onPlace }: { lines: string[]; again: st
 }
 
 /** `line`: what the training asks of a loop, "5 km". Nothing with a loop on the map. */
-export function StartTile({ model, line, eyebrow, searchOn, declined, showLoop, onSearch, onDecline, onPlace, onRoute }: {
+export function StartTile({ model, line, eyebrow, searchOn, declined, showLoop, onSearch, onDecline, onWithout, onPlace, onRoute }: {
   model: RouteSearchModel;
   line: string;
   eyebrow: string;
@@ -87,6 +96,8 @@ export function StartTile({ model, line, eyebrow, searchOn, declined, showLoop, 
   showLoop: boolean;
   onSearch: () => void;
   onDecline: () => void;
+  // Your own way, without a route.
+  onWithout: () => void;
   // To the page where you choose where you live.
   onPlace: () => void;
   // Opens the screen with the map and the places.
@@ -107,7 +118,7 @@ export function StartTile({ model, line, eyebrow, searchOn, declined, showLoop, 
       </PanelCard>
     );
   }
-  if (stage === 'first-question') return <WhereQuestion model={model} target={model.trainingTarget} onDecline={onDecline} eyebrow={eyebrow} />;
+  if (stage === 'first-question') return <WhereQuestion model={model} target={model.trainingTarget} onDecline={onDecline} onWithout={onWithout} eyebrow={eyebrow} />;
   // The search itself is on the map.
   if (stage === 'searching') return null;
   if (stage === 'ask') return model.ask ? <Failed lines={[model.ask.line]} again={panel.again} onAgain={model.retryHere} onPlace={onRoute} /> : null;

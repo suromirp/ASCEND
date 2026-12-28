@@ -1,8 +1,6 @@
 // The words of the sheet Hartslag: what your threshold is and how sure, and per number what it rests on. Pure.
 
-import type { AnchorEntry } from '../../models/heartAnchor';
 import { thresholdText } from '../../text/threshold';
-import { formatDateNL } from '../../utils/dates';
 import type { MorningRest } from '../integrations/sourceAnchors';
 import { SOURCE_ANCHOR_RULES } from '../integrations/sourceAnchors';
 import { currentAnchor, type AnchorSettings } from './heartAnchors';
@@ -15,29 +13,18 @@ import { MIN_LTHR_CHANGE } from './zoneUpdate';
 
 type Settings = AnchorSettings & HeartModeSettings;
 
-const dayOf = (e: AnchorEntry) => formatDateNL(e.measuredOn ?? e.changedOn);
-
 export interface HeartHead {
   title: string;
   lead: string;
 }
 
-/** The first thing you read. A number of beats only when a measurement lies under it. */
-export function heartHead(settings: Settings, margin: ThresholdMargin | undefined, basis: readonly { race: boolean; date: string }[] = []): HeartHead {
+/** The first thing you read: what the number is, and between which numbers a next test lies. Where it comes from is in the row. */
+export function heartHead(settings: Settings, margin: ThresholdMargin | undefined): HeartHead {
   const text = thresholdText.heart;
   const hr = settings.heartRate ?? {};
   if (hr.lthr === undefined) return hr.maxHr === undefined ? { title: text.headNone, lead: text.leadNone } : { title: text.headMax(hr.maxHr), lead: text.leadMax };
-  const e = currentAnchor(settings, 'lthr');
-  const from = !e || e.baseline ? text.from.unknown
-    : basis.length > 1 ? (basis.some((b) => b.race) ? text.from.efforts : text.from.tests)(basis.length, formatDateNL(basis[0].date))
-    : e.source === 'testloop' ? text.from.test(dayOf(e))
-    : e.source === 'wedstrijd' ? text.from.race(dayOf(e))
-    : e.source === 'labtest' ? text.from.lab(dayOf(e))
-    : e.source === 'eigen logs' ? text.from.runs
-    : e.source === 'zelf' ? text.from.typed : text.from.unknown;
-  // A number of your own that your last tests agree with.
-  const fits = basis.length > 0 && (!e || e.source === 'zelf' || e.source === 'horloge' || e.source === 'intervals.icu');
-  return { title: text.head(hr.lthr), lead: `${fits ? text.from.fits(formatDateNL(basis[0].date), basis[0].race) : from} ${heartIsAuto(settings, 'lthr') || margin?.lab ? (margin?.sound ? text.within(margin.margin) : text.rough) : ''}`.trim() };
+  const sure = heartIsAuto(settings, 'lthr') || margin?.lab ? (margin?.sound ? text.within(margin.low, margin.high) : text.rough) : '';
+  return { title: text.head(hr.lthr), lead: `${text.lead} ${sure}`.trim() };
 }
 
 /**
@@ -70,8 +57,12 @@ export function basisTitle(basis: readonly EffortEstimate[], value: number | und
 export function heartRowLine(settings: Settings, field: AutoField, basis: readonly { race: boolean }[]): string {
   const text = thresholdText.heart;
   if (settings.heartRate?.[field] === undefined) return text.unknown;
-  if (!heartIsAuto(settings, field)) return text.byHand;
-  if (currentAnchor(settings, field)?.source === 'labtest') return text.rowLab;
+  if (!heartIsAuto(settings, field)) return text.rowByHand;
+  const e = currentAnchor(settings, field);
+  if (e?.source === 'labtest') return text.rowLab;
+  // Without a line of its own nobody knows who filled it in.
+  if (!e || e.baseline) return text.rowUnknown;
+  if (e.source === 'zelf') return text.rowTyped;
   return text.rowAuto(rowOrigin(settings, field, basis));
 }
 
@@ -84,15 +75,14 @@ function rowOrigin(settings: Settings, field: AutoField, basis: readonly { race:
       if (basis.length === 0) return e.source === 'testloop' ? text.rowTests(1) : text.rowRace;
       if (basis.every((b) => !b.race)) return text.rowTests(basis.length);
       return basis.length === 1 ? text.rowRace : text.rowEfforts(basis.length);
-    case 'eigen logs':
-      return field === 'lthr' ? text.rowHardRuns : text.rowRuns;
     case 'ochtenden':
       return text.rowMornings;
     case 'intervals.icu':
     case 'horloge':
       return text.rowSource(e.source === 'horloge' ? thresholdText.notice.watch : e.source);
+    // Your own runs.
     default:
-      return text.rowTyped;
+      return field === 'lthr' ? text.rowHardRuns : text.rowRuns;
   }
 }
 
