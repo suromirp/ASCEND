@@ -13,7 +13,8 @@ export function usePaceCurve() {
   return useMemo(() => {
     if (!on) return undefined;
     const { paces } = pacesFromLogs(sessionLogs, judgmentOptions(settings, templates));
-    return paceCurve(sessionLogs, paces?.test, today, templates);
+    // The time you gave at the start is no run to compare with.
+    return paceCurve(sessionLogs, paces?.test.logId ? paces.test : undefined, today, templates);
   }, [on, sessionLogs, settings, today, templates]);
 }
 

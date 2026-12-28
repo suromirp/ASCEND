@@ -97,8 +97,8 @@ describe('the caution in the start wizard', () => {
   const toShelter = (answers: StartAnswers) => {
     let now = 0;
     const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const view = wizard({ ...answers, tapped: { goal: true, target: true } });
-    for (let i = 0; i < 2; i++) { now += 1000; fireEvent.click(view.getAllByRole('radio').find((r) => r.getAttribute('aria-checked') === 'true')!); }
+    const view = wizard({ ...answers, tapped: { goal: true } });
+    now += 1000; fireEvent.click(view.getAllByRole('radio').find((r) => r.getAttribute('aria-checked') === 'true')!);
     now += 1000;
     clock.mockRestore();
     expect(text()).toContain('Waar slaap je onderweg?');

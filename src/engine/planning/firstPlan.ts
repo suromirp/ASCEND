@@ -44,8 +44,10 @@ import { startText } from '../../text/start';
 import { parseSessionCap, SESSION_CAP_OPTIONS, type SessionCap } from './sessionCap';
 import { beginnerStartLine, beginnerWeekOneLine, isBeginnerStart, LADDER_CONSENT, walkJogLineFor } from './beginnerStart';
 import { kindForShelter, SHELTER_ADVICE, type TrekShelter } from '../route/trekShelter';
+import { hikeMinutes, homeStrength, nowLines, runMinutes, withTrekDay, type NowAnswers } from './startNow';
+import type { SaidRaceTime } from '../running/saidRaceTime';
+import type { LeavePeriod } from '../../models/leave';
 import type { StrengthLevel } from '../../data/goalGrowth';
-import type { Figure, ResolvedFigure } from '../settings/figureSettings';
 import type { LevelEntry } from '../forge/program/strengthSettings/levelHistory';
 
 export type StartRace = '5k' | '10k' | 'half' | 'full';
@@ -58,19 +60,8 @@ export const RACE_OPTIONS: { id: StartRace; label: string; km: number }[] = [
 ];
 const raceKmOf = (race: StartRace | undefined): number => RACE_OPTIONS.find((o) => o.id === race)?.km ?? 0;
 
-// Four directions without a date, and one entry that opens the choice between a trek and a race.
-export const GOAL_OPTIONS: { id: StartGoalKind; label: string; note: string }[] = [
-  { id: 'fit', label: 'Fit blijven', note: 'Een vaste week die je kunt volhouden. Geen opbouw, geen eindpunt.' },
-  { id: 'improve', label: 'Fitter worden', note: 'Elke vier weken een stapje meer, en dan een lichtere week.' },
-  { id: 'stronger', label: 'Sterker worden', note: 'Kracht staat voorop, duur loopt rustig mee.' },
-  { id: 'easy', label: 'Rustig aan', note: 'Kort en zacht. Liever iets dan niets.' },
-  { id: 'trek', label: 'Een tocht of wedstrijd', note: 'Met een datum. Dan reken ik terug vanaf die dag.' },
-];
-
-export const TARGET_OPTIONS: { id: 'trek' | 'race'; label: string; note: string }[] = [
-  { id: 'trek', label: 'Een meerdaagse tocht met rugzak', note: 'Opbouw naar lange dagen met een zware rugzak.' },
-  { id: 'race', label: 'Een hardloopwedstrijd', note: 'Een vaste afstand op een vaste dag. Een blok toe naar de wedstrijd.' },
-];
+/** What you train for, in the order of the first question. The words are in text/start. */
+export const START_GOALS: readonly StartGoalKind[] = ['race', 'trek', 'stronger', 'improve', 'fit', 'easy'];
 
 export const isDirectionKind = (goal: StartGoalKind): boolean => goal !== 'trek' && goal !== 'race';
 // The answer 'fit' is the direction 'maintain'.
@@ -79,33 +70,31 @@ function directionOfStart(goal: StartGoalKind): DirectionId | undefined {
   return goal === 'fit' ? 'maintain' : (goal as DirectionId);
 }
 
-export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'begin' | 'days' | 'which' | 'time' | 'strength' | 'strengthExperience' | 'figure' | 'beginner';
+export type StartStep = 'goal' | 'race' | 'shelter' | 'trekDay' | 'date' | 'begin' | 'days' | 'time' | 'strength' | 'strengthPlace' | 'strengthExperience' | 'beginner' | 'hikeNow' | 'raceTime' | 'pain';
 
-/** What the strength questions of the start depend on. Without it those questions do not come. */
-export interface StartStrengthSteps {
+/** The questions that come from other answers. */
+export interface StartAsks {
+  /** With strength: where you do it and how long you have done it. The second only for a gym, where it sets the weights. */
   strength?: boolean;
-  // The figure is not known, so `resolveFigure` fell back.
-  figureFallback?: boolean;
-}
-
-function strengthFollowUp(opts: StartStrengthSteps | undefined): StartStep[] {
-  if (!opts?.strength) return [];
-  return ['strengthExperience', ...(opts.figureFallback ? (['figure'] as StartStep[]) : [])];
+  place?: StartAnswers['strengthPlace'];
+  /** Who starts with walking and jogging has no time to give, and gets the small hikes of a beginner. */
+  walks?: boolean;
 }
 
 /** The questions for this answer, in order. The beginner question is left out when your history already answers it. */
-export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = false, strengthSteps?: StartStrengthSteps): StartStep[] {
+export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = false, asks: StartAsks = {}): StartStep[] {
+  const strength: StartStep[] = ['strength', ...(asks.strength ? ['strengthPlace' as const, ...(asks.place === 'home' ? [] : ['strengthExperience' as const])] : [])];
   // A goal that already exists stays as it is: only the week is asked.
-  if (hasGoal) return ['begin', 'days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps)];
-  const direction = isDirectionKind(goal);
+  if (hasGoal) return ['begin', 'days', 'time', ...strength];
   return [
     'goal',
-    ...(direction ? [] : (['target'] as StartStep[])),
-    ...(goal === 'race' ? (['race'] as StartStep[]) : []),
-    ...(goal === 'trek' ? (['shelter'] as StartStep[]) : []),
-    ...(direction ? [] : (['date'] as StartStep[])),
-    'begin', 'days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps),
+    ...(goal === 'race' ? (['race', 'date'] as StartStep[]) : []),
+    ...(goal === 'trek' ? (['shelter', 'trekDay', 'date'] as StartStep[]) : []),
+    'begin', 'days', 'time', ...strength,
     ...(!hasHistory ? (['beginner'] as StartStep[]) : []),
+    ...(goal === 'trek' && !asks.walks ? (['hikeNow'] as StartStep[]) : []),
+    ...(goal === 'race' && !asks.walks ? (['raceTime'] as StartStep[]) : []),
+    'pain',
   ];
 }
 
@@ -123,7 +112,7 @@ export function tapTooSoon(stepShownAt: number, now: number): boolean {
   return now - stepShownAt < STEP_TAP_GUARD_MS;
 }
 
-export interface StartAnswers {
+export interface StartAnswers extends NowAnswers {
   goal: StartGoalKind;
   race: StartRace;
   // Only for a trek. Empty is the advice.
@@ -145,13 +134,11 @@ export interface StartAnswers {
   // Only toward a race, and only when you train: what you run now. It stands on the same question as `beginner`.
   running?: RunNow;
   // The questions with a tap of yours. Before it nothing is marked, because a mark looks like advice.
-  tapped?: Partial<Record<'goal' | 'target' | 'race' | 'begin' | 'days', true>>;
+  tapped?: Partial<Record<'goal' | 'race' | 'begin' | 'days' | 'notRunning', true>>;
   // Minutes per training; empty or 0 is no fixed limit, the advice.
   sessionCap?: number;
   // Empty is "Niet nu", and then no level is stored. Apart from `beginner`: neither answer fills in the other.
   strengthExperience?: StrengthLevel;
-  // Only asked when the figure is not known.
-  figure?: Figure;
 }
 
 export const STRENGTH_EXPERIENCE_CHOICES: { level: StrengthLevel; label: string; note: string }[] = [
@@ -160,11 +147,6 @@ export const STRENGTH_EXPERIENCE_CHOICES: { level: StrengthLevel; label: string;
   { level: 'ervaren', label: 'Jaren', note: 'Langer dan twee jaar, zonder lange pauzes.' },
 ];
 
-/** The answers to what you run now, in order. 'new' is the answer "Ja" of the beginner question. */
-export const RUN_NOW_CHOICES: readonly ('new' | RunNow)[] = ['new', 'none', 'short', 'hour', 'long'];
-export const runNowPatch = (choice: 'new' | RunNow): Pick<StartAnswers, 'beginner' | 'running'> =>
-  (choice === 'new' ? { beginner: true, running: undefined } : { beginner: false, running: choice });
-export const runNowOf = ({ beginner, running }: Pick<StartAnswers, 'beginner' | 'running'>): 'new' | RunNow | undefined => (beginner ? 'new' : running);
 /** Toward a race walking and jogging come first for who does not run yet, also for who does another sport. */
 export const startsWalking = ({ beginner, running }: Pick<StartAnswers, 'beginner' | 'running'>): boolean => beginner === true || running === 'none';
 
@@ -211,7 +193,7 @@ export interface FirstPlanSetup {
   goals: TrainingGoal[];
   milestones: GoalMilestone[];
   settings: {
-    weekShape: WeekShape; restDay: RestWeekday; marathonRaceType?: 'half' | 'full'; marathonTargetDate?: string;
+    weekShape: WeekShape; restDay: RestWeekday; marathonRaceType?: 'half' | 'full'; marathonTargetDate?: string; marathonTargetTimeMinutes?: number;
     // Without a goal: the direction, the Monday it starts and the answer to the beginner question.
     direction?: DirectionId; directionStart?: string; beginnerStart?: 'ja' | 'nee'; beginnerBuild?: 'licht'; beginnerLadder?: 'agreed';
     // The answers that set a setting which also has an advice.
@@ -225,8 +207,10 @@ export interface FirstPlanSetup {
     // Always there too: a new start without a limit clears an old one.
     sessionCap: SessionCap | undefined;
     strengthStart: StrengthStart | undefined;
-    // Only when you answered it.
-    figure?: Figure;
+    // Only when you gave a time.
+    saidRaceTime?: SaidRaceTime;
+    // Only for strength at home: your periods, with the one without a gym.
+    leavePeriods?: LeavePeriod[];
   };
   // Only with strength and an answer to the experience question. The caller adds it to the level history after
   // "Akkoord".
@@ -244,14 +228,15 @@ export interface FirstPlanSetup {
 
 function raceGoal(answers: StartAnswers, now: string): { goal: TrainingGoal; marathon?: 'half' | 'full' } {
   if (answers.race === 'half' || answers.race === 'full') {
-    const goal = buildMarathonGoal(answers.race, answers.goalDate, undefined)!;
+    const goal = buildMarathonGoal(answers.race, answers.goalDate, answers.goalMinutes)!;
     return { goal, marathon: answers.race };
   }
   const option = RACE_OPTIONS.find((o) => o.id === answers.race)!;
   const base = {
     id: makeId('goal'),
     name: option.label,
-    requirements: [{ id: makeId('req'), kind: 'distance' as const, scope: 'SINGLE_EVENT' as const, target: { amount: option.km, unit: 'km' as const }, discipline: 'running' }],
+    requirements: [{ id: makeId('req'), kind: 'distance' as const, scope: 'SINGLE_EVENT' as const, target: { amount: option.km, unit: 'km' as const }, discipline: 'running' },
+      ...(answers.goalMinutes ? [{ id: makeId('req'), kind: 'targetTime' as const, scope: 'SINGLE_EVENT' as const, target: { amount: answers.goalMinutes, unit: 'min' as const }, discipline: 'running' }] : [])],
     createdAt: now,
     updatedAt: now,
   };
@@ -265,7 +250,7 @@ function trekGoal(answers: StartAnswers, now: string): { goal: TrainingGoal; mil
   const objective = { ...buildObjective(), ...(answers.goalDate ? { targetDate: answers.goalDate } : {}) };
   const { goal, milestones } = migrateGr5ObjectiveData(objective, []);
   const shelter = answers.shelter ?? SHELTER_ADVICE;
-  return { goal: { ...goal, kind: kindForShelter(shelter), details: { ...(goal.details ?? {}), shelter, shelterChosen: true }, createdAt: now, updatedAt: now }, milestones };
+  return { goal: withTrekDay({ ...goal, kind: kindForShelter(shelter), details: { ...(goal.details ?? {}), shelter, shelterChosen: true }, createdAt: now, updatedAt: now }, answers, shelter), milestones };
 }
 
 const SHELTER_LINE: Record<TrekShelter, string> = { tent: 'met tent', hut: 'in hutten', both: 'in hutten en met tent' };
@@ -303,7 +288,7 @@ function weekHolds(ids: readonly string[], byId: ReadonlyMap<string, SessionTemp
  * stored choice, so that the proposal names the beginner start exactly when the planning will choose it. Without an
  * answer the stored choice stays.
  */
-export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[], today: string, nowIso: string = new Date().toISOString(), existing?: { kind: StartGoalKind }, known: { logs?: readonly SessionLog[]; beginnerStart?: unknown; strengthStart?: unknown; strengthModel?: unknown; ownAmounts?: boolean; figureSource?: ResolvedFigure['source']; budget?: BudgetSettings; from?: string } = {}): FirstPlanSetup {
+export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[], today: string, nowIso: string = new Date().toISOString(), existing?: { kind: StartGoalKind }, known: { logs?: readonly SessionLog[]; beginnerStart?: unknown; strengthStart?: unknown; strengthModel?: unknown; ownAmounts?: boolean; leavePeriods?: readonly LeavePeriod[]; budget?: BudgetSettings; from?: string } = {}): FirstPlanSetup {
   // The proposal already names the trainings of the light start.
   const logs = known.logs ?? [];
   const storedStart = parseStrengthStart(known.strengthStart);
@@ -314,6 +299,8 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
   const direction = existing ? undefined : directionOfStart(answers.goal);
   const beginnerCap = direction && answers.beginner === true && answers.daysPerWeek > BEGINNER_MAX_DAYS;
   const running = answers.goal === 'race' ? answers.running : undefined;
+  // Your own kilometres say more than the answer they stand for.
+  const ownMinutes = running && running !== 'none' ? runMinutes(answers.longestKm) : undefined;
   // Three days of running before a second strength training, for who runs a lot already and for a longer race. Not on
   // the ladder of walking and jogging, where a third day would only be a walk, and not when we do not know what you run.
   const longerRace = !existing && running !== undefined && !startsWalking(answers) && asksThirdRun(raceKmOf(answers.race));
@@ -333,7 +320,8 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
     goals = [t.goal];
     milestones = t.milestones;
   } else if (answers.goal === 'race') {
-    const r = raceGoal(answers, nowIso);
+    // No time for who starts with walking and jogging.
+    const r = raceGoal(startsWalking(answers) ? { ...answers, goalMinutes: undefined } : answers, nowIso);
     goals = [r.goal];
     marathon = r.marathon;
   }
@@ -349,8 +337,8 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
   const beginner = !!direction && isBeginnerStart(beginnerAnswer ?? known.beginnerStart, logs, startDate);
   // "Rustig aan" already stays short.
   const unknownRun = direction && direction !== 'easy' && !beginner ? ownRunUnknown(logs, today, startDate) : undefined;
-  const ownRun = ownRunFor(running, startDate) ?? unknownRun;
-  const program: Program = { ...base, startDate, ...(ownRun ? { ownRun } : {}), ...(running === 'hour' ? { hourRunFrom: startDate } : {}), ...(answers.goal === 'trek' ? { weekendStep: weekendStepFor(logs, today, startDate) } : {}), phases: layoutPhases(startDate, anchor, today, undefined, { free: !!direction, ...(direction ? { waveStart: startDate } : {}) }) };
+  const ownRun = ownRunFor(running, startDate, ownMinutes) ?? unknownRun;
+  const program: Program = { ...base, startDate, ...(ownRun ? { ownRun } : {}), ...(running && !startsWalking(answers) && !ownRun ? { hourRunFrom: startDate } : {}), ...(answers.goal === 'trek' ? { weekendStep: weekendStepFor(logs, today, startDate, hikeMinutes(answers.hikeNow)) } : {}), phases: layoutPhases(startDate, anchor, today, undefined, { free: !!direction, ...(direction ? { waveStart: startDate } : {}) }) };
   // With a goal and "Ja" on the beginner question, the first weeks are calm.
   const calm = !direction && !existing && startsWalking({ beginner: answers.beginner, running });
   // With a goal the calm start is the whole ladder of walking and jogging, and toward a trek the hikes after it.
@@ -375,11 +363,12 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
   const goal = goals.at(0);
   const kind = goal && !ladder ? (answers.goal === 'trek' ? kindForShelter(answers.shelter ?? SHELTER_ADVICE) : 'run_race' as const) : undefined;
   const logged = kind && longestFor(kind, logs, today);
-  const said = running && RUN_NOW_MINUTES[running];
+  const said = ownMinutes ?? (running && RUN_NOW_MINUTES[running]) ?? (answers.goal === 'trek' ? hikeMinutes(answers.hikeNow) : undefined);
   const longestNow = said ? { ...logged, minutes: Math.max(said, logged?.minutes ?? 0) } : logged;
-  const tooSoon = kind ? goalRunwayLine(goalRunway({ kind, details: kind === 'run_race' ? { distanceKm: RACE_OPTIONS.find((o) => o.id === answers.race)?.km } : {}, date: answers.goalDate, today, longest: longestNow })) : [];
+  const tooSoon = kind ? goalRunwayLine(goalRunway({ kind, details: kind === 'run_race' ? { distanceKm: RACE_OPTIONS.find((o) => o.id === answers.race)?.km } : answers.trekDay ? goal?.details : {}, date: answers.goalDate, today, longest: longestNow })) : [];
 
   const strengthIds = week.kept.filter(isStrengthTemplateId);
+  const home = answers.strengthPlace === 'home' && strengthIds.length > 0 ? homeStrength(startDate, known.leavePeriods ?? [], makeId('leave')) : undefined;
   const strategy: StrengthProgramStrategy | null = answers.strength && strengthIds.length > 0
     ? { ...buildDefaultStrengthProgramStrategy(today), startDate: begins ?? today, sessionsPerWeek: strengthIds.length, sessionTemplateIds: strengthIds, splitType: strengthIds.length === 1 ? 'full_body' : 'upper_lower' }
     : null;
@@ -415,6 +404,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
       ...((running === 'long' || longerRace) && strengthIds.length === 1 && week.count === 4 ? inDutch(() => [running === 'long' ? ladderText.running.oneStrength : ladderText.running.thirdRun]) : []),
       // With an amount of your own the minutes differ from the bare step, so the line would name other ones than Week.
       ...(known.ownAmounts ? [] : ownRunLines(direction && unknownRun ? withDirection(program, direction, week, templates, logs, today, known.budget) : program, templates, week.shape.days, { cap: sessionCap, race: answers.goalDate, from: begins ?? known.from ?? today, sports: known.budget?.enabledSports, unknown: !!unknownRun })),
+      ...nowLines({ home, pain: answers.pain, today }),
       ...(sessionCap ? [`Elke training hoogstens ${sessionCap} minuten; een wedstrijd of test blijft zoals hij is.`] : []),
       ...(direction ? [`${weekHolds(week.kept, byId)}Andere sporten die je doet tellen straks gewoon mee.`] : []),
       ...week.notes,
@@ -439,7 +429,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
     goals,
     milestones,
     settings: {
-      weekShape: week.kept.includes('tpl_full_body') && goals[0] ? { ...week.shape, thirdRunFor: goals[0].id } : week.shape, restDay: week.restDay, ...(marathon ? { marathonRaceType: marathon, marathonTargetDate: answers.goalDate } : {}),
+      weekShape: week.kept.includes('tpl_full_body') && goals[0] ? { ...week.shape, thirdRunFor: goals[0].id } : week.shape, restDay: week.restDay, ...(marathon ? { marathonRaceType: marathon, marathonTargetDate: answers.goalDate, ...(answers.goalMinutes && !startsWalking(answers) ? { marathonTargetTimeMinutes: answers.goalMinutes } : {}) } : {}),
       ...(direction ? { direction, directionStart: startDate, ...LADDER_CONSENT, ...(beginnerAnswer ? { beginnerStart: beginnerAnswer } : {}) } : {}),
       // A choice you make here is yours and not a deviation from the advice. Always there, also empty: a new start
       // replaces what an earlier start chose.
@@ -449,8 +439,8 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
       calmStrength,
       sessionCap,
       strengthStart: strategy ? strengthStart : storedStart,
-      // Only when the figure was not known; your own choice or a connection stays.
-      ...(answers.strength && answers.figure && (known.figureSource ?? 'fallback') === 'fallback' ? { figure: answers.figure } : {}),
+      ...(answers.goal === 'race' && !existing && answers.recent && !calm ? { saidRaceTime: { ...answers.recent, date: today } } : {}),
+      ...(home ? { leavePeriods: home } : {}),
     },
     ...(levelEntry ? { levelEntry } : {}),
     allowedDays: answers.allowedDays.filter((d) => d >= 1 && d <= 7).map((d) => WEEKDAY_KEYS[d - 1]),

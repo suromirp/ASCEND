@@ -12,6 +12,8 @@ import { resolveStrengthSettings } from '../../forge/program/strengthSettings/st
 import { hasMacroFactorWeight } from '../../body/bodyWeight';
 import { strengthStartText } from '../../../text/strengthStart';
 import { ladderText } from '../../../text/ladder';
+import { startText } from '../../../text/start';
+import { readSaidRaceTime } from '../../running/saidRaceTime';
 import { leftOutText } from '../../../text/leftOut';
 import { resolveWatchHrMode } from '../../integrations/watchHeartRate';
 import type { Blocker, ChoiceDef } from './types';
@@ -73,6 +75,7 @@ export const B = {
   trekGoal: { ok: (_s, c) => c.trekGoal, reason: 'Zichtbaar zodra je een meerdaagse tocht als doel hebt', parent: 'doelen' },
   strengthStart: { ok: (_s, c) => c.strengthStart === true, reason: strengthStartText.setting.visible, parent: 'forge' },
   calmStart: { ok: (_s, c) => c.calmStart === true, reason: ladderText.setting.visible, parent: 'doelen' },
+  saidTime: { ok: (s) => readSaidRaceTime(s.saidRaceTime) !== undefined, reason: startText.time.setting.visible, parent: 'doelen' },
   longSunday: { ok: (_s, c) => c.longSundayVisible, reason: 'Zichtbaar zodra je hoofddoel een berg- of dagtocht is, geen meerdaagse tocht', parent: 'doelen' },
   pairing: { ok: (_s, c) => c.sameDayAllowed, reason: 'Zichtbaar zodra twee trainingen op een dag mag', parent: 'meerdere' },
   trainings: { ok: (_s, c) => c.strengthTrainings, reason: 'Zichtbaar zodra er krachttrainingen in je planning staan', parent: 'forge' },

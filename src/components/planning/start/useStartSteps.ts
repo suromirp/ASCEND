@@ -1,21 +1,19 @@
 import { useState } from 'react';
 import { useAppData } from '../../../state/AppDataContext';
 import { asksForGoal, shortcutSteps, trainsRegularly } from '../../../engine/planning/beginnerQuestion';
-import { canStartNextWeek, isDirectionKind, startSteps, type StartAnswers, type StartStep } from '../../../engine/planning/firstPlan';
-import { startStrengthSteps } from '../../../engine/forge/program/levelSheet';
+import { canStartNextWeek, isDirectionKind, startsWalking, startSteps, type StartAnswers, type StartStep } from '../../../engine/planning/firstPlan';
 
 /** The questions of the start and the one you are at. `goalAsks`: a race or a trek that was there before the start asks too. */
 export function useStartSteps(answers: StartAnswers, hasGoal: boolean, today: string, startAt?: StartStep) {
-  const { trainingGoals, sessionLogs, settings } = useAppData();
+  const { trainingGoals, sessionLogs } = useAppData();
   // Also after a yes in the goal form: this first plan writes the calm start again, so it needs its own answer.
   const goalAsks = trainingGoals.some(asksForGoal) && !trainsRegularly(sessionLogs, today);
   // The questions for these answers: a tap that answers one also goes on, before the answers are rendered.
   const stepsFor = (a: StartAnswers): StartStep[] => {
     // Toward a goal only regular training answers the beginner question; a direction reads the log by itself.
     const answered = isDirectionKind(a.goal) ? sessionLogs.length > 0 : trainsRegularly(sessionLogs, today);
-    // Man or woman only when the figure is not known yet.
     const later = canStartNextWeek([a.goalDate, ...trainingGoals.filter((g) => g.status === 'active').map((g) => g.targetDate)], today);
-    return [...startSteps(a.goal, hasGoal, answered, startStrengthSteps(a.strength, settings)), ...(goalAsks ? ['beginner' as const] : [])].filter((s) => s !== 'begin' || later);
+    return [...startSteps(a.goal, hasGoal, answered, { strength: a.strength, place: a.strengthPlace, walks: startsWalking(a) }), ...(goalAsks ? ['beginner' as const] : [])].filter((s) => s !== 'begin' || later);
   };
   const all = stepsFor(answers);
   const [shortcut, setShortcut] = useState(false);

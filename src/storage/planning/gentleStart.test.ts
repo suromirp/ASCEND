@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GoalKindId } from '../../models/goals';
 import { buildGoalDraft } from '../../engine/goals/goalDraft';
 import { goalNeedsAnswer } from '../../engine/planning/beginnerQuestion';
-import { buildFirstPlan, defaultAnswers, RUN_NOW_CHOICES, runNowPatch, type StartAnswers } from '../../engine/planning/firstPlan';
+import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
+import { runNowFrom } from '../../engine/planning/startNow';
 import { planUpdateAdvice, planUpdateConsent, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
 import { plannedMinutesOf } from '../../engine/planning/substitutions';
 import { forgeShown } from '../../engine/forge/session/forgeShown';
@@ -19,6 +20,12 @@ import { cleanPlanningSettings } from '../integrations/backupClean/cleanPlanning
 import { applyHorizonPlanNow, computeHorizonPlan } from './horizonPlan';
 
 // Somebody who starts toward a race, from nothing or from what they run now. Made-up profiles.
+
+/** What you run now, as the start asks it. 'none' trains, but does not run. */
+const RUNS = { short: { weekKm: 'to10', longestKm: 5 }, hour: { weekKm: 'to20', longestKm: 10 }, long: { weekKm: 'to30', longestKm: 15 } } as const;
+const CHOICES = ['none', 'short', 'hour', 'long'] as const;
+const runs = (choice: (typeof CHOICES)[number]): Partial<StartAnswers> =>
+  (choice === 'none' ? { beginner: false, running: 'none' } : { beginner: false, ...RUNS[choice], running: runNowFrom(RUNS[choice]) });
 
 const TODAY = '2026-12-22';
 const START = '2026-12-21';
@@ -111,7 +118,7 @@ describe('strength beside the ladder of walking and jogging', () => {
   });
 
   it('keeps its length for somebody who trains but does not run yet', async () => {
-    const { setup } = await start({ ...runNowPatch('none'), ...LIFTER });
+    const { setup } = await start({ ...runs('none'), ...LIFTER });
     expect(setup.settings).toMatchObject({ calmLadder: 'gentle', calmStrength: 'full' });
     expect(setup.lines.join(' ')).not.toContain('Kracht is in week 1');
     const all = await rows();
@@ -119,7 +126,7 @@ describe('strength beside the ladder of walking and jogging', () => {
     expect(all.filter((r) => r.week === 0).some((r) => r.tpl === 'tpl_walk_jog')).toBe(true);
     // Without that experience it is short as well.
     const templates = await SessionTemplatesRepo.getAll();
-    expect(buildFirstPlan({ ...defaultAnswers('race'), ...runNowPatch('none') }, templates, TODAY).settings.calmStrength).toBeUndefined();
+    expect(buildFirstPlan({ ...defaultAnswers('race'), ...runs('none') }, templates, TODAY).settings.calmStrength).toBeUndefined();
   });
 });
 
@@ -164,14 +171,14 @@ describe('a start from your longest run', () => {
     await wipeAllData();
     await runBootMigrations({ build: 'test-start' });
     await primePlanningRegisters();
-    const { setup } = await start({ ...runNowPatch('hour'), daysPerWeek });
+    const { setup } = await start({ ...runs('hour'), daysPerWeek });
     expect(setup.program.ownRun).toBeUndefined();
     if (daysPerWeek === 4) expect(long(await rows())).toEqual(wasLong);
     else expect(await plan()).toEqual(was);
   });
 
   it('half an hour begins short and never grows more than one step', async () => {
-    const { setup } = await start(runNowPatch('short'));
+    const { setup } = await start(runs('short'));
     const minutes = long(await rows());
     expect(minutes[0]).toBe(35);
     expect(setup.lines).toContain(ladderText.running.short(35));
@@ -188,7 +195,7 @@ describe('a start from your longest run', () => {
       await wipeAllData();
       await runBootMigrations({ build: 'test-start' });
       await primePlanningRegisters();
-      await start({ ...runNowPatch('short'), goalDate, daysPerWeek: 6 });
+      await start({ ...runs('short'), goalDate, daysPerWeek: 6 });
       let most = 30;
       // A test run keeps its own length: it is a measurement with an easy part before and after it.
       const all = (await rows()).filter((r) => r.tpl !== 'tpl_test_run' && r.t.type !== 'strength' && r.t.type !== 'recovery' && r.week < 4 && r.date < goalDate);
@@ -205,7 +212,7 @@ describe('a start from your longest run', () => {
       await wipeAllData();
       await runBootMigrations({ build: 'test-start' });
       await primePlanningRegisters();
-      const { setup } = await start({ ...runNowPatch(choice), race, goalDate, daysPerWeek: 4 });
+      const { setup } = await start({ ...runs(choice), race, goalDate, daysPerWeek: 4 });
       const named = /Je lange loop begint met (\d+) minuten(?: en in week 3 is hij (\d+))?/.exec(setup.lines.join(' '));
       if (!named) continue;
       expect(named[2] !== undefined, choice).toBe(choice === 'long');
@@ -216,7 +223,7 @@ describe('a start from your longest run', () => {
   }, 60_000);
 
   it('an hour and a half begins higher, with three runs a week and one strength training', async () => {
-    const { setup } = await start({ ...runNowPatch('long'), race: 'half', daysPerWeek: 4 });
+    const { setup } = await start({ ...runs('long'), race: 'half', daysPerWeek: 4 });
     const all = await rows();
     const minutes = long(all);
     expect(minutes.slice(0, 4)).toEqual([65, 75, 90, 60]);
@@ -228,7 +235,7 @@ describe('a start from your longest run', () => {
   });
 
   it('a first run in the log does not pull the plan down', async () => {
-    await start({ ...runNowPatch('long'), race: 'half' });
+    await start({ ...runs('long'), race: 'half' });
     const first = (await PlannedSessionsRepo.getAll()).find((s) => s.templateId === 'tpl_long_run' && s.scheduledDate < addDays(START, 7))!;
     await SessionLogsRepo.put({ id: 'l', templateId: 'tpl_long_run', plannedSessionId: first.id, type: 'cardio', completedDate: first.scheduledDate, completedAt: `${first.scheduledDate}T10:00:00.000Z`, variant: 'full', durationMinutes: 60, source: 'manual' } as SessionLog);
     at(addDays(START, 7));
@@ -236,8 +243,8 @@ describe('a start from your longest run', () => {
     expect(long(await rows()).slice(1, 3)).toEqual([75, 90]);
   });
 
-  for (const choice of RUN_NOW_CHOICES) it(`opening again changes nothing: ${choice}`, async () => {
-    await start(runNowPatch(choice));
+  for (const choice of CHOICES) it(`opening again changes nothing: ${choice}`, async () => {
+    await start(runs(choice));
     const was = await plan();
     await open(3);
     expect(await plan()).toEqual(was);
@@ -337,7 +344,7 @@ describe('a goal without a date that already steers', () => {
 
 it('the first proposal names no minutes beside an amount or ambition of your own', async () => {
   const templates = await SessionTemplatesRepo.getAll();
-  const lines = (stored: object) => buildFirstPlan({ ...defaultAnswers('race'), ...runNowPatch('short') }, templates, TODAY, undefined, undefined, knownAtStart(stored, [])).lines.join(' ');
+  const lines = (stored: object) => buildFirstPlan({ ...defaultAnswers('race'), ...runs('short') }, templates, TODAY, undefined, undefined, knownAtStart(stored, [])).lines.join(' ');
   expect(lines({ ambition: 'standaard', kindAmount: {} })).toContain('Je lange loop begint met');
   for (const stored of [{ ambition: 'stevig' }, { kindAmount: { long: 'more' } }]) expect(lines(stored)).not.toContain('Je lange loop begint met');
 });

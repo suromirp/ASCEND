@@ -2,11 +2,14 @@
 
 import type { StartGoalKind } from '../week/weekShape';
 import { addDays, mondayOfWeek } from '../../utils/dates';
-import { defaultAnswers, GOAL_OPTIONS, isDirectionKind, RACE_OPTIONS, startDateProblem, type StartAnswers, type StartStep } from './firstPlan';
+import { defaultAnswers, isDirectionKind, START_GOALS, RACE_OPTIONS, startDateProblem, type StartAnswers, type StartStep } from './firstPlan';
 
 export const START_DRAFT_KEY = 'ascend.startconcept';
 const KEEP_DAYS = 14;
-const AFTER_DAYS: ReadonlySet<StartStep> = new Set<StartStep>(['time', 'strength', 'strengthExperience', 'figure', 'beginner']);
+const AFTER_DAYS: ReadonlySet<StartStep> = new Set<StartStep>(['time', 'strength', 'strengthPlace', 'strengthExperience', 'beginner', 'hikeNow', 'raceTime', 'pain']);
+
+// Questions an older version asked, and where they went.
+const OLD_STEPS: Partial<Record<string, StartStep>> = { target: 'goal', which: 'days', figure: 'strengthExperience' };
 
 export interface StartDraft {
   answers: StartAnswers;
@@ -23,7 +26,7 @@ export function readStartDraft(raw: Partial<StartDraft> | undefined, today: stri
   if (!answers || typeof answers !== 'object' || typeof step !== 'string' || typeof day !== 'string') return undefined;
   if (day > today || day < addDays(today, -KEEP_DAYS)) return undefined;
   if (raw?.existing !== existing || !RACE_OPTIONS.some((o) => o.id === answers.race)) return undefined;
-  if (answers.goal !== 'race' && !GOAL_OPTIONS.some((o) => o.id === answers.goal)) return undefined;
+  if (!START_GOALS.includes(answers.goal)) return undefined;
   const whole: StartAnswers = { ...defaultAnswers(answers.goal), ...answers };
   if (!Array.isArray(whole.allowedDays) || typeof whole.daysPerWeek !== 'number') return undefined;
   // In an older draft every day was on and a tap took one off, so the days left in it may be the wrong way round.
@@ -35,5 +38,5 @@ export function readStartDraft(raw: Partial<StartDraft> | undefined, today: stri
   if (askBegin) { delete whole.startOn; whole.tapped = { ...whole.tapped, begin: undefined }; }
   // A goal that was there already keeps its own day.
   const again = !existing && !isDirectionKind(whole.goal) && !!startDateProblem(whole, today);
-  return { answers: whole, step: again ? 'date' : askBegin ? 'begin' : askDays ? 'which' : step, day, ...(existing ? { existing } : {}) };
+  return { answers: whole, step: again ? 'date' : askBegin ? 'begin' : askDays ? 'days' : OLD_STEPS[step] ?? step, day, ...(existing ? { existing } : {}) };
 }

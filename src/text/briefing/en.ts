@@ -63,8 +63,8 @@ export const en: BriefingScreenText = {
   aim: {
     around: (pace) => `around ${pace}`,
     measured: (runs) => `This is how fast you ran on the road at this heart rate, over your last ${runs} runs.`,
-    estimate: (pace) => `That is about ${pace} per km, estimated from your test run. Your heart rate comes first.`,
-    fromTest: 'This pace is estimated from your test run.',
+    estimate: (pace) => `That is about ${pace} per km, estimated from a time you ran before. Your heart rate comes first.`,
+    fromTest: 'This pace is estimated from a time you ran before.',
     source: (runs) => `Your pace in zone 2 comes from your last ${runs} runs on the road.`,
   },
   without: {

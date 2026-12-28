@@ -3,7 +3,7 @@ import type { StrengthMilestoneRow } from '../../../models/strengthMilestone';
 import type { FirstPlanSetup } from '../../planning/firstPlan';
 import {
   LEVEL_LINE, LEVEL_SAVE_FAILED, LEVEL_SAVE_SLOW, LEVEL_TITLE, LEVEL_WHEN, PROPOSAL_ROW_TITLE, PROPOSAL_SAVE_FAILED,
-  levelProposalView, levelSheetView, levelStepLine, proposalMilestoneLine, startStrengthSteps, withStartLevel,
+  levelProposalView, levelSheetView, levelStepLine, proposalMilestoneLine, withStartLevel,
 } from './levelSheet';
 import { startSettingsPatch } from '../../settings/startPlanSettings';
 import type { LevelEntry } from './strengthSettings/levelHistory';
@@ -40,13 +40,6 @@ describe('sheet Je niveau', () => {
 });
 
 describe('the start', () => {
-  it('shows the figure step only when strength is chosen and the figure is unknown', () => {
-    expect(startStrengthSteps(true, {})).toEqual({ strength: true, figureFallback: true });
-    expect(startStrengthSteps(true, { figure: 'man' })).toEqual({ strength: true, figureFallback: false });
-    expect(startStrengthSteps(undefined, {}).strength).toBe(false);
-    expect(startStrengthSteps(false, {}).strength).toBe(false);
-  });
-
   it('withStartLevel puts one line at the end and does not touch the old ones', () => {
     const old = [entry('beginner', '2026-01-01')];
     const next = withStartLevel({ levelHistory: old } as never, entry('gevorderd', TODAY));

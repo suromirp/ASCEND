@@ -2,6 +2,7 @@
 // without that number. Zone 5 is everything above zone 4. The pace comes from the test run, as the trainings use it:
 // zone 2 easy, zone 3 threshold, zone 4 the 5 km pace. Zones 1 and 5 have no pace of their own.
 
+import { testSource } from '../running/saidRaceTime';
 import type { Intensity } from '../../data/workoutStructure';
 import { usableLt1, zoneAimText, zoneBpm, type HeartRateSettings } from './heartRateZones';
 import { thresholdText } from '../../text/threshold';
@@ -9,7 +10,6 @@ import type { PaceRange, RacePaces } from '../running/racePaces';
 import { paceRangeText } from '../today/missionFacts';
 import { aroundPace, type MeasuredEasy } from '../running/easyAim';
 import { briefingText } from '../../text/briefing';
-import { formatDateNL } from '../../utils/dates';
 
 export type ZoneNumber = 1 | 2 | 3 | 4 | 5;
 
@@ -41,7 +41,7 @@ export const ZONE_GUIDE_TEXT = {
   noHr: 'Hartslag: vul je drempel- of maximale hartslag in bij Instellingen, dan staan hier je eigen getallen.',
   toSettings: 'Naar je hartslag',
   five: 'Zone 5 is alles boven zone 4.',
-  pace: (date: string) => `Tempo: geschat uit je testloop van ${formatDateNL(date)}.`,
+  pace: (source: string) => `Tempo: geschat uit ${source}.`,
   noPace: 'Tempo: na een testloop staat hier je eigen tempo.',
 } as const;
 
@@ -82,7 +82,7 @@ export function zoneGuide(today: ZoneNumber | undefined, hr: HeartRateSettings |
     hasHr ? (lthr ? ZONE_GUIDE_TEXT.lthr : ZONE_GUIDE_TEXT.maxHr) : ZONE_GUIDE_TEXT.noHr,
     ...(usableLt1(hr) !== undefined ? [thresholdText.zone2Top] : []),
     ...(hasHr ? [ZONE_GUIDE_TEXT.five] : []),
-    ...(running && paces ? [ZONE_GUIDE_TEXT.pace(paces.test.date)] : []),
+    ...(running && paces ? [ZONE_GUIDE_TEXT.pace(testSource(paces.test, 'run'))] : []),
     ...(running && !paces && !measured ? [ZONE_GUIDE_TEXT.noPace] : []),
     ...(measured ? [briefingText.aim.source(measured.runs)] : []),
   ];

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { expectedRaceTime } from '../../engine/goals/raceReadiness';
 import { raceDayForApp, raceDayOn, type RaceDayView } from '../../engine/goals/raceDay';
+import { judgmentOptions } from '../../engine/running/testJudgment';
 import { raceLadderOf } from '../../engine/running/ladderRaces';
 import { buildsUpToRunning } from '../../engine/today/calmStart';
 import { resolveGrowthChoice } from '../../data/goalGrowth';
@@ -24,7 +25,7 @@ export function useRaceDay(goalId?: string): RaceDayView | undefined {
     gentleOn: (raceDate) => buildsUpToRunning(raceLadderOf(settings, trainingGoals, sessionLogs, today), raceDate),
     growth: resolveGrowthChoice(settings.goalGrowth),
     expectedMinutes: (km) => {
-      const time = expectedRaceTime(sessionLogs, today, km, { judgments: settings.testJudgments, ask: settings.askDoubtTest !== false, templates });
+      const time = expectedRaceTime(sessionLogs, today, km, judgmentOptions(settings, templates));
       return time.status === 'ok' ? time.minutes : undefined;
     },
   }), [settings, goalId, trainingGoals, sessionLogs, plannedSessions, templates, weather.forecast, weather.place, today]);

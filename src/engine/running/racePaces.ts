@@ -3,7 +3,8 @@
 // everything is a range and a clearly slower test is flagged: the paces are a starting point, not a verdict.
 // Pure.
 
-import { daysBetween, formatDateNL } from '../../utils/dates';
+import { testSource } from './saidRaceTime';
+import { daysBetween } from '../../utils/dates';
 import { MANY_STOPS_SENTENCE, manyStops, stopsSentence } from './bestEffort';
 import { formatRaceTime, isSlowerTest, predictionRange, PREDICTION_SPREAD, riegel, RIEGEL_MAX_KM, type TestResult } from './racePrediction';
 import { GOAL_GROWTH, growthPer, type GrowthChoice } from '../../data/goalGrowth';
@@ -137,7 +138,7 @@ export function paceLine(templateId: string, paces: RacePaces | undefined): stri
   if (!['tpl_tempo_run', 'tpl_hills_descent', 'tpl_intervals'].includes(templateId)) return undefined;
   if (!paces) return 'Je tempo komt hier te staan zodra je een testloop hebt gedaan.';
   const pace = paceForTemplate(templateId, paces);
-  return pace ? `Je tempo: ${formatPaceRange(pace.range)}, uit je test van ${formatDateNL(paces.test.date)}.` : undefined;
+  return pace ? `Je tempo: ${formatPaceRange(pace.range)}, uit ${testSource(paces.test, 'test')}.` : undefined;
 }
 
 // What the test means, right after it.

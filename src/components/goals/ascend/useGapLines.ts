@@ -19,9 +19,9 @@ export function useSetTimeSentence({ km, targetMinutes, date }: { km: number | u
   const today = todayISO();
   return useMemo(() => {
     if (mode === 'never' || !km || !targetMinutes || !date) return undefined;
-    const time = expectedRaceTime(sessionLogs, today, km, { judgments: settings.testJudgments, ask: settings.askDoubtTest !== false, templates });
+    const time = expectedRaceTime(sessionLogs, today, km, judgmentOptions(settings, templates));
     return time.status === 'ok' ? setTimeSentence({ paces: time.paces, km, targetMinutes, raceDate: date, today, growth, habit: runHabit(sessionLogs, plannedSessions, templates, date, today) }) : undefined;
-  }, [mode, km, targetMinutes, date, sessionLogs, plannedSessions, templates, settings.testJudgments, settings.askDoubtTest, growth, today]);
+  }, [mode, km, targetMinutes, date, sessionLogs, plannedSessions, templates, settings, growth, today]);
 }
 
 /**

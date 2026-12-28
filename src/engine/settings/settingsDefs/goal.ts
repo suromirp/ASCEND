@@ -3,6 +3,7 @@ import { B, def } from './parts';
 import type { SettingDef } from './types';
 import { SHELTER_CHOICE_OPTIONS } from '../../../data/shelterOptions';
 import { ladderText } from '../../../text/ladder';
+import { startText } from '../../../text/start';
 
 export const GOAL_CHOICES = {
   rustigeInstap: def({
@@ -325,6 +326,15 @@ export const GOAL: SettingDef[] = [
     helpKey: 'doelZonderDatum',
     choice: { key: 'doelZonderDatum', def: GOAL_CHOICES.doelZonderDatum },
     showWhen: [B.noGoal],
+  },
+  {
+    id: 'tijd-bij-start',
+    page: 'doel',
+    place: { row: true },
+    title: startText.time.setting.title,
+    note: startText.time.setting.note,
+    keywords: ['tijd', 'start', 'tempo'],
+    showWhen: [B.saidTime],
   },
   {
     id: 'klaar-weging',

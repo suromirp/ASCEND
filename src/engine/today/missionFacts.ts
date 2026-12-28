@@ -1,12 +1,12 @@
 // With a test run the pace from that test replaces the general hint ("Praten kan"). Without a test the general fact
 // stays and no pace is made up.
 
+import { testSource } from '../running/saidRaceTime';
 import { briefingText } from '../../text/briefing';
 import { runRouteText } from '../../text/runRoute';
 import type { BriefFact, SessionBrief } from './sessionBrief';
 import { formatPace, paceForTemplate, type PaceRange, type RacePaces } from '../running/racePaces';
 import type { MeasuredEasy } from '../running/easyAim';
-import { formatDateNL } from '../../utils/dates';
 import { kmWithClimb } from '../route/planner/runTime';
 import { idHasRole } from '../planning/templateRoles';
 import { indoorText } from '../../text/indoor';
@@ -77,7 +77,7 @@ export function trainingPace(templateId: string, paces: RacePaces | undefined, m
   // The real pace of recent runs gives a better distance than the pace of the test.
   const km = continuous ? distanceLine(minutes, recentPace ?? range, recentPace ? (recentRuns ?? true) : false, climbM) : undefined;
   if (measured && continuous && range === paces.easy) return { range, note: [briefingText.aim.source(measured.runs), km].filter(Boolean).join(' ') };
-  return { range, note: `Tempo uit je testloop van ${formatDateNL(paces.test.date)}.${km ? ` ${km}` : ''}` };
+  return { range, note: `Tempo uit ${testSource(paces.test, 'run')}.${km ? ` ${km}` : ''}` };
 }
 
 // "6:45 tot 7:40", without a unit, in the language of the app.

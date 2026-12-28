@@ -43,7 +43,7 @@ describe('easyAim', () => {
   it('heart rate leads as long as the pace is an estimate', () => {
     const aim = easyAim(paces.easy, undefined, hr);
     expect(aim?.lead).toBe('136 tot 150');
-    expect(aim?.line).toContain('geschat uit je testloop');
+    expect(aim?.line).toContain('geschat uit een tijd die je eerder liep');
   });
   it('without your own zones the pace stays large and says that it is an estimate', () => {
     expect(easyAim(paces.easy, undefined, undefined)).toEqual({ line: text.aim.fromTest });

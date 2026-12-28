@@ -2,6 +2,7 @@
 // half marathon (Vickers and Vertosick 2016). A 5 km test varies 3 to 4% (Brazilian track study, n = 31),
 // so closer tests are the same. Pure.
 
+import type { SaidRaceTime } from './saidRaceTime';
 import type { SessionLog } from '../../models/training';
 import type { BestEffort } from '../../models/sessionMeasures';
 import type { TestJudgment } from '../../models/testJudgment';
@@ -35,8 +36,8 @@ export interface TestResult {
   minutes: number;
   /** The log this result comes from. */
   logId?: string;
-  /** 'effort': the fastest stretch from the series; 'whole' (also when absent): the whole log. */
-  basis?: 'effort' | 'whole';
+  /** 'effort': the fastest stretch from the series; 'whole' (also when absent): the whole log; 'said': the time you gave at the start. */
+  basis?: 'effort' | 'whole' | 'said';
   wholeKm?: number;
   wholeMinutes?: number;
   /** Stops inside the fastest stretch, when left out. */
@@ -151,6 +152,8 @@ export interface TestJudgmentOptions {
   ask?: boolean;
   /** Your own templates, so they drop out of the yardstick too. */
   templates?: Iterable<RoleCarrier>;
+  /** The time you gave at the start. Only the paces and the expected time read it (testsOrSaid), never the tests. */
+  said?: SaidRaceTime;
 }
 
 export interface CountedTests {

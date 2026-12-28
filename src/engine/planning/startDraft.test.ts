@@ -29,9 +29,15 @@ describe('the kept answers of the start', () => {
     expect(readStartDraft({ answers: { ...answers, allowedDays: [1, 2, 3, 4, 5, 6, 7] }, step: 'days', day: TODAY }, TODAY)?.answers.allowedDays).toEqual([]);
     // What was left in it may be the days you did not want, so the question comes back.
     const old = readStartDraft({ answers: { ...answers, allowedDays: [2, 4, 6, 7] }, step: 'time', day: TODAY }, TODAY);
-    expect(old).toMatchObject({ step: 'which', answers: { allowedDays: [] } });
+    expect(old).toMatchObject({ step: 'days', answers: { allowedDays: [] } });
     const own = { ...answers, allowedDays: [1, 3, 5], tapped: { days: true as const } };
     expect(readStartDraft({ answers: own, step: 'time', day: TODAY }, TODAY)).toMatchObject({ step: 'time', answers: { allowedDays: [1, 3, 5] } });
+  });
+  it('of an older version stood on a question that is gone now', () => {
+    const own = { ...answers, allowedDays: [1, 3, 5], tapped: { days: true as const } };
+    for (const [was, now] of [['target', 'goal'], ['which', 'days'], ['figure', 'strengthExperience']]) {
+      expect(readStartDraft({ answers: own, step: was as never, day: TODAY }, TODAY)?.step).toBe(now);
+    }
   });
   it('keep a start next week only as long as that is next week', () => {
     const draft = { answers: { ...answers, startOn: '2027-01-11', tapped: { begin: true as const } }, step: 'days' as const, day: TODAY };

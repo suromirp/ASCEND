@@ -29,7 +29,8 @@ export function longestHike(logs: readonly SessionLog[], today: string): { minut
   return hikes.length === 0 ? undefined : { minutes: Math.max(...hikes.map((l) => l.durationMinutes)), km: Math.max(...hikes.map((l) => (l.outdoorData ?? l.cardioData)?.distanceKm ?? 0)) };
 }
 
-export const weekendStepFor = (logs: readonly SessionLog[], today: string, monday: string): WeekendStep => ({ from: monday, longest: longestHike(logs, today)?.minutes ?? 0 });
+/** `said`: the longest hike as you gave it at the start, for the hikes the app does not know. */
+export const weekendStepFor = (logs: readonly SessionLog[], today: string, monday: string, said = 0): WeekendStep => ({ from: monday, longest: Math.max(said, longestHike(logs, today)?.minutes ?? 0) });
 
 /** Undefined for anything a back-up damaged. */
 export function readWeekendStep(program: Pick<Program, 'weekendStep'> | null | undefined): WeekendStep | undefined {

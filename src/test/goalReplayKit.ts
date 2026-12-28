@@ -215,7 +215,7 @@ async function say(input: HorizonChangeInput, today: string, withUndo: boolean):
 
 async function startPlan(answers: StartAnswers, today: string): Promise<Added> {
   const f = await facts();
-  const setup = buildFirstPlan(answers, f.templates, today, new Date().toISOString(), undefined, { figureSource: undefined, ...knownAtStart(f.settings, f.logs) });
+  const setup = buildFirstPlan(answers, f.templates, today, new Date().toISOString(), undefined, knownAtStart(f.settings, f.logs));
   const added = await say({
     title: setup.title, why: 'Volgt je antwoorden.', explanation: 'Test.', trigger: 'goal_created', notes: setup.lines, program: setup.program, goals: setup.goals, settings: startSettingsPatch(setup),
     firstPlan: { milestones: setup.milestones, strategy: setup.strategy, allowedDays: setup.allowedDays, restDay: setup.settings.restDay, text: setup.text },

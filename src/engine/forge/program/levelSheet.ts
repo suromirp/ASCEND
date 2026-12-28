@@ -4,8 +4,8 @@
 
 import type { StrengthLevel } from '../../../data/goalGrowth';
 import type { SessionLog } from '../../../models/training';
-import { STRENGTH_EXPERIENCE_CHOICES, type StartStrengthSteps } from '../../planning/firstPlan';
-import { resolveFigure, type Figure } from '../../settings/figureSettings';
+import { STRENGTH_EXPERIENCE_CHOICES } from '../../planning/firstPlan';
+import type { Figure } from '../../settings/figureSettings';
 import type { StrengthMilestoneRow } from '../../../models/strengthMilestone';
 import { partRowsIfOn, type PartRow } from './levelParts';
 import { levelLabel, levelNow, levelProposal, resolveLevelMode, levelReasonLine, proposalText, type LevelProposal, type ProposalText } from './strengthLevel';
@@ -62,14 +62,6 @@ export function levelSheetView(args: { settings: Pick<StrengthSettings, 'levelHi
 
 /** "Je niveau: Gevorderd." */
 export const levelStepLine = (level: StrengthLevel): string => `Je niveau: ${levelLabel(level)}.`;
-
-/**
- * Whether the first plan asks for the experience: strength is chosen, and the figure is unknown (the fallback of
- * resolveFigure).
- */
-export function startStrengthSteps(strength: boolean | undefined, settings: { figure?: unknown } | undefined): StartStrengthSteps {
-  return { strength: strength === true, figureFallback: resolveFigure(settings).source === 'fallback' };
-}
 
 /**
  * The answer to the experience question goes along in the strength model of the first proposal: one entry at the end,

@@ -27,7 +27,12 @@ const EASY_RUN = 'tpl_easy_run';
 
 export type OwnRun = NonNullable<Program['ownRun']>;
 
-export function ownRunFor(answer: RunNow | undefined, monday: string): OwnRun | undefined {
+// Around an hour the ordinary plan already fits.
+const FITS_FROM = 50;
+
+/** `minutes`: your longest run itself, when you gave its kilometres. */
+export function ownRunFor(answer: RunNow | undefined, monday: string, minutes?: number): OwnRun | undefined {
+  if (minutes !== undefined) return minutes >= FITS_FROM && minutes <= LONG_RUN_WAVE.heaviest ? undefined : { from: monday, longest: Math.min(240, Math.max(15, minutes)) };
   const longest = answer && LONGEST[answer];
   return longest ? { from: monday, longest } : undefined;
 }
