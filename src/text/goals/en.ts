@@ -22,7 +22,7 @@ export const en: GoalsText = {
     race: (weeks, needed, day, name, shorter) =>
       `${span(weeks)} is too short to build up calmly to a ${name}: count on about ${needed} weeks. Better is a day from ${day} on${shorter ? `, or a ${shorter} first` : ''}. If you keep this day, run easy and walk parts of it.`,
     raceOpen: (weeks, name) =>
-      `${span(weeks)} is too short to build up calmly to a ${name}. Later I ask what you run now; your proposal is worked out from that.`,
+      `${span(weeks)} is too short to build up calmly to a ${name}. Further on you fill in what you run now, and then your plan shows what does fit.`,
     trek: (weeks, needed, day) =>
       `${span(weeks)} is too short to get used to long days with a pack: count on about ${needed} weeks. Better is to leave from ${day} on. If you keep this date, choose shorter days and a lighter pack.`,
     trekShort: 'For a trek of three days at most you need fewer weeks.',

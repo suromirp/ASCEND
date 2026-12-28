@@ -76,6 +76,12 @@ export function adviceDays(goal: StartGoalKind): { days: number; reason: string 
   return { days: 3, reason: 'Drie dagen is genoeg om sterk en fit te blijven, en het blijft goed vol te houden.' };
 }
 
+/** How many of these days can hold a training: one weekday stays free for rest, and six is the most. */
+export function trainableDays(allowed: readonly number[]): number {
+  const weekdays = allowed.filter((d) => d <= 5).length;
+  return Math.min(MAX_DAYS, allowed.length - weekdays + Math.min(4, weekdays));
+}
+
 export function maxDaysWithoutStrength(): number {
   return CARDIO.length;
 }
@@ -179,7 +185,7 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
   const possible = keptFor(input, MAX_DAYS, has).length;
   if (!input.strength && count > possible) {
     // Days and not trainings: a walk is one of them, and Week shows it as a rest day.
-    notes.push(`Zonder krachttraining plan ik hoogstens ${possible} dagen per week.`);
+    notes.push(`Zonder krachttraining train je hoogstens ${possible} dagen per week.`);
   }
   count = Math.min(count, possible);
   if (allowed.length < count) {
@@ -187,8 +193,7 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
     count = allowed.length;
   }
   // One weekday must stay free for rest, so of all five at most four can be used.
-  const weekdaysAllowed = allowed.filter((d) => d <= 5).length;
-  const fits = allowed.length - weekdaysAllowed + (weekdaysAllowed === 5 ? 4 : weekdaysAllowed);
+  const fits = trainableDays(allowed);
   if (count > fits) {
     notes.push(`Eén doordeweekse dag blijft vrij voor rust, dus het ${fits === 1 ? 'is' : 'zijn'} ${fits} ${fits === 1 ? 'dag' : 'dagen'} geworden.`);
     count = fits;

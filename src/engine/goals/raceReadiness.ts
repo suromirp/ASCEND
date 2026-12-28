@@ -139,7 +139,7 @@ function speedAt(goal: TrainingGoal, logs: SessionLog[], date: string, options: 
 
   // The fast end is the growth of the meter, counted from today, so the two never contradict.
   const forecast = goal.status === 'active' && !paces.doubtful
-    ? raceForecast({ expectedMinutes: expected, targetMinutes: target, km, raceDate: goal.targetDate, today: date, testDate: paces.test.date, growth: options.growth, habit: options.habit })
+    ? raceForecast({ expectedMinutes: expected, targetMinutes: target, km, raceDate: goal.targetDate, today: date, testDate: paces.test.date, said: paces.test.basis === 'said', growth: options.growth, habit: options.habit })
     : undefined;
 
   const kmText = formatNumberNL(paces.test.km, Number.isInteger(paces.test.km) ? 0 : 1);
@@ -149,7 +149,7 @@ function speedAt(goal: TrainingGoal, logs: SessionLog[], date: string, options: 
     : paces.test.basis === 'said'
     ? inDutch(() => startText.time.source.line(kmText, clock(paces.test.minutes)))
     : `Uit je hele loop van ${kmText} km op ${formatShortDateNL(paces.test.date)} (${clock(paces.test.minutes)}).`;
-  const basisLine = age >= OLD_TEST_WEEKS ? `${basis} ${raceForecastText.testAge(age)}` : basis;
+  const basisLine = age >= OLD_TEST_WEEKS ? `${basis} ${paces.test.basis === 'said' ? inDutch(() => startText.time.age(age)) : raceForecastText.testAge(age)}` : basis;
 
   return {
     facts: { status: 'counted', targetMinutes: target, expectedMinutes: expected, nowLine, basisLine, weeksOfWork: work,

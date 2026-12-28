@@ -31,10 +31,15 @@ const PHASE_COLOR_SOFT: Record<string, string> = {
 const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weken'}`;
 
 /** The time you gave at the start: correct it or take it away. Only your paces and the expected time read it. */
+// The field shows its own message. Always the same function, or the field starts over at every change.
+const NOTHING = () => undefined;
+
 export function SaidTimeSheet({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings } = useAppData();
   // What stood here when the sheet opened: the field keeps its place while you clear it.
   const [said] = useState(() => readSaidRaceTime(settings.saidRaceTime));
+  // Empty while you type.
+  const [typed, setTyped] = useState(said?.minutes);
   if (!said) return null;
   const text = startText.time;
   return (
@@ -42,8 +47,8 @@ export function SaidTimeSheet({ onClose }: { onClose: () => void }) {
       {(close) => (
         <>
           <RaceTimeField
-            label={text.field(startText.run.km(formatNumberNL(said.km)))} km={said.km} value={said.minutes} onProblem={() => undefined}
-            onChange={(minutes) => { if (minutes !== undefined) void updateSettings({ saidRaceTime: { ...said, minutes } }); }}
+            label={text.field(startText.run.km(formatNumberNL(said.km)))} km={said.km} value={typed} onProblem={NOTHING}
+            onChange={(minutes) => { setTyped(minutes); if (minutes !== undefined) void updateSettings({ saidRaceTime: { ...said, minutes } }); }}
           />
           <div className="st-btns">
             <button type="button" className="st-btn" onClick={() => { haptics.tap(); void updateSettings({ saidRaceTime: undefined }); close(); }}>{text.setting.remove}</button>

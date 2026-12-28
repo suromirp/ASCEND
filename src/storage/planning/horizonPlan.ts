@@ -13,6 +13,8 @@ import { acceptConflicts, applyResolution, conflictsForGoals, newConflicts, type
 import { isPlainWalk } from '../../engine/history/sports';
 import { makeId } from '../../utils/id';
 import { addDays, isoWeekday, mondayOfWeek, todayISO } from '../../utils/dates';
+import { painLine, type StartComplaint } from '../../engine/planning/startNow';
+import { painSpotAdvice } from '../../engine/body/painProposal';
 import { firstPlanLines, type FirstWeekRow } from '../../engine/planning/firstPlan';
 import { plannedMinutesOf, resolveVariantDuration, withDurationScope, withFixedMinutesOf, type DurationScope } from '../../engine/planning/substitutions';
 import { currentRaceLadder, hikeChangeLine } from '../../engine/today/calmStart';
@@ -210,7 +212,11 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   // shows.
   const text = input.firstPlan?.text;
   const week = text ? textWeek(stored, today) : undefined;
-  const lines = text && week ? firstPlanLines(text, weekRows(done.run.after, templates, week.from), week.only, (input.settings?.restDayMode ?? (await SettingsRepo.get()).restDayMode) ?? 'rest') : (input.notes ?? []);
+  const settingsNow = await SettingsRepo.get();
+  const hurts = (complaint: StartComplaint, asOf: string) => withDurationScope(registers, () => painSpotAdvice({
+    asOf, injuries: [{ ...complaint, id: 'start' }], logs, plannedSessions: done.run.after, templates, program: done.run.program, respondedIds: new Set<string>(), illnessEpisodes: settingsNow.illnessEpisodes,
+  })).length > 0;
+  const lines = text && week ? [...firstPlanLines(text, weekRows(done.run.after, templates, week.from), week.only, input.settings?.restDayMode ?? settingsNow.restDayMode ?? 'rest'), ...painLine(text.pain, today, text.starts ?? today, hurts)] : (input.notes ?? []);
   const weekends = await weekendNotes(input, programs[0], { program: done.run.program, planned: done.run.after }, templates, registers, today);
   const next = { program: done.run.program, templates, sessions: done.run.after, scope: registers };
   const routeLines = consent.routeLines({ program: programs[0], templates: templatesNow, sessions: stored }, next);

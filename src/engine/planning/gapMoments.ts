@@ -9,6 +9,8 @@ import { goalDetailsOf, isRaceGoal } from '../goals/goalLabels';
 import { raceForecast, type RunHabit } from '../running/raceForecast';
 import { formatPace, raceOutlook, type RaceOutlook, type RacePaces } from '../running/racePaces';
 import { formatRaceTime, RIEGEL_MAX_KM, TEST_NOISE } from '../running/racePrediction';
+import { startText } from '../../text/start';
+import { inDutch } from '../../text/language';
 import { RACE_BLOCK_WEEKS } from '../running/raceBlock';
 
 // Absent or unknown means at the fixed moments, the advice.
@@ -65,7 +67,7 @@ export interface GapInput {
 
 // The same range as the card on Ascend.
 const forecastOf = (i: GapInput, expectedMinutes: number) => (i.targetMinutes && i.raceDate && i.paces
-  ? raceForecast({ expectedMinutes, targetMinutes: i.targetMinutes, km: i.km, raceDate: i.raceDate, today: i.today, testDate: i.paces.test.date, growth: i.growth, habit: i.habit })
+  ? raceForecast({ expectedMinutes, targetMinutes: i.targetMinutes, km: i.km, raceDate: i.raceDate, today: i.today, testDate: i.paces.test.date, said: i.paces.test.basis === 'said', growth: i.growth, habit: i.habit })
   : undefined);
 
 /**
@@ -99,7 +101,7 @@ export function newTestSentence(i: NewTestInput): string | undefined {
   const faster = diff / before.expected > GAP_NEWS_SHIFT;
   const entersBand = !before.outlook.holds && now.outlook.holds;
   if (!((faster && !now.outlook.holds) || entersBand)) return undefined;
-  return `Deze test zet je verwachte tijd op ${formatRaceTime(now.expected)}, ${formatRaceTime(diff)} sneller dan de vorige. ${forecastOf(i, now.expected)?.range ?? ''}`.trim();
+  return `Deze test zet je verwachte tijd op ${formatRaceTime(now.expected)}, ${formatRaceTime(diff)} sneller dan ${i.previous?.test.basis === 'said' ? inDutch(() => startText.time.source.said) : 'de vorige'}. ${forecastOf(i, now.expected)?.range ?? ''}`.trim();
 }
 
 /**

@@ -15,30 +15,37 @@ import { requirementsFromDetails } from '../goals/goalReadiness';
 import { exampleRoute, packFor } from '../goals/trekGoalView';
 import { kindForShelter, SHELTER_ADVICE, type TrekShelter } from '../route/trekShelter';
 import type { RunNow } from '../running/ownRunStart';
+import { raceTimeText } from '../goals/raceTimeInput';
 import { raceForecast } from '../running/raceForecast';
+import { formatPaceRange, racePaces } from '../running/racePaces';
 import { predictionRange } from '../running/racePrediction';
-import type { SaidRaceTime } from '../running/saidRaceTime';
+import { SAID_KM, type SaidRaceTime } from '../running/saidRaceTime';
 import { sortPeriods } from '../week/leave';
 
-/** Kilometres in an ordinary week. `longest` is the longest run such a week usually has, which the question opens on. */
+/** Kilometres in an ordinary week. `longest` is the longest run such a week usually has, which the question opens on; `most` is all of it in one run. */
 export const WEEK_KM = [
-  { id: 'to10', longest: 5 },
-  { id: 'to20', longest: 8 },
-  { id: 'to30', longest: 12 },
-  { id: 'to45', longest: 15 },
-  { id: 'more', longest: 18 },
+  { id: 'to10', longest: 5, most: 10 },
+  { id: 'to20', longest: 8, most: 20 },
+  { id: 'to30', longest: 12, most: 30 },
+  { id: 'to45', longest: 15, most: 40 },
+  { id: 'more', longest: 18, most: 40 },
 ] as const;
 export type WeekKm = (typeof WEEK_KM)[number]['id'];
-export const LONGEST_KM = { least: 1, most: 40 } as const;
+export const LEAST_KM = 1;
 
 /** The longest hike of the last month, in the fewest minutes that answer stands for: too long a first hike does harm. */
 export const HIKE_NOW = [
-  { id: 'to1', minutes: 45 },
   { id: 'to2', minutes: 60 },
   { id: 'to4', minutes: 120 },
   { id: 'more', minutes: 240 },
 ] as const;
 export type HikeNow = (typeof HIKE_NOW)[number]['id'];
+// The hiking weekends read a hike of the last eight weeks (weekendHikes.ts#HIKE_DAYS), and they begin six weeks before
+// the trek. Further away the answer would change nothing.
+const HIKE_ASK_WEEKS = 14;
+/** Whether what you hike now still decides something in the plan toward this day. */
+export const hikeCounts = (goalDate: string | undefined, today: string): boolean => !!goalDate && goalDate <= addDays(today, 7 * HIKE_ASK_WEEKS);
+
 export const hikeMinutes = (answer: HikeNow | undefined): number => HIKE_NOW.find((h) => h.id === answer)?.minutes ?? 0;
 
 /** The spots of the question, with the names Lichaam has (data/bodyAreas.ts). */
@@ -110,14 +117,41 @@ export function startComplaint(pain: NowAnswers['pain'], today: string): Omit<In
   return { date: today, bodyPart: pain.spot, severity: painSeverity({ area: pain.spot, score: pain.score }) ?? 'licht' };
 }
 
-/** What these answers add to the lines of the proposal. */
-export function nowLines({ home, pain, today }: { home?: LeavePeriod[]; pain?: NowAnswers['pain']; today: string }): string[] {
-  const complaint = startComplaint(pain, today);
+const clockOf = (minutes: number): string => raceTimeText(minutes).replace(/^(\d+:\d\d):00$/, '$1');
+/** A time without more precision than an estimate has: whole minutes from an hour on, else ten seconds. */
+export const aboutTime = (minutes: number): string => clockOf(minutes >= 60 ? Math.round(minutes) : Math.round(minutes * 6) / 6);
+
+/** What you said about your runs, as the proposal repeats it. */
+export function runLines(answers: Pick<NowAnswers, 'weekKm' | 'longestKm' | 'recent' | 'goalMinutes'>, km: number, date: string | undefined, today: string): string[] {
+  const { weekKm, longestKm, recent, goalMinutes } = answers;
+  const range = startRange({ recent, goalMinutes, km, date, today });
+  const paces = recent && racePaces([{ ...recent, date: today }], km);
+  return inDutch(() => {
+    const { run, time } = startText;
+    const goal = goalMinutes === undefined ? undefined : clockOf(goalMinutes);
+    return [
+      ...(weekKm && longestKm !== undefined ? [run.now(run[weekKm], run.km(longestKm))] : []),
+      ...(recent && paces ? [time.easy(recent.km === SAID_KM[2] ? time.halfFull : run.km(recent.km), clockOf(recent.minutes), formatPaceRange(paces.easy))] : []),
+      ...(!goal ? [] : [range ? time.aim[range.tooFast ? 'fast' : 'ok'](goal, aboutTime(range.from), aboutTime(range.to)) : time.aim.only(goal)]),
+    ];
+  });
+}
+
+/** What strength at home means for the plan. `asked` without `home`: a period of your own is in the way. */
+export function homeLines({ asked, home, sessions, today }: { asked: boolean; home?: LeavePeriod[]; sessions: number; today: string }): string[] {
+  if (!asked) return [];
   const last = home?.find((p) => p.noGym?.strength === 'bodyweight' && p.noGym.amount === 'normal' && p.endDate >= today);
-  return inDutch(() => [
-    ...(last ? [startText.place.line(formatDateNL(last.endDate))] : []),
-    ...(complaint && complaint.severity !== 'licht' && pain?.spot ? [startText.pain.after(startText.pain.spots[pain.spot].toLowerCase())] : []),
-  ]);
+  return inDutch(() => (last ? [startText.place.line(formatDateNL(last.endDate)), ...(sessions > 1 ? [startText.place.apart] : [])] : [startText.place.own]));
+}
+
+export type StartComplaint = NonNullable<ReturnType<typeof startComplaint>>;
+
+/** What your pain does to the plan you are about to agree to. `advise`: the proposals of that complaint on a day. */
+export function painLine(complaint: StartComplaint | undefined, today: string, starts: string, advise: (complaint: StartComplaint, day: string) => boolean): string[] {
+  const spot = PAIN_SPOTS.find((s) => s === complaint?.bodyPart);
+  if (!complaint || !spot || complaint.severity === 'licht') return [];
+  const kind = advise(complaint, today) ? 'after' : starts > today && advise(complaint, starts) ? 'later' : 'kept';
+  return inDutch(() => [startText.pain[kind](startText.pain.spots[spot].toLowerCase())]);
 }
 
 export interface StartRange {

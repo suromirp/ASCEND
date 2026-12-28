@@ -26,7 +26,7 @@ describe('zoneGuide', () => {
     expect(g.rows[4].pace).toBeUndefined();
     expect(g.rows[1].pace).toMatch(/^\d:\d\d tot \d:\d\d \/km$/);
     expect(g.rows[2].pace).not.toBe(g.rows[1].pace);
-    expect(g.source).toEqual([ZONE_GUIDE_TEXT.noHr, ZONE_GUIDE_TEXT.pace('2026-11-01')]);
+    expect(g.source).toEqual([ZONE_GUIDE_TEXT.noHr, 'Tempo: geschat uit je testloop van 1 november.']);
     expect(g.ownHr).toBe(false);
     expect(g.todayBpm).toBeUndefined();
   });

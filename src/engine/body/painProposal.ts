@@ -85,7 +85,7 @@ export function painDateOf(note: InjuryNote, logs: AdviceInputs['logs'], asOf: s
 
 const lower = (s: string) => s.toLowerCase();
 
-export function painSpotAdvice(inputs: AdviceInputs): Advice[] {
+export function painSpotAdvice(inputs: Pick<AdviceInputs, 'asOf' | 'illnessEpisodes' | 'templates' | 'logs' | 'injuries' | 'respondedIds' | 'plannedSessions' | 'program'>): Advice[] {
   if (!mayPropose(inputs.asOf, inputs.illnessEpisodes)) return [];
   const byId = new Map(inputs.templates.map((t) => [t.id, t]));
   const logged = new Set(inputs.logs.map((l) => l.plannedSessionId).filter(Boolean));

@@ -9,6 +9,8 @@ import { addDays, daysBetween, formatDateNL, mondayOfWeek } from '../../utils/da
 import { formatNumberNL } from '../../utils/number';
 import { logSport } from '../history/sports';
 import { raceForecastText } from '../../text/raceForecast';
+import { startText } from '../../text/start';
+import { inDutch } from '../../text/language';
 import { runsInUsualWeek } from './raceLeadInOffer';
 import { outlookWeeksSaid, raceOutlook } from './racePaces';
 import { formatRaceTime, PREDICTION_SPREAD } from './racePrediction';
@@ -71,6 +73,8 @@ export interface ForecastInput {
   raceDate: string;
   today: string;
   testDate: string;
+  /** The time you gave at the start, instead of a test. */
+  said?: boolean;
   growth?: GrowthChoice;
   habit?: RunHabit;
 }
@@ -118,7 +122,7 @@ export function raceForecast(i: ForecastInput): RaceForecast | undefined {
     restsOn: asNow <= spread ? raceForecastText.restsOnSpread : often ? raceForecastText.restsOnRuns : raceForecastText.restsOnGrowth,
     help: weeks < LAST_WEEKS ? undefined
       : often && done ? raceForecastText.help.often(done, often.planned)
-      : testAgeWeeks(i.testDate, i.today) >= OLD_TEST_WEEKS ? raceForecastText.help.test
+      : testAgeWeeks(i.testDate, i.today) >= OLD_TEST_WEEKS ? (i.said ? inDutch(() => startText.time.old) : raceForecastText.help.test)
       : i.habit ? raceForecastText.help.keep : undefined,
   };
 }

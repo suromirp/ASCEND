@@ -29,13 +29,13 @@ export const en: LadderText = {
   running: {
     short: (first) => `Your long run starts at ${first} minutes and gets longer step by step.`,
     long: (first, third) => `Your long run starts at ${first} minutes and is ${third} minutes in week 3.`,
-    unknown: (first) => `Your long run starts at ${first} minutes, because I see no runs of yours in the last month. It gets longer step by step, until you reach your weekly minutes.`,
+    unknown: (first) => `Your long run starts at ${first} minutes, because you logged no run in the last month. It gets longer step by step, until you reach your weekly minutes.`,
     unknownRace: 'Your long run starts short, because your log holds no run from the last month. After that it gets longer step by step.',
-    unknownNow: 'Your long run starts short, because I see no runs of yours in the last month. It gets longer step by step, until you reach your weekly minutes.',
+    unknownNow: 'Your long run starts short, because you logged no run in the last month. It gets longer step by step, until you reach your weekly minutes.',
     oneStrength: 'You already run a lot: three days of running, and strength once for your whole body.',
     thirdRun: 'Three runs a week for your race, and strength once for your whole body. Rather have strength twice? Then choose five days.',
   },
-  lastQuestion: 'One more question. It decides how easy your first weeks are, so only you can answer it.',
+  calmDepends: 'Your answer decides how easy your first weeks are.',
   ask: {
     title: 'Have you been training regularly lately?',
     regular: 'Yes',

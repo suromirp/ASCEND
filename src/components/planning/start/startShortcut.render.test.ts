@@ -56,6 +56,7 @@ function Host({ first }: { first: StartAnswers }) {
 async function open(first: Partial<StartAnswers>) {
   await act(async () => root.render(createElement(Host, { first: { tapped: { goal: true, race: true }, ...defaultAnswers(first.goal), ...first } })));
 }
+const PAIN = 'Heb je nu ergens last van?';
 const text = () => document.body.textContent ?? '';
 async function tap(label: string) {
   const all = [...document.querySelectorAll<HTMLElement>('button, [role="radio"]')];
@@ -74,6 +75,13 @@ async function toTime(until = SKIP) {
     else if (document.querySelector<HTMLInputElement>('input[type="date"]')) await tap('Nog geen datum');
     else await act(async () => document.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')!.click());
   }
+}
+// The last question: nothing hurts.
+async function finish() {
+  if (next()) await tap('Volgende');
+  expect(text()).toContain(PAIN);
+  await tap('Nee');
+  await tap('Bekijk je plan');
 }
 const input = () => data.asked[0] as HorizonChangeInput;
 const logs = (perWeek: number): SessionLog[] => Array.from({ length: 8 * perWeek }, (_, i) => ({
@@ -98,7 +106,7 @@ describe('the shortcut of the start', () => {
     await tap(SKIP);
     await tap('Ik loop nog niet');
     await tap('Nee, ik begin net of opnieuw');
-    await tap('Bekijk je plan');
+    await finish();
     expect(input().settings).toMatchObject({ calmStart: mondayOfWeek(todayISO()), calmLadder: 'gentle' });
     expect(input().program?.ownRun).toBeUndefined();
   });
@@ -109,7 +117,7 @@ describe('the shortcut of the start', () => {
     await tap(SKIP);
     await tap('10 tot 20');
     await tap('Een kilometer meer');
-    await tap('Bekijk je plan');
+    await finish();
     expect(input().settings?.calmLadder).toBeUndefined();
     expect(input().program?.ownRun).toBeUndefined();
   });
@@ -120,7 +128,7 @@ describe('the shortcut of the start', () => {
       await toTime();
       await tap(SKIP);
       await tap(label);
-      await tap('Bekijk je plan');
+      await finish();
       expect(input().settings?.calmLadder).toBeUndefined();
       expect(input().program?.ownRun).toEqual({ from: mondayOfWeek(todayISO()), longest });
     });
@@ -133,7 +141,7 @@ describe('the shortcut of the start', () => {
     await tap('Ik loop nog niet');
     expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
     await tap('Ja');
-    await tap('Bekijk je plan');
+    await finish();
     expect(input().settings?.calmLadder).toBe('gentle');
   });
 
@@ -147,11 +155,12 @@ describe('the shortcut of the start', () => {
     expect(text()).toContain('Wil je ook krachttraining?');
   });
 
-  it('asks nothing more when the log shows regular training', async () => {
+  it('asks only what hurts when the log shows regular training', async () => {
     data.logs = logs(3);
     await open({ goal: 'race', race: '10k', goalDate: RACE_DAY });
     await toTime();
     await tap(SKIP);
+    await finish();
     expect(data.asked).toHaveLength(1);
   });
 
@@ -168,6 +177,7 @@ describe('the shortcut of the start', () => {
     await open({ goal: 'trek', shelter: 'hut', goalDate: RACE_DAY });
     await toTime();
     await tap(SKIP);
+    await finish();
     expect((input().goals?.[0]?.details as { shelter?: string } | undefined)?.shelter).toBe('hut');
   });
 
@@ -184,7 +194,7 @@ describe('the shortcut of the start', () => {
     await tap(SKIP);
     await tap('Ik loop nog niet');
     await tap('Nee, ik begin net of opnieuw');
-    await tap('Bekijk je plan');
+    await finish();
     expect(input().settings).toMatchObject({ calmStart: mondayOfWeek(todayISO()), calmLadder: 'gentle' });
     expect(input().firstPlan?.text?.tail.join(' ')).toContain('Je begint met wandelen en joggen');
   });
@@ -195,7 +205,7 @@ describe('the shortcut of the start', () => {
     await toTime();
     await tap(SKIP);
     await tap('Na een pauze');
-    await tap('Bekijk je plan');
+    await finish();
     expect(input().settings).toMatchObject({ calmStart: mondayOfWeek(todayISO()), calmLadder: 'gentle' });
     expect(input().firstPlan?.text?.tail.join(' ')).toContain('Tot je tocht geen tempo');
   });
@@ -284,16 +294,25 @@ describe('the days and the week you begin', () => {
     await tap('Volgende');
     await tap(SKIP);
     await tap('Ja');
-    await tap('Bekijk je plan');
+    await finish();
     expect(input().firstPlan).toMatchObject({ allowedDays: ['mon', 'wed', 'fri'] });
   });
 
   it('two days are few for a race, and seven are more than you train', async () => {
     await toDays({ goal: 'race', race: '10k', goalDate: RACE_DAY });
     for (const day of [2, 6]) await dayTap(day);
-    expect(text()).toContain('Je traint 2 dagen. Voor 10 km is 4 dagen beter.');
+    expect(text()).toContain('Je traint 2 dagen. Voor 10 km zijn 4 dagen beter.');
     for (const day of [1, 3, 4, 5, 7]) await dayTap(day);
     expect(text()).toContain('Je koos 7 dagen en traint er 6.');
+  });
+
+  it('names the days that are left with the free weekday, and asks more days for a longer race', async () => {
+    await toDays({ goal: 'race', race: 'full', goalDate: RACE_DAY });
+    for (const day of [1, 3, 6]) await dayTap(day);
+    expect(text()).toContain('Je traint 3 dagen. Voor een hele marathon zijn 4 dagen beter.');
+    await dayTap(6);
+    for (const day of [2, 4, 5]) await dayTap(day);
+    expect(text()).toContain('Je koos 5 dagen en traint er 4.');
   });
 
   it('lets the app choose, and says so when you come back', async () => {
@@ -321,6 +340,7 @@ describe('the days and the week you begin', () => {
     await toDays({ goal: 'race', race: '10k', goalDate: RACE_DAY }, sunday ? 'Morgen' : 'Volgende week');
     await tap(PICK);
     await tap(SKIP);
+    await finish();
     expect(input().program?.startDate).toBe(addDays(mondayOfWeek(todayISO()), 7));
   });
 });
@@ -358,6 +378,17 @@ describe('what you do and feel now', () => {
     expect(input().goals?.[0]).toMatchObject({ requirements: [{ target: { amount: 10 } }, { kind: 'targetTime', target: { amount: 40, unit: 'min' } }] });
   });
 
+  it('the shortcut after going back keeps every answer about you', async () => {
+    await toRaceTime();
+    await type(0, '45:00');
+    await tap('Volgende');
+    await tap('Knie');
+    for (let i = 0; i < 4; i++) await tap('Terug');
+    await tap(SKIP);
+    expect(input().goals?.[0]).toMatchObject({ requirements: [{}, { kind: 'targetTime', target: { amount: 45 } }] });
+    expect(input().firstPlan?.text?.pain).toMatchObject({ bodyPart: 'Knie' });
+  });
+
   it('without a time nothing of it is stored', async () => {
     await toRaceTime();
     await tap('Ik loop niet op tijd');
@@ -376,7 +407,7 @@ describe('what you do and feel now', () => {
       await tap('Geen vaste grens');
       await tap('Nee, zonder');
       await tap(spot);
-      if (spot === 'Knie') { expect(text()).toContain('Na je plan krijg je een voorstel'); await tap('Minder pijn'); await tap('Minder pijn'); expect(text()).toContain('Daar kun je gewoon mee beginnen'); }
+      if (spot === 'Knie') { expect(text()).toContain('dan krijg je daar na je plan een voorstel voor'); await tap('Minder pijn'); await tap('Minder pijn'); expect(text()).toContain('Daar kun je gewoon mee beginnen'); }
       await tap('Bekijk je plan');
       expect(data.complaints).toEqual(wanted);
     }

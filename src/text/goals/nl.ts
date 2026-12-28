@@ -29,7 +29,7 @@ export const nl = {
       `${span(weeks)} is te kort om rustig op te bouwen naar een ${name}: reken op ongeveer ${needed} weken. Beter is een dag vanaf ${day}${shorter ? `, of nu eerst een ${shorter}` : ''}. Houd je deze dag, loop dan rustig en wandel stukken.`,
     // In the start, before it asks what you run now.
     raceOpen: (weeks: number, name: string) =>
-      `${span(weeks)} is te kort om rustig op te bouwen naar een ${name}. Straks vraag ik wat je nu loopt; daar reken ik je voorstel op uit.`,
+      `${span(weeks)} is te kort om rustig op te bouwen naar een ${name}. Verderop vul je in wat je nu loopt, en dan zie je in je plan wat er wel past.`,
     trek: (weeks: number, needed: number, day: string) =>
       `${span(weeks)} is te kort om te wennen aan lange dagen met een rugzak: reken op ongeveer ${needed} weken. Beter is een vertrek vanaf ${day}. Houd je deze datum, kies dan kortere dagen en een lichtere rugzak.`,
     // The start does not ask the number of days.

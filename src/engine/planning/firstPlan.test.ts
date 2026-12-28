@@ -165,10 +165,13 @@ describe('startDateProblem', () => {
 
 describe('goals that are already there', () => {
   it('makes no goal and asks only about the week', () => {
-    expect(startSteps('trek', true)).toEqual(['begin', 'days', 'time', 'strength']);
+    expect(startSteps('trek', true)).toEqual(['begin', 'days', 'time', 'strength', 'pain']);
     expect(startSteps('fit')).toEqual(['goal', 'begin', 'days', 'time', 'strength', 'beginner', 'pain']);
     expect(startSteps('fit', false, true)).toEqual(['goal', 'begin', 'days', 'time', 'strength', 'pain']);
-    expect(startSteps('trek')).toEqual(['goal', 'shelter', 'trekDay', 'date', 'begin', 'days', 'time', 'strength', 'beginner', 'hikeNow', 'pain']);
+    expect(startSteps('trek')).toEqual(['goal', 'shelter', 'trekDay', 'date', 'begin', 'days', 'time', 'strength', 'beginner', 'pain']);
+    // What you hike now only counts for a trek that is near.
+    expect(startSteps('trek', false, true, { hikes: true })).toContain('hikeNow');
+    expect(startSteps('trek', false, true, { hikes: true, walks: true })).not.toContain('hikeNow');
     expect(startSteps('race')).toEqual(['goal', 'race', 'date', 'begin', 'days', 'time', 'strength', 'beginner', 'raceTime', 'pain']);
     const plan = buildFirstPlan(defaultAnswers('trek'), templates, TODAY, NOW, { kind: 'trek' });
     expect(plan.goals).toEqual([]);

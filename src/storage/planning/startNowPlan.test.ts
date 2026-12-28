@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
-import { runNowFrom } from '../../engine/planning/startNow';
+import { painSpotAdvice } from '../../engine/body/painProposal';
+import { runNowFrom, startComplaint } from '../../engine/planning/startNow';
 import { startSettingsPatch } from '../../engine/settings/startPlanSettings';
 import { plannedMinutesOf } from '../../engine/planning/substitutions';
 import { BODYWEIGHT_TEMPLATE_ID } from '../../engine/forge/exercises/noGym';
@@ -73,6 +74,32 @@ describe('your longest run', () => {
   }, 60_000);
 });
 
+describe('what hurts', () => {
+  it('only promises a proposal that comes: the words of the plan are what the complaint does to it', async () => {
+    const race: Partial<StartAnswers> = { goal: 'race', race: '10k', goalDate: '2027-04-11', strength: true, daysPerWeek: 4, weekKm: 'to20', longestKm: 8, running: 'hour' };
+    const seen = new Set<boolean>();
+    for (const pain of [{ spot: 'Knie', score: 5 }, { spot: 'Schouder', score: 5 }, { spot: 'Schouder', score: 8 }, { spot: 'Onderrug', score: 5 }] as const) for (const strengthPlace of ['gym', 'home'] as const) {
+      const { plan } = await start({ ...race, strengthPlace, pain });
+      const program = (await ProgramsRepo.getAll())[0];
+      const comes = painSpotAdvice({ asOf: MONDAY, injuries: [{ ...startComplaint(pain, MONDAY)!, id: 'pain-1' }], logs: [], plannedSessions: await PlannedSessionsRepo.getAll(), templates: await SessionTemplatesRepo.getAll(), program, respondedIds: new Set(), illnessEpisodes: undefined }).length > 0;
+      const said = plan.notes.join(' ');
+      expect(said.includes('Hierna krijg je een voorstel'), `${pain.spot} ${pain.score} ${strengthPlace}`).toBe(comes);
+      expect(said.includes('Je trainingen blijven zoals ze zijn'), `${pain.spot} ${pain.score} ${strengthPlace}`).toBe(!comes);
+      seen.add(comes);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  }, 60_000);
+});
+
+describe('a beginner with strength at home', () => {
+  it('reads nothing about the gym', async () => {
+    const { setup } = await start({ goal: 'fit', beginner: true, strength: true, strengthPlace: 'home', daysPerWeek: 3 });
+    const said = setup.lines.join(' ');
+    expect(said).toContain('Kracht doe je thuis');
+    expect(said).not.toMatch(/toestellen|dumbbells|stang|kracht tot \d+/);
+  });
+});
+
 describe('a trek', () => {
   it('carries the day you chose, and the hikes grow toward it from what you hike now', async () => {
     const trek: Partial<StartAnswers> = { goal: 'trek', shelter: 'hut', goalDate: '2027-07-04', strength: false, daysPerWeek: 4 };
@@ -86,9 +113,13 @@ describe('a trek', () => {
       longest[name] = goal.details!.distanceKm! / goal.details!.days!;
     }
     expect(longest.hard).toBeGreaterThan(longest.easy);
-    const step = async (hikeNow: StartAnswers['hikeNow']) => (await start({ ...trek, trekDay: 'normal', trekDays: 5, hikeNow })).setup.program.weekendStep;
-    const [short, long] = [await step('to1'), await step('more')];
-    expect(long?.longest ?? 0).toBeGreaterThan(short?.longest ?? 0);
+    const step = async (goalDate: string, hikeNow: StartAnswers['hikeNow']) => (await start({ ...trek, goalDate, trekDay: 'normal', trekDays: 5, hikeNow })).setup.program.weekendStep;
+    const hikes = async (hikeNow: StartAnswers['hikeNow']) => { await step('2027-04-12', hikeNow); return (await rows()).filter((r) => r.tpl === 'tpl_mountain_hike').map((r) => r.minutes); };
+    const [short, long] = [await hikes('to2'), await hikes('more')];
+    expect([short[0], long[0]]).toEqual([120, 120]);
+    expect(Math.max(...long)).toBeGreaterThan(Math.max(...short));
+    // A trek far away: the answer is too old by then, and it is not asked.
+    expect((await step('2027-07-04', 'more'))?.longest).toBe(0);
   }, 60_000);
 });
 

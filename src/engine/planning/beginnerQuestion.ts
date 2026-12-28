@@ -51,18 +51,19 @@ const isRace = (g: TrainingGoal): boolean => {
 /** A goal that is still open and whose plan is too heavy for somebody who never trained. */
 export const asksForGoal = (g: TrainingGoal): boolean => g.status !== 'archived' && g.status !== 'completed' && (isRace(g) || isMountainGoal(g));
 
-/** The questions after "De rest overslaan": the ones you had up to the time of a training, and the beginner question when it is still open. */
+/** The questions after "De rest overslaan": the ones you had up to the time of a training, and the two no advice can answer for you: whether you are a beginner, and what hurts. */
 export function shortcutSteps(steps: readonly StartStep[]): StartStep[] {
-  return [...steps.slice(0, steps.indexOf('time') + 1), ...steps.filter((s) => s === 'beginner')];
+  return [...steps.slice(0, steps.indexOf('time') + 1), ...steps.filter((s) => s === 'beginner' || s === 'pain')];
 }
 
 /**
  * The advice for every question after the days; what you answered up to there stays, the days you tapped when there are
- * enough of them, and the beginner answer.
+ * enough of them, and what you do and feel now.
  */
 export function shortcutAnswers(answers: StartAnswers): StartAnswers {
-  const { goal, race, goalDate, startOn, daysPerWeek, allowedDays, shelter, trekDay, trekDays, weekKm, longestKm, beginner, regular, running, tapped } = answers;
-  return { ...defaultAnswers(goal), race, goalDate, daysPerWeek, ...(startOn ? { startOn } : {}), ...(allowedDays.length >= daysPerWeek ? { allowedDays } : {}), ...(shelter ? { shelter } : {}), ...(trekDay ? { trekDay, trekDays } : {}), ...(longestKm !== undefined ? { weekKm, longestKm } : {}), ...(beginner !== undefined ? { beginner } : {}), ...(regular ? { regular } : {}), ...(running ? { running } : {}), ...(tapped ? { tapped } : {}) };
+  const { goal, race, goalDate, startOn, daysPerWeek, allowedDays, shelter, trekDay, trekDays, weekKm, longestKm, beginner, regular, running, tapped, strengthPlace, hikeNow, recentKm, recent, goalMinutes, pain } = answers;
+  return { ...defaultAnswers(goal), race, goalDate, daysPerWeek, ...(startOn ? { startOn } : {}), ...(allowedDays.length >= daysPerWeek ? { allowedDays } : {}), ...(shelter ? { shelter } : {}), ...(trekDay ? { trekDay, trekDays } : {}), ...(longestKm !== undefined ? { weekKm, longestKm } : {}), ...(beginner !== undefined ? { beginner } : {}), ...(regular ? { regular } : {}), ...(running ? { running } : {}), ...(tapped ? { tapped } : {}),
+    ...(strengthPlace ? { strengthPlace } : {}), ...(hikeNow ? { hikeNow } : {}), ...(recent ? { recentKm, recent } : {}), ...(goalMinutes !== undefined ? { goalMinutes } : {}), ...(pain ? { pain } : {}) };
 }
 
 export interface PlanSettings extends LadderSettings, Pick<PatternSettings, 'weekShape' | 'strengthTraining'> {

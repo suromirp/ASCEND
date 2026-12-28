@@ -33,6 +33,14 @@ describe('the kept answers of the start', () => {
     const own = { ...answers, allowedDays: [1, 3, 5], tapped: { days: true as const } };
     expect(readStartDraft({ answers: own, step: 'time', day: TODAY }, TODAY)).toMatchObject({ step: 'time', answers: { allowedDays: [1, 3, 5] } });
   });
+  it('of an older version counts the days you tapped, and asks how heavy a trek day is', () => {
+    const own = { ...answers, allowedDays: [1, 2, 3, 5, 6], daysPerWeek: 3, tapped: { days: true as const } };
+    expect(readStartDraft({ answers: own, step: 'time', day: TODAY }, TODAY)?.answers.daysPerWeek).toBe(5);
+    const trek = { ...own, goal: 'trek' as const };
+    expect(readStartDraft({ answers: trek, step: 'time', day: TODAY }, TODAY)?.step).toBe('trekDay');
+    expect(readStartDraft({ answers: trek, step: 'shelter', day: TODAY }, TODAY)?.step).toBe('shelter');
+    expect(readStartDraft({ answers: { ...trek, trekDay: 'hard' }, step: 'time', day: TODAY }, TODAY)?.step).toBe('time');
+  });
   it('of an older version stood on a question that is gone now', () => {
     const own = { ...answers, allowedDays: [1, 3, 5], tapped: { days: true as const } };
     for (const [was, now] of [['target', 'goal'], ['which', 'days'], ['figure', 'strengthExperience']]) {

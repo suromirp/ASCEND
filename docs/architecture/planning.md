@@ -238,14 +238,19 @@ counts as missed, and Vandaag, Week and the week card say when you begin (`fresh
 The start asks what you do now, so the plan begins there (`engine/planning/startNow.ts`,
 `ascend-admin/docs/decisions/2026-12-28-start-asks-what-you-do-now.md`):
 - Toward a race the kilometres of a week and your longest run. Under 5 km it is walking and jogging; from there the longest
-  run counts in minutes (`ownRunStart.ts#ownRunFor`), at 6 minutes per kilometre so it is never too long.
-- Toward a trek one of three examples of a day, stored on the goal as the trek screen does, and the length of your hikes,
-  which is the start of the hikes (`weekendHikes.ts#weekendStepFor`).
+  run counts in minutes (`ownRunStart.ts#ownRunFor`), at 6 minutes per kilometre so it is never too long. Around an hour the
+  ordinary wave fits, so that answer changes nothing. The kilometres of a week decide the number of running days, not the
+  minutes of a week. The proposal repeats your answers (`startNow.ts#runLines`).
+- Toward a trek one of three examples of a day, stored on the goal as the trek screen does, and the length of your hikes.
+  That is asked only within fourteen weeks of the trek (`startNow.ts#hikeCounts`): the hiking weekends read it
+  (`weekendHikes.ts#weekendStepFor`), the first hike is two hours for everybody.
 - Strength at home is a period without a gym of twelve weeks, with your own weight and the runs as they are. Never over a
-  period of your own.
+  period of your own; the proposal then says so. After it the gym comes back into the plan, and the proposal names that day.
 - A recent time is a setting and no log (`engine/running/saidRaceTime.ts`): your paces and the expected time read it until
   a test counts, and the trainings do not change. You correct it in Instellingen, Mijn doel.
 - Pain becomes a complaint on Lichaam after your Akkoord; the lighter trainings are the ordinary proposal that follows.
+  The first proposal announces it only when the preview has a training it changes (`startNow.ts#painLine`). The complaint
+  answers "Hoe voelt je lijf?" for that week. "De rest overslaan" still asks what hurts.
 
 The choices of the start are an upper limit. A week shape can hold four strength sessions; choosing a direction in a running
 plan sets at most three (`engine/goals/directionStrength.ts#strengthTargetFor`) and changes the week shape with it.

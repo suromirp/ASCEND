@@ -14,13 +14,13 @@ const fit = (more: Partial<StartAnswers> = {}): StartAnswers => ({ ...defaultAns
 describe('startSteps: the strength questions', () => {
   it('come right after strength, and only when it is chosen', () => {
     expect(startSteps('fit')).not.toContain('strengthPlace');
-    expect(startSteps('fit', true)).toEqual(['begin', 'days', 'time', 'strength']);
-    expect(startSteps('fit', true, false, { strength: true })).toEqual(['begin', 'days', 'time', 'strength', 'strengthPlace', 'strengthExperience']);
+    expect(startSteps('fit', true)).toEqual(['begin', 'days', 'time', 'strength', 'pain']);
+    expect(startSteps('fit', true, false, { strength: true })).toEqual(['begin', 'days', 'time', 'strength', 'strengthPlace', 'strengthExperience', 'pain']);
     expect(startSteps('fit', false, false, { strength: false, place: 'gym' })).toEqual(startSteps('fit'));
   });
 
   it('at home nobody asks about experience: there are no weights to choose', () => {
-    expect(startSteps('fit', true, false, { strength: true, place: 'home' })).toEqual(['begin', 'days', 'time', 'strength', 'strengthPlace']);
+    expect(startSteps('fit', true, false, { strength: true, place: 'home' })).toEqual(['begin', 'days', 'time', 'strength', 'strengthPlace', 'pain']);
   });
 
   it('the other questions stay where they were', () => {

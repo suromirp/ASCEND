@@ -31,15 +31,15 @@ export const nl = {
     short: (first: number) => `Je lange loop begint met ${first} minuten en wordt stap voor stap langer.`,
     long: (first: number, third: number) => `Je lange loop begint met ${first} minuten en in week 3 is hij ${third} minuten.`,
     // A plan without a goal, for who logged no run lately.
-    unknown: (first: number) => `Je lange loop begint met ${first} minuten, want ik zie de laatste maand geen loopjes van je. Hij wordt stap voor stap langer, tot je aan je weekminuten zit.`,
+    unknown: (first: number) => `Je lange loop begint met ${first} minuten, want je hebt de laatste maand geen loopje gelogd. Hij wordt stap voor stap langer, tot je aan je weekminuten zit.`,
     // For another direction: the plan can be in the middle of a wave, so without a number.
     unknownRace: 'Je lange duurloop begint kort, omdat er de laatste maand geen loopje in je logboek staat. Daarna wordt hij stap voor stap langer.',
-    unknownNow: 'Je lange loop begint kort, want ik zie de laatste maand geen loopjes van je. Hij wordt stap voor stap langer, tot je aan je weekminuten zit.',
+    unknownNow: 'Je lange loop begint kort, want je hebt de laatste maand geen loopje gelogd. Hij wordt stap voor stap langer, tot je aan je weekminuten zit.',
     oneStrength: 'Je loopt al veel: drie loopdagen, en één keer kracht voor je hele lichaam.',
     thirdRun: 'Drie loopjes per week voor je wedstrijd, en één keer kracht voor je hele lichaam. Liever twee keer kracht? Kies dan vijf dagen.',
   },
-  // After "De rest overslaan, het advies gebruiken".
-  lastQuestion: 'Nog één vraag. Dit bepaalt hoe rustig je eerste weken zijn, dus die beantwoord je zelf.',
+  // Under the beginner question.
+  calmDepends: 'Je antwoord bepaalt hoe rustig je eerste weken zijn.',
   // The beginner question when a goal comes in later.
   ask: {
     title: 'Sport je de laatste tijd regelmatig?',

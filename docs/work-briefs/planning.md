@@ -19,8 +19,8 @@ a pause and planning without a goal.
 - `storage/core/databaseHorizon.ts#syncProgramHorizon` writes the plan; `state/planningSync.ts#horizonKey` when it runs
 - `storage/planning/horizonPlan.ts#computeHorizonPlan` computes a proposal, `horizonApply.ts#applyHorizonPlanNow` writes it
 - `storage/planning/weeklyPrescriptionStep.ts#keptByPlanningRound` what the weekly prescription may change
-- `engine/planning/firstPlan.ts#buildFirstPlan` the first proposal; `engine/planning/beginnerStart.ts#resolveStartBuild`
-  and `engine/planning/beginnerPlan.ts#startWeekOn` the beginner start
+- `engine/planning/firstPlan.ts#buildFirstPlan` the first proposal, answers in `startNow.ts`; the beginner start:
+  `engine/planning/beginnerStart.ts#resolveStartBuild` and `beginnerPlan.ts#startWeekOn`
 - `engine/week/leaveProposal.ts#planLeaveChange` free days, holidays, treks and no gym as a proposal;
   `engine/week/leaveAround.ts#planAroundLeave` the arrangement around them
 - `engine/forge/exercises/noGym.ts#applyNoGymDays` days without a gym; `engine/forge/exercises/noGymGuard.ts` the guard

@@ -3,7 +3,7 @@ import type { TrainingGoal } from '../../models/goals';
 import { EXAMPLE_DAYS } from '../../data/trekDays';
 import { BODY_PART_OPTIONS } from '../../data/bodyAreas';
 import { isLeavePeriod } from '../week/leave';
-import { hikeMinutes, homeStrength, nowLines, PAIN_SPOTS, runMinutes, runNowFrom, startComplaint, startRange, WEEK_KM, withTrekDay } from './startNow';
+import { hikeMinutes, homeLines, homeStrength, painLine, PAIN_SPOTS, runLines, runMinutes, runNowFrom, startComplaint, startRange, WEEK_KM, withTrekDay } from './startNow';
 
 const TODAY = '2027-01-11';
 
@@ -25,7 +25,7 @@ describe('what you run now', () => {
 });
 
 it('a hike counts for the least your answer stands for', () => {
-  expect([undefined, 'to1', 'to2', 'to4', 'more'].map((a) => hikeMinutes(a as never))).toEqual([0, 45, 60, 120, 240]);
+  expect([undefined, 'to2', 'to4', 'more'].map((a) => hikeMinutes(a as never))).toEqual([0, 60, 120, 240]);
 });
 
 describe('a day of your trek', () => {
@@ -66,9 +66,38 @@ describe('pain at the start', () => {
     expect(startComplaint({ spot: 'Knie', score: 1 }, TODAY)).toEqual({ date: TODAY, bodyPart: 'Knie', severity: 'licht' });
     expect(startComplaint({ spot: 'Knie', score: 8 }, TODAY)?.severity).toBe('ernstig');
   });
-  it('the proposal of your plan says that another one follows, only when one does', () => {
-    expect(nowLines({ pain: { spot: 'Knie', score: 1 }, today: TODAY })).toEqual([]);
-    expect(nowLines({ pain: { spot: 'Knie', score: 5 }, today: TODAY })).toEqual(['Je gaf aan dat je last hebt van je knie. Hierna krijg je een voorstel dat die plek ontziet.']);
+  it('the plan only promises a proposal that comes, and else says that nothing changes', () => {
+    const complaint = startComplaint({ spot: 'Knie', score: 5 }, TODAY);
+    const said = (starts: string, on: string[]) => painLine(complaint, TODAY, starts, (_, day) => on.includes(day)).join();
+    expect(painLine(startComplaint({ spot: 'Knie', score: 1 }, TODAY), TODAY, TODAY, () => true)).toEqual([]);
+    expect(said(TODAY, [TODAY])).toContain('Hierna krijg je een voorstel dat die plek ontziet');
+    expect(said('2027-01-18', ['2027-01-18'])).toContain('Vlak voor je begint krijg je een voorstel');
+    for (const line of [said(TODAY, []), said('2027-01-18', [])]) {
+      expect(line).toContain('Je trainingen blijven zoals ze zijn');
+      expect(line).not.toContain('voorstel');
+    }
+  });
+});
+
+describe('your runs in the proposal', () => {
+  const lines = (more: object) => runLines({ weekKm: 'to30', longestKm: 12, ...more }, 21.1, '2027-05-30', TODAY);
+  it('repeats what you run, the easy pace of your time and whether your goal is within reach', () => {
+    expect(lines({})).toEqual(['Je loopt nu 20 tot 30 km per week, met een langste loop van 12 km.']);
+    const [, easy, goal] = lines({ recent: { km: 10, minutes: 50 }, goalMinutes: 110 });
+    expect(easy).toMatch(/^Je liep 10 km in 50:00\. Daarbij past een rustig tempo van \d:\d\d tot \d:\d\d per km\.$/);
+    expect(goal).toMatch(/^Je doel is 1:50\. Haalbaar lijkt nu /);
+    expect(lines({ recent: { km: 10, minutes: 50 }, goalMinutes: 80 })[2]).toContain('sneller dan');
+    expect(lines({ goalMinutes: 110 })[1]).toBe('Je doel is 1:50.');
+  });
+});
+
+describe('strength at home in the proposal', () => {
+  it('says until when, what 48 hours do, and when a period of your own is in the way', () => {
+    const home = homeStrength(TODAY, [], 'leave-1');
+    expect(homeLines({ asked: false, sessions: 2, today: TODAY })).toEqual([]);
+    expect(homeLines({ asked: true, home, sessions: 1, today: TODAY })).toHaveLength(1);
+    expect(homeLines({ asked: true, home, sessions: 3, today: TODAY })[1]).toContain('48 uur rust');
+    expect(homeLines({ asked: true, sessions: 2, today: TODAY })[0]).toContain('nog niet in je plan');
   });
 });
 

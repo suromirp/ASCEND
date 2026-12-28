@@ -1,12 +1,13 @@
 // The answers of the start, kept on the phone until the plan stands: the phone can close the app halfway.
 
-import type { StartGoalKind } from '../week/weekShape';
+import { MAX_DAYS, MIN_DAYS, type StartGoalKind } from '../week/weekShape';
 import { addDays, mondayOfWeek } from '../../utils/dates';
 import { defaultAnswers, isDirectionKind, START_GOALS, RACE_OPTIONS, startDateProblem, type StartAnswers, type StartStep } from './firstPlan';
 
 export const START_DRAFT_KEY = 'ascend.startconcept';
 const KEEP_DAYS = 14;
 const AFTER_DAYS: ReadonlySet<StartStep> = new Set<StartStep>(['time', 'strength', 'strengthPlace', 'strengthExperience', 'beginner', 'hikeNow', 'raceTime', 'pain']);
+const AFTER_TREK_DAY: ReadonlySet<StartStep> = new Set<StartStep>(['date', 'begin', 'days', ...AFTER_DAYS]);
 
 // Questions an older version asked, and where they went.
 const OLD_STEPS: Partial<Record<string, StartStep>> = { target: 'goal', which: 'days', figure: 'strengthExperience' };
@@ -33,10 +34,14 @@ export function readStartDraft(raw: Partial<StartDraft> | undefined, today: stri
   const oldDays = !whole.tapped?.days && whole.allowedDays.length > 0;
   const askDays = oldDays && whole.allowedDays.length < 7 && AFTER_DAYS.has(step);
   if (oldDays) whole.allowedDays = [];
+  // The number of days is the days you tapped; an older draft kept its own number beside them.
+  if (whole.tapped?.days && whole.allowedDays.length > 0) whole.daysPerWeek = Math.min(MAX_DAYS, Math.max(MIN_DAYS, whole.allowedDays.length));
+  // How heavy a trek day is came later than the first drafts.
+  const askTrekDay = !existing && whole.goal === 'trek' && !whole.trekDay && AFTER_TREK_DAY.has(step);
   // "Volgende week" was said in an earlier week, so it is asked again.
   const askBegin = !!whole.startOn && whole.startOn !== addDays(mondayOfWeek(today), 7);
   if (askBegin) { delete whole.startOn; whole.tapped = { ...whole.tapped, begin: undefined }; }
   // A goal that was there already keeps its own day.
   const again = !existing && !isDirectionKind(whole.goal) && !!startDateProblem(whole, today);
-  return { answers: whole, step: again ? 'date' : askBegin ? 'begin' : askDays ? 'days' : OLD_STEPS[step] ?? step, day, ...(existing ? { existing } : {}) };
+  return { answers: whole, step: askTrekDay ? 'trekDay' : again ? 'date' : askBegin ? 'begin' : askDays ? 'days' : OLD_STEPS[step] ?? step, day, ...(existing ? { existing } : {}) };
 }

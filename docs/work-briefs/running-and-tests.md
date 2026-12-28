@@ -4,6 +4,8 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 
 ## Files
 - `engine/running/racePrediction.ts#countedTests` which tests count; paces, prediction and watch all read this
+- `engine/running/saidRaceTime.ts#testsOrSaid` the time you gave at the start, only until a test counts; it is no test, so never
+  call it one (`testSource`)
 - `engine/running/testJudgment.ts#pacesFromLogs` paces from the logs; `#judgmentOptions` builds the options
 - `engine/running/bestEffort.ts#bestEffortFromStream` fastest unbroken 5 km from the series
 - `storage/history/activityDetail.ts#ensureRecentTestEfforts` reads recent tests in the background

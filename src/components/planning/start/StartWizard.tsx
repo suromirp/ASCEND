@@ -8,6 +8,7 @@ import { GoalRunwayNote } from '../../goals/ascend/GoalRunwayNote';
 import { goalRunway, longestFor } from '../../../engine/goals/goalRunway';
 import { kindForShelter, SHELTER_ADVICE, SHELTER_OPTIONS, type TrekShelter } from '../../../engine/route/trekShelter';
 import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, RACE_OPTIONS, SESSION_CAP_CHOICES, START_GOALS, startsWalking, STRENGTH_EXPERIENCE_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, startDateProblem, stepCounter, tapTooSoon, type StartAnswers, type StartRace, type StartStep } from '../../../engine/planning/firstPlan';
+import { answerWeek, checkWeekStart } from '../../../engine/body/bodyCheck';
 import { startComplaint, withTrekDay } from '../../../engine/planning/startNow';
 import { adviceDays, maxDaysWithoutStrength, MIN_DAYS, type StartGoalKind } from '../../../engine/week/weekShape';
 import { shortcutAnswers, startsCalm, withBeginnerStart, type StartAnswer } from '../../../engine/planning/beginnerQuestion';
@@ -33,7 +34,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
   const existing = useMemo(() => (hasGoal ? { kind: kindOfExistingGoals(trainingGoals, goalMilestones) } : undefined), [hasGoal, trainingGoals, goalMilestones]);
   const horizon = useHorizonChange();
   const today = todayISO();
-  const { steps, step, index, shortcut, goalAsks, move, advance: advanceSteps, skipToBeginner } = useStartSteps(answers, hasGoal, today, startAt);
+  const { steps, step, index, goalAsks, move, advance: advanceSteps, skipToOwn } = useStartSteps(answers, hasGoal, today, startAt);
   useEffect(() => onStep?.(step), [step, onStep]);
   const set = (patch: Partial<StartAnswers>) => onAnswers({ ...answers, ...patch });
   // A double tap may not answer or skip a question: the second tap lands on the new one.
@@ -58,7 +59,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
   const skipRest = (close: () => void) => {
     const next = shortcutAnswers({ ...answers, goal: existing?.kind ?? answers.goal });
     onAnswers(next);
-    if (!skipToBeginner(next.beginner)) void makePlan(close, next);
+    if (!skipToOwn(next)) void makePlan(close, next);
   };
   const advice = adviceDays(existing?.kind ?? answers.goal);
 
@@ -95,7 +96,9 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
   // The complaint is written apart too. Without it the plan is as good, and you can still give it on Lichaam.
   function saveComplaint(complaint: NonNullable<ReturnType<typeof startComplaint>>) {
     if (injuryNotes.some((n) => !n.resolvedDate && n.bodyPart === complaint.bodyPart)) return;
-    void addInjury(complaint).catch((err: unknown) => console.warn('Je klacht van de start kon niet worden bewaard:', err));
+    // As every report does, it answers how your body feels for this week, so Vandaag does not ask it again at once.
+    const weeklyHealthChecks = answerWeek(stored.weeklyHealthChecks, checkWeekStart(today), { kind: 'melding', soreness: false, area: complaint.bodyPart, severity: complaint.severity });
+    void addInjury(complaint).then(() => updateSettings({ weeklyHealthChecks })).catch((err: unknown) => console.warn('Je klacht van de start kon niet worden bewaard:', err));
   }
 
   const last = index === steps.length - 1;
@@ -129,7 +132,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
     goal: startText.goal.line,
     shelter: 'Je rugzak, de paklijst en de taken in de Reisplanner volgen je keuze.',
     trekDay: startText.trekDay.line,
-    beginner: asksRunning ? startText.run.line : shortcut ? ladderText.lastQuestion : 'Dan begin je rustig: de eerste weken alleen makkelijk.',
+    beginner: asksRunning ? startText.run.line : ladderText.calmDepends,
     race: 'Je kiest er één. Een andere afstand kun je later bij je doelen zetten.',
     date: 'Met een datum bouwt je plan naar die dag toe. Zonder datum loopt het rustig door.',
     begin: startText.begin.line,
@@ -168,7 +171,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
     : step === 'pain' ? !answers.pain
     : false;
   // A question with one choice goes on at the tap, so it has no "Volgende".
-  const tapsOn = ['goal', 'race', 'begin', 'time', 'strength', 'strengthPlace', 'strengthExperience'].includes(step);
+  const tapsOn = (step === 'beginner' && !asksRunning) || ['goal', 'race', 'begin', 'time', 'strength', 'strengthPlace', 'strengthExperience'].includes(step);
 
   return (
     <>
@@ -247,7 +250,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
               />
             )}
 
-            {step === 'days' && <DaysQuestion {...questions} answers={{ ...answers, goal: existing?.kind ?? answers.goal }} />}
+            {step === 'days' && <DaysQuestion {...questions} answers={{ ...answers, goal: existing?.kind ?? answers.goal }} existing={!!existing} />}
 
             {step === 'time' && (
               <ChoiceList<number>
@@ -308,7 +311,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
                   ...(['fresh', 'back'] as const).map((value) => ({ value, label: ladderText.ask[value], note: isDirectionKind(answers.goal) ? 'De eerste weken alleen makkelijk, en hoogstens vier dagen per week' : ladderText.startNote })),
                 ]}
                 value={answers.beginner === undefined ? undefined : answers.regular ?? (answers.beginner ? 'fresh' : 'regular')}
-                onPick={(v) => set({ beginner: startsCalm(v), regular: v })}
+                onPick={(v) => pick({ ...answers, beginner: startsCalm(v), regular: v })}
               />
             ))}
 
