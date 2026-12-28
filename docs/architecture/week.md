@@ -64,7 +64,8 @@ and no new ones. It does not appear on Vandaag, and Vandaag's own proposal for t
 `engine/week/fullWeek.ts#fullWeekAdvice` speaks after days were lost, when the rest of the week holds two double days,
 two more trainings than days, four running days in a row or three heavy days in a row. It is one proposal per week for
 which training goes: first an extra from an earlier proposal, then an easy run, never a test, race, key training or
-anything of yours. It gives way to every other proposal for that week.
+anything of yours. It gives way to every other proposal for that week. Without a training it may name there
+is no card on Vandaag, and the full week stands in Week under "Let op".
 
 ### Only what matters most
 
