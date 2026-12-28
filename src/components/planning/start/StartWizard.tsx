@@ -95,7 +95,7 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
 
   // The complaint is written apart too. Without it the plan is as good, and you can still give it on Lichaam.
   function saveComplaint(complaint: NonNullable<ReturnType<typeof startComplaint>>) {
-    if (injuryNotes.some((n) => !n.resolvedDate && n.bodyPart === complaint.bodyPart)) return;
+    if (injuryNotes.some((n) => !n.resolvedDate && n.bodyPart === complaint.bodyPart && n.severity === complaint.severity)) return;
     // As every report does, it answers how your body feels for this week, so Vandaag does not ask it again at once.
     const weeklyHealthChecks = answerWeek(stored.weeklyHealthChecks, checkWeekStart(today), { kind: 'melding', soreness: false, area: complaint.bodyPart, severity: complaint.severity });
     void addInjury(complaint).then(() => updateSettings({ weeklyHealthChecks })).catch((err: unknown) => console.warn('Je klacht van de start kon niet worden bewaard:', err));

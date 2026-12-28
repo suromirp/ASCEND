@@ -223,7 +223,8 @@ export function withBeginnerStart(setup: FirstPlanSetup, facts: Omit<StartFacts,
   const stored = { ...facts.settings, ...setup.settings };
   // The first plan also fixes whether a goal without a date steers (storage/planning/horizonPlan.ts).
   const goalWithoutDate = pinGoalWithoutDate(facts.goals, stored, true) ?? stored.goalWithoutDate;
+  // The start only brings periods for strength at home, and there every training is the same short one.
   const { calmStrength } = setup.settings;
-  const { settings, lines } = beginnerStart({ ...facts, settings: { ...stored, goalWithoutDate }, program: setup.program, withStrength: setup.strategy !== null && !calmStrength });
+  const { settings, lines } = beginnerStart({ ...facts, settings: { ...stored, goalWithoutDate }, program: setup.program, withStrength: setup.strategy !== null && !calmStrength && !setup.settings.leavePeriods });
   return { ...setup, settings: { ...setup.settings, ...settings, calmStrength }, lines: [...setup.lines, ...lines], text: { ...setup.text, tail: [...setup.text.tail, ...lines] } };
 }

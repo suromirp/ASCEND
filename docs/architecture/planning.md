@@ -243,7 +243,7 @@ The start asks what you do now, so the plan begins there (`engine/planning/start
   minutes of a week. The proposal repeats your answers (`startNow.ts#runLines`).
 - Toward a trek one of three examples of a day, stored on the goal as the trek screen does, and the length of your hikes.
   That is asked only within fourteen weeks of the trek (`startNow.ts#hikeCounts`): the hiking weekends read it
-  (`weekendHikes.ts#weekendStepFor`), the first hike is two hours for everybody.
+  (`weekendHikes.ts#weekendStepFor`), the single hikes before them start at two hours for everybody.
 - Strength at home is a period without a gym of twelve weeks, with your own weight and the runs as they are. Never over a
   period of your own; the proposal then says so. After it the gym comes back into the plan, and the proposal names that day.
 - A recent time is a setting and no log (`engine/running/saidRaceTime.ts`): your paces and the expected time read it until

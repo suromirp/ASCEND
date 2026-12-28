@@ -41,7 +41,7 @@ export const en: StartText = {
   },
   hike: {
     title: 'What do you hike now?',
-    line: 'Your first long hike takes two hours. If you already hike longer than four hours, your hiking weekends before the trek get longer too.',
+    line: 'Your hikes grow from about two hours. If you already hike longer than four hours, your hiking weekends get longer too.',
     longest: 'Your longest hike of the last month',
     to2: 'up to 2 hours', to4: '2 to 4 hours', more: 'longer',
   },

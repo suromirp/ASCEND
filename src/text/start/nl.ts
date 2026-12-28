@@ -45,7 +45,7 @@ export const nl = {
   },
   hike: {
     title: 'Wat wandel je nu?',
-    line: 'Je eerste lange wandeling duurt twee uur. Wandel je al langer dan vier uur, dan worden je wandelweekenden voor de tocht ook langer.',
+    line: 'Je wandelingen groeien vanaf ongeveer twee uur. Wandel je al langer dan vier uur, dan worden je wandelweekenden ook langer.',
     longest: 'Je langste wandeling van de laatste maand',
     to2: 'tot 2 uur', to4: '2 tot 4 uur', more: 'langer',
   },

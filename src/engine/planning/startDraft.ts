@@ -32,16 +32,19 @@ export function readStartDraft(raw: Partial<StartDraft> | undefined, today: stri
   if (!Array.isArray(whole.allowedDays) || typeof whole.daysPerWeek !== 'number') return undefined;
   // In an older draft every day was on and a tap took one off, so the days left in it may be the wrong way round.
   const oldDays = !whole.tapped?.days && whole.allowedDays.length > 0;
-  const askDays = oldDays && whole.allowedDays.length < 7 && AFTER_DAYS.has(step);
+  const at = OLD_STEPS[step] ?? step;
+  const askOldDays = oldDays && whole.allowedDays.length < 7 && AFTER_DAYS.has(step);
   if (oldDays) whole.allowedDays = [];
   // The number of days is the days you tapped; an older draft kept its own number beside them.
-  if (whole.tapped?.days && whole.allowedDays.length > 0) whole.daysPerWeek = Math.min(MAX_DAYS, Math.max(MIN_DAYS, whole.allowedDays.length));
+  const tappedDays = Math.min(MAX_DAYS, Math.max(MIN_DAYS, whole.allowedDays.length));
+  const otherNumber = !!whole.tapped?.days && whole.allowedDays.length > 0 && whole.daysPerWeek !== tappedDays;
+  if (otherNumber) whole.daysPerWeek = tappedDays;
   // How heavy a trek day is came later than the first drafts.
-  const askTrekDay = !existing && whole.goal === 'trek' && !whole.trekDay && AFTER_TREK_DAY.has(step);
+  const askTrekDay = !existing && whole.goal === 'trek' && !whole.trekDay && AFTER_TREK_DAY.has(at);
   // "Volgende week" was said in an earlier week, so it is asked again.
   const askBegin = !!whole.startOn && whole.startOn !== addDays(mondayOfWeek(today), 7);
   if (askBegin) { delete whole.startOn; whole.tapped = { ...whole.tapped, begin: undefined }; }
   // A goal that was there already keeps its own day.
   const again = !existing && !isDirectionKind(whole.goal) && !!startDateProblem(whole, today);
-  return { answers: whole, step: askTrekDay ? 'trekDay' : again ? 'date' : askBegin ? 'begin' : askDays ? 'days' : OLD_STEPS[step] ?? step, day, ...(existing ? { existing } : {}) };
+  return { answers: whole, step: askTrekDay ? 'trekDay' : again ? 'date' : askBegin ? 'begin' : askOldDays || (otherNumber && AFTER_DAYS.has(at)) ? 'days' : at, day, ...(existing ? { existing } : {}) };
 }
