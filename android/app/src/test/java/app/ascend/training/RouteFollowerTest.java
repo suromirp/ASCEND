@@ -86,6 +86,66 @@ public class RouteFollowerTest {
         }
     }
 
+    // Halfway the first side to the right, and back on the square at its last side.
+    private static final double[][] SHORTER = {{0, 0}, {0, 500}, {1000, 500}, {1000, 0}, {0, 0}};
+    private static final List<RouteFollower.Cue> SHORTER_CUES = Arrays.asList(cue("right", 500), cue("right", 1500), cue("right", 2000));
+
+    private static Run goOn(Run run, double sameM) {
+        RouteFollower other = follower(SHORTER, SHORTER_CUES);
+        other.goOnFrom(run.follower, sameM);
+        Run next = new Run(other);
+        next.now = run.now;
+        return next;
+    }
+
+    @Test
+    public void goesOnOnAnotherWayYouChoseBeforeTheCrossing() {
+        Run run = goOn(new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 300), 500).to(0, 300, 0, 500).along(new double[] {0, 500}, new double[] {1000, 500}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("right", "right", "right", "end"), run.heard);
+        assertTrue(run.atM.get(0) > 440 && run.atM.get(0) < 490);
+    }
+
+    @Test
+    public void aWayChosenJustPastItsCrossingIsFoundByThePlaces() {
+        Run before = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 510).to(0, 510, 40, 500);
+        Run run = goOn(before, 500).to(40, 500, 1000, 500).along(new double[] {1000, 500}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("right", "right", "end"), run.heard);
+    }
+
+    @Test
+    public void aWayChosenTooLateSaysThatYouAreNotOnIt() {
+        for (double at : new double[] {515, 530, 560}) {
+            Run before = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, at);
+            Run run = goOn(before, 500).to(0, at, 0, 1000);
+            assertEquals("chosen at " + at, Collections.singletonList("off"), run.heard);
+        }
+    }
+
+    @Test
+    public void aWordYouJustHeardIsNotSaidAgainOnTheOtherWay() {
+        double[][] long2 = {{0, 0}, {0, 1000}, {700, 1000}, {700, 0}, {0, 0}};
+        Run run = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 980);
+        assertEquals(Collections.singletonList("right"), run.heard);
+        RouteFollower other = follower(long2, Arrays.asList(cue("right", 1000), cue("right", 1700), cue("right", 2700)));
+        other.goOnFrom(run.follower, 1000);
+        Run next = new Run(other);
+        next.now = run.now;
+        next.to(0, 980, 0, 1000).along(new double[] {0, 1000}, new double[] {700, 1000}, new double[] {700, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("right", "right", "end"), next.heard);
+    }
+
+    @Test
+    public void anotherWordForTheSamePlaceIsSaid() {
+        double[][] left = {{0, 0}, {0, 1000}, {-700, 1000}, {-700, 0}, {0, 0}};
+        Run run = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 980);
+        RouteFollower other = follower(left, Arrays.asList(cue("left", 1000), cue("left", 1700), cue("left", 2700)));
+        other.goOnFrom(run.follower, 1000);
+        Run next = new Run(other);
+        next.now = run.now;
+        next.to(0, 980, 0, 1000);
+        assertEquals(Collections.singletonList("left"), next.heard);
+    }
+
     @Test
     public void saysEachTurnOnceJustBeforeItAndThenTheEnd() {
         Run run = new Run(follower(SQUARE, RIGHTS)).along(SQUARE);

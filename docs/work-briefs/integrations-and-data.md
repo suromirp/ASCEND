@@ -8,6 +8,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - `src/integrations/types.ts#DataSourceAdapter` the one shape behind which every source sits.
 - `integrations/intervals/activities.ts#ACTIVITY_FIELDS` the fields the request asks for, plus the time limits of the source.
 - `src/integrations/healthConnect.ts` the only file that knows the plugin; `storage/integrations/healthConnect.ts` a round.
+- `integrations/heartStrap.ts` the chest strap over Bluetooth.
 - `engine/integrations/sourcePrecedence.ts#isSameMoment` one training from two sources is one moment.
 - `storage/integrations/externalActivities.ts` activities from outside, on this device only.
 - `integrations/activityFile/fileAdapter.ts` a `.fit` file; `engine/integrations/activityFilePlan.ts` what it becomes.
