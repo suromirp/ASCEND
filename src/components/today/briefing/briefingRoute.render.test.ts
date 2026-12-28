@@ -10,6 +10,7 @@ import { buildDefaultProgramData } from '../../../data/defaultProgram';
 import type { RouteProposal, RouteTarget } from '../../../models/route';
 import type { PlannedSession } from '../../../models/training';
 import type { PlaceAdvice } from '../../../engine/route/placeAdvice';
+import { BRIEFING_TEXT } from '../../../engine/today/briefing/briefingText';
 import { buildSessionBrief } from '../../../engine/today/sessionBrief';
 import { ADVICE_TEXT } from '../../../engine/route/placeAdviceUi';
 import { askStartLine, planStart, START_LINE_EXACT } from '../../../engine/route/routeStart';
@@ -93,7 +94,7 @@ describe('the map behind the panel', () => {
   it('lies under a panel at rest, with the figures first and the stop rules one tap away', () => {
     const html = render();
     expect(html).toContain('data-map-panel="rest"');
-    expect(html).toContain(`aria-label="${briefingText.toStopRules}"`);
+    expect(html).toContain(briefingText.stopRules);
     const panel = html.split('data-map-panel')[1];
     expect(panel.indexOf('data-figures')).toBeLessThan(panel.indexOf('data-panel-block="stop"'));
   });
@@ -375,6 +376,19 @@ describe('without a route', () => {
     return { box, tap, redraw, done: async () => { await act(async () => root.unmount()); box.remove(); vi.unstubAllGlobals(); } };
   };
 
+  it.each([['with a route', {}], ['without a route', own]])('a tap on the button for stopping opens the stop rules, %s', async (_, settings) => {
+    fake.settings = settings;
+    fake.model = model();
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    await act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template: EASY, session: row(EASY.id), date: TODAY, program, onClose: () => undefined }))));
+    const rules = () => [...document.querySelectorAll('h2')].filter((h) => h.textContent === BRIEFING_TEXT.stop);
+    expect(rules()).toHaveLength(0);
+    await act(async () => [...box.querySelectorAll('button')].find((b) => b.textContent === briefingText.stopRules)!.click());
+    expect(rules()).toHaveLength(1);
+    await act(async () => root.unmount());
+    box.remove();
+  });
   it('no map and no search: the training stands there, with a way back and the stop rules', () => {
     fake.settings = own;
     const html = render(model(), { template: EASY });
@@ -382,7 +396,7 @@ describe('without a route', () => {
     expect(html).toContain('data-without-route');
     expect(html).not.toContain('data-briefing-map');
     expect(html).toContain(briefingText.without.search);
-    expect(html).toContain(`aria-label="${briefingText.toStopRules}"`);
+    expect(html).toContain(briefingText.stopRules);
     expect(html).toContain('data-panel-block="stop"');
     // The numbers stand once, and none of them comes from a loop.
     expect(html).not.toContain('data-figures');

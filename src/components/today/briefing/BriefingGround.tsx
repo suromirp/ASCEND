@@ -71,7 +71,7 @@ export function WeatherChips({ row, outside, onOpen }: { row: BriefingRow; outsi
 }
 
 /** Above the panel: where you start or how you go back to a route, and the way to the stop rules. `wrap`: with
- * large letters under each other, so no word falls off. */
+ * large letters under each other, so no word falls off; on the map the way to stop takes two lines before the start gives in. */
 export function Chips({ start, icon = 'locatie', wrap = false, onStart, onStop }: { start?: string; icon?: IconName; wrap?: boolean; onStart: () => void; onStop?: () => void }) {
   return (
     <div className={`flex items-center justify-between gap-2 px-4 ${wrap ? 'flex-wrap' : ''}`}>
@@ -81,8 +81,8 @@ export function Chips({ start, icon = 'locatie', wrap = false, onStart, onStop }
         </button>
       ) : <span />}
       {onStop && (
-        <button type="button" onClick={onStop} aria-label={text.toStopRules} className={`${CHIP} pointer-events-auto min-h-[44px] shrink-0`} style={chipLook}>
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--color-warning)' }} />{text.stopRules}
+        <button type="button" data-sheet-from="" onClick={onStop} className={`${CHIP} pointer-events-auto min-h-[44px] ${wrap ? 'shrink-0' : 'min-w-min shrink-[9999] text-left leading-[1.15]'}`} style={chipLook}>
+          <span className={wrap ? '' : 'whitespace-normal'}>{text.stopRules}</span><span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>
         </button>
       )}
     </div>

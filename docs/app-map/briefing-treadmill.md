@@ -22,7 +22,7 @@ km per uur
 50
 minuten
 Loop op de band even lang als buiten en houd de helling laag. Je loopt rustig, je kunt blijven praten.
-[button: Stopregels] (aria: Naar de stopregels)
+[button: Wanneer stoppen?]
 
 --- card 3 ---
 [button: 6:55 tot 7:55per kmZone 2praten kanDit tempo is geschat uit je testloop.] (aria: Alle zones. Zone 2. Je moet nog hele zinnen kunnen praten.)
