@@ -36,7 +36,8 @@ export interface DoneRoad {
   /** "12 weken" with "te gaan", or one line in the week of the goal. */
   left?: { value: string; unit: string };
   count?: { value: string; unit: string; done: number; total: number };
-  bars?: { list: RoadBar[]; unit: string; hasTests: boolean; axis: { at: number; text: string }[]; flag?: { at: number; text: string }; label: string };
+  bars?: { list: RoadBar[]; unit: string; hasTests: boolean; /** `end`: the name would leave the card, so it stands against the end. */
+    axis: { at: number; text: string; end?: boolean }[]; flag?: { at: number; text: string }; label: string };
   notes: string[];
 }
 
@@ -53,7 +54,9 @@ const MIN_PAST_WEEKS = 2;
 // Week labels under a strength block closer than this share of the width would touch, and one this near the end
 // does not fit.
 const AXIS_ROOM = 0.13;
-// The same for the shorter month names; a whole month is always wider than this, also on the longest road.
+// The same for the shorter month names: the short month at the start gives way when the next one is nearer than this,
+// and a name that starts nearer the end than this is set against the end. A whole month is never left out, also on the
+// longest road, where four weeks are less wide than this.
 const MONTH_ROOM = 0.1;
 // The pace that turns planned minutes into km is the middle one of this many last runs.
 const PACE_RUNS = 8;
@@ -92,7 +95,7 @@ function measureOf(unit: RoadUnit, cycling: boolean, input: RoadInput): Measure 
   };
 }
 
-type Axis = { at: number; text: string }[];
+type Axis = NonNullable<DoneRoad['bars']>['axis'];
 
 function blockAxis(count: number): Axis {
   const axis: Axis = [];
@@ -112,8 +115,8 @@ function monthAxis(weeks: readonly string[]): Axis {
     const last = addDays(week, 6);
     return week.endsWith('-01') || week.slice(5, 7) !== last.slice(5, 7) ? [{ at: i / weeks.length, text: name(last) }] : [];
   });
-  if (axis.length > 0 && axis[0].at < MONTH_ROOM) return axis;
-  return [{ at: 0, text: name(weeks[0]) }, ...axis];
+  const all = axis.length > 0 && axis[0].at < MONTH_ROOM ? axis : [{ at: 0, text: name(weeks[0]) }, ...axis];
+  return all.map((a) => (a.at > 1 - MONTH_ROOM ? { ...a, end: true } : a));
 }
 
 function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: string, count: number, flag: string | undefined, blockWeek: boolean): DoneRoad['bars'] {

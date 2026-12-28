@@ -163,4 +163,18 @@ describe('the months under the road', () => {
     // The road starts one week before the week of the next month.
     expect(texts(axisOf('2026-10-07', '2026-09-23', 18))).toBe('okt nov dec jan feb');
   });
+  it('keeps a name near the end inside the card, on the longest roads', () => {
+    let atEnd = 0;
+    for (const weeks of [44, 60]) {
+      for (let shift = 0; shift < 35; shift += 1) {
+        const today = addDays('2026-10-19', shift);
+        const last = run(today, 8);
+        const bars = road(last, { today, logs: [run(addDays(today, -44), 8), last], goals: [{ ...tenK, targetDate: addDays(today, weeks * 7) }] })?.bars;
+        expect(bars?.list).toHaveLength(44);
+        for (const a of bars?.axis ?? []) expect(a.end === true, `${today} ${weeks} ${a.text}`).toBe(a.at > 0.9);
+        atEnd += bars?.axis.filter((a) => a.end).length ?? 0;
+      }
+    }
+    expect(atEnd).toBeGreaterThan(0);
+  });
 });

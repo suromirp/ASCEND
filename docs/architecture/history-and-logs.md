@@ -149,7 +149,7 @@ after a training, looking back, or the log sheet for a recovery session
 - Looking back has no queue, tap guard, `shown` note, quote or brake record, and the main button is "Sluiten". The tile
   about tomorrow stands only under a log of today (`engine/history/done/doneTomorrow.ts#doneTomorrow`).
 - How it felt can be answered only while the card after a tick-off would still ask (`lookBackFeel`); an older answer is
-  shown and takes no tap.
+  one line.
 - The advice for next time stands only under the newest run of its template or kind
   (`engine/history/done/doneScreen.ts#doneScreen`, `lookBack`).
 - An older run fetches no series by itself (`mayAskSeries`).

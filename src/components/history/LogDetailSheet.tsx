@@ -57,6 +57,7 @@ import { useDetailsOn } from '../running/useRunInsight';
 import { MeaningCardView } from '../running/MeaningCard';
 import { besideDoneScreen } from '../../engine/running/meaningCard';
 import { useBestEffort } from './useBestEffort';
+import { doneText } from '../../text/doneScreen';
 import { useMeaningCard } from '../running/useMeaningCard';
 import { kgLabel } from '../../utils/kg';
 import { effectiveStrengthData, shownCorrections } from '../../engine/forge/exercises/exerciseCorrection';
@@ -159,6 +160,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose, manage = fal
   if (log.outdoorData?.steps !== undefined) rows.push({ label: 'Verdiepingen (trap)', value: `${log.outdoorData.steps}` });
   if (log.outdoorData?.machineVerticalM !== undefined) rows.push({ label: 'Hoogtemeters op toestel', value: `${formatNumberNL(log.outdoorData.machineVerticalM, 0)} m` });
   if (activity?.avgHeartRate !== undefined) rows.push({ label: log.workout ? 'Gem. hartslag, hele training' : 'Gem. hartslag', value: `${activity.avgHeartRate} bpm` });
+  // The sheet on its own has it in its numbers line; beside the screen after a training that line is gone.
+  if (manage && activity?.maxHeartRate !== undefined) rows.push({ label: doneText.maxHeart, value: `${activity.maxHeartRate} bpm` });
   if (activity?.cadence !== undefined) rows.push({ label: 'Cadans', value: `${activity.cadence}` });
   if (activity?.power !== undefined) rows.push({ label: 'Vermogen', value: `${activity.power} W` });
   if (log.outdoorData?.poles) rows.push({ label: 'Wandelstokken', value: 'Met stokken' });

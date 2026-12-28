@@ -15,6 +15,9 @@ export const nl = {
   detail: 'Loop in detail',
   // Looking back: the row to what you can still change about the training.
   manage: 'Aanpassen en meer',
+  // Under "Training bekijken" in the sheet of a done training.
+  openSub: 'Hoe het ging en je cijfers',
+  maxHeart: 'Hoogste hartslag',
   // The screen that opens by itself for what your watch brought in.
   queueEyebrow: (day: string, at: number, of: number) => `${day} · ${at} van ${of}`,
   nextUp: (name: string) => `Volgende: ${name}`,
@@ -33,6 +36,7 @@ export const nl = {
     more: 'Pijn, inspanning en meer',
     slow: 'Opslaan duurt lang. Je kunt gewoon verder lezen.',
     failed: 'Opslaan lukte niet. Tik nog eens op je antwoord.',
+    was: { better: 'Je vond het beter dan normaal.', normal: 'Je vond het normaal.', worse: 'Je vond het slechter dan normaal.' },
   },
   fromWatch: 'Cijfers van je horloge',
   waiting: { title: 'Je grafiek komt er zo aan', text: 'Je cijfers staan er al.' },

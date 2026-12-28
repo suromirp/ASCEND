@@ -127,6 +127,15 @@ describe('a done training tapped', () => {
     expect(page()).toContain('Garmin stelde voor');
   });
 
+  it('has the highest heart rate in that sheet, only when the log has it', async () => {
+    await open(made({ cardioData: { durationMinutes: 60, source: 'garmin', maxHeartRate: 171 } as SessionLog['cardioData'] }));
+    await tap(text.manage);
+    expect(page()).toContain(`${text.maxHeart}171 bpm`);
+    await open(made({ id: 'l2' }));
+    await tap(text.manage);
+    expect(page()).not.toContain(text.maxHeart);
+  });
+
   it('leaves out of that sheet what the screen already says', async () => {
     await open(made({ subjectiveFeel: 'worse' }));
     await tap(text.manage);
@@ -149,10 +158,10 @@ describe('a done training tapped', () => {
     expect(screen()?.textContent).toContain('SHORT_CARD');
   });
 
-  it('shows a given answer about how it felt, without taking a new one', async () => {
+  it('says a given answer about how it felt in one line, without asking again', async () => {
     await open(made({ subjectiveFeel: 'worse' }));
-    expect(screen()?.textContent).toContain(text.feel.question);
-    expect(document.querySelector('[aria-current="true"]')?.textContent).toBe(coreText.feel.worse);
+    expect(screen()?.textContent).toContain(text.feel.was.worse);
+    expect(screen()?.textContent).not.toContain(text.feel.question);
     expect(button(coreText.feel.worse)).toBeUndefined();
   });
 

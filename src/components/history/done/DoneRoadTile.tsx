@@ -44,7 +44,7 @@ function Bars({ bars }: { bars: NonNullable<DoneRoad['bars']> }) {
         )}
       </div>
       <div className="relative mt-1.5 h-4 text-xs leading-4 tabular-nums" style={{ ...dim, marginRight: right }} aria-hidden="true">
-        {axis.map((a) => <span key={a.at} className="absolute whitespace-nowrap" style={{ left: `${a.at * 100}%` }}>{a.text}</span>)}
+        {axis.map((a) => <span key={a.at} className="absolute whitespace-nowrap" style={a.end ? { right: 0 } : { left: `${a.at * 100}%` }}>{a.text}</span>)}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" style={dim} aria-hidden="true">
         <span>{bars.unit}</span>
