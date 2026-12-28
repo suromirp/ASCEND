@@ -134,7 +134,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
   action is visible. A new appearing row gets `mx-row-in`: `animate-fade-in` still plays in Rustig.
 - A sentence about a weight is written before the row is final: the reps of the plan, fatigue between exercises and a
   light week still move it. So `notice` never names the weight that is asked, "zelfde gewicht" is never said of the
-  nearest one, and a first set made lighter drops a reason that says otherwise (`planExercise.ts#reasonBeside`).
+  nearest one, a new sentence names no number of reps, and a first set made lighter drops a reason that says otherwise (`planExercise.ts#reasonBeside`).
 - A weight that does not fit your gym is `notice`, never glued to `reason`. The reason under the name wraps,
   never `truncate`.
 - The line under the clock reads active time and is absent in a pause, when viewing and with MacroFactor.

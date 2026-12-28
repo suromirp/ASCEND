@@ -347,7 +347,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
 // "Eerste set iets lichter" by fatigue between exercises, next to "zelfde gewicht" or "een stap zwaarder", says two
 // things about one weight. Then only a reason that goes down too, or starts again after a pause, stays.
 function reasonBeside(rx: Prescription, lighter: boolean): string | undefined {
-  return !lighter || rx.kind === 'down' || rx.kind === 'two_under' || rx.kind === 'pause' || rx.kind === 'tired' ? rx.reason : undefined;
+  return !lighter || rx.kind === 'down' || rx.kind === 'two_under' || rx.kind === 'pause' ? rx.reason : undefined;
 }
 
 // The reserve the plan asks for, else the default.

@@ -391,7 +391,7 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
     reason = 'Je deed dit een tijd niet, dus het voorstel begint op je laatste niveau. Na deze training volgt een nieuw voorstel.';
   } else if (nearestInstead) {
     kind = 'same';
-    reason = `Dit gewicht ligt het dichtst bij dat van vorige keer. Probeer ${targetReps === last.top.reps ? 'weer ' : ''}${targetReps} te halen.`;
+    reason = 'Dit gewicht ligt het dichtst bij dat van vorige keer.';
   } else if (cappedUp) {
     kind = 'capped';
     reason = weekBound

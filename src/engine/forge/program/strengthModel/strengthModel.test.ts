@@ -794,7 +794,7 @@ describe('a last weight your gym cannot make: the sentences fit the weight that 
     const p = ask(16, 11, 2);
     expect(p.sets[0].weightKg).toBe(16.5);
     expect(p.kind).toBe('same');
-    expect(p.reason).toMatch(/^Dit gewicht ligt het dichtst bij dat van vorige keer\. Probeer /);
+    expect(p.reason).toBe('Dit gewicht ligt het dichtst bij dat van vorige keer.');
   });
 
   it('over many weights and reps: heavier is heavier, lighter is lighter, and the notice names only your last weight', () => {
