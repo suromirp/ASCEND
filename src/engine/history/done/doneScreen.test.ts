@@ -397,13 +397,14 @@ describe('tomorrow', () => {
   });
   it('it felt worse or much heavier than asked: easy, and nothing when the coach says so already', () => {
     const plannedSessions = [plan('p2', 'tpl_easy_run', TOMORROW)];
-    for (const felt of [{ subjectiveFeel: 'worse' as const }, { rpe: 9 }]) {
+    for (const [felt, beside] of [[{ subjectiveFeel: 'worse' as const }, undefined], [{ rpe: 9 }, 'easy']] as const) {
       const bad = { ...l, ...felt };
       expect(screen(bad, { plannedSessions }).tomorrow?.verdict?.kind).toBe('easy');
       const coachNote = coachReaction(bad, templates.find((t) => t.id === l.templateId), program);
       const s = screen(bad, { plannedSessions, coachNote });
       expect(s.tomorrow?.sessions).toHaveLength(1);
-      expect(s.tomorrow?.verdict).toBeUndefined();
+      // The note after a high effort is about the next time, not about tomorrow.
+      expect(s.tomorrow?.verdict?.kind).toBe(beside);
     }
     expect(screen(l, { plannedSessions, coachNote: coachReaction(l, templates.find((t) => t.id === l.templateId), program) }).tomorrow?.verdict?.kind).toBe('go');
   });

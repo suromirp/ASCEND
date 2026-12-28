@@ -162,7 +162,6 @@ export const UNDER_RANGE_TEXT = 'Opgeslagen. Een of meer sets bleven onder het b
 export const EXTRA_TRAINING_TEXT = 'Opgeslagen als extra training.';
 const HARD_PLANNED_TEXT = 'Dit telt zwaarder dan gepland. Houd je volgende training rustig.';
 const WORSE_TEXT = 'Slechter dan normaal, dat hoort erbij. Houd het morgen rustig; goed slapen en eten kan helpen.';
-const HEAVIER_START = 'Zwaarder dan gepland (';
 const HARD_LOOSE_TEXT = 'Dit was geen rustige loop. Houd je volgende training rustig.';
 // A loose sport has no plan, run or short version, so it has sentences of its own. `template` is derived and only
 // exists while the sport counts.
@@ -184,7 +183,7 @@ function sportReaction(log: SessionLog, template: SessionTemplate | undefined, o
 }
 
 /** Whether this reaction already asks for a calmer next day. A sentence about progress may stand behind it. */
-export const asksCalm = (note: string): boolean => [WORSE_TEXT, HEAVIER_START, HARD_PLANNED_TEXT, HARD_LOOSE_TEXT, SPORT_HEAVY_TEXT, SPORT_PLAYED_TEXT].some((t) => note.startsWith(t));
+export const asksCalm = (note: string): boolean => [WORSE_TEXT, HARD_PLANNED_TEXT, HARD_LOOSE_TEXT, SPORT_HEAVY_TEXT, SPORT_PLAYED_TEXT].some((t) => note.startsWith(t));
 
 export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number | 'unknown'; sportOff?: boolean; injuries?: readonly InjuryNote[] } = {}): string {
   const pain = painReaction(log, history, fit.injuries);
@@ -195,7 +194,7 @@ export function coachReaction(log: SessionLog, template: SessionTemplate | undef
   const top = plannedRpeTop(template, log.completedDate, program);
   // Heavy or worse goes first: it says something about tomorrow, also after a short training.
   if (log.rpe !== undefined && top !== undefined && log.rpe >= top + 2) {
-    return `${HEAVIER_START}zwaarte ${log.rpe}, gepland tot ${top}). Volgende keer iets rustiger? Voelt het weer zo, neem dan de korte versie.`;
+    return `Zwaarder dan gepland (zwaarte ${log.rpe}, gepland tot ${top}). Volgende keer iets rustiger? Voelt het weer zo, neem dan de korte versie.`;
   }
   if (log.subjectiveFeel === 'worse') return WORSE_TEXT;
   // Measured by the watch, not filled in.

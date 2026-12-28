@@ -42,7 +42,7 @@ function purposeOf(t: SessionTemplate, place: string | undefined): FatiguePurpos
   return isHardRun(t) || makesHeavyLegDay(t, undefined, place) ? 'hard' : undefined;
 }
 
-type Planned = { s: PlannedSession; t: SessionTemplate };
+interface Planned { s: PlannedSession; t: SessionTemplate }
 
 // The spacing rules of the planner, with this training on today. A clash of the upper body is no matter of the legs, and
 // then nothing is said.
