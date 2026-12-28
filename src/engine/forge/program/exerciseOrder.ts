@@ -24,7 +24,7 @@ const COST_SAME_MUSCLE_SWAPPED = 200;
 const COST_NEIGHBOUR = 100;
 /** The same when one of both is small: it costs less, so it never keeps two big ones together. */
 const COST_SMALL_NEIGHBOUR = 25;
-/** A small exercise before a big one it does not tire: worth it between two presses, not for a muscle that only helps. */
+/** A small exercise while big ones are still to come, once: worth it between two presses, not for a muscle that only helps. */
 const COST_SMALL_FIRST = 60;
 const COST_OTHER_ORDER = 1;
 /** Above this many exercises the order stays as it was given, so the count of possible orders stays small. */
@@ -42,8 +42,7 @@ function tiresHelper(small: Exercise, big: Exercise): boolean {
 
 // What it costs that `first` stands somewhere before `later`; `swapped` when it was given the other way round.
 function beforeCost(first: Exercise, later: Exercise, swapped: boolean): number {
-  const smallFirst = !isBig(first) && isBig(later);
-  return (smallFirst ? COST_SMALL_FIRST + (tiresHelper(first, later) ? COST_TIRED_HELPER : 0) : 0)
+  return (!isBig(first) && isBig(later) && tiresHelper(first, later) ? COST_TIRED_HELPER : 0)
     + (swapped ? COST_OTHER_ORDER + (isBig(first) && isBig(later) && muscleShare(first, later) === 1 ? COST_SAME_MUSCLE_SWAPPED : 0) : 0);
 }
 
@@ -58,6 +57,7 @@ export function exerciseOrder(items: readonly Exercise[]): number[] {
   const start = Math.max(0, items.findIndex((x) => isBig(x)));
   const before = items.map((a, i) => items.map((b, j) => (i === j ? 0 : beforeCost(a, b, i > j))));
   const beside = items.map((a) => items.map((b) => neighbourCost(a, b)));
+  const bigOnes = items.reduce((set, x, i) => (isBig(x) ? set | (1 << i) : set), 0);
   interface Path { cost: number; order: number[] }
   // Per set of placed exercises and the last one of them: the cheapest way there.
   let paths = new Map<number, Path>([[(1 << start) * n + start, { cost: 0, order: [start] }]]);
@@ -68,7 +68,8 @@ export function exerciseOrder(items: readonly Exercise[]): number[] {
       const last = key % n;
       for (let i = 0; i < n; i++) {
         if (set & (1 << i)) continue;
-        const cost = path.cost + beside[last][i] + path.order.reduce((sum, p) => sum + before[p][i], 0);
+        const early = !(bigOnes & (1 << i)) && (bigOnes & ~set) !== 0 ? COST_SMALL_FIRST : 0;
+        const cost = path.cost + early + beside[last][i] + path.order.reduce((sum, p) => sum + before[p][i], 0);
         const to = (set | (1 << i)) * n + i;
         const known = next.get(to);
         if (!known || cost < known.cost) next.set(to, { cost, order: [...path.order, i] });

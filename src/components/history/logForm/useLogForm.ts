@@ -1,7 +1,6 @@
 // The state of the form with its draft, shared by the training screen (rest days and what is not on foot) and the "Hoe
 // ging het?" sheet (running and walking).
 
-import { inDoingOrder } from '../../../engine/forge/program/exerciseOrder';
 import { useEffect, useRef, useState } from 'react';
 import type { SessionTemplate, SessionVariant, WorkoutDetails } from '../../../models/training';
 import type { GuidanceMode, SetLog } from '../../../models/sessionMeasures';
@@ -77,7 +76,7 @@ export function useLogForm({ template, plannedSessionId, scheduledDate, program,
   // The targets of this week fill the form.
   const plannedStep = progressionTarget(template, program, scheduledDate ?? today)?.step;
 
-  const exercises = inDoingOrder(template.id, exercisesForVariant(template, variant));
+  const exercises = exercisesForVariant(template, variant);
   const [setLogs, setSetLogs] = useState<Record<string, SetLog[]>>(() =>
     Object.fromEntries(
       exercises.map((e) => [e.id, restored?.setLogs?.[e.id] ?? Array.from({ length: e.sets }, () => ({ reps: 0, weightKg: e.targetWeightKg }))]),

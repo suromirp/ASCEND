@@ -241,12 +241,12 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - Test after every change of what counts with Vast each text that says something holds only with Slim.
 
 ### Strength block
-- The fact line of the block comes only from `strengthBlockView`; Ascend, Forge, settings and the sheet read the same line.
-  The word on the screen is Krachtblok, nothing else.
+- The fact line of the block comes only from `strengthBlockView`; every screen reads that line.
+  The word on the screen is only Krachtblok.
 - Until Akkoord the screen writes nothing to the database. `forge/strengthBlock/strengthBlockPage.scan.test.ts` guards that
   and the words: no schema, split, indeling, strategie, prioriteit, programma or punten in a text of the screen.
 - In the sheet only Slim or Vast counts at once. Aim, trainings and emphasis change only on the screen Krachtblok with
-  Akkoord; a second way to save throws the levels away. The effect comes from `blockEffect`.
+  Akkoord; a second way to save loses the levels. The effect comes from `blockEffect`.
 - Offer a number of trainings only through `blockRoom.ts`; `planHoldsBlock` is only for the block unchanged.
 - On its last day the block still runs.
 - Never import `strengthBlock.ts` in low modules such as `strengthTraining.ts`: that closes an import cycle. So
@@ -258,9 +258,9 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - Akkoord stores the resolved layout (`strengthBlockDraft.ts#resolveLayout`), never Automatisch; compare a draft through it.
 - Push and pull days take exercises by main muscle (`fitsKind`): curls and triceps share a pattern.
   `push_pull_legs` is free text and stays Automatisch.
-- Templates stand by importance (shortening takes from the back); the order to do them in (`exerciseOrder.ts`) comes last.
+- Templates stand by importance; the order to do them: `exerciseOrder.ts`.
 - Never remake `weekFromRulesPhase1.test.ts.snap` or `weekFromRulesTrunk.test.ts.snap` to hide a difference. The deviations in
-  `engine/forge/program/weekFromRulesPhase2.test.ts` are on purpose.
+  `engine/forge/program/weekFromRulesPhase2.test.ts` are on purpose; do not bend the rule for them.
 - `priority: 'core'` in a template is the core of a training, not the trunk; the trunk is the muscle `core`. Pallof press
   and plank count half for it. The plank is no hold in the data, so `TIMED` and `repsKindOf` give it seconds.
 - Reps from the aim stand only in the slot; Forge reads them with `parseReps`. Do not change `workoutRow.ts` for them.

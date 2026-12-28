@@ -22,6 +22,11 @@ describe('the order of the exercises', () => {
   it('takes a small exercise for it when no big one is left', () => {
     expect(order(['machine-chest-press', 'lat-pulldown', 'chest-supported-row', 'lateral-raise', 'dumbbell-preacher-curl'])).toEqual(['machine-chest-press', 'lat-pulldown', 'lateral-raise', 'chest-supported-row', 'dumbbell-preacher-curl']);
   });
+  it('puts a small one between two leg exercises, also when more big ones follow', () => {
+    const now = order(['chest-supported-row', 'leg-press', 'goblet-squat', 'glute-bridge', 'rear-delt-fly', 'standing-calf-raise', 'lateral-raise', 'overhead-triceps-extension']);
+    const legs = ['leg-press', 'goblet-squat', 'glute-bridge'];
+    expect(now.slice(1).filter((id, i) => legs.includes(id) && legs.includes(now[i])), now.join()).toEqual([]);
+  });
   it('leaves two big ones together rather than tire a helper first', () => {
     expect(order(['machine-chest-press', 'dumbbell-bench-press', 'overhead-triceps-extension'])).toEqual(['machine-chest-press', 'dumbbell-bench-press', 'overhead-triceps-extension']);
     expect(order(['leg-press', 'hack-squat', 'romanian-deadlift', 'leg-extension', 'seated-leg-curl'])).toEqual(['leg-press', 'hack-squat', 'romanian-deadlift', 'leg-extension', 'seated-leg-curl']);
@@ -77,14 +82,20 @@ describe('every week the rules make', () => {
       });
     }
   });
-  it('has two big ones for the same muscle side by side only when no other big one could stand there', () => {
+  it('has two big ones for the same muscle side by side only when nothing else could stand there', () => {
     const share = (a: string, b: string) => Math.max(muscleShare(by(a), by(b)), muscleShare(by(b), by(a)));
+    const tires = (small: string, later: string[]) => later.filter(big).some((id) => {
+      const needed = loadMusclesOf(by(id));
+      return loadMusclesOf(by(small)).primary.some((m) => m === 'core' || [...needed.primary, ...needed.secondary].includes(m));
+    });
     for (const ids of trainings) {
       const pairs = ids.slice(1).map((id, i) => [ids[i], id]).filter(([a, b]) => big(a) && big(b) && share(a, b) === 1);
       for (const [a, b] of pairs) {
         const at = ids.indexOf(b);
-        const between = ids.slice(at + 1).filter((x) => big(x) && share(a, x) === 0 && share(x, b) === 0);
-        expect(between, ids.join()).toEqual([]);
+        const between = ids.slice(at + 1).filter((x) => share(a, x) === 0 && share(x, b) === 0 && (big(x) || !tires(x, ids.slice(at))));
+        // A big one that is needed further on, between two others, is no use here.
+        const free = between.filter((x) => { const k = ids.indexOf(x); return !big(x) || k === ids.length - 1 || share(ids[k - 1], ids[k + 1]) < 1; });
+        expect(free, ids.join()).toEqual([]);
       }
     }
   });

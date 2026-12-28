@@ -190,6 +190,7 @@ The template holds the exercises by importance, because shortening takes from th
 top (`engine/forge/program/exerciseOrder.ts`): the first big exercise opens, no two big exercises for the same muscle stand side
 by side while something else fits between them, and no small muscle comes before a big exercise that needs it. It holds for
 every training a block made, also a running one. An open session keeps the order it opened with (`order` in the draft).
+A merged training and an imported program keep their own order.
 
 With 3 or 5 trainings push and pull can have days of their own; Automatisch never picks that
 (decision `2026-12-23-push-pull-lower.md`).

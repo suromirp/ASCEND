@@ -6,7 +6,8 @@ import { createElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../../data/defaultProgram';
-import type { SessionTemplate } from '../../../models/training';
+import type { StoredStrengthProgram } from '../../../engine/forge/program/strengthProgramStore';
+import type { PlannedSession, SessionTemplate } from '../../../models/training';
 
 const { templates, program } = buildDefaultProgramData();
 const template: SessionTemplate = {
@@ -18,22 +19,24 @@ const template: SessionTemplate = {
     { id: 'kb_lat-pulldown', exerciseName: 'Underhand Grip Cable Lat Pulldown', sets: 2, reps: '6-10', priority: 'accessory' },
   ],
 };
+const guest: SessionTemplate = { ...template, id: 'tpl_kb_blok_1_2', name: 'Boven B', exercises: [{ id: 'kb_chest-supported-row', exerciseName: 'Chest-Supported Dumbbell Row', sets: 2, reps: '6-10', priority: 'core' }] };
 
-interface Model { quickRir: boolean; learnStands: boolean }
+interface Model { quickRir: boolean; learnStands: boolean; program?: StoredStrengthProgram }
 let settings: { strengthModel: Model; forgeLayout: string };
+let plannedSessions: PlannedSession[] = [];
 let show: () => void = () => undefined;
 const updateSettings = async (patch: Partial<typeof settings>) => { settings = { ...settings, ...patch }; show(); };
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({
-    settings, updateSettings, strengthExternal: false, program, templates: [template], plannedSessions: [], sessionLogs: [], injuryNotes: [], trainingGoals: [], goalMilestones: [],
-    strengthProgramStrategies: [], templateById: new Map([[template.id, template]]), refresh: async () => undefined,
+    settings, updateSettings, strengthExternal: false, program, templates: [template, guest], plannedSessions, sessionLogs: [], injuryNotes: [], trainingGoals: [], goalMilestones: [],
+    strengthProgramStrategies: [], templateById: new Map([[template.id, template], [guest.id, guest]]), refresh: async () => undefined,
     leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
   }),
 }));
 vi.mock('./useWakeLock', () => ({ useWakeLock: () => undefined }));
 
 const { ForgeWorkout } = await import('./forgeWorkout/ForgeWorkout');
-const page = () => createElement(MemoryRouter, null, createElement(ForgeWorkout, { template, program, onClose: () => undefined }));
+const page = () => createElement(MemoryRouter, null, createElement(ForgeWorkout, { template, program, onClose: () => undefined, ...(plannedSessions.length > 0 ? { plannedSessionId: 'host' } : {}) }));
 const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 function open() {
@@ -47,6 +50,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', () => Promise.reject(new Error('geen netwerk')));
   vi.spyOn(Element.prototype, 'animate').mockReturnValue({ cancel: () => undefined } as Animation);
   localStorage.clear();
+  plannedSessions = [];
   settings = { strengthModel: { quickRir: false, learnStands: false }, forgeLayout: 'lijst' };
 });
 afterEach(() => {
@@ -86,5 +90,21 @@ describe('the order on the training screen', () => {
     localStorage.setItem(draftKey(), JSON.stringify(old));
     open();
     expect(names()).toEqual([PRESS, BENCH, PULL]);
+  });
+  it('keeps the order of an imported program', async () => {
+    const day = (name: string, equipment = '') => ({ name, equipment, sets: [{ repsLow: 6, repsHigh: 10, rir: 2 }] });
+    settings.strengthModel.program = { name: 'Eigen programma', startMonday: '2026-10-12', cycleCount: 1, importedOn: '2026-10-12', days: [{ name: 'Dag 1', templateId: template.id, cycles: [[day(PRESS), day(BENCH), day(PULL)]] }] } as unknown as StoredStrengthProgram;
+    open();
+    expect(names()).toEqual([PRESS, BENCH, PULL]);
+  });
+  it('keeps the order you agreed to in a merged training', async () => {
+    const at = '2026-10-13T08:00:00.000Z';
+    const item = (slot: string, t = template) => ({ slot, templateId: t.id, sets: 2 });
+    plannedSessions = [
+      { id: 'guest', templateId: guest.id, scheduledDate: '2026-10-12', status: 'planned', mergedInto: { hostId: 'host', at, proposalId: 'p1' } },
+      { id: 'host', templateId: template.id, scheduledDate: '2026-10-13', status: 'planned', forgeAdd: { kind: 'merge', proposalId: 'p1', at, from: ['guest'], keepOnly: 'compound', add: [item('kb_machine-chest-press'), item('kb_dumbbell-bench-press'), item('kb_chest-supported-row', guest), item('kb_lat-pulldown')] } },
+    ] as unknown as PlannedSession[];
+    open();
+    expect(names()).toEqual([PRESS, BENCH, 'Chest-Supported Dumbbell Row', PULL]);
   });
 });
