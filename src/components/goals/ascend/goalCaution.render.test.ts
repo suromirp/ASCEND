@@ -15,7 +15,6 @@ vi.mock('../../goals/useHorizonChange', () => ({ useHorizonChange: () => ({ busy
 vi.mock('../../planning/useRaceRoad', () => ({ useRaceRoad: () => undefined }));
 vi.mock('../useRaceDay', () => ({ useRaceDay: () => undefined }));
 vi.mock('./JourneyRows', () => ({ JourneyRows: () => null }));
-vi.mock('../OnCourseCard', () => ({ OnCourseCard: () => null }));
 const { GoalFormSheet } = await import('./GoalFormSheet');
 const { GoalSheet } = await import('./GoalSheet');
 const { StartWizard } = await import('../../planning/start/StartWizard');

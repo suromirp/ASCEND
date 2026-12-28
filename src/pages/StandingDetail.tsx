@@ -16,6 +16,7 @@ import { ClimbPaceBody } from '../components/goals/standing/ClimbPaceCard';
 import { CalibrationBody } from '../components/goals/standing/CalibrationCard';
 import { useClimbPace } from '../components/goals/standing/useClimbPace';
 import { TrainingSplitSheet } from '../components/planning/TrainingSplitSheet';
+import { OnCourseCard } from '../components/goals/OnCourseCard';
 import { RhythmCard, RhythmSheet } from '../components/goals/standing/RhythmCard';
 import { RunTrendsCard } from '../components/goals/standing/RunTrendsCard';
 import { useRunTrendRows } from '../components/goals/standing/useRunTrendRows';
@@ -27,13 +28,17 @@ import { useLegLearning } from '../components/goals/standing/useLegLearning';
 import { LegLearningBlock } from '../components/goals/standing/LegLearningBlock';
 import { legLearningRowValue } from '../engine/body/legIndexLearning';
 import { StandingInfoSheet, StandingRow, StandingRows, StandingSheet } from '../components/goals/standing/StandingParts';
+import { AllNumbers } from '../components/goals/standing/AllNumbers';
 import { SleepCard } from '../components/goals/standing/SleepCard';
 import { SettingsLinkRow } from '../components/settings/SettingsLink';
 import { useSleepPattern } from '../components/goals/standing/useSleepPattern';
 import { SLEEP_INFO } from '../engine/body/sleepPattern';
 import { useInfluenceEffects } from '../components/planning/influence/useInfluenceEffects';
+import { standingText } from '../text/standing';
 import { useAppData } from '../state/AppDataContext';
 import { hasAnythingToShow, recordedCounts } from '../engine/planning/influenceEffects';
+import { standingGoals } from '../engine/goals/standing/standingGoals';
+import { goalTiming } from '../engine/goals/goalRoute';
 import { climbRowValue, descentRowValue, hasRunTrendPoints, indexCheckValue, influenceRowShown, legDaysValue } from '../engine/goals/standingPage';
 
 // The screens behind "Je stand": Benen, Belasting and Ritme behind the three lines, "Lopen" and "Wat speelde er"
@@ -41,7 +46,7 @@ import { climbRowValue, descentRowValue, hasRunTrendPoints, indexCheckValue, inf
 // it a graph in the style of the zone 2 card and the rows; explanation behind the info button, a warning on the
 // screen. Read only.
 
-export type StandingScreenId = 'benen' | 'belasting' | 'ritme' | 'lopen' | 'invloed' | 'slaap';
+export type StandingScreenId = 'benen' | 'belasting' | 'ritme' | 'lopen' | 'invloed' | 'slaap' | 'alles';
 
 const TITLES: Record<StandingScreenId, string> = {
   benen: 'Benen',
@@ -50,6 +55,7 @@ const TITLES: Record<StandingScreenId, string> = {
   lopen: 'Lopen',
   invloed: 'Wat speelde er',
   slaap: 'Slaap',
+  alles: standingText.more,
 };
 
 // The info button in the sky: which help it opens. "Lopen" and "Wat speelde er" explain themselves in their rows.
@@ -116,7 +122,14 @@ function Load() {
 
 function Rhythm() {
   const d = useStandingData();
-  return <RhythmCard rhythm={d.rhythm} mainPast={d.mainPast} />;
+  const { trainingGoals, goalMilestones, settings } = useAppData();
+  const goal = standingGoals(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), d.today, settings)[0]?.goal;
+  return (
+    <>
+      <RhythmCard rhythm={d.rhythm} mainPast={d.mainPast} />
+      {d.rhythm.enough && goal?.targetDate && goalTiming(goal, d.today).state === 'ahead' && <OnCourseCard goalName={goal.name} goalDate={goal.targetDate} />}
+    </>
+  );
 }
 
 function Running() {
@@ -151,7 +164,7 @@ function Sleep() {
   return <SleepCard pattern={pattern} />;
 }
 
-const BODY: Record<StandingScreenId, () => ReactNode> = { benen: Legs, belasting: Load, ritme: Rhythm, lopen: Running, invloed: Influence, slaap: Sleep };
+const BODY: Record<StandingScreenId, () => ReactNode> = { benen: Legs, belasting: Load, ritme: Rhythm, lopen: Running, invloed: Influence, slaap: Sleep, alles: AllNumbers };
 
 // Back: from within the app (the row passed `from`) one step back, keeping the scroll height; otherwise to Je
 // stand, never out of the app.

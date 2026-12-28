@@ -169,7 +169,7 @@ export const INVARIANTS = [
   {
     // The one progress number "Klaar voor je doel" is on Ascend only.
     name: 'Klaar voor je doel only on Ascend, not on Stand',
-    check: (k) => ['standing', 'standing-no-goal', 'standing-legs', 'standing-load', 'standing-rhythm', 'standing-running', 'standing-influence', 'standing-rhythm-no-goal', 'standing-holiday', 'standing-sick', 'standing-watch', 'standing-sleep'].flatMap((s) => all(k(s), /^.*Klaar voor (?:je doel|de GR5).*$/gm).map((m) => `${s}: "${m[0].trim()}"`)),
+    check: (k) => ['standing', 'standing-no-goal', 'standing-numbers', 'standing-numbers-no-goal', 'standing-trek', 'standing-beginner', 'standing-legs', 'standing-load', 'standing-rhythm', 'standing-running', 'standing-influence', 'standing-rhythm-no-goal', 'standing-holiday', 'standing-sick', 'standing-watch', 'standing-sleep'].flatMap((s) => all(k(s), /^.*Klaar voor (?:je doel|de GR5).*$/gm).map((m) => `${s}: "${m[0].trim()}"`)),
   },
   {
     // Every screen behind "Je stand" (StandingScreenId) is in the map; the list in map.mjs is kept by hand.
@@ -336,7 +336,7 @@ export const INVARIANTS = [
     name: 'No faster or fitter while Tempo bij zone 2 says nothing yet',
     check: (k, screens) => {
       const out = [];
-      for (const [standing, rest] of [['standing', screens.filter((s) => !s.includes('no-goal'))], ['standing-no-goal', screens.filter((s) => s.includes('no-goal'))]]) {
+      for (const [standing, rest] of [['standing-numbers', screens.filter((s) => !s.includes('no-goal'))], ['standing-numbers-no-goal', screens.filter((s) => s.includes('no-goal'))]]) {
         const card = k(standing).split(/^--- card \d+ ---$/m).find((t) => /^Tempo bij zone 2$/m.test(t));
         if (!card || !/Nog geen loopjes|Eerste schatting: rond|Nog te veel verschil tussen je lopen/.test(card)) continue;
         for (const s of rest) {
@@ -529,13 +529,13 @@ export const INVARIANTS = [
       const out = [];
       // The heading (# title) names the state and does not count. A sentence saying strength is off is fine.
       const withoutHeading = (t) => t.split('\n').filter((r) => !r.startsWith('# ')).join('\n');
-      // Only what belongs to "Je week": the card's button on Ascend and Stand.
+      // Only what belongs to "Je week": the card's button on Ascend. Stand is read as a whole.
       const yourWeek = (t) => t.split('\n').filter((r) => /^\[button: .*Je week/.test(r)).join('\n');
       // On the goals page: the row "Zonder doel", from its button to the next.
       const row = (t, name) => { const m = t.match(new RegExp(`^\\[button: ${name}\\b.*\\]$\\n(?:(?!\\[button: ).*\\n)*`, 'm')); return m ? m[0] : ''; };
       const parts = [
         ['ascend-no-strength', yourWeek(k('ascend-no-strength'))],
-        ['standing-no-strength', yourWeek(k('standing-no-strength'))],
+        ['standing-no-strength', withoutHeading(k('standing-no-strength'))],
         ['ascend-your-week-no-strength', withoutHeading(k('ascend-your-week-no-strength'))],
         ['settings-goal-no-strength', row(k('settings-goal-no-strength'), 'Zonder doel')],
         ['settings-sheet-bundle-no-goal-no-strength', withoutHeading(k('settings-sheet-bundle-no-goal-no-strength'))],
@@ -672,7 +672,7 @@ const SCREENS = [
   'today', 'week', 'standing', 'ascend', 'logbook', 'settings', 'week-review', 'year-view', 'training-sheet', 'briefing', 'briefing-hill', 'briefing-treadmill-incline', 'briefing-stairmaster', 'briefing-treadmill',
   'data', 'body', 'body-spot', 'today-watch', 'today-evening', 'run-in-detail', 'today-holiday', 'week-holiday',
   'today-no-goal', 'week-no-goal', 'ascend-no-goal', 'standing-no-goal', 'today-sick', 'week-sick', 'today-sick-earlier', 'week-sick-earlier',
-  'ascend-general', 'ascend-skill', 'week-review-proposal', 'standing-legs', 'standing-load', 'standing-rhythm', 'standing-running', 'standing-influence', 'standing-watch', 'standing-sleep',
+  'ascend-general', 'ascend-skill', 'week-review-proposal', 'standing-numbers', 'standing-numbers-no-goal', 'standing-trek', 'standing-beginner', 'standing-legs', 'standing-load', 'standing-rhythm', 'standing-running', 'standing-influence', 'standing-watch', 'standing-sleep',
   'standing-rhythm-no-goal', 'standing-holiday', 'standing-sick', 'week-adjusted', 'week-adjusted-sheet', 'logbook-recovery',
   'today-draft', 'week-draft', 'week-review-draft', 'week-no-gym', 'week-review-no-gym',
 ];

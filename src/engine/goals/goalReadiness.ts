@@ -19,6 +19,9 @@ export const COMPARE_DAYS = 28;
 
 type PartUnit = 'kg' | 'min' | 'm' | 'dagen' | 'km';
 
+/** The part that holds the days since your last descent, a moment beside the other parts, which are amounts. */
+export const LAST_DESCENT = 'laatste afdaling';
+
 /** One comparison within a meter: your best next to what the goal asks. */
 export interface MeterPart {
   name: string;
@@ -346,13 +349,13 @@ function measureGeneric(spec: MeterSpec, ctx: Ctx): Measured {
     const last = foot.reduce<string | undefined>((a, l) => (!a || l.completedDate > a ? l.completedDate : a), undefined);
     const needDays = typeof spec.need.value === 'object' && spec.need.value.from === 'fixed' ? spec.need.value.value : 14;
     if (!last) {
-      const part = buildPart('laatste afdaling', 'dagen', spec.windowDays.value, needDays, undefined, 0, `geen afdaling in ${Math.round(spec.windowDays.value / 7)} weken`);
+      const part = buildPart(LAST_DESCENT, 'dagen', spec.windowDays.value, needDays, undefined, 0, `geen afdaling in ${Math.round(spec.windowDays.value / 7)} weken`);
       return { meter: makeMeter(spec, [part], spec.why) };
     }
     const ago = Math.max(0, Math.round((Date.parse(today) - Date.parse(last)) / 86_400_000));
     const full = spec.windowDays.value;
     const share = ago <= needDays ? 1 : clamp01(1 - (ago - needDays) / (full - needDays));
-    const part = buildPart('laatste afdaling', 'dagen', ago, needDays, last, share, ago === 0 ? 'vandaag' : `${ago} ${ago === 1 ? 'dag' : 'dagen'} geleden`);
+    const part = buildPart(LAST_DESCENT, 'dagen', ago, needDays, last, share, ago === 0 ? 'vandaag' : `${ago} ${ago === 1 ? 'dag' : 'dagen'} geleden`);
     return { meter: makeMeter(spec, [part], spec.why) };
   }
 

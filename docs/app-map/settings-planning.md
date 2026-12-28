@@ -55,7 +55,7 @@ Volgt je plan
 [button: Rond een vakantie]
 Rond een vakantie
 [button: Fijn afstellen]
-Training die niet doorging, Beenkracht de dag na de lange duurloop, Weekendblok, Trainingen slepen in Week, Volgorde van Je stand
+Training die niet doorging, Beenkracht de dag na de lange duurloop, Weekendblok, Trainingen slepen in Week, Volgorde van Al je cijfers
 [button: Laat zien en vraagt]
 Laat zien en vraagt
 Kaarten, vragen en voorstellen

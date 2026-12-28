@@ -352,8 +352,8 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
     ],
   },
   'volgorde-stand': {
-    title: 'Volgorde van Je stand',
-    lead: 'Kies de volgorde van de regels en de rijen op Je stand. Je planning en je cijfers veranderen er niet door.',
+    title: 'Volgorde van Al je cijfers',
+    lead: 'Kies de volgorde van de regels en de rijen achter Al je cijfers op Je stand. Je planning en je cijfers veranderen er niet door.',
     points: [
       { head: 'Regels en rijen', text: 'Benen, Belasting en Ritme zijn de drie regels bovenaan; Kracht, Lopen en Wat speelde er de rijen in de lijst. Hun volgorde onderling bepaalt wat eerst staat.' },
       { head: 'Zonder slepen', text: 'kies per blok Hoger of Lager.' },

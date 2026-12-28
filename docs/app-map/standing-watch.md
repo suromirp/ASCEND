@@ -1,11 +1,12 @@
-# Stand with watch data (row Slaap)
+# Stand: Al je cijfers with watch data (row Slaap)
 
-Address: `#/stand`. Clock: 31 October 2026, 08:00. Width: 390 px.
+Address: `#/stand/alles`. Clock: 31 October 2026, 08:00. Width: 390 px.
 
 [link: ASCEND] (aria: ASCEND, naar Vandaag)
 [link: Meer: instellingen, gegevens, koppelingen en gidsen]
-Basis, week 1 van 4
-## Je stand
+[button: Terug naar Je stand]
+Je stand
+## Al je cijfers
 
 --- card 1 ---
 [button: BenenFris1 training werkt nog door] (aria: Benen: Fris, 1 training werkt nog door. Open Benen.)
