@@ -21,7 +21,7 @@ const SHORT = 9;
 const buzzOf = (key: CueSound): number[] => (cueSide(key) === 'left' ? [LONG] : cueSide(key) === 'right' ? [SHORT, SHORT] : onlySpoken(key) ? [] : key === 'on' || key === 'end' ? [SHORT] : [14, 14, 14]);
 
 // Two columns: what begins left stands left.
-const IN_ORDER: readonly CueSound[] = ['left', 'right', 'left-left', 'right-right', 'left-right', 'right-left', 'roundLeft', 'roundRight', 'exitLeft', 'exitRight', 'roundStraight', 'around', 'off', 'on', 'lost', 'end', 'stop'];
+const IN_ORDER: readonly CueSound[] = ['left', 'right', 'left-left', 'right-right', 'left-right', 'right-left', 'roundLeft', 'roundRight', 'exitLeft', 'exitRight', 'roundStraight', 'around', 'wrongWay', 'off', 'on', 'lost', 'end', 'stop'];
 
 /** The arrow of a cue, or its own drawing for one without a turn. */
 export function CueIcon({ name, size = 30 }: { name: CueSound; size?: number }) {

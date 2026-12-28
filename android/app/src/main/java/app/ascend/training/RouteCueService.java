@@ -82,6 +82,10 @@ public class RouteCueService extends Service implements LocationListener {
         String phase = "waiting";
         /** Your place on the route is known: false before the start, and when the place was lost beside the route. */
         boolean found;
+        /** You run the route the wrong way round; then `phase` is off too. */
+        boolean backwards;
+        /** How far back your start is then; NaN when you did not leave from it. */
+        double homeM = Double.NaN;
         double alongM;
         String nextKey;
         double nextM;
@@ -558,6 +562,8 @@ public class RouteCueService extends Service implements LocationListener {
         next.log = logState(now);
         next.phase = follower.isDone() ? "done" : follower.isLost() ? "lost" : follower.isOff() ? "off" : follower.isMatched() ? "on" : "waiting";
         next.found = follower.isMatched() && !(follower.isLost() && follower.isOff());
+        next.backwards = next.phase.equals("off") && follower.isBackwards();
+        next.homeM = follower.homeM();
         next.alongM = follower.alongM();
         if (place != null) pace.at(ms, place.hasSpeed() ? place.getSpeed() : Double.NaN, place.hasAccuracy() ? place.getAccuracy() : Double.NaN);
         next.speedMps = pace.now(ms);
@@ -594,7 +600,7 @@ public class RouteCueService extends Service implements LocationListener {
     }
 
     private void show(Guide now, State state) {
-        String key = state.phase.equals("on") ? state.nextKey : state.phase.equals("done") ? RouteFollower.END : state.phase;
+        String key = state.phase.equals("on") ? state.nextKey : state.phase.equals("done") ? RouteFollower.END : state.backwards ? RouteFollower.WRONG_WAY : state.phase;
         String title;
         if (state.phase.equals("on")) title = label(now, key) + ", " + far(now, state.nextM);
         else title = state.phase.equals("waiting") ? now.waiting : label(now, key);
@@ -680,7 +686,7 @@ public class RouteCueService extends Service implements LocationListener {
         TurnPicture.Sign sign = guide.signs.get(key);
         if (sign == null) return;
         try {
-            boolean alert = key.equals("off") || key.equals("lost");
+            boolean alert = key.equals("off") || key.equals(RouteFollower.WRONG_WAY) || key.equals("lost");
             smallIcon = IconCompat.createWithBitmap(TurnPicture.small(sign));
             tile = TurnPicture.tile(sign, ContextCompat.getColor(this, alert ? R.color.ascend_warning : R.color.ascend_action), ContextCompat.getColor(this, R.color.ascend_bg));
         } catch (RuntimeException e) {

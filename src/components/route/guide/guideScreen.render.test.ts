@@ -86,6 +86,12 @@ it('starts with the turns of the loop and shows the next one', async () => {
   await send({ phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.001 });
   expect(text()).toContain('Van de route');
   expect(text()).toContain('70 m naar de lijn');
+  await send({ phase: 'off', found: true, alongM: 0, lat: 52, lon: 5.001, backwards: true, homeM: 118 });
+  expect(text()).toContain('Verkeerde kant op');
+  expect(text()).toContain('Je start ligt 120 m terug');
+  expect(text()).not.toContain('naar de lijn');
+  await send({ phase: 'off', found: true, alongM: 380, lat: 52, lon: 5.001, backwards: true });
+  expect(text()).toContain('Keer om en volg de lijn');
 });
 
 it('starts with the turns kept without roundabouts when the planner fails or is slow', async () => {

@@ -8,6 +8,8 @@ import java.util.List;
 final class RouteFollower {
     static final String OFF = "off";
     static final String ON = "on";
+    /** You run the line from its end to its begin. */
+    static final String WRONG_WAY = "wrongWay";
     static final String LOST = "lost";
     static final String END = "end";
     /** The service stops by itself; you do not reach the end. */
@@ -87,6 +89,23 @@ final class RouteFollower {
     // Back on a piece far from where you went off: only crossing it is not running along it.
     private static final double ALONG_DEG = 60;
 
+    // The way you came, from places this far apart, says which way round you run the line; the direction of the phone does not.
+    private static final double STEP_M = 10;
+    private static final double JUMP_M = 60;
+    private static final int KEPT_PLACES = 31;
+    // Standing still the place jumps about, and faster than anybody runs.
+    private static final double CALM = 0.4;
+    private static final double FASTEST = 7;
+    private static final double BESIDE_M = 20;
+    // Said after this far backwards, and sooner when you would hear "off the route" otherwise.
+    private static final double BACKWARDS_M = 60;
+    private static final double BACKWARDS_SOON_M = 40;
+    private static final double TURNED_M = 40;
+    private static final double END_SURE_M = 100;
+    // Turned round after a short piece from the start you go back to it, and that is not the end of the loop.
+    private static final double HOME_M = 1000;
+    private static final double BEGUN_AGAIN_M = 100;
+
     static final class Cue {
         final String key;
         final double atM;
@@ -163,6 +182,19 @@ final class RouteFollower {
     private double stillY;
     private long stillSinceMs = -1;
     private double stillAlongM;
+    /** The last places, the newest last. */
+    private final List<double[]> came = new ArrayList<>();
+    private double calmX = Double.NaN;
+    private double calmY;
+    private double firstM;
+    private boolean backwards;
+    /** After running backwards you turned round. */
+    private boolean turned;
+    /** The piece you ran backwards; NaN when it counts as any other piece. */
+    private double backLowM = Double.NaN;
+    private double backHighM = Double.NaN;
+    private double homeM = Double.NaN;
+    private double againFromM;
 
     RouteFollower(double[] lat, double[] lon, List<Cue> cues, double leadSec) {
         if (lat.length < 2 || lat.length != lon.length) throw new IllegalArgumentException("line");
@@ -233,6 +265,10 @@ final class RouteFollower {
     boolean isMatched() { return matched; }
     boolean isOff() { return off && !offUnsaid; }
     boolean isLost() { return lost; }
+    /** You run the line the wrong way round, or are on your way back after that. */
+    boolean isBackwards() { return isOff() && backwards; }
+    /** How far back your start is, after you left it the wrong way; NaN otherwise. */
+    double homeM() { return isBackwards() ? homeM : Double.NaN; }
     boolean isDone() { return done; }
     /** How far the turn of the last sound still is; NaN when that sound was not about a turn. */
     double toTurnM() { return toTurnM; }
@@ -322,6 +358,9 @@ final class RouteFollower {
         still(px, py, nowMs);
         double heading = heading(px, py, speedMs, bearing);
         double limit = Math.max(OFF_M, accuracyM * 1.2);
+        boolean moved = came(px, py, accuracyM, nowMs);
+        if (backwards) goesBack(px, py, moved);
+        else if (moved && runsBackwards(Math.max(BACKWARDS_M, accuracyM * 6))) return wrongWay(px, py, nowMs);
         if (!matched) return first(px, py, heading, limit, nowMs);
         if (!Double.isNaN(speedMs)) speed = speedMs;
 
@@ -335,6 +374,7 @@ final class RouteFollower {
                 wrongWaySinceMs = nowMs;
                 wrongWayFromM = here.distance;
             } else if (nowMs - wrongWaySinceMs >= WRONG_WAY_MS && here.distance >= wrongWayFromM + WRONG_WAY_GROWS_M && !nearEnd()) {
+                if (runsBackwards(BACKWARDS_SOON_M)) return wrongWay(px, py, nowMs);
                 wrongWaySinceMs = -1;
                 if (awaySinceMs < 0) awaySinceMs = nowMs;
                 off = true;
@@ -343,6 +383,7 @@ final class RouteFollower {
             if (here.distance <= limit) {
                 double from = alongM;
                 alongM = Math.max(alongM, here.alongM);
+                if (alongM - againFromM >= BEGUN_AGAIN_M) backLowM = Double.NaN;
                 if (Double.isNaN(speedMs) && dt > 0) speed = 0.7 * speed + 0.3 * (alongM - from) / dt;
                 onRoute(nowMs);
                 return nearEnd() && nowMs - progressMs >= NEAR_END_MS ? finish() : cue();
@@ -353,6 +394,8 @@ final class RouteFollower {
             boolean said = isOff();
             off = false;
             offUnsaid = false;
+            backwards = false;
+            againFromM = alongM;
             onRoute(nowMs);
             // A cue you heard just before a short step aside does not sound again.
             if (said) {
@@ -367,6 +410,7 @@ final class RouteFollower {
         }
         if (!isOff() && nowMs - awaySinceMs >= OFF_MS && stillMs(nowMs) < STILL_MS) {
             if (nearEnd()) return finish();
+            if (runsBackwards(BACKWARDS_SOON_M)) return wrongWay(px, py, nowMs);
             off = true;
             offUnsaid = false;
             return OFF;
@@ -383,6 +427,7 @@ final class RouteFollower {
             matched = true;
             off = false;
             alongM = start.alongM;
+            firstM = alongM;
             onRoute(nowMs);
             // Standing at the start your place is soon a little ahead of a turn in the first metres.
             skipPassed(LATE_M, 0);
@@ -393,6 +438,108 @@ final class RouteFollower {
             return OFF;
         }
         return null;
+    }
+
+    private String wrongWay(double px, double py, long nowMs) {
+        double at = fits(-1, BACKWARDS_SOON_M);
+        boolean fromStart = alongM <= START_M && at > totalM() / 2 && Math.hypot(x[x.length - 1], y[y.length - 1]) <= START_M;
+        matched = true;
+        off = true;
+        offUnsaid = false;
+        backwards = true;
+        turned = false;
+        wrongWaySinceMs = -1;
+        backFixes = 0;
+        holdUntilMs = 0;
+        if (awaySinceMs < 0) awaySinceMs = nowMs;
+        boolean ahead = at > alongM + SKIP_M;
+        backLowM = ahead ? at : Double.NaN;
+        backHighM = ahead ? Math.min(totalM(), at + BACKWARDS_M) : Double.NaN;
+        homeM = fromStart ? totalM() - at : Double.NaN;
+        return WRONG_WAY;
+    }
+
+    /** Whether the way you came is the line from its end to its begin, and not also a piece you run there and back. */
+    private boolean runsBackwards(double spanM) {
+        // Almost home you do not have to turn round any more.
+        if (alongM >= totalM() - END_SURE_M) return false;
+        // Your place on the route went on with you: then it is the right way round.
+        if (matched && !off && alongM - came.get(cameFrom(spanM))[2] > spanM / 3) return false;
+        double at = fits(-1, spanM);
+        // On your way to the start along the first piece you run it backwards too, and you have not begun yet.
+        if (at < totalM() / 2 && (!matched || (at < firstM && alongM < firstM + STEP_M * 2))) return false;
+        return !Double.isNaN(at) && Double.isNaN(fits(1, spanM));
+    }
+
+    private void goesBack(double px, double py, boolean moved) {
+        if (moved) {
+            boolean forward = !Double.isNaN(fits(1, TURNED_M));
+            double at = fits(-1, TURNED_M);
+            // On a piece you run there and back it can be both, and then what was known stays.
+            if (forward && Double.isNaN(at)) turned = true;
+            else if (!forward && !Double.isNaN(at)) {
+                turned = false;
+                backLowM = Math.min(backLowM, at);
+                // This far round you do not go back to the start any more: turned round you simply run the last part.
+                if (backHighM - backLowM > HOME_M) backLowM = homeM = Double.NaN;
+            }
+        }
+        if (Double.isNaN(homeM)) return;
+        Match here = best(px, py, backLowM - 2 * BESIDE_M, totalM(), totalM() - homeM, 0.1, Double.MAX_VALUE, Double.NaN, OTHER_WAY_DEG);
+        if (here.distance <= OFF_M) homeM = totalM() - here.alongM;
+    }
+
+    /** Keeps the way you came. True when you went a step further. */
+    private boolean came(double placeX, double placeY, double accuracyM, long nowMs) {
+        boolean fresh = Double.isNaN(calmX) || Math.hypot(placeX - calmX, placeY - calmY) > JUMP_M;
+        calmX = fresh ? placeX : calmX + CALM * (placeX - calmX);
+        calmY = fresh ? placeY : calmY + CALM * (placeY - calmY);
+        double px = calmX;
+        double py = calmY;
+        double[] last = came.isEmpty() ? null : came.get(came.size() - 1);
+        double step = last == null ? 0 : Math.hypot(px - last[0], py - last[1]);
+        if (last != null && step < Math.max(STEP_M, accuracyM)) return false;
+        if (step > JUMP_M) came.clear();
+        came.add(new double[] {px, py, alongM, nowMs});
+        if (came.size() > KEPT_PLACES) came.remove(0);
+        return true;
+    }
+
+    /** The place at least `spanM` back on the way you came, or the oldest one. */
+    private int cameFrom(double spanM) {
+        int from = came.size() - 1;
+        for (double ranM = 0; from > 0 && ranM < spanM; from--) ranM += cameStep(from);
+        return from;
+    }
+
+    private double cameStep(int k) { return Math.hypot(came.get(k)[0] - came.get(k - 1)[0], came.get(k)[1] - came.get(k - 1)[1]); }
+
+    /** Where you are when the last `spanM` you came fit the line forwards (1) or backwards (-1); NaN when they do not. */
+    private double fits(int way, double spanM) {
+        int from = cameFrom(spanM);
+        double ranM = 0;
+        for (int k = from + 1; k < came.size(); k++) ranM += cameStep(k);
+        if (ranM < spanM) return Double.NaN;
+        double[] first = came.get(from);
+        double[] last = came.get(came.size() - 1);
+        // Places that jump around you are no way at all.
+        if (ranM > FASTEST * (last[3] - first[3]) / 1000) return Double.NaN;
+        if (Math.hypot(last[0] - first[0], last[1] - first[1]) < ranM / 2) return Double.NaN;
+        for (int i = 1; i < x.length; i++) {
+            Match begin = best(first[0], first[1], along[i - 1], along[i], along[i - 1], 0, 0, Double.NaN, OTHER_WAY_DEG);
+            if (begin.distance > BESIDE_M) continue;
+            double at = begin.alongM;
+            for (int k = from + 1; k < came.size() && !Double.isNaN(at); k++) {
+                double[] place = came.get(k);
+                double step = cameStep(k);
+                double far = at + way * (step * 1.7 + STEP_M);
+                double near = at - way * STEP_M;
+                Match next = best(place[0], place[1], Math.min(near, far), Math.max(near, far), at + way * step, 0.1, Double.MAX_VALUE, Double.NaN, OTHER_WAY_DEG);
+                at = next.distance <= BESIDE_M ? next.alongM : Double.NaN;
+            }
+            if (way * (at - begin.alongM) >= ranM * 0.6) return at;
+        }
+        return Double.NaN;
     }
 
     /** What lies behind you is not said any more, except in the first metres of the route. */
@@ -486,9 +633,13 @@ final class RouteFollower {
 
     // Before "off" is said only the piece just ahead counts, so a bad place cannot throw you to another part of the loop.
     private boolean back(double px, double py, double heading, double accuracyM) {
+        if (backwards && !turned) return false;
         double close = Math.max(BACK_M, accuracyM);
-        Match found = best(px, py, alongM - (off ? SKIP_M : 20), Math.min(reachM(), alongM + SKIP_M), alongM, 0.02, 30, heading, OTHER_WAY_DEG);
-        if (off && found.distance > close) found = best(px, py, 0, reachM(), alongM, 0.02, 30, heading, ALONG_DEG);
+        // The piece you ran backwards from the start is not the last part of your run.
+        double reach = Double.isNaN(backLowM) ? reachM() : Math.min(reachM(), backLowM - STEP_M);
+        Match found = best(px, py, alongM - (off ? SKIP_M : 20), Math.min(reach, alongM + SKIP_M), alongM, 0.02, 30, heading, OTHER_WAY_DEG);
+        if (off && found.distance > close) found = best(px, py, 0, reach, alongM, 0.02, 30, heading, ALONG_DEG);
+        if (off && found.distance > close && reach < reachM() && backHighM + BACKWARDS_M < reachM()) found = best(px, py, backHighM + BACKWARDS_M, reachM(), alongM, 0.02, 30, heading, ALONG_DEG);
         if (found.distance > close || comesTowards(found.alongM, heading)) {
             backFixes = 0;
             return false;

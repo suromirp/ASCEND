@@ -64,6 +64,10 @@ export interface GuidedState {
   phase: 'none' | 'waiting' | 'on' | 'off' | 'lost' | 'done' | 'stopped';
   /** Your place on the route is known. */
   found?: boolean;
+  /** You run the route the wrong way round; `phase` is 'off' then. An older app never says it. */
+  backwards?: boolean;
+  /** How far back your start is, when you left from it the wrong way. */
+  homeM?: number;
   alongM?: number;
   nextKey?: CueSound;
   nextM?: number;

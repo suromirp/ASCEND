@@ -39,6 +39,13 @@ place was and how late the phone handled it, because that is where a late cue co
 Off the route comes after ten seconds 35 m away, or after five seconds 25 m away when the place is sure and you run another way than
 the route: past a turn you did not take, the line stays near for a long time. Both also hold at walking pace, from 1 m/s.
 
+Run the line from its end to its begin and you hear "wrong way round" after about 60 m (`WRONG_WAY`), or in place of "off the route" when that
+comes first. It goes by the way you came, the last places on the line backwards and not forwards, and not by the direction of the phone:
+that one is wrong at walking pace, and put you on the last part of the loop. `phase` stays `off`, with `backwards` and how far back the start is
+(`homeM`). Turned round within a kilometre of the start that last part is not your finish: you begin at the start, and the loop still ends once. A road
+you run there and back fits both ways and says nothing. Test with a direction that is wrong, standing still for hours, a loop with a shared first
+piece, a figure eight, and walking to the start along the first piece. An app from before this says "off the route" as it did.
+
 Power saving can slow down gps with the screen off (`getLocationPowerSaveMode`). `check()` tells the page, which warns before the
 start and during the run and opens the setting of the phone. The app never changes that setting itself.
 When the gps is silent for five seconds the service asks for it again, every half minute, and also takes the phone's own mix of sources

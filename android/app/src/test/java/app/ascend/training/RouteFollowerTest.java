@@ -246,9 +246,71 @@ public class RouteFollowerTest {
     }
 
     @Test
-    public void theLoopTheOtherWayRoundIsOff() {
-        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {1000, 0}, new double[] {1000, 1000});
-        assertEquals(Collections.singletonList("off"), run.heard);
+    public void theLoopTheOtherWayRoundIsSaidSoon() {
+        for (boolean knows : new boolean[] {true, false}) {
+            Run run = new Run(follower(SQUARE, RIGHTS));
+            run.knowsSpeed = knows;
+            run.along(new double[] {0, 0}, new double[] {90, 0});
+            assertEquals(Collections.singletonList("wrongWay"), run.heard);
+            assertTrue(run.follower.isBackwards());
+            // The start is what lies behind you, and nothing of the loop is done.
+            assertEquals(90, run.follower.homeM(), 15);
+            assertEquals(0, run.follower.alongM(), 5);
+            run.along(new double[] {90, 0}, new double[] {1000, 0}, new double[] {1000, 1000});
+            assertEquals(Collections.singletonList("wrongWay"), run.heard);
+            assertEquals(0, run.follower.alongM(), 5);
+        }
+    }
+
+    @Test
+    public void aWrongDirectionOfThePhoneDoesNotPutYouAtTheEnd() {
+        Run run = new Run(follower(SQUARE, RIGHTS));
+        for (double x = 0; x < 800; x += SPEED) {
+            run.place(x, 0, SPEED, 270);
+            assertTrue("at " + x, run.follower.alongM() < 40);
+        }
+        assertEquals(Collections.singletonList("wrongWay"), run.heard);
+    }
+
+    @Test
+    public void turnedRoundYouBeginAtTheStartAndTheLoopEndsOnce() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {300, 0}, new double[] {40, 0});
+        // On your way back to the start this is not the end of the loop.
+        assertEquals(Collections.singletonList("wrongWay"), run.heard);
+        assertEquals(40, run.follower.homeM(), 10);
+        run.along(new double[] {40, 0}, new double[] {0, 0}, new double[] {0, 1000}, new double[] {1000, 1000}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("wrongWay", "on", "right", "right", "right", "end"), run.heard);
+    }
+
+    @Test
+    public void turnedRoundAfterALongWayYouRunTheRestToTheEnd() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {1000, 0}, new double[] {1000, 800}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("wrongWay", "on", "right", "end"), run.heard);
+    }
+
+    @Test
+    public void aRoadYouTakeThereAndBackIsNeverTheWrongWay() {
+        double[][] thereAndBack = {{0, 0}, {0, 300}, {500, 300}, {500, 900}, {0, 900}, {0, 300}, {0, 0}};
+        for (double noise = 0; noise <= 8; noise += 4) {
+            Run run = new Run(follower(thereAndBack, Collections.emptyList()));
+            run.noise = noise;
+            run.along(thereAndBack);
+            assertEquals("noise " + noise, Collections.singletonList("end"), run.heard);
+        }
+        // After the shared piece the loop itself the wrong way round.
+        Run run = new Run(follower(thereAndBack, Collections.emptyList())).along(new double[] {0, 0}, new double[] {0, 420});
+        assertEquals(Collections.singletonList("wrongWay"), run.heard);
+        assertTrue(Double.isNaN(run.follower.homeM()));
+    }
+
+    @Test
+    public void walkingToTheStartAlongTheFirstPieceIsNotTheWrongWay() {
+        double[] lat = {LAT, LAT + 1000 * M_LAT, LAT + 1000 * M_LAT};
+        double[] lon = {LON, LON, LON + 1000 * M_LON};
+        Run run = new Run(new RouteFollower(lat, lon, Collections.emptyList(), 8));
+        run.step = 1.4;
+        run.along(new double[] {0, 200}, new double[] {0, 0}, new double[] {0, 300});
+        assertFalse(run.heard.toString(), run.heard.contains("wrongWay"));
     }
 
     @Test
@@ -372,9 +434,9 @@ public class RouteFollowerTest {
     public void goingBackToTheStartIsNoEnd() {
         Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 150}, new double[] {0, 0});
         assertFalse(run.follower.isDone());
-        assertEquals(Collections.singletonList("off"), run.heard);
+        assertEquals(Collections.singletonList("wrongWay"), run.heard);
         run.along(SQUARE);
-        assertEquals(Arrays.asList("off", "on", "right", "right", "right", "end"), run.heard);
+        assertEquals(Arrays.asList("wrongWay", "on", "right", "right", "right", "end"), run.heard);
     }
 
     @Test
@@ -382,7 +444,7 @@ public class RouteFollowerTest {
         Run run = new Run(follower(SQUARE, RIGHTS));
         run.step = 1.4;
         run.along(new double[] {0, 0}, new double[] {1000, 0}, new double[] {1000, 1000}, new double[] {0, 1000}, new double[] {0, 0});
-        assertEquals(Collections.singletonList("off"), run.heard);
+        assertEquals(Collections.singletonList("wrongWay"), run.heard);
     }
 
     @Test
@@ -583,7 +645,7 @@ public class RouteFollowerTest {
                 run.random.setSeed(seed);
                 run.noise = noise;
                 run.along(new double[] {0, 0}, new double[] {0, 1150}, new double[] {0, 1000}, new double[] {300, 1000});
-                assertEquals("seed " + seed, "on", run.heard.get(2));
+                assertEquals("seed " + seed + run.heard + noise, "on", run.heard.get(2));
                 if (run.heard.size() > 3) again++;
             }
             // It was a quarter of the runs at 6 m. The rest is the price of never being silent before a turn.

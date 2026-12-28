@@ -43,6 +43,7 @@ export const SIGNS: Partial<Record<CueSound | 'straight', { d: string; mirrored?
   exitRight: { d: RIGHT },
   exitLeft: { d: RIGHT, mirrored: true },
   around: { d: AROUND },
+  wrongWay: { d: AROUND },
   end: { d: FINISH },
   // Turned toward the line by TurnStrip.
   off: { d: STRAIGHT },
