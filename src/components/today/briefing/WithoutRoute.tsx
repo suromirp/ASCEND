@@ -17,7 +17,7 @@ import { IntervalProfile } from '../../history/duration/DurationParts';
 import { ZONE_SENTENCE } from '../yourDay/zone';
 import { TodaySheet } from '../yourDay/TodaySheet';
 import { Chips } from './BriefingGround';
-import { Figure, FactWords, ZoneFacts, PaceValue } from './PanelParts';
+import { AimLine, Figure, FactWords, ZoneFacts, PaceValue } from './PanelParts';
 
 const dim = { color: 'var(--color-ink-dim)' };
 const ink = { color: 'var(--color-ink)' };
@@ -46,10 +46,11 @@ export function WithoutRouteGround({ heart, figures, plan, weather, label, hill,
   const { zone } = heart;
   const zoneName = zone ? `Zone ${zone}` : '';
   const bpm = heart.zones?.rows.find((r) => r.today)?.bpm;
-  const paceLine = pace && (
+  const lead = heart.aim?.lead;
+  const paceLine = (lead || pace) && (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 tabular-nums">
-      <span className="whitespace-nowrap text-[28px] font-semibold leading-tight" style={ink}><PaceValue value={pace.value} /></span>
-      <span className="text-sm" style={dim}>{text.perKm}</span>
+      <span className="whitespace-nowrap text-[28px] font-semibold leading-tight" style={ink}>{lead ?? (pace && <PaceValue value={pace.value} />)}</span>
+      <span className="text-sm" style={dim}>{lead ? 'bpm' : text.perKm}</span>
     </span>
   );
   const asked = (numbers.length > 0 || climb) && (
@@ -90,7 +91,8 @@ export function WithoutRouteGround({ heart, figures, plan, weather, label, hill,
                 <span className="flex shrink-0 items-center gap-1 font-semibold" style={ink}>{paceLine ? zoneName : ''}{chevron}</span>
               </span>
               <ZoneBar active={zone} label={zoneName} bare grow />
-              <ZoneFacts zone={zone} bpm={bpm} />
+              <ZoneFacts zone={zone} bpm={lead ? undefined : bpm} />
+              {heart.aim && <AimLine line={heart.aim.line} />}
             </button>
           ) : paceLine}
           <FactWords words={words} zone={steps ? undefined : zone} />

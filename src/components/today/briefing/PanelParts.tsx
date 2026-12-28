@@ -83,6 +83,11 @@ export function ZoneFacts({ zone, bpm }: { zone: 1 | 2 | 3 | 4 | 5; bpm: string 
   );
 }
 
+/** Where the pace on the card comes from. */
+export function AimLine({ line }: { line: string }) {
+  return <span className="text-sm leading-snug" style={ink} data-aim="">{line}</span>;
+}
+
 /** Facts without a number. `zone`: a bar with this zone already says its name and the talk test. */
 export function FactWords({ words, zone }: { words: BriefFact[]; zone?: number }) {
   return <Words words={zone ? words.filter((f) => f.value !== 'Praten kan' && f.value !== `Zone ${zone}`) : words} />;
@@ -107,7 +112,8 @@ const chevron = <span aria-hidden="true" className="shrink-0" style={dim}><Icon 
 export function EffortCard({ heart, figures, plan, extra, onZones, onSteps }: { heart: BriefingHeart; figures: PanelFigures; plan: WorkoutPlan | undefined; extra?: ReactNode; onZones: () => void; onSteps: () => void }) {
   const { pace, words } = figures;
   const steps = heart.steps && plan;
-  const paceLine = pace && <span className="flex items-baseline gap-1 tabular-nums"><span className="whitespace-nowrap text-xl font-semibold" style={ink}><PaceValue value={pace.value} /></span><span className="text-sm" style={dim}>{text.perKm}</span></span>;
+  const lead = heart.aim?.lead;
+  const paceLine = (lead || pace) && <span className="flex items-baseline gap-1 tabular-nums"><span className="whitespace-nowrap text-xl font-semibold" style={ink}>{lead ?? (pace && <PaceValue value={pace.value} />)}</span><span className="text-sm" style={dim}>{lead ? 'bpm' : text.perKm}</span></span>;
   const tomorrow = heart.tomorrow && <p className="text-xs leading-snug" style={dim}>{heart.tomorrow}</p>;
   if (heart.result) {
     return (
@@ -149,7 +155,8 @@ export function EffortCard({ heart, figures, plan, extra, onZones, onSteps }: { 
             <span className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={ink}>{paceLine ? zoneName : ''}{chevron}</span>
           </span>
           <ZoneBar active={zone} label={zoneName} bare grow />
-          <ZoneFacts zone={zone} bpm={bpm} />
+          <ZoneFacts zone={zone} bpm={lead ? undefined : bpm} />
+          {heart.aim && <AimLine line={heart.aim.line} />}
         </button>
       ) : paceLine}
       <FactWords words={words} zone={zone} />
