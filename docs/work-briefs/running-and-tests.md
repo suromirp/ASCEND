@@ -1,14 +1,13 @@
 # Running and tests
 
-Test runs and their paces, run in detail, zone 2, climb, the short test, the threshold and the route for a run.
+Test runs and paces, run in detail, zone 2, climb, short test, threshold and the route for a run.
 
 ## Files
-- `engine/running/racePrediction.ts#countedTests` which tests count; paces, prediction and watch all read this
-- `engine/running/saidRaceTime.ts#testsOrSaid` the time you gave at the start, only until a test counts; it is no test, so never
-  call it one (`testSource`)
-- `engine/running/testJudgment.ts#pacesFromLogs` paces from the logs; `#judgmentOptions` builds the options
+- `engine/running/racePrediction.ts#countedTests` which tests count; paces, prediction and watch read it
+- `engine/running/saidRaceTime.ts#testsOrSaid` the time given at the start, until a test counts; never call it a test (`testSource`)
+- `engine/running/testJudgment.ts#pacesFromLogs` paces from the logs; `#judgmentOptions` the options
 - `engine/running/bestEffort.ts#bestEffortFromStream` fastest unbroken 5 km from the series
-- `storage/history/activityDetail.ts#ensureRecentTestEfforts` reads recent tests in the background
+- `storage/history/activityDetail.ts#ensureRecentTestEfforts` reads recent tests in background
 - `engine/running/detail/buildRunDetail.ts#buildRunDetail` km, laps and line; verdicts in `runDetailRules.ts`
 - `engine/running/detailView/runTiles.ts#runTiles` and `runVerdict.ts#testFocusLine` "Run in detail"
 - `engine/running/afterRunMoment.ts#afterRunMoment` and `engine/running/meaningCard.ts#meaningCard` what a run means
@@ -25,52 +24,52 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - `engine/running/testRest.ts#resolveTestRest` rest before a test; `engine/planning/scheduler.ts#tooCloseBeforeTest`
 - `engine/running/testEffortSplit.ts#testEffortSplit` a test with warm-up and cool-down in two parts
 - `engine/today/adviceCompute.ts#testRetryAdvice` TEST-RETRY; `adviceTestDue.ts` TEST-DUE
-- `engine/route/routeTarget.ts#routeTarget` the route a run asks; search in `engine/route/planner/`
+- `engine/route/routeTarget.ts#routeTarget` the route for a run; search in `engine/route/planner/`
 - `engine/route/placeAdvice.ts#placeAdvice`
 - `engine/route/tileHeights.ts#elevateLine` height from tiles, fetched by `integrations/elevationTiles.ts`
 - `engine/route/routeInfo.ts#surfaceLine` the chosen loop; `storage/route/sessionRoutes.ts` stores the choice
 
 ## Never
-- Read `tests.at(-1)` or make your own "last test": everything goes through `pacesFromLogs` and `countedTests`.
+- Read `tests.at(-1)` or make your own "last test": use `pacesFromLogs` and `countedTests`.
 - Rewrite `bestEffort`, `runDetail` or `detail`: they are derived and append-only, added once.
 - Let paces depend on whether a log was opened: `accepted` decides when the best 5 km counts.
 - Estimate a threshold outside `thresholdEstimate.ts`, or decide about it outside `thresholdFromRuns.ts`. It adjusts itself,
   with a notice and one tap back (`2026-12-24-heart-rate-adjusts-itself.md`).
 - Apply a new pace without Akkoord. A new test counts at once; Akkoord is for a pace change from a best 5 km found later,
   or from a new one with stops that is faster than the whole run. A race never changes the paces.
-- Move a test or a race without a proposal.
+- Move a test or race without a proposal.
 - Let `nextTime` change a plan or pace, or speak with pain.
 - Let the short test change zones, threshold or planning: its verdict is text only. It enters a run only after Akkoord.
 - Build your own set of logged sessions from `plannedSessionId` for the short test: read `engine/running/shortTest.ts#shortTestDone`,
   or a linked run counts on the wrong day.
 - Cut `rrMs` by index or align it to `timeSec`: `engine/history/activityTrim.ts#sliceStreams` skips it.
-- Show a climb of one log that does not come from `runClimb`. Totals over logs add the number on the log and are exempt.
+- Show a climb of one log that does not come from `runClimb`. Totals over logs add the log's number and are exempt.
 - Store the scaled kilometres of `withClimbScale`, or use them in a rule with a limit on own climb.
-- Keep the track of a run: only the wind per km and two shares of ground are stored.
-- Make a line half from tiles and half from the route planner: `elevateLine` gives all or nothing.
-- Let the height wait until after the limit of the search: `withTileHeights` gets the budget.
+- Keep the track of a run: only wind per km and two shares of ground are stored.
+- Mix tiles and the route planner in one line: `elevateLine` gives all or nothing.
+- Let the height outlast the limit of the search: `withTileHeights` gets the budget.
 - Let `planGolden.test.ts` move for this topic; scenarios A and C never move.
 
 ## Traps
-- `runDetail.laps`: the heart rate drop stands on the recovery lap. A mean of a km says nothing about a part of it.
+- `runDetail.laps`: the heart rate drop stands on the recovery lap. The mean of a km says nothing about a part.
 - A new field on a draft is also copied in `state/logSession.ts#writeLog`; test it through `logSession`.
 - A sentence about tomorrow reads the fatigue status for the purpose of that training and recent pain, never only the
   fatigue word.
 
 ### Tests and paces
-- A correction at the source changes the totals, so a stale `bestEffort` is read again. `bestEffortTried`
-  stops endless fetching of a series that gave nothing: keep both tied to the totals.
+- A correction at the source changes the totals: a stale `bestEffort` is read again. `bestEffortTried`
+  stops endless fetching of an empty series: tie both to the totals.
 - A doubtful test waits for "Telt mee" or "Telt niet mee"; until then the old paces hold. At most one line on Vandaag.
 - `bestFive.startSec` is clock time, `bestFive.sec` leaves out standing still: never add them. Read the end by distance
   from the series.
 - `bestFive.startM` and `endM` are whole metres: look for the end with one metre of slack. A series that is
-  there but does not fit rejects the test, without a fallback on the kilometres.
+  there but does not fit rejects the test, with no fallback on the km.
 - A proposal from kept series waits for all series, with no other calculation after a time limit.
-- A yardstick from own runs needs steady runs: whole-log pace of walk-jog, trail or intervals is no endurance pace.
+- A yardstick from own runs needs steady runs: the pace of a walk-jog, trail or interval log is no endurance pace.
   The fast side of the check (`isFasterThanRuns`) reads the last three steady runs and says nothing with fewer.
 - Pass own templates (`judgmentOptions(settings, templates)`) to every `countedTests` or `pacesFromLogs`.
-  Without them `idHasRole` sees an own walk-jog as an ordinary run.
-- Compare tests on a different basis (best 5 km, whole log) on the whole log.
+  Without them `idHasRole` takes an own walk-jog for a run.
+- Compare tests on a different basis (best 5 km, whole log) by the whole log.
 - A new test proposal passes the end-state check of TEST-RETRY and TEST-MAKE-ROOM.
 - The race block already says to rest before a test.
 - Number and text of a test's week bar: one calculation.
@@ -90,7 +89,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 
 ### Watch
 - A change in `buildWorkoutPlan` changes the fingerprint and silently resends the workout. Compare old and new over all
-  sessions, also with Rustig and Minder, and put the numbers in the decision.
+  sessions, also with Rustig and Minder; put the numbers in the decision.
 - A repeat is not always hard: walk and jog has `byTalking`.
 - A workout steers on heart rate or on pace, never mixed: the easy run with the short test has only the test on
   pace, the rest without a target.
