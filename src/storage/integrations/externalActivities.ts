@@ -6,7 +6,7 @@
 import { MetaRepo, SessionLogsRepo } from '../core/database';
 import { migrateWatchLeads } from '../core/migrations';
 import type { ExternalActivity } from '../../engine/integrations/activityImport/externalActivity';
-import { upsertAutoLogged, withAutoFlags, withAutoStatus, type AutoLogged, type AutoLoggedStatus } from '../../engine/core/autoTick';
+import { upsertAutoLogged, withAutoShown, withAutoStatus, type AutoLogged, type AutoLoggedStatus } from '../../engine/core/autoTick';
 import { clearWellness, pruneWellness, syncWellness } from './wellness';
 import { filterActivityDetails, nothingWanted, normalizeWatchUse, wellnessWanted, type WatchUse } from '../../engine/integrations/watchUse';
 import { historyStart } from '../../engine/integrations/watchAlign';
@@ -235,9 +235,11 @@ export async function setAutoLoggedStatus(externalId: string, status: AutoLogged
   await writeNotes((list) => withAutoStatus(list, externalId, status));
 }
 
-/** What the screen after a training did with a ticked-off log. */
-export async function markAutoLogged(externalId: string, flags: { shown?: true; felt?: true }): Promise<void> {
-  await writeNotes((list) => withAutoFlags(list, externalId, flags));
+/** The screen after this training was on show. */
+export async function markAutoShown(externalId: string): Promise<void> {
+  // The sync and the switches write the whole watch state outside this queue, so a note can very rarely be lost in
+  // between; the screen then comes once more.
+  await writeNotes((list) => withAutoShown(list, externalId));
 }
 
 // The fetch runs in the background at boot, and the card on Vandaag has to notice when it finishes.

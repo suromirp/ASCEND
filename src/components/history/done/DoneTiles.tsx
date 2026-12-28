@@ -124,15 +124,16 @@ export function FeelTile({ feel }: { feel: FeelAsk }) {
               disabled={busy}
               onClick={() => void pick(value)}
               className={`min-h-[44px] rounded-xl border px-1 text-sm ${on ? 'font-semibold' : 'font-medium'}`}
-              style={{ borderColor: on ? 'var(--color-control-border)' : 'var(--color-card-border)', background: on ? 'var(--color-track)' : 'transparent', color: feel.value && !on ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}
+              style={{ borderColor: on ? 'var(--color-ink)' : 'var(--color-control-border)', background: on ? 'var(--color-track)' : 'transparent', color: feel.value && !on ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}
             >
-              {text.feel[value]}
+              {coreText.feel[value]}
             </button>
           );
         })}
       </div>
       {note && <p role="status" className="mt-2 text-xs leading-snug" style={note === 'failed' ? amber : dim}>{text.feel[note]}</p>}
-      {more && <div className="mt-1 flex justify-end">{more}</div>}
+      {/* The button is taller than its words; the pull up leaves as much under them as above the question. */}
+      {more && <div className="-mb-3 mt-1 flex justify-end">{more}</div>}
     </Card>
   );
 }

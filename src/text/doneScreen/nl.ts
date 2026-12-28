@@ -19,13 +19,15 @@ export const nl = {
   setting: {
     title: 'Scherm na je training',
     note: 'Komt je training binnen van je horloge, dan opent vanzelf hoe het ging. Uit: alleen de vraag op Vandaag.',
+    help: {
+      lead: 'Komt je training binnen van je horloge, dan opent op Vandaag vanzelf het scherm met hoe het ging.',
+      offHead: 'Uit',
+      off: 'Vandaag stelt alleen de vraag Hoe ging het?, en na je antwoord zie je het scherm.',
+    },
     keywords: ['scherm', 'vanzelf', 'horloge', 'gedaan', 'hoe voelde het', 'na je training', 'openen', 'automatisch'],
   },
   feel: {
     question: 'Hoe voelde het, vergeleken met normaal?',
-    better: 'Beter',
-    normal: 'Normaal',
-    worse: 'Zwaarder',
     more: 'Pijn, inspanning en meer',
     slow: 'Opslaan duurt lang. Je kunt gewoon verder lezen.',
     failed: 'Opslaan lukte niet. Tik nog eens op je antwoord.',

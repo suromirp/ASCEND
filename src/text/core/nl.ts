@@ -8,6 +8,10 @@ export const nl = {
   months: ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'],
   monthsShort: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
   minutes: (m: number) => `${m} min`,
+  /** How a training felt, compared with normal: the sheets and the screen after a training use the same words. */
+  feel: { better: 'Beter', normal: 'Normaal', worse: 'Slechter' },
+  /** The row on Vandaag once you said how it felt: the other questions are still open. */
+  feelGiven: (word: string) => `Gevoel: ${word} · aanvullen`,
   hours: (h: number) => `${h} uur`,
   hoursMinutes: (h: number, m: number) => `${h} uur ${m} min`,
   listEnd: (start: string, last: string) => `${start} en ${last}`,

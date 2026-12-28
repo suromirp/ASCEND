@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AutoLogged } from '../../../engine/core/autoTick';
 import type { SessionLog } from '../../../models/training';
+import { coreText } from '../../../text/core';
 import { doneText as text } from '../../../text/doneScreen';
 import { todayISO } from '../../../utils/dates';
 
@@ -18,6 +19,8 @@ vi.mock('../../../state/AppDataContext', () => ({
     setLogFeedback: async (id: string, patch: { subjectiveFeel?: SessionLog['subjectiveFeel'] }) => {
       app.feedback.push([id, patch]);
       app.logs = (app.logs as SessionLog[]).map((l) => (l.id === id ? { ...l, ...patch } : l));
+      // Stands for the refresh that renders the app again.
+      app.listeners.forEach((l) => l());
     },
   }),
 }));
@@ -27,9 +30,9 @@ vi.mock('../../../storage/integrations/externalActivities', () => ({
     app.listeners.add(listener);
     return () => app.listeners.delete(listener);
   },
-  markAutoLogged: async (externalId: string, flags: object) => {
-    app.marks.push([externalId, flags]);
-    app.notes = (app.notes as AutoLogged[]).map((a) => (a.externalId === externalId ? { ...a, ...flags } : a));
+  markAutoShown: async (externalId: string) => {
+    app.marks.push(externalId);
+    app.notes = (app.notes as AutoLogged[]).map((a) => (a.externalId === externalId ? { ...a, shown: true } : a));
     app.listeners.forEach((l) => l());
   },
 }));
@@ -51,7 +54,9 @@ let root: Root;
 const flush = async (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const start = async () => {
   await act(async () => root.render(createElement(MemoryRouter, null, createElement(DoneAutoHost, { ready: true }))));
+  // Past the wait before it opens, then past the moment it takes no taps: that timer starts when the screen is there.
   await flush(2500);
+  await flush(700);
 };
 const screen = () => document.querySelector(`[aria-label="${text.screen}"]`);
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === name || b.getAttribute('aria-label') === name);
@@ -79,25 +84,43 @@ describe('the screen that opens by itself', () => {
     await start();
     expect(screen()?.textContent).toContain('1 van 2');
     expect(screen()?.textContent).toContain('tpl_long');
-    expect(app.marks).toEqual([['ext_run', { shown: true }]]);
+    expect(app.marks).toEqual(['ext_run']);
     await tap(text.nextUp('Upper A'));
     expect(screen()?.textContent).toContain('2 van 2');
     expect(screen()?.textContent).toContain('tpl_upper');
     await tap(text.go);
     await flush(2500);
     expect(screen()).toBeNull();
-    expect(app.marks).toEqual([['ext_run', { shown: true }], ['ext_gym', { shown: true }]]);
+    expect(app.marks).toEqual(['ext_run', 'ext_gym']);
   });
 
   it('writes only the feel, once, and keeps the answer in view', async () => {
     await start();
     expect(screen()?.textContent).toContain(text.feel.question);
-    await tap(text.feel.worse);
+    await tap(coreText.feel.worse);
     expect(app.feedback).toEqual([['run', { subjectiveFeel: 'worse' }]]);
-    expect(app.marks).toContainEqual(['ext_run', { felt: true }]);
-    expect(button(text.feel.worse)?.getAttribute('aria-pressed')).toBe('true');
-    await tap(text.feel.worse);
+    expect(button(coreText.feel.worse)?.getAttribute('aria-pressed')).toBe('true');
+    await tap(coreText.feel.worse);
     expect(app.feedback).toHaveLength(1);
+  });
+
+  it('keeps the tile and the way to the other questions after a save that answered nothing', async () => {
+    await start();
+    app.notes = (app.notes as AutoLogged[]).map((a) => ({ ...a, status: 'done' as const }));
+    await act(async () => app.listeners.forEach((l) => l()));
+    await flush();
+    expect(screen()?.textContent).toContain(text.feel.question);
+    expect(button(text.feel.more)).toBeDefined();
+  });
+
+  it('takes no tap in its first moment, so a tap meant for the tab bar does not close it', async () => {
+    await act(async () => root.render(createElement(MemoryRouter, null, createElement(DoneAutoHost, { ready: true }))));
+    await flush(2100);
+    await tap(text.close);
+    expect(screen()).not.toBeNull();
+    await flush(600);
+    await tap(text.close);
+    expect(screen()).toBeNull();
   });
 
   it('does not come back after closing, also not for the training that never got its turn', async () => {

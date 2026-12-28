@@ -59,7 +59,11 @@ export function mayOpenDoneScreen(s: CalmScreen): boolean {
   return s.ready && s.onToday && s.visible && s.layers === 0 && s.sheets === 0 && !s.moment && !s.training;
 }
 
-/** The question stands for a log without an answer, and stays with the answer you gave from this screen. */
+/** Whether the screen asks how it felt, judged when it opens: a log without an answer. The screen keeps that for as long
+ * as it is open, so no tile disappears under your finger. */
 export function asksFeel(entry: AutoLogged | undefined, log: SessionLog): boolean {
-  return !!entry && (!!entry.felt || (entry.status === 'asking' && log.subjectiveFeel === undefined));
+  return entry?.status === 'asking' && log.subjectiveFeel === undefined;
 }
+
+/** A screen that opens by itself takes no taps at first: a tap meant for what was under it would close it for good. */
+export const AUTO_TAP_GUARD_MS = 600;

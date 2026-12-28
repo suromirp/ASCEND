@@ -3,6 +3,7 @@
 
 import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
+import { doneText } from '../../../../text/doneScreen';
 import { AERIAL_CACHE } from '../../../../integrations/aerialImagery';
 import { inDutch } from '../../../../text/language';
 import { routeWayText } from '../../../../text/routeWay';
@@ -91,6 +92,11 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
       { head: 'Elke week', text: 'de taak van deze week staat elke week in Je dag, zoals eerder.' },
       { head: 'Nooit', text: 'Vandaag zegt niets over je reis.' },
     ],
+  },
+  'scherm-na-training': {
+    title: doneText.setting.title,
+    lead: doneText.setting.help.lead,
+    points: [{ head: doneText.setting.help.offHead, text: doneText.setting.help.off }],
   },
   citaten: {
     title: 'Citaat na een training',

@@ -28,8 +28,6 @@ export interface AutoLogged {
   status: AutoLoggedStatus;
   // The screen after the training was on show; it does not open by itself again.
   shown?: boolean;
-  // You said on that screen how it felt, so the card on Vandaag does not ask.
-  felt?: boolean;
 }
 
 export interface AutoTick {
@@ -140,8 +138,8 @@ export function withAutoStatus(list: AutoLogged[], externalId: string, status: A
   return list.map((a) => (a.externalId === externalId ? { ...a, status } : a));
 }
 
-export function withAutoFlags(list: AutoLogged[], externalId: string, flags: { shown?: true; felt?: true }): AutoLogged[] {
-  return list.map((a) => (a.externalId === externalId ? { ...a, ...flags } : a));
+export function withAutoShown(list: AutoLogged[], externalId: string): AutoLogged[] {
+  return list.map((a) => (a.externalId === externalId ? { ...a, shown: true } : a));
 }
 
 // Only what was asked; nothing else of the log changes. Empty values stay as the watch gave them.

@@ -1,9 +1,10 @@
 // The full screen after one training: did it do its job, are you getting better, and what do you do now. What it
 // shows comes from engine/history/done/; this file puts the blocks in their order.
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { formatShortDayNL } from '../../../utils/dates';
 import type { SessionLog } from '../../../models/training';
+import { AUTO_TAP_GUARD_MS } from '../../../engine/history/done/doneAuto';
 import { doneBetter } from '../../../engine/history/done/doneBetter';
 import { isWalkOrTripLog } from '../../../engine/history/sports';
 import { hasSignificantPain } from '../../../engine/body/pain';
@@ -59,6 +60,8 @@ function Coach({ note, pain }: { note: string; pain: boolean }) {
 
 /** Only for the screen that opened by itself: the question how it felt and the place in the queue. */
 export interface DoneAuto {
+  /** It came up by itself this moment, so it takes no taps yet. */
+  justOpened: boolean;
   feel: FeelAsk;
   /** Present with more than one training waiting. */
   place?: { at: number; of: number };
@@ -103,6 +106,12 @@ export function DoneMoment({ event, log, onDismiss, auto }: { event: Celebration
     else requestClose();
   }
   const showDetail = runDetailAvailable(log, detailsOn, settings.runInsight);
+  const [guarded, setGuarded] = useState(!!auto?.justOpened);
+  useEffect(() => {
+    if (!guarded) return;
+    const t = window.setTimeout(() => setGuarded(false), AUTO_TAP_GUARD_MS);
+    return () => window.clearTimeout(t);
+  }, [guarded]);
 
   return (
     <Portal>
@@ -111,6 +120,11 @@ export function DoneMoment({ event, log, onDismiss, auto }: { event: Celebration
         style={{ background: 'var(--color-bg)', paddingTop: 'var(--edge-top)' }}
         data-bar-layer=""
         aria-label={text.screen}
+        onClickCapture={(e) => {
+          if (!guarded) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) requestClose();
         }}

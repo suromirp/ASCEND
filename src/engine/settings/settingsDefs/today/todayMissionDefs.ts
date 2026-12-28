@@ -67,6 +67,7 @@ export const TODAY_MISSION: SettingDef[] = [
     title: doneText.setting.title,
     note: doneText.setting.note,
     keywords: doneText.setting.keywords,
+    help: true,
   },
   {
     id: 'citaten',

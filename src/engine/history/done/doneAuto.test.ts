@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionLog } from '../../../models/training';
-import { applyFeedback, withAutoFlags, type AutoLogged } from '../../core/autoTick';
-import { openAfterRunQuestion } from '../../running/afterRun';
+import { applyFeedback, withAutoShown, type AutoLogged } from '../../core/autoTick';
+import { afterRunRowLabel, openAfterRunQuestion } from '../../running/afterRun';
 import { asksFeel, doneQueue, mayOpenDoneScreen, waitingDoneScreens, type CalmScreen } from './doneAuto';
 
 const TODAY = '2026-03-10';
@@ -31,7 +31,7 @@ describe('which watch-ticked trainings open the screen by themselves', () => {
 
   it('leaves out what was shown, answered or refused, also after a restart reads the stored state again', () => {
     const logs = [log('a'), log('b'), log('c'), log('d')];
-    const stored: AutoLogged[] = JSON.parse(JSON.stringify(withAutoFlags([entry('a'), entry('b', { status: 'done' }), entry('c', { status: 'rejected' }), entry('d')], 'ext_a', { shown: true })));
+    const stored: AutoLogged[] = JSON.parse(JSON.stringify(withAutoShown([entry('a'), entry('b', { status: 'done' }), entry('c', { status: 'rejected' }), entry('d')], 'ext_a')));
     expect(waiting(stored, logs)).toEqual(['d']);
   });
 
@@ -65,13 +65,10 @@ describe('opening by itself', () => {
 });
 
 describe('the question how it felt, and the card on Vandaag', () => {
-  it('asks while the log has no answer, and keeps the answer given on the screen in view', () => {
+  it('asks on a screen that opens for a log without an answer', () => {
     expect(asksFeel(entry('a'), log('a'))).toBe(true);
     expect(asksFeel(entry('a'), log('a', { subjectiveFeel: 'normal' }))).toBe(false);
-    expect(asksFeel(entry('a', { felt: true }), log('a', { subjectiveFeel: 'normal' }))).toBe(true);
     expect(asksFeel(entry('a', { status: 'done' }), log('a'))).toBe(false);
-    // Answered in the sheet with the other questions: the tile keeps showing it.
-    expect(asksFeel(entry('a', { status: 'done', felt: true }), log('a', { subjectiveFeel: 'worse' }))).toBe(true);
     expect(asksFeel(undefined, log('a'))).toBe(false);
   });
 
@@ -81,11 +78,14 @@ describe('the question how it felt, and the card on Vandaag', () => {
     expect(applyFeedback(before, { subjectiveFeel: 'worse' })).toEqual(fromSheet);
   });
 
-  it('the card asks no more after an answer on the screen', () => {
-    expect(openAfterRunQuestion(state([entry('a', { shown: true, felt: true })]), [log('a', { subjectiveFeel: 'better' })], NOW)).toBeUndefined();
+  it('the card stays after an answer on the screen, so effort and pain can still be filled in, and names the answer', () => {
+    const answered = log('a', { subjectiveFeel: 'worse' });
+    expect(openAfterRunQuestion(state([entry('a', { shown: true })]), [answered], NOW)?.log.id).toBe('a');
+    expect(afterRunRowLabel(answered)).toBe('Gevoel: Slechter · aanvullen');
   });
 
   it('the card still asks after the screen was closed without an answer', () => {
     expect(openAfterRunQuestion(state([entry('a', { shown: true })]), [log('a')], NOW)?.log.id).toBe('a');
+    expect(afterRunRowLabel(log('a'))).toBe('Hoe ging het?');
   });
 });

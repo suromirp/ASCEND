@@ -133,10 +133,12 @@ off. A recovery session has no such screen.
 
 - "Once" is `shown` on the note of the tick-off (`AutoLogged`), device only like the note itself: no backup field and no
   migration. A training that never got its turn, because the screen was closed first, comes at the next start.
-- The question how it felt writes only `subjectiveFeel`, through the same `setLogFeedback` as the sheet, and sets `felt`
-  on the note, so the card on Vandaag does not ask. The other questions, and "Klopt niet", are in the same sheet,
-  opened from the screen while the note is still `asking`.
-- Without an answer the card keeps asking, as before.
+- The question how it felt writes only `subjectiveFeel`, through the same `setLogFeedback` as the sheet. The other
+  questions, and "Klopt niet" while the note is still `asking`, are in that sheet, opened from the screen.
+- The card on Vandaag stays while the note is `asking`, also after that answer: it names the answer and opens the sheet
+  with it filled in. A partial answer never closes the only way to the other questions (effort, pain).
+- Whether the screen asks is judged when it opens, so nothing on it disappears while you read.
+- It takes no taps for its first 600 ms (`AUTO_TAP_GUARD_MS`).
 
 ## Backup and history
 

@@ -2,6 +2,7 @@
 // questions as filling in by hand. What the watch knows is shown, not asked. Plans nothing.
 
 import type { SessionLog } from '../../models/training';
+import { coreText } from '../../text/core';
 import { pendingQuestions, type AutoLogged, type AutoQuestion } from '../core/autoTick';
 import { formatNumberNL } from '../../utils/number';
 
@@ -67,16 +68,20 @@ export function afterRunSaveLabel(answered: boolean): 'Opslaan' | 'Klaar' {
   return answered ? 'Opslaan' : 'Klaar';
 }
 
+/** The row names what you already said, so it does not ask that again as if nothing was answered. */
+export function afterRunRowLabel(log: Pick<SessionLog, 'subjectiveFeel'>): string {
+  return log.subjectiveFeel ? coreText.feelGiven(coreText.feel[log.subjectiveFeel]) : AFTER_RUN_TEXT.row;
+}
+
 /** The training the row "Hoe ging het?" names is not listed a second time in "Je dag". */
 export function withoutAskedTraining<T extends { id: string }>(sessions: T[], askedPlannedId: string | undefined): T[] {
   return askedPlannedId ? sessions.filter((s) => s.id !== askedPlannedId) : sessions;
 }
 
-/** The newest open question. Without a connection, with watch trainings off, or when you answered on the screen after
- * the training, there is none. */
+/** The newest open question. Without a connection, or with watch trainings off, there is none. */
 export function openAfterRunQuestion(state: { use: { activities: boolean }; autoLogged: AutoLogged[] } | null | undefined, logs: SessionLog[], now: Date = new Date()): AutoQuestion | undefined {
   if (!state?.use.activities) return undefined;
-  return pendingQuestions(state.autoLogged, logs, now).find((q) => !q.entry.felt);
+  return pendingQuestions(state.autoLogged, logs, now)[0];
 }
 
 // Time limit for "Opslaan" and "Klopt niet".

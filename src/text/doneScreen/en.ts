@@ -19,13 +19,15 @@ export const en: DoneScreenText = {
   setting: {
     title: 'Screen after your training',
     note: 'When your training comes in from your watch, how it went opens by itself. Off: only the question on Today.',
+    help: {
+      lead: 'When your training comes in from your watch, the screen with how it went opens by itself on Today.',
+      offHead: 'Off',
+      off: 'Today only asks How did it go?, and after your answer you see the screen.',
+    },
     keywords: ['screen', 'by itself', 'watch', 'done', 'how did it feel', 'after your training', 'open', 'automatic'],
   },
   feel: {
     question: 'How did it feel, compared with normal?',
-    better: 'Better',
-    normal: 'Normal',
-    worse: 'Harder',
     more: 'Pain, effort and more',
     slow: 'Saving takes a while. You can read on.',
     failed: 'Saving did not work. Tap your answer again.',

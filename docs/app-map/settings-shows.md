@@ -112,6 +112,7 @@ Datavelden voor je horloge
 Na je training
 [button: Scherm na je training]
 Scherm na je training
+[button: Uitleg: Scherm na je training]
 [button: Inzicht na een training]
 Inzicht na een training
 [button: Uitleg: Inzicht na een training]

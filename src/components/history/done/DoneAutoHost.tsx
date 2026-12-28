@@ -3,13 +3,13 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
-import { canRejectAutoLog, type AutoQuestion } from '../../../engine/core/autoTick';
+import { canRejectAutoLog } from '../../../engine/core/autoTick';
 import { asksFeel, doneQueue, mayOpenDoneScreen, waitingDoneScreens } from '../../../engine/history/done/doneAuto';
 import { resolveAfterRunQuestions } from '../../../engine/running/afterRun';
 import { useAppData } from '../../../state/AppDataContext';
 import { useGuidedLoop, runningLine } from '../../../state/guidedRun';
 import { useSheetRow } from '../../../state/sheetRow';
-import { getWatchState, markAutoLogged, onWatchChange, type WatchActivityState } from '../../../storage/integrations/externalActivities';
+import { getWatchState, markAutoShown, onWatchChange, type WatchActivityState } from '../../../storage/integrations/externalActivities';
 import { todayISO } from '../../../utils/dates';
 import { forgeOpenSnapshot, subscribeForgeOpen } from '../../../utils/forgeSessionStore';
 import { openLayerCount, subscribeOpenLayers } from '../../../utils/openLayers';
@@ -55,8 +55,10 @@ export function DoneAutoHost({ ready }: { ready: boolean }) {
   // The trainings on screen, the first one in front. Empty while the screen is closed.
   const [lined, setLined] = useState<string[]>([]);
   const [passed, setPassed] = useState(0);
-  // The other questions, with the note as it stood when the sheet opened, so that saving does not pull it away.
-  const [asking, setAsking] = useState<AutoQuestion>();
+  // The sheet with the other questions is open.
+  const [asking, setAsking] = useState(false);
+  // Whether the question stood on this training's screen when it opened.
+  const [atOpen, setAtOpen] = useState<{ id: string; asks: boolean }>();
   // Had their turn, or were closed before it: not again until the app starts anew.
   const [held, setHeld] = useState<string[]>([]);
 
@@ -90,28 +92,28 @@ export function DoneAutoHost({ ready }: { ready: boolean }) {
   const shownId = log && visible && entry && !entry.shown ? entry.externalId : undefined;
   useEffect(() => {
     // A failed note only means that it can come once more after a restart.
-    if (shownId) void markAutoLogged(shownId, { shown: true }).catch(() => undefined);
+    if (shownId) void markAutoShown(shownId).catch(() => undefined);
   }, [shownId]);
 
   // The last log was taken away from under the screen.
   if (open && queue.length === 0) {
     setLined([]);
     setPassed(0);
-    setAsking(undefined);
+    setAsking(false);
   }
+  if (log && entry && atOpen?.id !== log.id) setAtOpen({ id: log.id, asks: asksFeel(entry, log) });
   if (!log) return null;
 
   const close = () => {
     setHeld((h) => [...h, ...queue]);
     setLined([]);
     setPassed(0);
-    setAsking(undefined);
+    setAsking(false);
   };
   const following = sessionLogs.find((l) => l.id === queue[1]);
   const followingName = following ? templates.find((t) => t.id === following.templateId)?.name : undefined;
   const template = templates.find((t) => t.id === log.templateId);
-  const question = entry?.status === 'asking' ? { entry, log } : undefined;
-  const sheet = asking?.log.id === log.id ? watchAnswers(asking, { setLogFeedback, undoLog }) : undefined;
+  const sheet = entry ? watchAnswers({ entry, log }, { setLogFeedback, undoLog }) : undefined;
   const of = passed + queue.length;
 
   return (
@@ -122,15 +124,12 @@ export function DoneAutoHost({ ready }: { ready: boolean }) {
         log={log}
         onDismiss={close}
         auto={{
+          justOpened: passed === 0,
           feel: {
             value: log.subjectiveFeel,
-            ask: asksFeel(entry, log),
-            answer: async (feel) => {
-              if (!entry) return;
-              await setLogFeedback(log.id, { subjectiveFeel: feel });
-              await markAutoLogged(entry.externalId, { felt: true });
-            },
-            ...(question ? { more: () => setAsking(question) } : {}),
+            ask: atOpen?.id === log.id && atOpen.asks,
+            answer: (feel) => setLogFeedback(log.id, { subjectiveFeel: feel }),
+            ...(entry ? { more: () => setAsking(true) } : {}),
           },
           ...(of > 1 ? { place: { at: passed + 1, of } } : {}),
           ...(queue.length > 1 ? {
@@ -140,25 +139,22 @@ export function DoneAutoHost({ ready }: { ready: boolean }) {
                 setHeld((h) => [...h, log.id]);
                 setLined(queue.slice(1));
                 setPassed((n) => n + 1);
-                setAsking(undefined);
+                setAsking(false);
               },
             },
           } : {}),
         }}
       />
-      {asking && sheet && (
+      {asking && entry && sheet && (
         <WatchAskSheet
           over
           log={log}
           template={template}
           mode={resolveAfterRunQuestions(settings.afterRunQuestions)}
-          canReject={canRejectAutoLog(asking.entry, log)}
-          onAnswer={async (patch) => {
-            await sheet.answer(patch);
-            if (patch.subjectiveFeel) await markAutoLogged(asking.entry.externalId, { felt: true });
-          }}
+          canReject={canRejectAutoLog(entry, log)}
+          onAnswer={sheet.answer}
           onReject={sheet.reject}
-          onClose={() => setAsking(undefined)}
+          onClose={() => setAsking(false)}
         />
       )}
     </>
