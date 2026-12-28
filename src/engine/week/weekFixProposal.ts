@@ -23,6 +23,8 @@ import { plannedMinutesOf, withFixedMinutesOf } from '../planning/substitutions'
 import { countedBudget } from './timeBudget';
 import { ownLength } from './madeShort';
 import { dayTakes } from './openDays';
+import { inDutch } from '../../text/language';
+import { weekText } from '../../text/week';
 
 const SOURCE = ['engine/weekFixProposal.ts'];
 const MAX_OPTIONS = 3;
@@ -52,6 +54,14 @@ export function weekFixId(concern: WeekConcern, sessions: PlannedSession[]): str
  * proposals never pull the same training two ways.
  */
 export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart: string, avoid: ReadonlySet<string> = new Set()): Advice | null {
+  // Dutch, whatever the language of the app: the proposal is stored, and so are the words of the concern in it.
+  return inDutch(() => {
+    const dutch = concern.rule === 'TWICE' ? weekConcerns(input, weekStart).find((c) => c.key === concern.key) : undefined;
+    return planInDutch(input, dutch ?? concern, weekStart, avoid);
+  });
+}
+
+function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string, avoid: ReadonlySet<string>): Advice | null {
   // Week also shows legs that are not fresh for a test of next week (`weekConcerns.ts`); the test moves in its own week.
   const monday = mondayOfWeek(concern.rule === 'TEST-FRESH' ? concern.finding.date : weekStart);
   const byTemplate = new Map(input.templates.map((t) => [t.id, t]));
@@ -239,6 +249,13 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
       if (subject && (level(subject) === 1 || level(subject) === 3)) push(viaCheck([subject.id]));
       break;
     }
+    case 'TWICE': {
+      const [subject, twin] = concern.finding.sessionIds.map(sessionById);
+      // A turn that is done is not kept but past, so the sentence leaves it out.
+      const ahead = twin && !input.logs.some((l) => l.plannedSessionId === twin.id);
+      if (subject && twin && level(subject) === 1) push([{ id: subject.id, from: subject.scheduledDate, removed: true, ...(ahead ? { keeps: twin.id } : {}) }]);
+      break;
+    }
     case 'ONE-LONG': {
       const later = [...sessions].sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate)).find((s) => level(s) === 1 || level(s) === 3);
       const short = later && templateOf(later)?.durationVariants.short;
@@ -336,6 +353,11 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
   };
   const sentence = (changes: Change[]) => {
     const after = apply(changes);
+    if (concern.rule === 'TWICE') {
+      const [extra, own] = concern.finding.sessionIds.map(sessionById);
+      const kept = changes[0].keeps ? own : undefined;
+      if (extra) return weekText.twice.effect(nameOf(extra.id), dayName(extra.scheduledDate), kept && dayName(kept.scheduledDate));
+    }
     const freeNow = (date: string) => !after.some((o) => o.scheduledDate === date && o.status !== 'skipped' && !isRecovery(o));
     const parts: string[] = [];
     for (const c of changes) {
@@ -433,6 +455,16 @@ export function adviceSessionIds(advice: Advice[]): Set<string> {
   return ids;
 }
 
+// Two turns of one training can be too close together as well. Week then has one point: taking the extra one out solves
+// both. Only here, because the preview of a drag reads `weekConcerns` too and must name the short rest by itself.
+function withOneTwice(concerns: CheckConcern[], sessions: readonly PlannedSession[]): CheckConcern[] {
+  const sameDay = (c: CheckConcern) => new Set(sessions.filter((s) => c.finding.sessionIds.includes(s.id)).map((s) => s.scheduledDate)).size === 1;
+  const isPair = (twice: CheckConcern, c: CheckConcern) => c.rule === 'LEG-SPACING' && c.finding.sessionIds.every((id) => twice.finding.sessionIds.includes(id));
+  const twice = concerns.filter((c) => c.rule === 'TWICE');
+  return concerns.filter((c) => !twice.some((t) => isPair(t, c)))
+    .map((c) => (c.rule === 'TWICE' && concerns.some((o) => isPair(c, o)) && !sameDay(c) ? { ...c, fact: `${c.fact} ${weekText.twice.close}` } : c));
+}
+
 // Legs for a test of next week stand in this week only when a training of this week can make them fresher and Vandaag has
 // no proposal for it. Moving the test itself can wait for its own week: the legs are often fresh by then.
 function shownConcerns(input: CheckInput, weekStart: string, taken: ReadonlySet<string>): CheckConcern[] {
@@ -441,7 +473,7 @@ function shownConcerns(input: CheckInput, weekStart: string, taken: ReadonlySet<
     const changes = planWeekFix(input, c, weekStart)?.proposal?.changes ?? [];
     return changes.length > 0 && changes.every((x) => !!x.fromDate && x.fromDate < next && !taken.has(x.plannedSessionId ?? ''));
   };
-  return weekConcerns(input, weekStart).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
+  return withOneTwice(weekConcerns(input, weekStart), input.sessions).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
 }
 
 /**

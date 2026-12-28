@@ -277,6 +277,7 @@ export function useAdviceAndWeek(deps: {
         // The days of your week pattern as the week check in Week reads them: catch-up needs the same check.
         slotDays: adviceSlotDays,
         restDayBack: settings.restDayBack !== false,
+        weekFixProposal: settings.weekFixProposal !== false,
         fullWeekAsk: resolveFullWeekAsk(settings.fullWeekAsk),
         descentClock: descentClockContext(settings.descentClock, trainingGoals, goalMilestones, settings.leavePeriods, todayISO()),
         places,
@@ -305,7 +306,7 @@ export function useAdviceAndWeek(deps: {
         weather: weather.forecast && showWeatherSwap(settings.overviews) ? { forecast: weather.forecast, now: new Date(), leave: settings.leavePeriods } : undefined,
       }),
     ].sort((a, b) => b.priority - a.priority), declinedRules(adviceResponses, todayISO()))),
-    [plannerAdvice, sleepNow, eveningTime, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, updateOffer, addsRun, leadInOffer, rhythmOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.testWhenOld, settings.heartRate, settings.heartRateHistory, settings.zoneAnswers, settings.lthrFactor, settings.noStrapTest, settings.strapWorn, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, easyPace, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
+    [plannerAdvice, sleepNow, eveningTime, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, updateOffer, addsRun, leadInOffer, rhythmOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.testWhenOld, settings.heartRate, settings.heartRateHistory, settings.zoneAnswers, settings.lthrFactor, settings.noStrapTest, settings.strapWorn, settings.restDay, settings.restDayBack, settings.weekFixProposal, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, easyPace, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
   );
 
   // "Alleen het belangrijkste" for the running week: what would stay and what would lapse, or undefined.

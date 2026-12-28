@@ -225,8 +225,10 @@ export function skippedKeyAdvice(inputs: AdviceInputs, templateById: Map<string,
   const loggedIds = new Set(inputs.logs.map((l) => l.plannedSessionId));
   // A training you already moved to a later day is skipped on its old day only.
   const caughtUp = caughtUpFromIds(inputs.plannedSessions);
+  // Moved, and then taken out by a proposal you accepted: that was the answer, so it does not come back.
+  const letGo = new Set(inputs.plannedSessions.filter((s) => s.catchUp && inputs.removedByPlanIds?.has(s.id)).map((s) => s.catchUp?.fromId));
   const skipped = inputs.plannedSessions
-    .filter((s) => s.status === 'skipped' && !caughtUp.has(s.id) && !inputs.removedByPlanIds?.has(s.id) && !usedIds.has(s.id) && !isDone(s, inputs.logs, loggedIds) && inProgram(s, inputs.program)
+    .filter((s) => s.status === 'skipped' && !caughtUp.has(s.id) && !letGo.has(s.id) && !inputs.removedByPlanIds?.has(s.id) && !usedIds.has(s.id) && !isDone(s, inputs.logs, loggedIds) && inProgram(s, inputs.program)
       && s.scheduledDate <= inputs.asOf && daysBetween(s.scheduledDate, inputs.asOf) <= 1)
     .map((s) => ({ s, template: templateById.get(s.templateId) }))
     .filter((m): m is { s: PlannedSession; template: SessionTemplate } => !!m.template && isKeySession(m.template, inputs.keyFocus) && isTemplatePlannable(m.template, inputs.enabledSports))
