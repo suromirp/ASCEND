@@ -152,7 +152,7 @@ function TodayContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const [actionSheetSession, setActionSheetSession] = useState<PlannedSession | null>(null);
-  // "Training bekijken" of a done training: the same log sheet as in Week.
+  // "Training bekijken" of a done training: opens the same as in Week.
   const [openLog, setOpenLog] = useState<SessionLog | null>(null);
   // Back from a page opened from a sheet's Briefing: the sheet reopens with the Briefing over it, for that sheet
   // only.

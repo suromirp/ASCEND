@@ -124,3 +124,57 @@ describe('other roads', () => {
     expect(road(run(TODAY, 5), { goals: [{ ...tenK, targetDate: '2026-10-01' }] })?.bars).toBeUndefined();
   });
 });
+
+describe('the months under the road', () => {
+  const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  // The bars of a road from the first run on `from` to a goal `weeks` after `today`.
+  const axisOf = (today: string, from: string, weeks: number) => {
+    const last = run(today, 8);
+    const goal = { ...tenK, targetDate: addDays(today, weeks * 7) };
+    const bars = road(last, { today, logs: [run(from, 8), last], goals: [goal] })?.bars;
+    return { weeks: bars?.list.map((b) => b.week) ?? [], axis: (bars?.axis ?? []).map((a) => ({ text: a.text, index: Math.round(a.at * (bars?.list.length ?? 0)) })) };
+  };
+  const texts = (a: ReturnType<typeof axisOf>) => a.axis.map((x) => x.text).join(' ');
+
+  it('names every month that starts inside the road, at the week that holds its first day, across a new year', () => {
+    // Monday to Sunday as today and as first run.
+    for (const shift of [0, 1, 2, 3, 4, 5, 6]) {
+      for (const weeks of [10, 12, 18]) {
+        const today = addDays('2026-10-19', shift);
+        const { weeks: mondays, axis } = axisOf(today, addDays('2026-09-07', shift), weeks);
+        const end = addDays(mondays[mondays.length - 1], 6);
+        for (let m = 0; m < 12; m++) {
+          const first = `${m < 6 ? 2027 : 2026}-${String(m + 1).padStart(2, '0')}-01`;
+          if (first < mondays[0] || first > end) continue;
+          const index = mondays.findIndex((w) => w <= first && first <= addDays(w, 6));
+          expect(axis, `${today} ${weeks} ${first}`).toContainEqual({ text: MONTHS[m], index });
+        }
+      }
+    }
+  });
+  it('leaves none out in the middle', () => {
+    expect(texts(axisOf('2026-10-21', '2026-09-07', 18))).toBe('sep okt nov dec jan feb');
+    expect(texts(axisOf('2026-10-21', '2026-09-07', 12))).toBe('sep okt nov dec jan');
+    expect(texts(axisOf('2026-10-31', '2026-09-07', 10))).toBe('sep okt nov dec jan');
+    // A long road, with the narrowest bars.
+    expect(texts(axisOf('2026-10-21', '2026-08-31', 34))).toBe('sep okt nov dec jan feb mrt apr mei jun');
+  });
+  it('drops the short month at the start when its label would touch the next one', () => {
+    // The road starts one week before the week of the next month.
+    expect(texts(axisOf('2026-10-07', '2026-09-23', 18))).toBe('okt nov dec jan feb');
+  });
+  it('keeps a name near the end inside the card, on the longest roads', () => {
+    let atEnd = 0;
+    for (const weeks of [44, 60]) {
+      for (let shift = 0; shift < 35; shift += 1) {
+        const today = addDays('2026-10-19', shift);
+        const last = run(today, 8);
+        const bars = road(last, { today, logs: [run(addDays(today, -44), 8), last], goals: [{ ...tenK, targetDate: addDays(today, weeks * 7) }] })?.bars;
+        expect(bars?.list).toHaveLength(44);
+        for (const a of bars?.axis ?? []) expect(a.end === true, `${today} ${weeks} ${a.text}`).toBe(a.at > 0.9);
+        atEnd += bars?.axis.filter((a) => a.end).length ?? 0;
+      }
+    }
+    expect(atEnd).toBeGreaterThan(0);
+  });
+});

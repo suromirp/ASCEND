@@ -14,6 +14,9 @@ export const en: DoneScreenText = {
   eyebrow: (day) => `${day} · done`,
   go: 'Continue',
   detail: 'Run in detail',
+  manage: 'Change and more',
+  openSub: 'How it went and your numbers',
+  maxHeart: 'Highest heart rate',
   queueEyebrow: (day, at, of) => `${day} · ${at} of ${of}`,
   nextUp: (name) => `Next: ${name}`,
   setting: {
@@ -31,6 +34,7 @@ export const en: DoneScreenText = {
     more: 'Pain, effort and more',
     slow: 'Saving takes a while. You can read on.',
     failed: 'Saving did not work. Tap your answer again.',
+    was: { better: 'You found it better than normal.', normal: 'You found it normal.', worse: 'You found it worse than normal.' },
   },
   fromWatch: 'Numbers from your watch',
   waiting: { title: 'Your chart is on its way', text: 'Your numbers are already here.' },

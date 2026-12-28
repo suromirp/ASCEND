@@ -7,7 +7,7 @@ import { RescheduleDialog } from '../components/week/RescheduleDialog';
 import { WatchAskSheet } from '../components/integrations/WatchAskSheet';
 import { resolveAfterRunQuestions } from '../engine/running/afterRun';
 import { SessionActionSheet } from '../components/today/SessionActionSheet';
-import { LogDetailSheet } from '../components/history/LogDetailSheet';
+import { LogView } from '../components/history/LogView';
 import type { ScheduleProposal } from '../engine/planning/scheduleProposals';
 import type { Advice } from '../engine/today/adviceEngine';
 import { ProposalSheet } from '../components/planning/ProposalSheet';
@@ -130,7 +130,7 @@ export function TodaySheets({ program, settings, templateById, loggingSession, l
         />
       )}
       {openLog && (
-        <LogDetailSheet log={openLog} templateName={templateById.get(openLog.templateId)?.name ?? openLog.templateId} onClose={() => setOpenLog(null)} />
+        <LogView log={openLog} templateName={templateById.get(openLog.templateId)?.name ?? openLog.templateId} onClose={() => setOpenLog(null)} />
       )}
 
       {shorter && (

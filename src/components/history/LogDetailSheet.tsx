@@ -29,8 +29,7 @@ import { ShortTestCard } from '../running/ShortTestCard';
 import { SHORT_TEST_RUN_ID } from '../../engine/running/shortTest';
 import { TEST_TEMPLATE_ID } from '../../engine/running/raceBlock';
 import { idHasRole } from '../../engine/planning/templateRoles';
-import { ensureBestEffort, ensureOutcomeText, ensureRunDetail, type EnsureOutcome } from '../../storage/history/activityDetail';
-import { wantsBestEffort } from '../../engine/running/testJudgment';
+import { ensureOutcomeText, ensureRunDetail, type EnsureOutcome } from '../../storage/history/activityDetail';
 import { logKindLabel, logSport } from '../../engine/history/sports';
 import { cleanDetails, detailForm, plannedDetails, workoutLine } from '../../engine/history/workoutDetails';
 import { buildWorkoutPlan } from '../../engine/forge/session/workoutPlan';
@@ -56,6 +55,9 @@ import { runDetailRowLine, runTotalsOf } from '../../engine/running/detailView/d
 import { resolveRunInsight } from '../../engine/running/runInsightSettings';
 import { useDetailsOn } from '../running/useRunInsight';
 import { MeaningCardView } from '../running/MeaningCard';
+import { besideDoneScreen } from '../../engine/running/meaningCard';
+import { useBestEffort } from './useBestEffort';
+import { doneText } from '../../text/doneScreen';
 import { useMeaningCard } from '../running/useMeaningCard';
 import { kgLabel } from '../../utils/kg';
 import { effectiveStrengthData, shownCorrections } from '../../engine/forge/exercises/exerciseCorrection';
@@ -73,7 +75,8 @@ const SOURCE_TIMEOUT_MS = 15_000;
 const FEEL_LABEL: Record<string, string> = { better: 'Beter', normal: 'Normaal', worse: 'Slechter' };
 const ENVIRONMENT_LABEL: Record<string, string> = { treadmill: 'Loopband', outdoor: 'Buiten' };
 
-export function LogDetailSheet({ log: shown, templateName, onClose }: { log: SessionLog; templateName: string; onClose: () => void }) {
+/** `manage`: opened from the screen after the training (done/DoneLookBack.tsx), so without what that screen shows. */
+export function LogDetailSheet({ log: shown, templateName, onClose, manage = false }: { log: SessionLog; templateName: string; onClose: () => void; manage?: boolean }) {
   const { undoLog, setLogWorkout, restoreFromWatch, undoTrimWatchActivity, restoreSourceUpdate, takeOverSourceNumbers, sessionLogs, templates, program, settings, refresh } = useAppData();
   const navigate = useNavigate();
   // Read fresh, so the sheet follows a change such as your own numbers put back.
@@ -94,14 +97,7 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   const activity = log.outdoorData ?? log.cardioData;
   const modality = activity?.modality ? getModality(log.templateId, activity.modality) : undefined;
   const garminType = activity?.garminSuggestedType;
-  // A test run without its best 5 km: read once from the series of the watch. An older reading that counts is left
-  // alone here on purpose; ensureRecentTestEfforts reads that one again.
-  useEffect(() => {
-    if (log.externalId && wantsBestEffort(log)) {
-      void ensureBestEffort(log.id).then((r) => (r === 'attached' ? refresh() : undefined));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [log.id, log.externalId, log.bestEffort, log.bestEffortTried, log.trim, refresh]);
+  useBestEffort(log);
   // An older run from the watch gets its kilometres and series once, when the sheet opens. Only when that found
   // nothing or did not finish does a quiet line say so.
   const hasRunDetail = !!log.runDetail;
@@ -138,7 +134,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   const detailsOn = useDetailsOn();
   const [detailOpen, setDetailOpen] = useState(false);
   const meaning = useMeaningCard({ place: 'sheet', logIds: [log.id], meaningLogId: log.id });
-  const showRunDetail = detailsOn && resolveRunInsight(settings.runInsight).detail.show && logSport(log) === 'running' && (!!log.runDetail || !!log.externalId) && !hasLeftoverDetail(log);
+  const card = manage ? besideDoneScreen(meaning.card) : meaning.card;
+  const showRunDetail = !manage && detailsOn && resolveRunInsight(settings.runInsight).detail.show && logSport(log) === 'running' && (!!log.runDetail || !!log.externalId) && !hasLeftoverDetail(log);
 
   const rows: { label: string; value: string; icon?: 'horloge' | 'notitie' }[] = [];
   const done = workoutLine(log);
@@ -163,6 +160,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   if (log.outdoorData?.steps !== undefined) rows.push({ label: 'Verdiepingen (trap)', value: `${log.outdoorData.steps}` });
   if (log.outdoorData?.machineVerticalM !== undefined) rows.push({ label: 'Hoogtemeters op toestel', value: `${formatNumberNL(log.outdoorData.machineVerticalM, 0)} m` });
   if (activity?.avgHeartRate !== undefined) rows.push({ label: log.workout ? 'Gem. hartslag, hele training' : 'Gem. hartslag', value: `${activity.avgHeartRate} bpm` });
+  // The sheet on its own has it in its numbers line; beside the screen after a training that line is gone.
+  if (manage && activity?.maxHeartRate !== undefined) rows.push({ label: doneText.maxHeart, value: `${activity.maxHeartRate} bpm` });
   if (activity?.cadence !== undefined) rows.push({ label: 'Cadans', value: `${activity.cadence}` });
   if (activity?.power !== undefined) rows.push({ label: 'Vermogen', value: `${activity.power} W` });
   if (log.outdoorData?.poles) rows.push({ label: 'Wandelstokken', value: 'Met stokken' });
@@ -267,15 +266,19 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
           <SheetGrip />
         <Card className="rounded-b-none border-b-0 pb-8">
           <div className="-mt-2"><SheetHeader eyebrow={formatDateNL(log.completedDate)} title={templateName} onClose={requestClose} /></div>
-          <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
-            {[logKindLabel(log), ...(meaning.summary.facts.main.length > 0 ? meaning.summary.facts.main : [minutesText(log.durationMinutes)])].join(' · ')}
-          </p>
-          {meaning.summary.facts.extra.length > 0 && (
-            <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{meaning.summary.facts.extra.join(' · ')}</p>
+          {!manage && (
+            <>
+              <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+                {[logKindLabel(log), ...(meaning.summary.facts.main.length > 0 ? meaning.summary.facts.main : [minutesText(log.durationMinutes)])].join(' · ')}
+              </p>
+              {meaning.summary.facts.extra.length > 0 && (
+                <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{meaning.summary.facts.extra.join(' · ')}</p>
+              )}
+            </>
           )}
 
           {/* Also for a log from the watch sync, which on purpose gets no completion moment. */}
-          {meaning.card.rows.length > 0 && <MeaningCardView card={meaning.card} className="mt-3" />}
+          {card.rows.length > 0 && <MeaningCardView card={card} className="mt-3" />}
 
           {showRunDetail && (
             <div className="mt-3">
@@ -285,9 +288,9 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
             </div>
           )}
 
-          {showDeviation && <LogInfluenceCard log={log} deviation={deviation} />}
+          {!manage && showDeviation && <LogInfluenceCard log={log} deviation={deviation} />}
 
-          {log.subjectiveFeel && (
+          {!manage && log.subjectiveFeel && (
             <p className="mt-2 text-xs font-medium" style={{ color: log.subjectiveFeel === 'worse' ? 'var(--color-warning)' : 'var(--color-action)' }}>
               Gevoel: {FEEL_LABEL[log.subjectiveFeel]}
             </p>
@@ -295,9 +298,9 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
 
           <SportFeltBlock log={log} />
 
-          {log.templateId === TEST_TEMPLATE_ID && <div className="mt-3"><TestVerdictCard logId={log.id} /><ZoneUpdateCard logId={log.id} /></div>}
-          {idHasRole(log.templateId, 'race', templates) && <ZoneUpdateCard logId={log.id} />}
-          {log.templateId === SHORT_TEST_RUN_ID && <ShortTestCard logId={log.id} />}
+          {!manage && log.templateId === TEST_TEMPLATE_ID && <div className="mt-3"><TestVerdictCard logId={log.id} /><ZoneUpdateCard logId={log.id} /></div>}
+          {!manage && idHasRole(log.templateId, 'race', templates) && <ZoneUpdateCard logId={log.id} />}
+          {!manage && log.templateId === SHORT_TEST_RUN_ID && <ShortTestCard logId={log.id} />}
 
           {file && !hasRunDetail && fetchMode !== 'none' && ensureOutcome && ensureOutcome !== 'added' && ensureOutcome !== 'ready' && ensureOutcome !== 'off' && (
             <p className="mt-3 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{activityFileText.detail.again}</p>
@@ -306,7 +309,7 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
             <p className="mt-3 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{ensureOutcomeText(ensureOutcome)}</p>
           )}
 
-          {!file && (fetchMode === 'button' || tapped.current) && (!usableDetail || manualOutcome === 'added') && (
+          {!file && (fetchMode === 'button' || fetching || manualOutcome !== undefined) && (!usableDetail || manualOutcome === 'added') && (
             <div className="mt-4 flex flex-col gap-2">
               {!usableDetail && (
                 <SecondaryButton className="w-full" disabled={fetching} onClick={() => void fetchDetails()}>

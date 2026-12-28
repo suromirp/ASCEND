@@ -36,6 +36,7 @@ import { isPlainWalk, isSportEnabled, sessionKindLabel, templateSport } from '..
 import { getModalities, isCyclingModality } from '../../data/modalities';
 import { addDays, weekdayLongNL, weekdayShortNL, formatDateNL, todayISO } from '../../utils/dates';
 import { MoveSuggestions } from '../week/MoveSuggestions';
+import { doneText } from '../../text/doneScreen';
 import { SheetFrame } from '../core/SheetFrame';
 import { StrengthDoneElsewhere, type StrengthDoneExtra } from '../forge/session/StrengthDoneElsewhere';
 import { ComesBackRows } from './ComesBackRows';
@@ -259,7 +260,7 @@ export function SessionActionSheet({
             <SheetRows>
               {/* Only when the log has time per heart rate zone. */}
               {result && <SheetRow title={BRIEFING_TEXT.resultRow} sub={result.line} onClick={() => setShowBriefing(true)} />}
-              {onOpenLog && <SheetRow title="Training bekijken" sub="Cijfers en wat speelde er" onClick={onOpenLog} />}
+              {onOpenLog && <SheetRow title="Training bekijken" sub={doneText.openSub} onClick={onOpenLog} />}
             </SheetRows>
           </div>
         )}

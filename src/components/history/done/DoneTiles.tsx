@@ -90,6 +90,8 @@ export interface FeelAsk {
   /** Absent: nothing to ask, only the way to the other questions. */
   value?: SubjectiveFeel;
   ask: boolean;
+  /** Given earlier and nothing asks any more: one quiet line says the answer. */
+  closed?: boolean;
   answer: (feel: SubjectiveFeel) => Promise<void>;
   /** Opens the other questions about this training. */
   more?: () => void;
@@ -110,6 +112,7 @@ export function FeelTile({ feel }: { feel: FeelAsk }) {
   }
   const more = feel.more && <TextButton tone="ink" icon="verder" onClick={feel.more}>{text.feel.more}</TextButton>;
   if (!feel.ask) return more ? <div className="flex justify-end">{more}</div> : null;
+  if (feel.closed) return feel.value ? <p className="text-sm leading-snug" style={dim}>{text.feel.was[feel.value]}</p> : null;
   return (
     <Card>
       <p id="done-feel" className="text-base font-semibold leading-snug" style={ink}>{text.feel.question}</p>

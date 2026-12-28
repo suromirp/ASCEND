@@ -439,3 +439,24 @@ describe('tomorrow', () => {
     expect(screen({ ...l, completedDate: '2026-10-19' }).tomorrow).toBeUndefined();
   });
 });
+
+describe('the advice for next time, looking back', () => {
+  const later = (templateId: string) => log(templateId, { completedDate: '2026-10-22', completedAt: '2026-10-22T10:00:00Z', sport: 'running' });
+  const old = longRun();
+
+  it('stands while this is your newest run of its kind', () => {
+    expect(screen(old, { lookBack: true }).next).toBeDefined();
+    expect(screen(old, { lookBack: true, logs: [old, later('tpl_easy_run'), later('tpl_upper_a')] }).next).toBeDefined();
+  });
+  it('goes when a later run of the same template or kind is there, with its shade on the chart', () => {
+    for (const id of ['tpl_long_run', 'tpl_mountain_hike']) {
+      const s = screen(old, { lookBack: true, logs: [old, later(id)] });
+      expect(s.next, id).toBeUndefined();
+      expect(s.chart?.shade).toBeUndefined();
+      expect(s.nextWaits).toBe(false);
+    }
+  });
+  it('is as it was right after a training', () => {
+    expect(screen(old, { logs: [old, later('tpl_long_run')] }).next).toBeDefined();
+  });
+});

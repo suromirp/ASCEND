@@ -140,6 +140,23 @@ off. A recovery session has no such screen.
 - Whether the screen asks is judged when it opens, so nothing on it disappears while you read.
 - It takes no taps for its first 600 ms (`AUTO_TAP_GUARD_MS`).
 
+## A done training opened again
+
+A tap on a done training (calendar, logbook, Week, week review, Vandaag, the test line) opens `LogView`: the screen
+after a training, looking back, or the log sheet for a recovery session
+(`engine/history/done/doneLookBack.ts#opensDoneScreen`).
+
+- Looking back has no queue, tap guard, `shown` note, quote or brake record, and the main button is "Sluiten". The tile
+  about tomorrow stands only under a log of today (`engine/history/done/doneTomorrow.ts#doneTomorrow`).
+- How it felt can be answered only while the card after a tick-off would still ask (`lookBackFeel`); an older answer is
+  one line.
+- The advice for next time stands only under the newest run of its template or kind
+  (`engine/history/done/doneScreen.ts#doneScreen`, `lookBack`).
+- An older run fetches no series by itself (`mayAskSeries`).
+- Everything you can change stays in `components/history/LogDetailSheet.tsx`, behind "Aanpassen en meer" with `manage`:
+  without what the screen already says. A new function of that sheet belongs there too, and a verdict you have to see
+  also stands on the screen (`components/history/done/DoneMoment.tsx`).
+
 ## Backup and history
 
 An import only adds history: logs, milestones, proposals, series and mornings are written as new rows, checked in the same

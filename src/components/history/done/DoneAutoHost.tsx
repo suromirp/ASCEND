@@ -9,7 +9,7 @@ import { resolveAfterRunQuestions } from '../../../engine/running/afterRun';
 import { useAppData } from '../../../state/AppDataContext';
 import { useGuidedLoop, runningLine } from '../../../state/guidedRun';
 import { useSheetRow } from '../../../state/sheetRow';
-import { getWatchState, markAutoShown, onWatchChange, type WatchActivityState } from '../../../storage/integrations/externalActivities';
+import { markAutoShown } from '../../../storage/integrations/externalActivities';
 import { todayISO } from '../../../utils/dates';
 import { forgeOpenSnapshot, subscribeForgeOpen } from '../../../utils/forgeSessionStore';
 import { openLayerCount, subscribeOpenLayers } from '../../../utils/openLayers';
@@ -17,24 +17,10 @@ import { useOpenRequest, useSessionPill } from '../../forge/session/useForgeSess
 import { WatchAskSheet } from '../../integrations/WatchAskSheet';
 import { watchAnswers } from '../../today/yourDay/useWatchQuestion';
 import { DoneMoment } from './DoneMoment';
+import { useWatchNotes } from './useWatchNotes';
 
 // Long enough for a second training of the same fetch to be ticked off, and for the sheet with advice to go first.
 const SETTLE_MS = 2000;
-
-function useWatchNotes(): WatchActivityState | null {
-  const [state, setState] = useState<WatchActivityState | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () => void getWatchState().then((s) => alive && setState(s)).catch(() => undefined);
-    load();
-    const stop = onWatchChange(load);
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, []);
-  return state;
-}
 
 function subscribeVisible(listener: () => void) {
   document.addEventListener('visibilitychange', listener);
