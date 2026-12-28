@@ -111,7 +111,7 @@ export const en: typeof nl = {
     headNone: 'Your heart rate is not known yet',
     leadMax: 'Your zones now come from your maximum. A test run gives you your threshold too.',
     leadNone: "Run a few times with your chest strap on and you'll know your maximum. A test run gives you your threshold.",
-    lead: 'That is the heart rate you can hold for about an hour.',
+    lead: 'That is the highest heart rate you can hold for about an hour.',
     within: (low: number, high: number) => `A new test run will probably come out between ${low} and ${high}.`,
     rough: 'The number stays a rough estimate until you do a test run with a chest strap.',
     sharper: 'A test run with a chest strap makes this more precise.',
@@ -140,7 +140,7 @@ export const en: typeof nl = {
     rowTyped: 'Filled in by you, adjusts by itself',
     rowUnknown: 'Filled in earlier, adjusts by itself',
     about: {
-      lthr: 'The heart rate at the pace you can hold for about an hour. Your zones are built on it.',
+      lthr: 'The heart rate at the fastest pace you can hold for about an hour. Your zones are built on it.',
       maxHr: 'The highest heart rate you reach when you go all out.',
       restingHr: 'The middle of your mornings of the last four weeks.',
     },
