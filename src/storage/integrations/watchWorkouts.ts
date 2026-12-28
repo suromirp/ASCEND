@@ -3,67 +3,73 @@
 // training a delete, and nothing is sent twice. Not part of any export: it describes the link of this phone with one
 // account. engine/integrations/watchWorkout.ts decides what goes to the watch.
 
-import { MetaRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, resetToDemoData } from '../core/database';
+import { PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, resetToDemoData } from '../core/database';
 import { getConnection, isFetchDue, MIN_FETCH_INTERVAL_MINUTES } from './externalActivities';
 import { createWorkoutEvents, deleteWorkoutEvents, fetchAscendEvents, updateWorkoutEvent } from '../../integrations/intervals/workoutEvents';
-import { fetchRunHeartRateBasis } from '../../integrations/intervals/wellness';
-import { intervalsErrorMessage, type IntervalsConnection } from '../../integrations/intervals/connection';
+import { fetchRunSetting } from '../../integrations/intervals/sportSettings';
+import { fetchWorkoutFile, heartTargetsOf } from '../../integrations/intervals/workoutFile';
+import { IntervalsError, intervalsErrorMessage, type IntervalsConnection } from '../../integrations/intervals/connection';
 import type { FetchOptions } from '../../integrations/intervals/request';
 import { planWatchSync, selectWatchWorkouts, type TrackedWorkout, type WatchWorkout } from '../../engine/integrations/watchWorkout';
 import { walkHrFromSettings } from '../../engine/body/walkHeartRate';
-import { hasAscendHeartRate, resolveWatchHrMode, watchHrPlanFromSettings, type IntervalsHrBasis } from '../../engine/integrations/watchHeartRate';
+import { hasAscendHeartRate, ownThreshold, resolveWatchHrMode, watchHrPlanFromSettings, type IntervalsHrBasis } from '../../engine/integrations/watchHeartRate';
+import { checkBeats, type BeatCheck } from '../../engine/integrations/watchBeats';
 import { judgmentOptions, pacesFromLogs } from '../../engine/running/testJudgment';
 import { shortTestDone, watchShortTest } from '../../engine/running/shortTest';
 import { addDays, todayISO } from '../../utils/dates';
+import { watchText } from '../../text/watch';
+import { getWatchWorkoutState, putState, type WatchWorkoutState, type WorkoutOptions } from './watchWorkoutState';
+import { keepThreshold, putThreshold, restoreThreshold } from './watchThreshold';
 import { clearTrainingPlace, getTrainingPlaces, saveTrainingPlace } from '../route/trainingPlace';
 
-const STATE_KEY = 'watchWorkoutsSync';
+export { getWatchWorkoutState, WATCH_STATE_EVENT, type WatchWorkoutState } from './watchWorkoutState';
 
-export interface WatchWorkoutState {
-  enabled: boolean;
-  /** plannedSessionId to what ASCEND put in the agenda for it. */
-  items: Record<string, TrackedWorkout>;
-  /** The last successful run; the pause counts from here. */
-  syncedAt?: string;
-  /** What the last attempt said when it failed; the next success clears it. */
-  lastError?: string;
-  /** The threshold and maximum heart rate for running that intervals.icu holds, as last read. On this device only. */
-  hrBasis?: IntervalsHrBasis;
-}
-
-function cleanBasis(raw: unknown): IntervalsHrBasis | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as Record<string, unknown>;
-  const num = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? n : undefined);
-  return { lthr: num(r.lthr), maxHr: num(r.maxHr), readAt: typeof r.readAt === 'string' ? r.readAt : undefined, failed: r.failed === true ? true : undefined };
-}
-
-export async function getWatchWorkoutState(): Promise<WatchWorkoutState> {
-  const stored = await MetaRepo.get<Partial<WatchWorkoutState>>(STATE_KEY);
-  return {
-    enabled: stored?.enabled === true,
-    items: stored?.items && typeof stored.items === 'object' ? stored.items : {},
-    syncedAt: stored?.syncedAt,
-    lastError: stored?.lastError,
-    hrBasis: cleanBasis(stored?.hrBasis),
-  };
-}
+type KeepThresholdResult =
+  | { status: 'ok' }
+  | { status: 'not-restored' }
+  /** The threshold is back, but the workouts in the agenda could not follow yet. */
+  | { status: 'not-sent'; message: string }
+  | { status: 'error' };
 
 /**
- * Fired after every write, also from the background run at boot, so that a screen that shows the status reads it again.
+ * On only remembers the yes; the caller runs a round, which writes. Off puts back what stood in intervals.icu, unless
+ * somebody else changed it since, and sends the coming workouts again on it.
  */
-export const WATCH_STATE_EVENT = 'ascend-watch-workouts-changed';
-
-async function putState(state: WatchWorkoutState): Promise<void> {
-  await MetaRepo.set(STATE_KEY, state);
-  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event(WATCH_STATE_EVENT));
+export function setThresholdKept(keep: boolean, options: WorkoutOptions = {}): Promise<KeepThresholdResult> {
+  return inRow(() => setThresholdKeptNow(keep, options));
 }
 
-export interface WorkoutOptions extends FetchOptions {
-  connection?: IntervalsConnection;
-  now?: Date;
-  today?: string;
+async function setThresholdKeptNow(keep: boolean, options: WorkoutOptions): Promise<KeepThresholdResult> {
+  try {
+    // Never asked for, so there is nothing to give back.
+    if (!keep && !(await getWatchWorkoutState()).threshold) return { status: 'ok' };
+    await putThreshold({ keep, problem: undefined });
+    return keep ? { status: 'ok' } : await giveBackNow(options);
+  } catch {
+    return { status: 'error' };
+  }
 }
+
+// The old threshold and the workouts in the agenda go together: percentages of the one give wrong beats with the other.
+// With sending on the workouts go again, whatever became of the threshold; with sending off what is left of them goes
+// first, and when that fails the threshold stays too.
+async function giveBackNow(options: WorkoutOptions): Promise<KeepThresholdResult> {
+  const { enabled, items, threshold } = await getWatchWorkoutState();
+  // With sending on a round goes anyway: an earlier one may have failed after the threshold was back.
+  if (!enabled && !threshold?.before) return { status: 'ok' };
+  const today = options.today ?? todayISO();
+  if (!enabled && Object.values(items).some((t) => t.date >= today) && (await removeWatchWorkoutsNow(options)).status !== 'ok') return { status: 'not-restored' };
+  if (enabled) {
+    // The round itself puts the threshold back before it sends.
+    await putState({ ...(await getWatchWorkoutState()), items: withoutChecks(items) });
+    const sent = await runSync({ ...options, force: true });
+    if ((await getWatchWorkoutState()).threshold?.before) return { status: 'not-restored' };
+    return sent.status === 'error' ? { status: 'not-sent', message: sent.message } : { status: 'ok' };
+  }
+  return (await restoreThreshold(options.connection ?? (await getConnection()), options)) === 'failed' ? { status: 'not-restored' } : { status: 'ok' };
+}
+
+const withoutChecks = (items: Record<string, TrackedWorkout>) => Object.fromEntries(Object.entries(items).map(([id, t]) => [id, { ...t, check: undefined }]));
 
 // Reads only when needed: the choice is ASCEND's zones, and ASCEND has a threshold or maximum of its own. A failed read
 // keeps what was known and marks it failed, which the row in Instellingen shows. Writes only on change.
@@ -73,12 +79,22 @@ async function refreshHrBasis(
   connection: IntervalsConnection | null | undefined,
   options: FetchOptions,
   now: Date,
+  mayWrite: boolean,
 ): Promise<IntervalsHrBasis | undefined> {
-  if (resolveWatchHrMode({ mode: settings.watchHeartRate }) !== 'ascend' || !hasAscendHeartRate(settings.heartRate) || !connection) return state.hrBasis;
+  const mode = resolveWatchHrMode({ mode: settings.watchHeartRate });
+  // No longer kept, or the zones of intervals.icu are chosen: what stood there comes back first. A failure is tried
+  // again at the next round.
+  if (connection && mayWrite && state.threshold?.before && (mode === 'intervals' || !state.threshold.keep)) {
+    await restoreThreshold(connection, { ...options, now });
+    state = await getWatchWorkoutState();
+  }
+  if (mode !== 'ascend' || !hasAscendHeartRate(settings.heartRate) || !connection) return state.hrBasis;
   let next: IntervalsHrBasis;
   try {
-    const read = await fetchRunHeartRateBasis(connection, options);
-    next = { lthr: read.lthr, maxHr: read.maxHr, readAt: now.toISOString() };
+    const read = await fetchRunSetting(connection, options);
+    const held = mayWrite && state.threshold?.keep ? await keepThreshold(read, ownThreshold(settings.heartRate), connection, options) : read;
+    // Percentages of a threshold that may not stand there any more would give wrong beats, so then the zone name goes.
+    next = held === 'unsure' ? { failed: true } : { lthr: held?.lthr, maxHr: held?.maxHr, readAt: now.toISOString() };
   } catch {
     next = { ...state.hrBasis, failed: true };
   }
@@ -99,7 +115,7 @@ async function loadDesired(
   connection?: IntervalsConnection | null,
   options: FetchOptions = {},
   now: Date = new Date(),
-  refresh = true,
+  refresh: 'no' | 'read' | 'write' = 'write',
 ): Promise<{ desired: WatchWorkout[]; logged: Set<string>; removeDone: boolean }> {
   const [programs, templates, sessions, logs, settings, state, places] = await Promise.all([
     ProgramsRepo.getAll(),
@@ -111,7 +127,7 @@ async function loadDesired(
     // A walking way of doing the training gets a walking workout.
     getTrainingPlaces(),
   ]);
-  const basis = refresh ? await refreshHrBasis(state, settings, connection, options, now) : state.hrBasis;
+  const basis = refresh !== 'no' ? await refreshHrBasis(state, settings, connection, options, now, refresh === 'write') : state.hrBasis;
   const hr = watchHrPlanFromSettings(settings, basis);
   // Only after "Akkoord" and with "Korte test als workout" on. shortTestDone is also what the briefing reads.
   const shortTest = watchShortTest(settings, sessions, shortTestDone(today, logs));
@@ -143,7 +159,53 @@ export type WorkoutSyncResult =
  * from there.
  */
 export function syncWatchWorkouts(options: WorkoutOptions & { force?: boolean } = {}): Promise<WorkoutSyncResult> {
-  return inRow(() => runSync(options));
+  return inRow(() => runSync(options)).then((result) => {
+    // Not waited for: the round is done, and looking at the files must not hold up a button.
+    if (result.status === 'ok') void checkSentBeats(options);
+    return result;
+  });
+}
+
+let checking: Promise<void> = Promise.resolve();
+
+/**
+ * Looks once at the file intervals.icu made of every coming workout with beats. A file that could not be fetched is
+ * tried again at the next round. The reading stays outside the row and only the short write goes through it. Never
+ * throws.
+ */
+export function checkSentBeats(options: WorkoutOptions = {}): Promise<void> {
+  checking = checking.then(() => lookAtBeats(options)).catch(() => undefined);
+  return checking;
+}
+
+async function lookAtBeats(options: WorkoutOptions): Promise<void> {
+  const connection = options.connection ?? (await getConnection());
+  if (!connection) return;
+  const today = options.today ?? todayISO();
+  const { items } = await getWatchWorkoutState();
+  for (const [plannedId, t] of Object.entries(items)) {
+    if (t.date < today || t.eventId === undefined || !t.beats || t.check) continue;
+    let file: Uint8Array;
+    try {
+      file = await fetchWorkoutFile(connection, t.eventId, options);
+    } catch (err) {
+      // Without a connection, or when asked to wait, the others would fail too.
+      if (err instanceof IntervalsError && err.kind !== 'network' && err.kind !== 'rate') continue;
+      return;
+    }
+    let check: BeatCheck;
+    try {
+      check = checkBeats(t.beats, heartTargetsOf(file));
+    } catch {
+      check = { status: 'unknown' };
+    }
+    await inRow(async () => {
+      const state = await getWatchWorkoutState();
+      const now = state.items[plannedId];
+      // Sent again, moved or taken out in the meantime: this answer is about another workout.
+      if (now?.fingerprint === t.fingerprint && now.eventId === t.eventId && now.sentAt === t.sentAt) await putState({ ...state, items: { ...state.items, [plannedId]: { ...now, check } } });
+    });
+  }
 }
 
 async function runSync(options: WorkoutOptions & { force?: boolean }): Promise<WorkoutSyncResult> {
@@ -161,18 +223,26 @@ async function runSync(options: WorkoutOptions & { force?: boolean }): Promise<W
     return { status: 'error', message: 'De opgeslagen koppeling is niet te lezen.' };
   }
 
-  const items = { ...state.items };
+  let items = { ...state.items };
   const counts = { created: 0, updated: 0, removed: 0 };
   try {
     // A new attempt is on its way, so what the last one said no longer holds. A failure writes its own reason again.
     if (state.lastError) await putState({ ...state, lastError: undefined });
     const { desired, logged, removeDone } = await loadDesired(today, connection, options, now);
     // Reading the heart rate can have stored something new; keep it when the books are written.
+    const basisBefore = state.hrBasis?.lthr;
     state = await getWatchWorkoutState();
+    // Another threshold there makes other beats of the same percentages, so an earlier look no longer counts.
+    if (state.hrBasis?.lthr !== basisBefore) items = withoutChecks(items);
     const plan = planWatchSync(desired, items, today, logged, { removeDone });
     const remember = (w: WatchWorkout, eventId: number | undefined, previous?: TrackedWorkout) => {
-      items[w.plannedId] = { externalId: w.externalId, date: w.date, fingerprint: w.fingerprint, eventId: eventId ?? previous?.eventId, sentAt: now.toISOString(), type: w.type };
+      items[w.plannedId] = { externalId: w.externalId, date: w.date, fingerprint: w.fingerprint, eventId: eventId ?? previous?.eventId, sentAt: now.toISOString(), type: w.type, beats: w.beats };
     };
+    // A workout from before the check has no beats yet.
+    for (const w of desired) {
+      const sent = items[w.plannedId];
+      if (sent && !sent.beats && w.beats && sent.fingerprint === w.fingerprint) items[w.plannedId] = { ...sent, beats: w.beats };
+    }
 
     try {
       if (plan.create.length > 0) {
@@ -228,7 +298,7 @@ export function syncWatchAfterPlaceChange(plannedSessionId: string, options: Wor
       const state = await getWatchWorkoutState();
       if (!state.enabled) return { status: 'off' };
       const today = options.today ?? todayISO();
-      const { desired } = await loadDesired(today, null, options, options.now ?? new Date(), false);
+      const { desired } = await loadDesired(today, null, options, options.now ?? new Date(), 'no');
       const want = desired.find((w) => w.plannedId === plannedSessionId);
       const tracked = state.items[plannedSessionId];
       // Not on its way to the watch (too far ahead, done, strength), or already what the agenda holds.
@@ -237,6 +307,9 @@ export function syncWatchAfterPlaceChange(plannedSessionId: string, options: Wor
       // Not readable: the round itself gives the message.
     }
     return runSync({ ...options, force: true });
+  }).then((result) => {
+    if (result.status === 'ok') void checkSentBeats(options);
+    return result;
   });
 }
 
@@ -284,7 +357,8 @@ async function sendNextWatchWorkoutNow(options: WorkoutOptions): Promise<TestSen
   }
   if (!connection) return { status: 'not-connected' };
   try {
-    const { desired } = await loadDesired(today, connection, options, options.now ?? new Date());
+    // One workout goes, so the threshold stays as it is: the others carry percentages of it.
+    const { desired } = await loadDesired(today, connection, options, options.now ?? new Date(), 'read');
     const next = desired[0];
     if (!next) return { status: 'nothing' };
     const state = await getWatchWorkoutState();
@@ -294,7 +368,7 @@ async function sendNextWatchWorkoutNow(options: WorkoutOptions): Promise<TestSen
       : (await createWorkoutEvents(connection, [next], options)).get(next.externalId);
     await putState({
       ...state,
-      items: { ...state.items, [next.plannedId]: { externalId: next.externalId, date: next.date, fingerprint: next.fingerprint, eventId: eventId ?? tracked?.eventId, sentAt: (options.now ?? new Date()).toISOString(), type: next.type } },
+      items: { ...state.items, [next.plannedId]: { externalId: next.externalId, date: next.date, fingerprint: next.fingerprint, eventId: eventId ?? tracked?.eventId, sentAt: (options.now ?? new Date()).toISOString(), type: next.type, beats: next.beats } },
     });
     return { status: 'ok', name: next.name, date: next.date };
   } catch (err) {
@@ -347,9 +421,13 @@ async function setEnabledNow(enabled: boolean, options: WorkoutOptions): Promise
     }
     await putState({ ...(await getWatchWorkoutState()), enabled: false });
     const removal = await removeWatchWorkoutsNow(options);
-    if (removal.status === 'ok') return { status: 'ok', removed: removal.removed };
     if (removal.status === 'not-connected') return { status: 'ok', removed: 0 };
-    return { status: 'error', message: `${removal.message} De schakelaar staat uit, maar de al verstuurde trainingen staan nog in intervals.icu.` };
+    if (removal.status === 'ok') {
+      const restored = await restoreThreshold(options.connection ?? (await getConnection()), options);
+      return restored === 'failed' ? { status: 'error', message: watchText.threshold.notRestored } : { status: 'ok', removed: removal.removed };
+    }
+    const left = (await getWatchWorkoutState()).threshold?.before ? ` ${watchText.threshold.leftToo}` : '';
+    return { status: 'error', message: `${removal.message} De schakelaar staat uit, maar de al verstuurde trainingen staan nog in intervals.icu.${left}` };
   } catch {
     return { status: 'error', message: 'De instelling is niet opgeslagen.' };
   }
@@ -357,11 +435,14 @@ async function setEnabledNow(enabled: boolean, options: WorkoutOptions): Promise
 
 /**
  * After unlinking the key is gone, so nothing can be sent or removed. The list of what was sent stays, so that linking
- * again doubles nothing.
+ * again doubles nothing. The threshold is put back while the key is still there and the workouts follow, and the yes for it
+ * goes, because the next link can be another account. The answer says when that did not work; the pause holds anyway.
  */
-export function pauseWatchWorkouts(): Promise<void> {
+export function pauseWatchWorkouts(options: WorkoutOptions = {}): Promise<KeepThresholdResult> {
   return inRow(async () => {
+    const result = await setThresholdKeptNow(false, options);
     await putState({ ...(await getWatchWorkoutState()), enabled: false });
+    return result;
   });
 }
 
@@ -371,7 +452,8 @@ export function pauseWatchWorkouts(): Promise<void> {
  */
 export async function resetAllDataAndAgenda(options: WorkoutOptions = {}): Promise<void> {
   try {
-    await removeWatchWorkouts(options);
+    // Off also puts the threshold back once the workouts are gone; what stood there before is only known here.
+    await setWatchWorkoutsEnabled(false, options);
   } catch {
     // Never in the way of deleting.
   }

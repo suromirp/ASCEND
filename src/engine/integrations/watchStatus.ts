@@ -11,6 +11,8 @@ import type { RacePaces } from '../running/racePaces';
 import type { WatchHrPlan } from './watchHeartRate';
 import { buildWatchWorkout, watchSportOf, WATCH_DAYS, type TrackedWorkout, type WatchNamePrefix, type WatchSport } from './watchWorkout';
 import { formatClock } from '../../utils/clock';
+import type { Beats } from './watchBeats';
+import { watchText } from '../../text/watch';
 
 export type WatchStatusKind = 'none' | 'unlinked' | 'sent' | 'stale' | 'pending' | 'later' | 'failed';
 
@@ -29,6 +31,8 @@ export interface WatchStatus {
    */
   wants?: WatchSport;
   wrote?: WatchSport;
+  /** For 'sent': intervals.icu made other beats of it than ASCEND meant. */
+  offBeats?: { want: Beats; got: Beats };
 }
 
 export interface WatchStatusContext {
@@ -64,7 +68,8 @@ export function watchStatusFor(session: PlannedSession, template: SessionTemplat
   const wrote = tracked ? (tracked.type ?? own) : undefined;
   const kinds = workout.type !== own || (wrote && wrote !== own) ? { wants: workout.type, ...(wrote ? { wrote } : {}) } : {};
   if (tracked && tracked.fingerprint === workout.fingerprint && tracked.date === workout.date) {
-    return { kind: 'sent', sentAt: tracked.sentAt ?? ctx.syncedAt, ...kinds };
+    const offBeats = tracked.check?.status === 'off' ? { offBeats: { want: tracked.check.want, got: tracked.check.got } } : {};
+    return { kind: 'sent', sentAt: tracked.sentAt ?? ctx.syncedAt, ...kinds, ...offBeats };
   }
   if (workout.date > addDays(ctx.today, WATCH_DAYS - 1)) {
     return { kind: 'later', goesOn: addDays(workout.date, -(WATCH_DAYS - 1)), ...kinds };
@@ -129,6 +134,7 @@ export function watchStatusLine(status: WatchStatus, today: string): WatchStatus
     case 'unlinked':
       return { text: 'Naar je horloge sturen?', action: 'link' };
     case 'sent': {
+      if (status.offBeats) return { text: watchText.threshold.offBeats(...status.offBeats.got, ...status.offBeats.want) };
       const when = status.sentAt ? sentWhen(status.sentAt, today) : '';
       return { text: when ? `Verstuurd naar je horloge ${when}` : 'Verstuurd naar je horloge' };
     }

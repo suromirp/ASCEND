@@ -754,13 +754,37 @@ describe('rowSummary: heart rate on your watch', () => {
     expect(rowSummary('horloge-hartslag', withSettings({ heartRate: { lthr: 168 } })).sub).toBe('Drempel intervals.icu onbekend');
   });
 
-  it('shows the difference if the thresholds differ more than 3 beats, otherwise not', () => {
-    const far = rowSummary('horloge-hartslag', withSettings({ heartRate: { lthr: 168 } }, { lthr: 176 }));
+  it('shows a difference in threshold once: here with the zones of intervals.icu, else on Drempel gelijk houden', () => {
+    const icu = (lthr: number) => rowSummary('horloge-hartslag', withSettings({ heartRate: { lthr: 168 }, watchHeartRate: 'intervals' }, { lthr }));
+    const far = icu(176);
     expect(far.sub).toBe('Drempel: intervals.icu 176, ASCEND 168');
-    expect(rowSummary('horloge-hartslag', withSettings({ heartRate: { lthr: 168 } }, { lthr: 171 })).sub).toBe('Zone 2: 136 tot 150 bpm');
-    expect(rowSummary('horloge-hartslag', withSettings({ heartRate: { lthr: 168 } }, { lthr: 172 })).sub).toMatch(/^Drempel/);
-    expect(rowSummary('horloge-hartslag', withSettings({ heartRate: { lthr: 168 }, watchHeartRate: 'intervals' }, { lthr: 176 })).sub).toBe('Drempel: intervals.icu 176, ASCEND 168');
+    expect(icu(172).sub).toMatch(/^Drempel/);
+    expect(icu(171).sub).toBeUndefined();
+    expect(rowSummary('horloge-drempel', withSettings({ heartRate: { lthr: 168 }, watchHeartRate: 'intervals' }, { lthr: 176 })).hidden).toBe(true);
+    const own = withSettings({ heartRate: { lthr: 168 } }, { lthr: 176 });
+    expect(rowSummary('horloge-hartslag', own).sub).toBe('Zone 2: 136 tot 150 bpm');
+    expect(rowSummary('horloge-drempel', own)).toMatchObject({ hidden: false, sub: 'In intervals.icu 176, hier 168' });
     expect(far.sub!.length).toBeLessThanOrEqual(SUB_MAX_LENGTH);
+  });
+
+  it('Drempel gelijk houden says where the threshold of intervals.icu stands', () => {
+    const row = (watch: object, lthr: number | undefined = 168) => {
+      const f = withSettings({ heartRate: lthr ? { lthr } : undefined }, { lthr: 176 });
+      return rowSummary('horloge-drempel', { ...f, watch: { ...f.watch!, ...watch } });
+    };
+    const same = { hrBasis: { lthr: 168 }, threshold: { keep: true } };
+    expect(row({})).toMatchObject({ checked: false, sub: 'In intervals.icu 176, hier 168' });
+    expect(row({}, 0).sub).toBe('Eerst een drempel in ASCEND nodig');
+    expect(row({ threshold: { keep: true } })).toMatchObject({ checked: true, sub: 'In intervals.icu nog niet gelijk' });
+    expect(row(same).sub).toBe('In intervals.icu ook 168');
+    expect(row({ ...same, beats: 'ok' }).sub).toBe('Ook daar 168, slagen nagekeken');
+    expect(row({ ...same, beats: 'off' }).sub).toBe('Slagen van een training wijken af');
+    const left = { threshold: { keep: false, before: { id: 1, lthr: 176 } } };
+    expect(row(left).sub).toBe('Daar nog de drempel van ASCEND');
+    const f = withSettings({ heartRate: { lthr: 168 }, watchHeartRate: 'intervals' }, { lthr: 168 });
+    expect(rowSummary('horloge-hartslag', { ...f, watch: { ...f.watch!, ...left } }).sub).toBe('Daar nog de drempel van ASCEND');
+    expect(rowSummary('bundel-horloge-sturen', { ...f, watch: { ...f.watch!, ...left, sendEnabled: false } }).sub).toBe('Daar nog de drempel van ASCEND');
+    expect(row({ threshold: { keep: true, problem: 'shared' } }).sub).toBe('Daar gedeeld met een andere sport');
   });
 
   it('the choice of intervals.icu and the switch for the easy run', () => {

@@ -21,6 +21,22 @@ export interface IntervalsHrBasis {
   failed?: boolean;
 }
 
+/** Why the threshold in intervals.icu is not the one of ASCEND although it should be kept the same. */
+type ThresholdProblem = 'shared' | 'missing' | 'failed';
+
+/** "Drempel gelijk houden": on this device only, because it belongs to the link with one account. */
+export interface ThresholdKeeping {
+  keep: boolean;
+  /** What stood there before ASCEND wrote, to put back. `lthr` null: nothing. */
+  before?: { id: number; lthr: number | null; hrZones?: number[] };
+  /**
+   * Every value ASCEND wrote or tried to write since `before`. Only such a value is replaced by the old one again;
+   * anything else there was put there by somebody else.
+   */
+  ours?: number[];
+  problem?: ThresholdProblem;
+}
+
 export interface WatchHrSettings {
   mode?: WatchHrMode;
   calmRun?: boolean;
@@ -44,6 +60,11 @@ export function resolveCalmRun(s: WatchHrSettings | undefined): boolean {
 
 export function hasAscendHeartRate(hr: HeartRateSettings | undefined): boolean {
   return !!hr && (ok(hr.lthr, 100, 220) || ok(hr.maxHr, 120, 230));
+}
+
+/** The threshold ASCEND may write, in whole beats. */
+export function ownThreshold(hr: HeartRateSettings | undefined): number | undefined {
+  return ok(hr?.lthr, 100, 220) ? Math.round(hr.lthr) : undefined;
 }
 
 /** `reason` says why it is not the beats of ASCEND. */

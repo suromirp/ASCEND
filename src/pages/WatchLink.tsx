@@ -190,10 +190,11 @@ export function WatchLinkPage() {
   async function unlink() {
     setBusy(true);
     try {
-      await pauseWatchWorkouts();
+      const threshold = (await pauseWatchWorkouts()).status;
       await clearConnection();
       setConfirmingUnlink(false);
-      setNotice({ tone: 'ok', text: keepMornings
+      if (threshold !== 'ok') setNotice({ tone: 'error', text: watchText.threshold.unlinkedLeft });
+      else setNotice({ tone: 'ok', text: keepMornings
         ? text.unlinkedKeep
         : text.unlinked });
       await load();

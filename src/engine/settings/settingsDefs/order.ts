@@ -38,7 +38,7 @@ export const INDEX_ORDER: readonly string[] = [
   'lucht-vanaf', 'terugknop', 'hervatten', 'garmin', 'horloge-merk', 'garmin-gids', 'horloge-gebruik', 'garmin-trainingen',
   'vanzelf-afvinken', 'horloge-soort', 'correcties-overnemen', 'horloge-leidend', 'slaap', 'rusthartslag', 'hrv',
   'naar-horloge', 'horloge-details', 'horloge-status', 'horloge-status-week', 'horloge-voorvoegsel',
-  'horloge-hartslag', 'horloge-rustige-loop', 'horloge-eigen-workout', 'horloge-wandel-hartslag', 'horloge-gedaan-weghalen', 'macrofactor',
+  'horloge-hartslag', 'horloge-drempel', 'horloge-rustige-loop', 'horloge-eigen-workout', 'horloge-wandel-hartslag', 'horloge-gedaan-weghalen', 'macrofactor',
   'macrofactor-gewicht', 'datavelden', 'datavelden-bekijken', 'datavelden-model',
   'strava-tekst', 'strava-tekst-inhoud', 'health-connect', 'health-connect-gewicht', 'backup', 'auto-backup',
   'backup-bewaren', 'backupmap', 'opslag', 'toestemmingen', 'locatie', 'auto-bijwerken', 'ruimte-app',
