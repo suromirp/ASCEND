@@ -1,10 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { Quote } from '../../data/quoteLibrary';
-import { QuoteWords } from '../today/QuoteWords';
-import { QUOTE_NL } from '../../data/quoteTranslations';
 import type { LeftOutMoment } from '../../engine/forge/session/leftOutExercise';
 import { quoteFirstLanguage } from '../../engine/settings/quoteSettings';
-import { runDetailAvailable } from '../../engine/running/meaningCard';
 import { useAppData } from '../../state/AppDataContext';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { useInSheetRow } from '../../state/sheetRow';
@@ -12,17 +9,13 @@ import { Portal } from '../core/Portal';
 import { StatusStrip } from '../core/StatusStrip';
 import { Card, Eyebrow, PrimaryButton } from '../core/ui';
 import { Icon } from '../core/icons';
+import { CompletionQuote } from './CompletionQuote';
+import { DoneMoment } from './done/DoneMoment';
 import { LeftOutCard } from './LeftOutCard';
-import { ClothingFeedback } from '../weather/ClothingFeedback';
 import { MeaningCardView } from '../running/MeaningCard';
 import { useMeaningCard } from '../running/useMeaningCard';
-import { useDetailsOn } from '../running/useRunInsight';
-import { RunDetailScreen } from '../running/runDetail/RunDetailScreen';
-import { TextButton } from '../core/TextButton';
 import { TestVerdictCard } from '../running/TestVerdictCard';
 import { ZoneUpdateCard } from '../body/ZoneUpdateCard';
-import { SweatAfterRow } from '../body/SweatAfter';
-import { useSweatAfter } from '../body/useSweatAfter';
 import './completion.css';
 
 export interface CelebrationEvent {
@@ -52,9 +45,13 @@ const CLOSE_MS = 200;
 const EYEBROW: Record<CelebrationEvent['kind'], string> = { milestone: 'Kamp behaald', session: 'Gedaan', recovery: 'Herstel gedaan' };
 
 // Mounted once in App.tsx and driven by the `celebration` state, so it works on every screen that can log. It stays
-// until you go on, so the quote gets read.
+// until you go on, so the quote gets read. One training has a screen of its own (done/DoneMoment.tsx); a camp, a
+// recovery session and "Alles opslaan" keep this one.
 export function CompletionMoment({ event, onDismiss }: { event: CelebrationEvent | null; onDismiss: () => void }) {
+  const { sessionLogs } = useAppData();
   if (!event) return null;
+  const only = event.kind === 'session' && event.logIds?.length === 1 ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
+  if (only) return <DoneMoment key={event.id} event={event} log={only} onDismiss={onDismiss} />;
   return <CompletionScreen key={event.id} event={event} onDismiss={onDismiss} />;
 }
 
@@ -64,30 +61,14 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
   // In the shared row of sheets: the sheet with important advice waits until this moment is gone.
   useInSheetRow('completion');
   const { closing, requestClose } = useSheetClose(onDismiss, CLOSE_MS);
-  const { sessionLogs, settings, templates } = useAppData();
-  const { summary, moment, card, adviceItems, log: onlyLog } = useMeaningCard({
+  const { settings } = useAppData();
+  const { summary, moment, card, adviceItems } = useMeaningCard({
     place: 'moment',
     logIds: event.logIds ?? [],
     meaningLogId: event.meaningLogId,
     milestoneTitle: event.kind === 'milestone' ? event.title : undefined,
   });
   const { facts } = summary;
-  // Only for a single run with data from the watch; going back returns to this moment.
-  const detailsOn = useDetailsOn();
-  const [detailOpen, setDetailOpen] = useState(false);
-  const showRunDetail = event.kind === 'session' && summary.count === 1 && runDetailAvailable(onlyLog, detailsOn, settings.runInsight);
-  // Only for a single run, walk or trek. Not after "Hoe ging het?", because that log is already ticked off and
-  // answered.
-  const sweatLog = event.kind === 'session' && summary.count === 1 && !event.calm ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
-  const sweat = useSweatAfter(sweatLog);
-  const [goingOn, setGoingOn] = useState(false);
-  async function goOn() {
-    if (goingOn) return;
-    setGoingOn(true);
-    const ok = await sweat.save();
-    setGoingOn(false);
-    if (ok) requestClose();
-  }
   const flag = event.kind === 'milestone';
 
   return (
@@ -165,25 +146,9 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
 
             {card.rows.length > 0 && <MeaningCardView card={card} adviceItems={adviceItems} animated className="mt-5" />}
 
-            {showRunDetail && (
-              <div className="completion-rise mt-1 flex justify-center" style={delay(660)}>
-                <TextButton tone="dim" onClick={() => setDetailOpen(true)}>Run in detail</TextButton>
-              </div>
-            )}
-
             {summary.items && summary.items.length > 1 && <ItemList items={summary.items} at={560} />}
 
-            {event.kind === 'session' && summary.count === 1 && !event.calm && <ClothingFeedback logId={event.logIds?.[0]} />}
-
-            {sweat.show && (
-              <div className="completion-rise mt-4" style={delay(700)}>
-                <Card>
-                  <SweatAfterRow sweat={sweat} />
-                </Card>
-              </div>
-            )}
-
-            {event.quote && <QuoteBlock quote={event.quote} dutchFirst={quoteFirstLanguage(settings) === 'nl'} at={720} />}
+            {event.quote && <CompletionQuote quote={event.quote} dutchFirst={quoteFirstLanguage(settings) === 'nl'} at={720} />}
 
           </div>
           {/* "Verder" always stays at the bottom of the screen, also with a long list. */}
@@ -191,11 +156,10 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
             className="completion-rise fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md px-4 pb-[max(var(--edge-bottom),20px)] pt-6"
             style={{ background: 'linear-gradient(to top, var(--color-bg) 65%, transparent)', ...delay(780) }}
           >
-            <PrimaryButton onClick={() => void goOn()} disabled={goingOn}>Verder</PrimaryButton>
+            <PrimaryButton onClick={requestClose}>Verder</PrimaryButton>
           </div>
         </div>
       </div>
-      {detailOpen && onlyLog && <RunDetailScreen logId={onlyLog.id} templateName={templates.find((t) => t.id === onlyLog.templateId)?.name ?? summary.title} onClose={() => setDetailOpen(false)} />}
     </Portal>
   );
 }
@@ -264,28 +228,5 @@ function ItemList({ items, at }: { items: string[]; at: number }) {
         </ul>
       )}
     </div>
-  );
-}
-
-// The quote in the language of "Citaat op Vandaag" with its source; a tap shows the other language, as on Vandaag.
-// Without a translation the original words and the author.
-function QuoteBlock({ quote, dutchFirst, at }: { quote: Quote; dutchFirst: boolean; at: number }) {
-  const nl = QUOTE_NL[quote.id];
-  const [flipped, setFlipped] = useState(false);
-  const showDutch = !!nl && (dutchFirst ? !flipped : flipped);
-  const dutchSource = nl ? [nl.author, nl.source].filter(Boolean).join(', ') : undefined;
-  return (
-    <figure className="completion-rise mx-3 mt-6 text-center" style={delay(at)}>
-      {nl ? (
-        <QuoteWords quote={quote} translation={nl} showDutch={showDutch} onFlip={() => setFlipped((v) => !v)} className="font-display text-[17px] leading-relaxed" color="var(--color-ink)" />
-      ) : (
-        <blockquote className="font-display text-[17px] leading-relaxed" style={{ color: 'var(--color-ink)' }}>“{quote.quote}”</blockquote>
-      )}
-      {/* Both source lines in one cell, like the words: a longer Dutch source may wrap and must not move the screen. */}
-      <figcaption className="mt-1.5 grid place-items-center text-xs" style={{ color: 'var(--color-ink-dim)' }}>
-        {dutchSource && <span className={`col-start-1 row-start-1 ${showDutch ? '' : 'invisible'}`} aria-hidden={!showDutch}>{dutchSource}</span>}
-        <span className={`col-start-1 row-start-1 ${showDutch ? 'invisible' : ''}`} aria-hidden={showDutch}>{quote.author}</span>
-      </figcaption>
-    </figure>
   );
 }

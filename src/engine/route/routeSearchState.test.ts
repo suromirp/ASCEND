@@ -41,14 +41,14 @@ describe('an adjustment that fails', () => {
     expect(currentAdjust(s, BASE)).toEqual(NO_ADJUST);
     // The line belongs to the loop that is back; another attempt silences it.
     expect(failLineFor(s, searchKey('1|52.1|5.9', NO_ADJUST))).toBe('');
-    expect(failLineFor(s, K0)).toBe('Zonder netwerk kan de lus niet bijgestuurd worden. De lus blijft zoals hij was.');
+    expect(failLineFor(s, K0)).toBe('Zonder netwerk kan de route niet bijgestuurd worden. De route blijft zoals hij was.');
     expect(needsSearch(s, K0)).toBe(false);
     expect(answerFor(s, K0)).toEqual({ kind: 'plans', plans: plans(10) });
   });
 
   it('time-out, and the answer that still arrives after it: does not count, the loop stays the old one', () => {
     const back = run([{ type: 'answer', key: K1, answer: { kind: 'timeout' }, currentKey: K1 }], longer(ready));
-    expect(back.failLine).toBe('De routeplanner antwoordde niet op tijd. De lus blijft zoals hij was.');
+    expect(back.failLine).toBe('De routeplanner antwoordde niet op tijd. De route blijft zoals hij was.');
     // After the fallback K0 applies again; a late answer changes nothing.
     const late = run([
       { type: 'answer', key: K1, answer: { kind: 'plans', plans: plans(8.4) }, currentKey: K0 },
@@ -66,7 +66,7 @@ describe('an adjustment that fails', () => {
       { type: 'answer', key: KA, answer: { kind: 'plans', plans: plans(10, false) }, currentKey: KA },
     ], ready);
     expect(currentAdjust(s, BASE)).toEqual(NO_ADJUST);
-    expect(s.failLine).toBe('Om dit stuk ligt geen andere weg. De lus blijft zoals hij was.');
+    expect(s.failLine).toBe('Om dit stuk ligt geen andere weg. De route blijft zoals hij was.');
     // A failed adjustment leaves nothing in memory.
     expect(needsSearch(s, KA)).toBe(true);
   });
@@ -130,7 +130,7 @@ describe('the answer of the training and a second tap', () => {
       { type: 'answer', key: K2, answer: { kind: 'offline' }, currentKey: K2 },
     ], ready);
     expect(currentAdjust(s, BASE)).toEqual(NO_ADJUST);
-    expect(failLineFor(s, K0)).toBe('Zonder netwerk kan de lus niet bijgestuurd worden. De lus blijft zoals hij was.');
+    expect(failLineFor(s, K0)).toBe('Zonder netwerk kan de route niet bijgestuurd worden. De route blijft zoals hij was.');
   });
 
   it('another start after a failed adjustment: the line is not under the other loop', () => {

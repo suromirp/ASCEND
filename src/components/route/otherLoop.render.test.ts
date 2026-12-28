@@ -7,7 +7,7 @@ import { RouteMap } from './RouteMap';
 
 vi.mock('../core/motion', () => ({ useMotionMode: () => 'full' }));
 
-// The button "Andere lus" under the loop, without DOM. Only the part of the model it reads.
+// The button "Andere route" under the loop, without DOM. Only the part of the model it reads.
 const other = (over: Partial<RouteSearchModel['other']> = {}): RouteSearchModel => ({ other: { available: true, busy: false, failLine: '', note: '', pick: () => undefined, retry: undefined, ...over } }) as RouteSearchModel;
 const html = (m: RouteSearchModel) => renderToStaticMarkup(createElement(OtherLoop, { model: m }));
 
@@ -30,8 +30,8 @@ describe('the button Andere route', () => {
   });
 
   it('shows on failure the line with Opnieuw', () => {
-    const out = html(other({ failLine: 'De routeplanner antwoordde niet op tijd. De lus blijft zoals hij was.', retry: () => undefined }));
-    expect(out).toContain('De lus blijft zoals hij was.');
+    const out = html(other({ failLine: 'De routeplanner antwoordde niet op tijd. De route blijft zoals hij was.', retry: () => undefined }));
+    expect(out).toContain('De route blijft zoals hij was.');
     expect(out).toContain('Opnieuw');
   });
 
@@ -45,12 +45,12 @@ describe('the button Andere route', () => {
   });
 });
 
-describe('the sheet Andere lus: Soort and Via een punt', () => {
+describe('the sheet Andere route: Soort and Via een punt', () => {
   const rows = renderToStaticMarkup(createElement(OtherLoopRows, { pick: () => undefined }));
 
   it('has the group Soort with three rows and the row Via een punt, each with a line of help', () => {
     for (const word of ['Soort', 'Langs water', 'Door bos of groen', 'Meer onverhard', 'Via een punt', 'Je tikt op de kaart']) expect(rows).toContain(word);
-    expect(rows).toContain('Een nieuwe lus langs rivieren, kanalen en plassen.');
+    expect(rows).toContain('Een nieuwe route langs rivieren, kanalen en plassen.');
     expect(rows).not.toMatch(/Simpel|Avontuurlijk/);
     expect(rows.match(/min-h-\[56px\]/g)!.length).toBeGreaterThanOrEqual(6);
   });
@@ -62,14 +62,14 @@ describe('the map in choosing mode', () => {
 
   it('says Tik where the loop must pass and offers Annuleren, without Start hier', () => {
     const out = map({ onApply: () => undefined, onCancel: () => undefined });
-    expect(out).toContain('Tik waar de lus langs moet');
+    expect(out).toContain('Tik waar de route langs moet');
     expect(out).toContain('Annuleren');
     expect(out).not.toContain('Start hier');
   });
 
   it('outside choosing mode there is no line and no Annuleren', () => {
     const out = map();
-    expect(out).not.toContain('Tik waar de lus langs moet');
+    expect(out).not.toContain('Tik waar de route langs moet');
     expect(out).not.toContain('Annuleren');
   });
 });

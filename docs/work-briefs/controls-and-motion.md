@@ -63,10 +63,10 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
   sheet, or quiet. Sheets are checked by `components/core/oneMintPerLayer.scan.test.ts`.
 - The quiet map in the Briefing (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
-- The Briefing is a map with a panel over it (`route/MapPanel.tsx`): it scrolls. Its height is
-  chosen once per `moment` (what you did), never by a search.
-- The stop rules stand whole. What a search brings goes below what you can tap,
-  offers only when it is done. The bar holds at most two buttons.
+- The Briefing scrolls over a map (`route/MapPanel.tsx`), its height set per `moment` (your tap). What a search
+  brings goes below what you can tap, offers last.
+- The stop rules stand whole. The bar holds at most two buttons.
+- "Zonder route" (`withoutRoute.ts`): only a tap searches; only a taken route ends it.
 
 ### Text
 - When you shorten text, never remove a sentence that explains what a number or line on the screen means.
@@ -81,8 +81,7 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
 - An on/off switch of a card, question or proposal goes only on "Laat zien en vraagt": `page: 'laat-zien'`, its id in
   `engine/settings/shownSettings.ts#SHOWN_IDS`, its write in `useShownSwitches.ts`. Sends something: group page. Weather: no reset.
 - A vibrating choice has `vibrates: true`. A race is `facts.raceGoal`, never `mainGoal`.
-- Every settings source loads apart with its own limit (`components/settings/settingsFactsParts.ts`); none
-  holds up another.
+- Every settings source loads apart with its own limit (`components/settings/settingsFactsParts.ts`).
 - The registry `settingsDefs/` is in the start load: never import long text there that only the settings need, and after a
   change compare the chunks in the built index page with main.
 - A setting's choices are in its group file, its explanation in `engine/settings/settingsDefs/help/` (`help: true`);

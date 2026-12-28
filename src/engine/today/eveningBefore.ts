@@ -114,8 +114,10 @@ export interface EveningInput {
   easyPace?: PaceRange;
   // For the pack of a hike at your own climbing pace.
   bodyKg?: number;
-  // The setting "Lus mag langer zijn", unparsed; absent is the advice.
+  // The setting "Route mag langer zijn", unparsed; absent is the advice.
   runOver?: unknown;
+  // The distance of the race on a day, if a race goal knows it.
+  raceKm?: (date: string) => number | undefined;
   // The accepted reductions of the climb; absent means none.
   ascentAsks?: AscentAsks;
   // Absent means off here; the hook passes the setting on.
@@ -349,11 +351,11 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
       prep.rest.push(eveningText.routeSaved(formatNumberNL(km, 1), part.route.ascentM === undefined ? undefined : formatNumberNL(part.route.ascentM, 0)));
     } else {
       const lowered = climbLimit({ asks: input.ascentAsks, templateId: template.id, place: input.trainingPlaces?.[session.id], sessionId: session.id, date, today: toISODate(input.now) });
-      const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
+      const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, raceKm: input.raceKm?.(date), ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
       const ascentM = Math.round(askedAscent(target) / 10) * 10;
       part.route = { km: target.distanceKm, ...(ascentM >= SHOWN_ASCENT_M ? { ascentM } : {}) };
       // A walk reads as in the Briefing ("3 uur, ongeveer 8 km"); the pack already has its own line.
-      prep.rest.push(`Route ${walkShortText(target) ?? runSizeText(target)}: kies je lus in de Briefing.`);
+      prep.rest.push(`Route ${walkShortText(target) ?? runSizeText(target)}: kies hem in de Briefing.`);
     }
   }
 

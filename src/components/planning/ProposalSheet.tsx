@@ -15,6 +15,8 @@ import { useSheetClose } from '../../utils/useSheetClose';
 import { capList, moreLine } from '../../utils/listCap';
 import { haptics } from '../../utils/haptics';
 import { AdviceSource } from './AdviceSource';
+import { ProposalPoints } from './ProposalPoints';
+import type { ProposalPoint } from '../../engine/running/steadyRuns';
 import { Portal } from '../core/Portal';
 import { Card, Eyebrow, PrimaryButton, SecondaryButton, SheetGrip } from '../core/ui';
 import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
@@ -78,6 +80,8 @@ export interface ProposalSheetProps {
   extraLines?: string[];
   extraTitle?: string;
   summary?: string;
+  // What changes with where it comes from, above the list.
+  points?: ProposalPoint[];
   // One picture of what changes, above the list.
   picture?: ReactNode;
   // A quiet text button below the answers, such as "Toch allebei" when two goals clash.
@@ -97,7 +101,7 @@ export interface ProposalSheetProps {
   above?: boolean;
 }
 
-export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte', summary, picture, alternative, answerless, preview, scope, programAfter, settingsAfter, trainingsOnly, above = false }: ProposalSheetProps) {
+export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte', summary, points, picture, alternative, answerless, preview, scope, programAfter, settingsAfter, trainingsOnly, above = false }: ProposalSheetProps) {
   const { plannedSessions, templates: ctxTemplates, program: programNow, respondToAdvice, planPreviewPass: contextPass, sessionLogs, settings, showFailure } = useAppData();
   // A fixed appointment of a sport that does not count yet is new in this proposal, so it needs its name here.
   const templates = useMemo(() => withSportNames(templatesAfter(ctxTemplates, settingsAfter, sessionLogs, settings.strengthModel)), [ctxTemplates, settingsAfter, sessionLogs, settings.strengthModel]);
@@ -176,6 +180,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
               <h3 className="mt-1 font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{advice.title}</h3>
               {summary && <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{summary}</p>}
               {picture}
+              {points && <ProposalPoints points={points} />}
               {advice.rule && <AdviceSource rule={advice.rule} className="mt-4" />}
 
               {advice.options && advice.options.length > 1 && (
@@ -219,7 +224,8 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
                 </div>
               )}
 
-              {legNotes.map((n) => (
+              {/* With points the proposal is about weeks of runs, and a line per day about tired legs is no help there. */}
+              {!points && legNotes.map((n) => (
                 <p key={n.line} className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
                   {n.line} {n.explain}
                 </p>

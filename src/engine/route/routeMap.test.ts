@@ -218,16 +218,16 @@ describe('the line under the map', () => {
   it('while saving a tapped point as Thuis there is a line', () => {
     const base = { saving: false, hasHome: true, line: '', photoLine: '' };
     expect(mapStatusLine({ ...base, busy: 'home' })).toBe('Thuis wordt bewaard.');
-    expect(mapStatusLine({ ...base, busy: 'tap' })).toBe('De lus wordt gezocht vanaf dit punt.');
+    expect(mapStatusLine({ ...base, busy: 'tap' })).toBe('De route wordt gezocht vanaf dit punt.');
     expect(mapStatusLine({ ...base, saving: true })).toBe(MAKE_HOME_MOVE);
     expect(mapStatusLine({ ...base, saving: true, hasHome: false })).toBe(MAKE_HOME_NEW);
     expect(mapStatusLine(base)).toBe('');
   });
   it('offline (tiles do not load): the map says it in one sentence', () => {
     const line = groundLine({ stage: 'plain', base: 'dark', photoFailed: false, online: false });
-    expect(line).toBe('Zonder netwerk laadt de kaart niet. Je ziet alleen de lus.');
+    expect(line).toBe('Zonder netwerk laadt de kaart niet. Je ziet alleen de route.');
     expect(mapStatusLine({ saving: false, hasHome: false, line: '', photoLine: line })).toBe(line);
-    expect(groundLine({ stage: 'plain', base: 'dark', photoFailed: true, online: true })).toBe('De kaart laadt niet. Je ziet alleen de lus.');
+    expect(groundLine({ stage: 'plain', base: 'dark', photoFailed: true, online: true })).toBe('De kaart laadt niet. Je ziet alleen de route.');
     expect(groundLine({ stage: 'vector', base: 'dark', photoFailed: true, online: false })).toBe('Zonder netwerk is er geen luchtfoto.');
     // Base map Geen: the plain fill is a choice, not an error.
     expect(groundLine({ stage: 'plain', base: 'none', photoFailed: false, online: false })).toBe('');

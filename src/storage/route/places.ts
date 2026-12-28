@@ -12,6 +12,7 @@ import { keepAtPlace, keepWatchTrack, type KeepAtPlace, type WatchKeep } from '.
 import type { RoutePoint } from '../../models/route';
 import { todayISO } from '../../utils/dates';
 import { forgetPlaceChoices } from './startPlaceChoice';
+import { forgetSearches } from './searchMemory';
 
 export const PLACES_KEY = 'places';
 export const SAVED_ROUTES_KEY = 'savedRoutes';
@@ -125,6 +126,8 @@ export function removePlace(id: string, meta: PlacesMeta = metaRepo): Promise<bo
   // A remembered choice that pointed to this place goes too.
   return removeFromStore(id, meta).then(async (ok) => {
     if (ok && meta === metaRepo) await forgetPlaceChoices(id);
+    // The loops found from this place carry its exact point.
+    if (ok && meta === metaRepo) return forgetSearches();
     return ok;
   });
 }

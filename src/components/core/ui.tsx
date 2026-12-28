@@ -444,13 +444,15 @@ export function ZoneBar({ active, label, grow = false, share, bare = false }: { 
             <span key={z} className="rounded" style={{ flex: share[z - 1] / total, minWidth: 4, height: 12, background: EFFORT_COLOR[z] }} />
           ))}
         </div>
-        <div aria-hidden="true" className="flex gap-1">
-          {parts.map((z) => (
-            <span key={z} className="overflow-hidden text-center text-xs leading-4 tabular-nums" style={{ flex: share[z - 1] / total, minWidth: 4, fontWeight: 500, color: 'var(--color-ink-dim)' }}>
-              {share[z - 1] / total >= 0.1 ? `Z${z}` : ''}
-            </span>
-          ))}
-        </div>
+        {!bare && (
+          <div aria-hidden="true" className="flex gap-1">
+            {parts.map((z) => (
+              <span key={z} className="overflow-hidden text-center text-xs leading-4 tabular-nums" style={{ flex: share[z - 1] / total, minWidth: 4, fontWeight: 500, color: 'var(--color-ink-dim)' }}>
+                {share[z - 1] / total >= 0.1 ? `Z${z}` : ''}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     );
   }

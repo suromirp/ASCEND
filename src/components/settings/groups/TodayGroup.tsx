@@ -165,16 +165,16 @@ export function TodayGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="kaart-bewaren" title="Kaart van de omgeving langer bewaren" facts={facts} onChange={(on) => void updateSettings({ terrainKeepLong: on })} />
           <SummaryRow id="kaart-vooraf" title="Kaart vooraf ophalen bij je plekken" facts={facts} onChange={(on) => void updateSettings({ terrainPrefetch: on })} />
           <SummaryRow id="route-voorstel" title="Route voorstellen" facts={facts} onChange={(on) => void updateSettings({ routeProposal: on })} />
-          <SummaryRow id="route-soort" title="Welke lus eerst" facts={facts} onClick={() => setInner('route-soort')} />
-          <SummaryRow id="route-start" title="Startpunt van je lus" facts={facts} onClick={() => setInner('route-start')} />
+          <SummaryRow id="route-soort" title="Welke route eerst" facts={facts} onClick={() => setInner('route-soort')} />
+          <SummaryRow id="route-start" title="Startpunt van je route" facts={facts} onClick={() => setInner('route-start')} />
           <SummaryRow id="je-plekken" title="Je plekken" facts={facts} onClick={() => { close(); navigate(PLACES_ROUTE); }} />
-          <SummaryRow id="route-zoeken" title="Lus zoeken" facts={facts} onClick={() => setInner('route-zoeken')} />
+          <SummaryRow id="route-zoeken" title="Route zoeken" facts={facts} onClick={() => setInner('route-zoeken')} />
           <SummaryRow id="wandel-afstand" title="Afstand van een wandeling" facts={facts} onClick={() => setInner('wandel-afstand')} />
-          <SummaryRow id="route-voorrang" title="Wat gaat voor in een lus" facts={facts} onClick={() => setInner('route-voorrang')} />
+          <SummaryRow id="route-voorrang" title="Wat gaat voor in een route" facts={facts} onClick={() => setInner('route-voorrang')} />
           <SummaryRow id="rijtijd-heuvels" title="Rijtijd naar heuvels" facts={facts} onClick={() => setInner('rijtijd-heuvels')} />
           <SummaryRow id="rijden-advies" title="Wanneer adviseert de app de rit" facts={facts} onClick={() => setInner('rijden-advies')} />
           <SummaryRow id="langer-voor-hoogte" title="Langer voor hoogtemeters" facts={facts} onClick={() => setInner('langer-voor-hoogte')} />
-          <SummaryRow id="lus-langer" title="Lus mag langer zijn" facts={facts} onClick={() => setInner('lus-langer')} />
+          <SummaryRow id="lus-langer" title="Route mag langer zijn" facts={facts} onClick={() => setInner('lus-langer')} />
           <SummaryRow id="rondje-lengte" title="Ruimte in de lengte van een Rondje" facts={facts} onClick={() => setInner('rondje-lengte')} />
           <SummaryRow id="rondje-dubbel" title="Dubbel lopen in een Rondje" facts={facts} onClick={() => setInner('rondje-dubbel')} />
           <SummaryRow id="hoogte-twijfel" title="Hoogtemeters bij twijfel" facts={facts} onClick={() => setInner('hoogte-twijfel')} />

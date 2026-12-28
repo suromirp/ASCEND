@@ -134,12 +134,12 @@ describe('the lines', () => {
 
   it('the route if Route voorstellen is on', () => {
     const view = eveningBefore(input({ planned: [plan('p1', 'tpl_easy_run')], routeOn: true, forecast: undefined }))!;
-    expect(view.lines.some((l) => /^Route [\d,]+ km: kies je lus in de Briefing\.$/.test(l))).toBe(true);
+    expect(view.lines.some((l) => /^Route [\d,]+ km: kies hem in de Briefing\.$/.test(l))).toBe(true);
   });
   it('a walking training outdoors gets the route too; a recovery walk (no Briefing) is never here', () => {
     const ruck = eveningBefore(input({ planned: [plan('p1', 'tpl_ruck_walk')], routeOn: true, forecast: undefined }))!;
     // 60 minutes by the hiking norm: 4 km.
-    expect(ruck.lines).toContain('Route 1 uur, ongeveer 4 km: kies je lus in de Briefing.');
+    expect(ruck.lines).toContain('Route 1 uur, ongeveer 4 km: kies hem in de Briefing.');
     const recovery: SessionTemplate = { id: 'tpl_herstel', name: 'Herstelwandeling', type: 'recovery', durationVariants: { full: 45 } };
     const view = eveningBefore(input({ planned: [plan('p1', 'tpl_herstel')], templateById: new Map([...byId, [recovery.id, recovery]]), routeOn: true, forecast: undefined }));
     expect(view?.lines.some((l) => l.startsWith('Route ')) ?? false).toBe(false);
@@ -149,9 +149,9 @@ describe('the lines', () => {
     const logs = climbHikes(2);
     const line = (bodyKg?: number) => eveningBefore(input({ planned: [plan('p1', heavy.id)], templateById: new Map([...byId, [heavy.id, heavy]]), logs, routeOn: true, forecast: undefined, bodyKg }))!
       .lines.find((l) => l.startsWith('Route '));
-    expect(line(75)).toBe(`Route ${walkShortText(routeTarget({ template: heavy, date: TOMORROW, logs, bodyKg: 75 }))}: kies je lus in de Briefing.`);
-    expect(line(75)).toBe('Route 3 uur, ongeveer 8 km: kies je lus in de Briefing.');
-    expect(line(undefined)).toBe('Route 3 uur, ongeveer 8,5 km: kies je lus in de Briefing.');
+    expect(line(75)).toBe(`Route ${walkShortText(routeTarget({ template: heavy, date: TOMORROW, logs, bodyKg: 75 }))}: kies hem in de Briefing.`);
+    expect(line(75)).toBe('Route 3 uur, ongeveer 8 km: kies hem in de Briefing.');
+    expect(line(undefined)).toBe('Route 3 uur, ongeveer 8,5 km: kies hem in de Briefing.');
   });
   it('backpack with weight for a backpack training', () => {
     const view = eveningBefore(input({ planned: [plan('p1', 'tpl_ruck_walk')] }))!;

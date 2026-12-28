@@ -37,15 +37,20 @@ const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden 
 const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
-const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object }));
+interface ScreenProps { kept?: { onRemove: () => unknown }; keep?: { onKeep: () => void }; onTake?: () => void; onWithout?: () => void; onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } }
+const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, weather: undefined as unknown, routes: [] as unknown[], screen: undefined as ScreenProps | undefined, update: vi.fn(async () => undefined as void) }));
 vi.mock('../../../state/AppDataContext', () => ({
-  useAppData: () => ({ settings: fake.settings, sessionLogs: [], plannedSessions: [], templates, program, weather: {}, leavePeriods: [], injuryNotes: [], updateSettings: async () => undefined, goals: [], trainingGoals: [], goalMilestones: [], strengthExternal: [], strengthProgramStrategies: [] }),
+  useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.none, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),
 }));
 vi.mock('../../core/Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../../core/motion', () => ({ useMotionMode: () => fake.motion }));
-vi.mock('../../../storage/route/trainingPlace', () => ({ peekTrainingPlaces: () => (fake.place ? { p1: fake.place } : {}), getTrainingPlace: async () => fake.place, getTrainingPlaces: async () => (fake.place ? { p1: fake.place } : {}), onTrainingPlaceChange: () => () => undefined }));
+vi.mock('../../../storage/route/trainingPlace', () => ({ peekTrainingPlaces: () => (fake.place ? { p1: fake.place } : {}), getTrainingPlace: async () => fake.place, getTrainingPlaces: async () => (fake.place ? { p1: fake.place } : {}), onTrainingPlaceChange: () => () => undefined, saveTrainingPlace: async () => true, clearTrainingPlace: async () => true }));
+vi.mock('../../weather/usePlaceWeather', () => ({ usePlaceWeather: (target: unknown) => { fake.weather = target; return undefined; } }));
+vi.mock('../../../state/useSessionRoutes', () => ({ useSessionRoutes: () => fake.routes }));
+vi.mock('../../route/HillsNearbyLine', () => ({ HillsNearbyLine: () => 'HILLS-LINE' }));
+vi.mock('../../route/start/RouteStartScreen', () => ({ RouteStartScreen: (props: ScreenProps) => { fake.screen = props; return null; } }));
 vi.mock('../../route/usePlaceAdvice', () => ({ usePlaceAdvice: () => fake.advice }));
-vi.mock('../../route/search/useRouteSearch', () => ({ useRouteSearch: () => fake.model }));
+vi.mock('../../route/search/useRouteSearch', () => ({ useRouteSearch: (o: { enabled?: boolean }) => { fake.enabled = o.enabled; return fake.model; } }));
 
 function model(over: Partial<RouteSearchModel> = {}): RouteSearchModel {
   return {
@@ -71,6 +76,10 @@ const bar = (html: string) => html.split('data-briefing-bar')[1] ?? '';
 beforeEach(() => {
   fake.motion = 'full';
   fake.settings = {};
+  fake.place = undefined;
+  fake.routes = [];
+  fake.screen = undefined;
+  fake.update.mockReset().mockResolvedValue(undefined);
 });
 
 describe('the map behind the panel', () => {
@@ -146,7 +155,7 @@ describe('before there is a loop', () => {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
   });
-  it('later than tomorrow: no search by itself, but Zoek een lus, also when the first question was never answered', () => {
+  it('later than tomorrow: no search by itself, but Zoek een route, also when the first question was never answered', () => {
     for (const stage of ['searching', 'first-question'] as const) {
       const html = render(model({ stage, ...NO_LOOP }), { date: addDays(TODAY, 4) });
       expect(html).toContain(`>${routeWayText.briefing.search}<`);
@@ -214,7 +223,7 @@ describe('the advice for a training with climb', () => {
   });
   it('do it here: the numbers in the line', () => {
     const html = render(model(), { advice: { kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 } as PlaceAdvice });
-    expect(html).toContain('Doe het hier: je lus haalt 280 m, je training vraagt 300.');
+    expect(html).toContain('Doe het hier: je route haalt 280 m, je training vraagt 300.');
     expect(html).toContain(LOOP_MAP);
   });
   it('while searching the advice line keeps its place, and the bar says what happens', () => {
@@ -349,5 +358,225 @@ describe('the bar', () => {
   });
   it('never holds more than two buttons', () => {
     for (const byHand of [true, false]) expect((bar(render(model(), { byHand })).match(/<(button|a) /g) ?? []).length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('without a route', () => {
+  const own = { withoutRoute: [EASY.id] };
+  const mount = async (template = EASY, m = model()) => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    fake.model = m;
+    fake.advice = undefined;
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    const redraw = () => act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session: row(template.id), date: TODAY, program, onClose: () => undefined, onManual: () => undefined }))));
+    await redraw();
+    const tap = async (word: string) => act(async () => { [...box.querySelectorAll('button')].find((b) => b.textContent?.includes(word))?.click(); });
+    return { box, tap, redraw, done: async () => { await act(async () => root.unmount()); box.remove(); vi.unstubAllGlobals(); } };
+  };
+
+  it('no map and no search: the training stands there, with a way back and the stop rules', () => {
+    fake.settings = own;
+    const html = render(model(), { template: EASY });
+    expect(fake.enabled).toBe(false);
+    expect(html).toContain('data-without-route');
+    expect(html).not.toContain('data-briefing-map');
+    expect(html).toContain(briefingText.without.search);
+    expect(html).toContain(`aria-label="${briefingText.toStopRules}"`);
+    expect(html).toContain('data-panel-block="stop"');
+    // The numbers stand once, and none of them comes from a loop.
+    expect(html).not.toContain('data-figures');
+    expect(html).not.toContain('7,2');
+    expect(bar(html)).toContain(briefingText.words.doneButton);
+    expect(bar(html)).not.toContain(routeStartText.gpx);
+  });
+  it('holds for this kind of training only, and a hill training looks for a slope', () => {
+    fake.settings = own;
+    expect(kindOfMap(render())).toBe('route');
+    fake.settings = { withoutRoute: [HILLS.id] };
+    const html = render();
+    expect(html).toContain(briefingText.without.searchHill);
+    expect(html).toContain(`aria-label="${briefingText.stepsLabel}"`);
+  });
+  it('is chosen in the sheet behind the start, and remembered', async () => {
+    const x = await mount();
+    await x.tap(routeStartText.openWhere);
+    expect(x.box.textContent).toContain(briefingText.without.title(true));
+    await x.tap(briefingText.without.name);
+    expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [EASY.id] });
+    expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+    await x.done();
+  });
+  it('one tap looks for a route, and only taking one ends the choice', async () => {
+    fake.settings = { withoutRoute: [HILLS.id, EASY.id] };
+    const x = await mount();
+    await x.tap(briefingText.without.search);
+    expect(fake.enabled).toBe(true);
+    expect(x.box.querySelector('[data-briefing-map]')).not.toBeNull();
+    expect(fake.update).not.toHaveBeenCalled();
+    await x.tap(routeStartText.gpx);
+    expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [HILLS.id] });
+    await x.done();
+  });
+  it('Liever niet after looking for a route gives your own way back', async () => {
+    fake.settings = own;
+    const x = await mount(EASY, model({ stage: 'first-question', ...NO_LOOP }));
+    await x.tap(briefingText.without.search);
+    expect(x.box.querySelector('[data-without-route]')).toBeNull();
+    await x.tap(routeWayText.panel.notNow);
+    expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+    expect(fake.enabled).toBe(false);
+    expect(fake.update).not.toHaveBeenCalled();
+    // And looking again still works.
+    await x.tap(briefingText.without.search);
+    expect(fake.enabled).toBe(true);
+    await x.done();
+  });
+  it('when storing fails the choice holds here and a line says so', async () => {
+    fake.settings = own;
+    fake.update.mockRejectedValue(new Error('full'));
+    const x = await mount();
+    await x.tap(briefingText.without.search);
+    await x.tap(routeStartText.gpx);
+    expect(x.box.querySelector('[data-briefing-map]')).not.toBeNull();
+    expect(x.box.textContent).toContain(briefingText.without.notKept);
+    await x.done();
+  });
+  it('after a failed save one tap stores the same choice again', async () => {
+    fake.update.mockRejectedValueOnce(new Error('full'));
+    const x = await mount();
+    await x.tap(routeStartText.openWhere);
+    await x.tap(briefingText.without.name);
+    expect(x.box.textContent).toContain(briefingText.without.notKept);
+    await x.tap(routeWayText.panel.again);
+    expect(fake.update).toHaveBeenCalledTimes(2);
+    expect(fake.update).toHaveBeenLastCalledWith({ withoutRoute: [EASY.id] });
+    expect(x.box.textContent).not.toContain(briefingText.without.notKept);
+    expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+    await x.done();
+  });
+  it('is there at the first question too, before any place is given', async () => {
+    const choose = vi.fn();
+    const x = await mount(EASY, model({ stage: 'first-question', choose, ...NO_LOOP } as Partial<RouteSearchModel>));
+    await x.tap(briefingText.without.name);
+    expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [EASY.id] });
+    expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+    expect(choose).not.toHaveBeenCalled();
+    await x.done();
+  });
+  it('asks no weather of another place and offers no search for a hill', () => {
+    const far = model({ placeStart: { name: 'Verzonnen heuvel', point: { lat: 50, lon: 6 } }, homePoint: { lat: 52, lon: 5 } });
+    expect(render(far, { template: EASY })).toContain('HILLS-LINE');
+    expect(fake.weather).toBeDefined();
+    fake.settings = own;
+    expect(render(far, { template: EASY })).not.toContain('HILLS-LINE');
+    expect(fake.weather).toBeUndefined();
+  });
+  it('a route kept with this one training goes first', () => {
+    fake.settings = own;
+    fake.routes = [{ plannedSessionId: 'p1', style: 'simple', source: 'brouter', distanceM: 5_000, ascentM: 20, points: a.points, chosenAt: TODAY }];
+    const html = render(model(), { template: EASY });
+    expect(html).toContain('data-saved-route');
+    expect(html).not.toContain('data-without-route');
+  });
+  it('a tap on Vanaf hier always reaches the search, also when it already holds and the position failed', async () => {
+    const retryHere = vi.fn();
+    const x = await mount(EASY, model({ stage: 'ask', ask: { line: '', homeOffered: false, reason: 'timeout' }, homePoint: { lat: 52, lon: 5 }, mapStartPoint: undefined, retryHere, ...NO_LOOP } as Partial<RouteSearchModel>));
+    await x.tap(routeStartText.fromHere);
+    expect(x.box.textContent).toContain(briefingText.without.title(true));
+    await x.tap(briefingText.start.here);
+    expect(retryHere).toHaveBeenCalledTimes(1);
+    await x.done();
+  });
+  describe('and the map screen', () => {
+    const openMap = async (x: Awaited<ReturnType<typeof mount>>) => {
+      await act(async () => x.box.querySelector<HTMLButtonElement>(`button[aria-label="${briefingText.more}"]`)?.click());
+      await x.tap(routeStartText.openWhere);
+    };
+    it('searches while it is open and what it found stays in view, but only taking a route ends the choice', async () => {
+      fake.settings = own;
+      const x = await mount();
+      await openMap(x);
+      expect(fake.enabled).toBe(true);
+      expect(fake.update).not.toHaveBeenCalled();
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).not.toHaveBeenCalled();
+      expect(x.box.querySelector('[data-briefing-map]')).not.toBeNull();
+      await openMap(x);
+      await act(async () => fake.screen?.onTake?.());
+      expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [] });
+      await x.done();
+    });
+    it('Niet nu at the first question keeps the choice', async () => {
+      fake.settings = own;
+      const x = await mount(EASY, model({ stage: 'first-question', ...NO_LOOP }));
+      await openMap(x);
+      await act(async () => { fake.screen?.onDecline(); fake.screen?.onClose(); });
+      expect(fake.update).not.toHaveBeenCalled();
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      await x.done();
+    });
+    it('keeping the route with the training ends the choice too', async () => {
+      fake.settings = own;
+      const x = await mount();
+      await openMap(x);
+      await act(async () => {
+        fake.screen?.keep?.onKeep();
+        await vi.waitFor(() => expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [] }));
+      });
+      await x.done();
+    });
+    it('removing a kept route there starts no search and keeps the choice', async () => {
+      fake.settings = own;
+      fake.routes = [{ plannedSessionId: 'p1', style: 'simple', source: 'brouter', distanceM: 5_000, ascentM: 20, points: a.points, chosenAt: TODAY }];
+      const x = await mount();
+      await openMap(x);
+      await act(async () => { fake.routes = []; await Promise.resolve(fake.screen?.kept?.onRemove()).catch(() => undefined); });
+      await x.redraw();
+      expect(fake.enabled).toBe(false);
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).not.toHaveBeenCalled();
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      await x.done();
+    });
+    it('without a place there is nothing to search, so the choice stays', async () => {
+      fake.settings = own;
+      const x = await mount(EASY, model({ stage: 'no-place', ...NO_LOOP }));
+      await openMap(x);
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).not.toHaveBeenCalled();
+      await x.done();
+    });
+    it('from indoors to outdoors on the Briefing itself your own way comes back, without a search', async () => {
+      fake.settings = own;
+      fake.place = 'run_treadmill';
+      const x = await mount();
+      await act(async () => x.box.querySelector<HTMLButtonElement>('[data-ways] button[aria-pressed="false"], [data-ways] [role="radio"][aria-checked="false"]')?.click());
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      expect(fake.enabled).toBe(false);
+      expect(fake.update).not.toHaveBeenCalled();
+      await x.done();
+    });
+    it('Zonder route at the first question there closes on your own way', async () => {
+      const x = await mount(EASY, model({ stage: 'first-question', ...NO_LOOP }));
+      await openMap(x);
+      await act(async () => { fake.screen?.onWithout?.(); fake.screen?.onClose(); });
+      expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [EASY.id] });
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      await x.done();
+    });
+    it('from indoors to outdoors on it searches, and staying indoors keeps the choice', async () => {
+      fake.settings = own;
+      fake.place = 'run_treadmill';
+      const x = await mount();
+      await openMap(x);
+      expect(fake.enabled).toBe(false);
+      await act(async () => fake.screen?.ways.onPick('run_outdoor'));
+      expect(fake.enabled).toBe(true);
+      await act(async () => fake.screen?.ways.onPick('run_treadmill'));
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).not.toHaveBeenCalled();
+      await x.done();
+    });
   });
 });

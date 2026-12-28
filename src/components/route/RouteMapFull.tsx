@@ -23,7 +23,7 @@ export function RouteMapFull({ model, piece, onClose }: { model: RouteSearchMode
     <Portal>
       <div
         role="dialog"
-        aria-label="Hele kaart: de kaart met je lus"
+        aria-label="Hele kaart: de kaart met je route"
         className={`fixed inset-0 z-[60] flex flex-col bg-bg ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
         // In landscape the notch or rounded corner is left or right, so the map keeps clear of
         // it.
@@ -38,7 +38,7 @@ export function RouteMapFull({ model, piece, onClose }: { model: RouteSearchMode
         </div>
         <div className="min-h-0 flex-1">
           {/* During a new search the large map stays open with one line. */}
-          {!askCenter && (!start || model.stage !== 'plans') && <p role="status" className="py-2 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{model.stage === 'searching' ? 'Lussen zoeken…' : 'Er is nu geen lus om te tonen.'}</p>}
+          {!askCenter && (!start || model.stage !== 'plans') && <p role="status" className="py-2 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{model.stage === 'searching' ? 'Routes zoeken…' : 'Er is nu geen route om te tonen.'}</p>}
           {askCenter && (
             <RouteMap
               full

@@ -108,7 +108,7 @@ export function PlacesPage() {
         </button>
         <h1 className="st-title">Je plekken</h1>
       </SkyBand>
-      <p className="st-hint" style={{ marginLeft: 0, marginRight: 0 }}>Waar je lussen beginnen, met de routes die je er bewaarde. Een plek bewaar je hier of op de kaart van Route voorstellen.</p>
+      <p className="st-hint" style={{ marginLeft: 0, marginRight: 0 }}>Waar je routes beginnen, met wat je er bewaarde. Een plek bewaar je hier of op de kaart van Route voorstellen.</p>
       <p className="st-hint" role="status" style={{ marginLeft: 0, marginRight: 0, color: 'var(--color-ink)' }}>{note}</p>
       {read.kind === 'ok' && (
         <div className="mt-2">
@@ -119,7 +119,7 @@ export function PlacesPage() {
         {read.kind === 'loading' && <p className="text-sm" style={dim}>Je plekken worden gelezen.</p>}
         {read.kind === 'failed' && (
           <Card className="flex flex-col gap-2">
-            <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>Je plekken konden niet gelezen worden. Je lussen beginnen nu waar je bent.</p>
+            <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>Je plekken konden niet gelezen worden. Je routes beginnen nu waar je bent.</p>
             <div><TextButton tone="dim" onClick={() => { setRead({ kind: 'loading' }); load(); }}>Opnieuw</TextButton></div>
           </Card>
         )}

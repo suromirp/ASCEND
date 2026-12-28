@@ -27,6 +27,7 @@ import { Portal } from '../../core/Portal';
 import { breakable } from '../../../utils/breakable';
 import { Eyebrow, InfoButton, PrimaryButton, SecondaryButton } from '../../core/ui';
 import { SheetRow, SheetRows } from '../../core/SheetRows';
+import { TextButton } from '../../core/TextButton';
 import { Icon } from '../../core/icons';
 import { TodaySheet } from '../yourDay/TodaySheet';
 import { TrainingGuideSheet } from '../TrainingGuideSheet';
@@ -76,6 +77,7 @@ import { routeCues } from '../../../integrations/routeCues';
 import { openGuidedRun } from '../../../state/guidedRun';
 import { guideText } from '../../../text/guide';
 import { routeStartText } from '../../../text/routeStart';
+import { routeWayText } from '../../../text/routeWay';
 import type { SettingsPageId } from '../../../data/settingsLayout';
 import { jumpRoute } from '../../settings/jump';
 import { ZonesSheet } from '../yourDay/ZonesSheet';
@@ -98,6 +100,8 @@ import { briefingTiles } from '../../../engine/today/briefing/briefingTiles';
 import { briefingText as text } from '../../../text/briefing';
 import { MapPanel, type MapPanelHandle } from '../../route/MapPanel';
 import { Facts } from '../../route/start/RouteBlock';
+import { useWithoutRoute } from './useWithoutRoute';
+import { HowSheet, WithoutRouteGround } from './WithoutRoute';
 import { IndoorGround, MapGround, PlainGround, WeatherChips } from './BriefingGround';
 import { EffortCard, FiguresRow, PanelCard, StopTile, TileGrid } from './PanelParts';
 import { RouteNotes } from './RouteNotes';
@@ -158,7 +162,8 @@ export function TrainingBriefing({
   const homeView = briefing(input);
 
   // Only outside with a route; "Liever niet" stops the search.
-  const [tapped, setTapped] = useState(false);
+  // Where you asked for a search yourself: on this screen, or by opening the map.
+  const [tapped, setTapped] = useState<'here' | 'map' | undefined>();
   const [declined, setDeclined] = useState(false);
   const routeMap = homeView?.map.kind === 'route' ? homeView.map : undefined;
   // With a route already chosen for this training nothing is searched, until "Andere route".
@@ -167,7 +172,12 @@ export function TrainingBriefing({
   const [changing, setChanging] = useState(false);
   const [saveState, setSaveState] = useState<'busy' | 'failed' | undefined>();
   const showSaved = !!saved && !changing;
-  const searchOn = !!routeMap && !declined && !showSaved && (routeMap.search === 'open' || tapped || changing);
+  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'why' | 'how' | undefined>();
+  // Your own way: no map and no search for this kind of training. A route you kept with this one training still stands.
+  const ownWay = useWithoutRoute(template.id);
+  // Not while you look for a route: looking leaves the stored choice alone, only taking a route ends it (`takeRoute`).
+  const without = !!routeMap && ownWay.on && !saved && !tapped && !changing;
+  const searchOn = !!routeMap && !without && !declined && !showSaved && (routeMap.search === 'open' || !!tapped || changing);
   const searched = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id, modalityKey: homeView?.place });
   // The row as stored now: after "Akkoord" on a longer training the open Briefing follows the new length.
   const liveSession = session ? (plannedSessions.find((p) => p.id === session.id) ?? session) : undefined;
@@ -226,14 +236,13 @@ export function TrainingBriefing({
   // The weather of the chosen place, only with a route on the map and a place more than 10 km from home. A stored
   // route uses the weather where it starts.
   const weatherFrom = showSaved && saved ? savedRouteWeatherPlace(saved.points, placeStore?.places ?? []) : model.placeStart;
-  const weatherTarget = placeWeatherTarget({ on: showPlaceWeather(settings.overviews) && !!routeMap && !declined && !advisedIndoor, place: weatherFrom, home: model.homePoint, weatherHome: settings.homeLocation });
+  const weatherTarget = placeWeatherTarget({ on: showPlaceWeather(settings.overviews) && !!routeMap && !without && !declined && !advisedIndoor, place: weatherFrom, home: model.homePoint, weatherHome: settings.homeLocation });
   // While asking where the loop starts, the weather row says that it is the weather of home.
   const placeWeather = briefingWeather(weatherTarget, usePlaceWeather(weatherTarget), input.forecast, searchOn && model.stage === 'ask');
   const view = placeWeather.place ? briefing({ ...shownInput, forecast: placeWeather.forecast, weatherPlace: placeWeather.place }) : shownHome;
 
   // The map of this screen and of the route screen over it is one and the same.
   const [mapShare] = useState(createMapShare);
-  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'why' | undefined>();
   // The panel goes down first, so the route screen grows out of the whole map.
   const openRoute = () => { panel?.rest(); setSheet('route'); };
   const send = useSendRoute(model, date);
@@ -242,7 +251,7 @@ export function TrainingBriefing({
   // Where the advice puts the start: a place it names, or where you are when it says stay or the training asks no hill.
   const advisedStart = advice?.kind === 'advice' ? (advice.state !== 'home' && advice.spot ? advice.spot.point : 'origin' as const) : advice?.kind === 'none' && (advice.cause === 'fits' || advice.cause === 'flat') ? 'origin' as const : undefined;
   // The same places as the start screen, so a place you travel to has the same main button here.
-  const { away: wayThere, cards: startCards } = useStartPlaces(model, template.id, advisedStart);
+  const { away: wayThere, cards: startCards, pick: pickStart } = useStartPlaces(model, template.id, advisedStart);
   if (!view) return null;
 
   // Closing the screen leaves you with what is kept: a search for another route ends with it.
@@ -250,6 +259,25 @@ export function TrainingBriefing({
     setSheet((now) => (now === 'route' ? undefined : now));
     setChanging(false);
     setSaveState(undefined);
+    // What the map found stays in view here. Opened with nothing searched, or left indoors, you are back at your own way.
+    if (tapped === 'map') setTapped(searchOn && !['first-question', 'reading', 'no-place'].includes(model.stage) ? 'here' : undefined);
+  }
+
+  // "Liever niet" to a search: with your own way as the choice you are back there.
+  function decline() {
+    setDeclined(true);
+    if (ownWay.on) setTapped(undefined);
+  }
+
+  function goWithout() {
+    ownWay.choose(true);
+    setTapped(undefined);
+    setChanging(false);
+  }
+
+  // You keep, run or send a route you looked for: from then on this kind of training has a route again.
+  function takeRoute() {
+    if (!showSaved) ownWay.choose(false);
   }
 
   function choosePlace(key: string) {
@@ -294,7 +322,9 @@ export function TrainingBriefing({
   const resultMode = !showsPlanning(view.state.kind);
   const indoorNote = showsIndoorNote({ resultMode, own: !!ownKey, advised: !!advice || !!adviceLine, savedShown: showSaved, routeMap: view.map.kind === 'route', placeOutdoor: placeIsOutdoor(template.id, view.place), outdoorChoice: choosable.some((p) => placeIsOutdoor(template.id, p.key)), ascentM: model.trainingTarget.ascentM });
   // With the advice to stay in, the map makes place for the programme indoors.
-  const byRoute = !!routeMap && view.map.kind === 'route' && !resultMode;
+  const outside = !!routeMap && view.map.kind === 'route' && !resultMode;
+  const byRoute = outside && !without;
+  const ownRound = outside && without;
   const due = date <= today;
   const manual = due ? onManual : undefined;
   const picked = model.picked && model.pickedOutcome?.ok ? { style: model.picked, proposal: model.pickedOutcome.proposal } : undefined;
@@ -305,6 +335,7 @@ export function TrainingBriefing({
     const ok = await saveSessionRoute(session, sessionRouteFrom(session.id, picked.proposal, today));
     setSaveState(ok ? undefined : 'failed');
     if (!ok) return;
+    takeRoute();
     setChanging(false);
     onSaved?.();
     // Also at the place where it starts. When that fails the route is still with the training, and the line stays
@@ -321,6 +352,7 @@ export function TrainingBriefing({
     const ok = await saveSessionRoute(session, route);
     setSaveState(ok ? undefined : 'failed');
     if (!ok) return;
+    takeRoute();
     setChanging(false);
     setPlaceNote(undefined);
     // Silent on an error: the route is with the training, and only "Gelopen op" on the places page misses this one.
@@ -340,7 +372,8 @@ export function TrainingBriefing({
   // A place you travel to has its way there as the main button, as on the start screen.
   const away = showSaved ? undefined : wayThere;
   const shareLabel = model.sender ? watchText.route.label : routeStartText.gpx;
-  const shareRoute = () => { if (sendable) void send.go(sendable.style, sendable.proposal, false); };
+  const shareRoute = () => { if (sendable) void send.go(sendable.style, sendable.proposal, false, takeRoute); };
+  const runRoute = () => { if (sendable) { takeRoute(); openGuidedRun(sendable.proposal.points, template.id); } };
   // Without a watch that ticks off you do it yourself, also beside the route.
   const byHand = view.state.kind === 'manual' ? manual : undefined;
   const doneLabel = <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap"><CheckGlyph size={18} />{BRIEFING_TEXT.doneButton}</span>;
@@ -349,9 +382,9 @@ export function TrainingBriefing({
   const shareInBar = !byHand && canRun !== !!away;
   const watchIcon = shareInBar && <button type="button" aria-label={shareLabel} title={shareLabel} disabled={send.busy} onClick={shareRoute} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="horloge" size={20} /></button>;
   // At the place itself you want to run it: that is the icon then, and sending is behind the three dots.
-  const runIcon = !byHand && !!away && canRun && sendable && <button type="button" aria-label={guideText.open} title={guideText.open} onClick={() => openGuidedRun(sendable.proposal.points, template.id)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="lopen" size={20} /></button>;
+  const runIcon = !byHand && !!away && canRun && sendable && <button type="button" aria-label={guideText.open} title={guideText.open} onClick={runRoute} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="lopen" size={20} /></button>;
   const routeButton = away ? <AwayLink away={away} />
-    : canRun && sendable ? <PrimaryButton fullWidth={false} onClick={() => openGuidedRun(sendable.proposal.points, template.id)}>{guideText.open}</PrimaryButton>
+    : canRun && sendable ? <PrimaryButton fullWidth={false} onClick={runRoute}>{guideText.open}</PrimaryButton>
     : <PrimaryButton fullWidth={false} disabled={send.busy} onClick={shareRoute}>{shareLabel}</PrimaryButton>;
   // As long as a route can still come, "Gedaan" is the quiet button, also with nothing beside it.
   // While a search runs the button is there with its final word, so nothing jumps under the thumb.
@@ -369,23 +402,31 @@ export function TrainingBriefing({
   // The other ways to do this training, for the row in the start screen. Choosing one outdoors also starts the search.
   const ways = { ...startWays({ places, chosen: view.place, advised: advisedPlaceKey(advice, defaultPlace(template)) }), onPick: (key: string) => {
     // The way the advice named is the way back to it: a loop you tapped is forgotten too.
-    if (key === advisedPlaceKey(found, defaultPlace(template))) { model.setChosen(undefined); backToAdvice(); } else choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
+    if (key === advisedPlaceKey(found, defaultPlace(template))) { model.setChosen(undefined); backToAdvice(); } else choosePlace(key); if (placeIsOutdoor(template.id, key)) {
+      setDeclined(false);
+      // Only the map screen needs a search for it: on this screen your own way comes back with the way outdoors.
+      if (sheet === 'route' || !ownWay.on) setTapped((now) => now ?? (sheet === 'route' ? 'map' : 'here'));
+    } } };
   // The route that is kept with this training, for the start screen: also while another one is looked for.
   const kept = saved && session ? {
     route: saved,
     changing,
     onOther: otherRoute,
     onStay: () => { setChanging(false); setSaveState(undefined); },
-    onRemove: () => { setPlaceNote(undefined); return removeSessionRoute(session); },
+    onRemove: () => { setPlaceNote(undefined); if (ownWay.on) { setTapped(undefined); setChanging(false); } return removeSessionRoute(session); },
   } : undefined;
   // One line opens the screen where you choose. With a route to look for, opening it starts the search: a map that
   // waits for a search that never starts is a dead end. A kept route stays, and the screen then only chooses the way.
   const openWhere = () => {
-    if (routeMap && !showSaved) { setDeclined(false); setTapped(true); }
+    if (routeMap && !showSaved) { setDeclined(false); setTapped((now) => now ?? 'map'); }
     openRoute();
   };
+  // One tap back to a route; it starts where the last search did.
+  const search = () => { setDeclined(false); setTapped('here'); };
 
   const figures = panelFigures(heart.facts);
+  // A card that says where its pace comes from does not say it twice; the distance stands in the sheet with all zones.
+  const cardNote = heart.aim ? undefined : heart.paceNote;
   // With the blocks in the panel they do not stand above it as well.
   const stepsShown = heart.steps && !!plan;
   const showRoute = showSaved ? saved : searchOn && showLoop && !searching ? picked?.proposal : undefined;
@@ -394,23 +435,25 @@ export function TrainingBriefing({
   const weather = weatherRow && !indoor && <WeatherChips row={weatherRow} outside={view.outside} onOpen={() => openRow(weatherRow)} />;
   const toStop = () => panel?.show('stop');
   const hasStop = view.stopSignals.length > 0;
-  // The place where the route starts, once there is a search; before that the way to choose where you train.
+  // The place where the route starts, once there is a search; before that the way to choose how you go.
   const startName = showSaved ? text.changeRoute : searchOn ? startCards.find((c) => c.chosen)?.name : undefined;
-  const startChip = byRoute && (showSaved || canAnother || searchOn) && model.stage !== 'first-question' ? startName ?? routeStartText.openWhere : undefined;
+  const startChip = byRoute && !(searchOn && model.stage === 'first-question') ? startName ?? routeStartText.openWhere : undefined;
   const ground = byRoute
-    ? <MapGround model={model} kept={showSaved ? saved : undefined} searchOn={searchOn} showLoop={showLoop} share={mapShare} onOpen={openWhere} weather={weather} {...(startChip ? { start: startChip } : {})} onStop={hasStop ? toStop : undefined} />
+    ? <MapGround model={model} kept={showSaved ? saved : undefined} searchOn={searchOn} showLoop={showLoop} share={mapShare} onOpen={openWhere} weather={weather} {...(startChip ? { start: startChip } : {})} onStart={showSaved ? openWhere : () => setSheet('how')} onStop={hasStop ? toStop : undefined} />
+    : ownRound ? <WithoutRouteGround heart={heart} figures={figures} plan={plan} weather={weather} label={heart.label ?? BRIEFING_TEXT.run} hill={!!routeMap.target.hillRepeats} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} onSearch={search} onStop={hasStop ? toStop : undefined} />
     : indoor ? <IndoorGround ways={switchWays(ways)} onWay={ways.onPick} figures={figures} place={view.place} plan={treadmill || stepsShown ? undefined : plan} onStop={hasStop ? toStop : undefined} />
     : weather || (hasStop && !resultMode) ? <PlainGround weather={weather} onStop={hasStop && !resultMode ? toStop : undefined} />
     : undefined;
-  const tiles = briefingTiles(rows, view.outside, { route: byRoute, done: resultMode });
+  const tiles = briefingTiles(rows, view.outside, { route: outside, done: resultMode });
   const beltLine = indoor && view.place ? routeStartText.belt[view.place] : undefined;
   // What to set on the machine already stands in place of the map.
   const placeLine = beltLine ? view.placeLine?.replace(beltLine, '').trim() : view.placeLine;
   const watchTicks = rows.some((r) => r.id === 'watch' && r.line.includes(BRIEFING_TEXT.watchTicks));
   // What a search brings comes in one time when it is done, under everything you could already tap.
   const searchDone = !byRoute || !searchOn || !(searching || model.stage === 'reading' || model.more || adviceLine?.searching);
-  const effort = <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode || (byRoute && !searchOn && !showSaved)) && heart.paceNote ? <p className="text-xs leading-snug" style={dim}>{heart.paceNote}</p> : undefined} />;
   const say = (line: ReactNode, tone = dim) => (line ? <p role="status" className="px-1 text-sm leading-snug" style={tone}>{line}</p> : null);
+  // Without a route the pace and the blocks stand where the map was; what the plan adds to them stays in the panel.
+  const effort = ownRound ? <>{stepsShown && say(heart.paceNote)}{say(heart.tomorrow)}</> : <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode || (byRoute && !searchOn && !showSaved)) && cardNote ? <p className="text-xs leading-snug" style={dim}>{cardNote}</p> : undefined} />;
   // Where you train and why, and what is amiss with this route.
   const words = !resultMode && (
     <>
@@ -420,6 +463,7 @@ export function TrainingBriefing({
       {byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}
       {showSaved && say(placeNote)}
       {say(chosenPlace.failLine, amber)}
+      {ownWay.failLine && <div className="flex items-center justify-between gap-3">{say(ownWay.failLine, amber)}<TextButton tone="ink" className="shrink-0 whitespace-nowrap" onClick={ownWay.retry}>{routeWayText.panel.again}</TextButton></div>}
       {indoorNote && say(ADVICE_TEXT.indoorDefault)}
       {say(placeLine)}
       {/* One tap chooses it for this training, without a search. */}
@@ -431,17 +475,17 @@ export function TrainingBriefing({
   // A question that changes this training stands before the rest; for blocks you see the blocks first.
   const question = showSaved && saved && session
     ? <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={() => { otherRoute(); openRoute(); }} />
-    : (byRoute && !searchOn && !isFlatWay(ownKey) && keptLonger === undefined) ? undefined : proposalBlock;
+    : (outside && !searchOn && !isFlatWay(ownKey) && keptLonger === undefined) ? undefined : proposalBlock;
   // Its answers change the training, so with a search it comes under the tiles, and only once: nothing moves for it.
   const late = byRoute && !showSaved;
   const heldBack = late && !searchDone && !isFlatWay(ownKey) && keptLonger === undefined;
   const asks = late && !heldBack && !ownKey && keptLonger === undefined && (!!longer || (model.ascent?.view.kind === 'offer' && !runningPain(sessionLogs, today)));
   // The numbers indoors stand where the map was, so there the panel starts with the pace.
-  const figuresRow = !indoor && <FiguresRow label={heart.label ?? BRIEFING_TEXT.run} figures={figures} ownRow={byRoute} {...(showRoute && asks ? { onAsk: () => panel?.show('question') } : {})} {...(showRoute ? { route: <Facts proposal={showRoute} target={showSaved ? model.trainingTarget : model.target} calm={showSaved} /> } : {})} />;
+  const figuresRow = !indoor && !ownRound && <FiguresRow label={heart.label ?? BRIEFING_TEXT.run} figures={figures} ownRow={byRoute} {...(showRoute && asks ? { onAsk: () => panel?.show('question') } : {})} {...(showRoute ? { route: <Facts proposal={showRoute} target={showSaved ? model.trainingTarget : model.target} calm={showSaved} /> } : {})} />;
   const menu: { key: string; title: string; run: () => void; sheet?: boolean }[] = [
     ...(canAnother ? [{ key: 'where', title: routeStartText.openWhere, run: openWhere, sheet: true }] : []),
     ...(sendable && footerKind === 'route' && !shareInBar && (canRun || away) ? [{ key: 'share', title: shareLabel, run: () => { setSheet(undefined); shareRoute(); } }] : []),
-    ...(byHand && away && canRun && sendable ? [{ key: 'run', title: guideText.open, run: () => { setSheet(undefined); openGuidedRun(sendable.proposal.points, template.id); } }] : []),
+    ...(byHand && away && canRun && sendable ? [{ key: 'run', title: guideText.open, run: () => { setSheet(undefined); runRoute(); } }] : []),
     ...(manual && !resultMode && !byHand ? [{ key: 'manual', title: view.state.kind === 'watch' ? view.state.manualLabel : BRIEFING_TEXT.manual, run: manual }] : []),
     ...(weatherRow ? [{ key: 'weather', title: text.weatherPage, run: () => openRow(weatherRow) }] : []),
   ];
@@ -465,8 +509,8 @@ export function TrainingBriefing({
           ref={setPanel}
           behind={ground}
           fits={!byRoute}
-          moment={[view.place, searchOn, showSaved, model.stage === 'first-question'].join()}
-          lead={byRoute && !showSaved && <StartTile model={model} line={routeMap.line} eyebrow={template.name} searchOn={searchOn} declined={declined} showLoop={showLoop} onSearch={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onPlace={() => toPage('/weer')} onRoute={openRoute} />}
+          moment={[view.place, ownRound, searchOn, showSaved, model.stage === 'first-question'].join()}
+          lead={byRoute && !showSaved && <StartTile model={model} line={routeMap.line} eyebrow={template.name} searchOn={searchOn} declined={declined} showLoop={showLoop} onSearch={search} onDecline={decline} onWithout={goWithout} onPlace={() => toPage('/weer')} onRoute={openRoute} />}
         >
           {figuresRow}
           {stepsShown || late ? effort : <>{question}{effort}</>}
@@ -480,11 +524,11 @@ export function TrainingBriefing({
           {late && !heldBack && question && <div data-panel-block="question" tabIndex={-1} className="outline-none empty:hidden">{question}</div>}
           {late && words}
           {/* The pace belongs to the training as long as there is no loop with numbers of its own. */}
-          {late && searchOn && !showRoute && !searching && heart.zones && !stepsShown && say(heart.paceNote)}
+          {late && searchOn && !showRoute && !searching && heart.zones && !stepsShown && say(cardNote)}
           {showRoute && <RouteNotes model={model} route={showRoute} kept={showSaved} date={date} covered={!!adviceLine?.coversGoal} asks={searchDone} />}
           {showRoute && !showSaved && model.more && say(text.better)}
           {/* Only outside, with the question about OpenStreetMap. */}
-          {view.hills && !spotNamed && searchDone && <HillsNearbyLine tile template={template} date={date} className="px-1" />}
+          {view.hills && !ownRound && !spotNamed && searchDone && <HillsNearbyLine tile template={template} date={date} className="px-1" />}
           <StopTile signals={view.stopSignals} />
           {!guide && head.purpose && say(head.purpose)}
           {watchTicks && say(`${BRIEFING_TEXT.watchTicks}.`)}
@@ -509,6 +553,11 @@ export function TrainingBriefing({
         <TodaySheet eyebrow={template.name} title={text.more} onClose={() => setSheet((now) => (now === 'menu' ? undefined : now))}>
           <SheetRows label={text.more}>{menu.map((m) => <SheetRow key={m.key} title={m.title} onClick={m.run} {...(m.sheet ? { sheetFrom: true } : {})} />)}</SheetRows>
         </TodaySheet>
+      )}
+      {sheet === 'how' && (
+        <HowSheet eyebrow={template.name} title={text.without.title(date === today)} cards={startCards} searching={searchOn} onMap={openWhere} onClose={() => setSheet((now) => (now === 'how' ? undefined : now))}
+          onPick={(card) => { search(); pickStart(card); }}
+          onWithout={goWithout} />
       )}
       {sheet === 'info' && guide && (
         <TrainingGuideSheet title={template.name} guide={guide} template={template} dateIso={date} dayLabel={guideDayLabel(template, date)} onClose={() => setSheet(undefined)} />
@@ -536,7 +585,7 @@ export function TrainingBriefing({
       )}
       {sheet === 'route' && (
         // Indoors the screen shows what you do there in place of the map.
-        <RouteStartScreen share={mapShare} template={template} model={model} date={date} onClose={closeRoute} onDecline={() => setDeclined(true)} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme: <IndoorNumbers facts={heart.facts} plan={plan} />, how: <IndoorHow place={view.place} plan={plan} treadmill={treadmill} /> }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
+        <RouteStartScreen share={mapShare} template={template} model={model} date={date} onClose={closeRoute} onDecline={decline} onWithout={goWithout} onTake={takeRoute} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme: <IndoorNumbers facts={heart.facts} plan={plan} />, how: <IndoorHow place={view.place} plan={plan} treadmill={treadmill} /> }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
       )}
       {sheet === 'why' && adviceLine && (
         <WhyAdviceSheet eyebrow={template.name} view={adviceLine} {...(longer && advice ? { longer: longerForDriveText(longer, advice).why } : {})} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />

@@ -81,7 +81,7 @@ describe('the map pulls the circle points', () => {
       const features = [path(at(30, r * 0.2, ring[0])), path(at(200, r * 0.25, ring[1])), path(at(300, r * 0.3, ring[2]))];
       const bare = await proposeAdventure({ start: START, target: { distanceKm: 6, ascentM: 0 } }, fakeRouter([], spurAt));
       const withMap = await proposeAdventure({ start: START, target: { distanceKm: 6, ascentM: 0 }, terrain: mapOf(features) }, fakeRouter([], spurAt));
-      if (!bare.ok || !withMap.ok) throw new Error('geen lus');
+      if (!bare.ok || !withMap.ok) throw new Error('geen route');
       expect(deadEnds(withMap.proposal.points).length).toBeLessThanOrEqual(deadEnds(bare.proposal.points).length);
       expect(deadEnds(withMap.proposal.points)).toHaveLength(0);
       expect(isCleanLoop(withMap.proposal.points)).toBe(true);
@@ -104,11 +104,11 @@ describe('elevation gain with Rondje', () => {
     expect(loopDirections({ start: START, target: { distanceKm: 8, ascentM: 150 }, terrain })[0]).toBe(0);
     const route = fakeRouter(hills);
     const out = await proposeAdventure({ start: START, target: { distanceKm: 8, ascentM: 150 }, terrain }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
     expect(out.proposal.hills).toBe(2);
     expect(out.proposal.ascentM).toBeGreaterThan(80);
-    expect(proposalTitle(out.proposal)).toBe('Eén lus langs 2 hellingen');
+    expect(proposalTitle(out.proposal)).toBe('Route langs 2 hellingen, zonder stukken heen en terug');
   });
 
   it('without an elevation gain target: stop at the first clean loop within the band, in the same direction', async () => {
@@ -117,7 +117,7 @@ describe('elevation gain with Rondje', () => {
     const paths = north.map((p) => path(at(90, r * 0.1, p)));
     const route = fakeRouter();
     const out = await proposeAdventure({ start: START, target: { distanceKm: 8, ascentM: 0 }, terrain: mapOf(paths) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(route.calls).toHaveLength(2);
     expect(Math.abs(out.proposal.distanceM - d) / d).toBeLessThanOrEqual(LOOP_BAND);
     expect(isCleanLoop(out.proposal.points)).toBe(true);

@@ -23,18 +23,18 @@ Kaart vooraf ophalen bij je plekken
 [button: Route voorstellen]
 Route voorstellen
 [button: Uitleg: Route voorstellen]
-[button: Welke lus eerst, Rondje]
-Welke lus eerst
+[button: Welke route eerst, Rondje]
+Welke route eerst
 Rondje
-[button: Startpunt van je lus, Waar je nu bent]
-Startpunt van je lus
+[button: Startpunt van je route, Waar je nu bent]
+Startpunt van je route
 Waar je nu bent
 [button: Je plekken, Bekijken]
 Je plekken
 Bekijken
-[button: Lus zoeken, Bij het openen]
-Lus zoeken
-[button: Uitleg: Lus zoeken]
+[button: Route zoeken, Bij het openen]
+Route zoeken
+[button: Uitleg: Route zoeken]
 Bij het openen
 [button: Rijtijd naar heuvels, 30 min]
 Rijtijd naar heuvels

@@ -8,6 +8,7 @@ import { acceptedLeadIn, resolveRaceLeadInMode } from '../../engine/running/race
 import { raceCard } from '../../engine/planning/planUpdateOffer';
 import { racesAhead } from '../../engine/running/raceBuildUpOffer';
 import { RACE_BUILD_UP_ID, raceLeadInAdvice, withRaceBuildUp } from '../../engine/running/raceLeadInOffer';
+import { steadyDays } from '../../engine/running/steadyRuns';
 import { ROAD_HERE, ROAD_PACE_SENTENCE, ROAD_TITLE, type RaceRoad } from '../../engine/running/raceRoad';
 import { mayPropose } from '../../engine/week/dayRules';
 import { racePrepText } from '../../text/racePrep';
@@ -49,7 +50,7 @@ export function RaceRoadCard({ road }: { road: RaceRoad }) {
 // The lead-in he can still ask for: the proposal of Vandaag without the answer he gave before. Null when it
 // stands on Vandaag already, or while the proposal for a third run stands there: that one changes the days first.
 function useLeadInOffer(road: RaceRoad): Advice | null {
-  const { trainingGoals, goalMilestones, settings, plannedSessions, sessionLogs, templates, program, advice, answeredApartIds } = useAppData();
+  const { trainingGoals, goalMilestones, settings, plannedSessions, sessionLogs, templates, program, goalEngineConfig, advice, answeredApartIds } = useAppData();
   const today = todayISO();
   return useMemo(() => {
     if (!mayPropose(today, settings.illnessEpisodes) || advice.some((a) => a.planUpdate === 'run')) return null;
@@ -58,12 +59,13 @@ function useLeadInOffer(road: RaceRoad): Advice | null {
       blocks: raceBlocks(trainingGoals, undefined, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today,
       mode: resolveRaceLeadInMode(settings.raceLeadInMode), register: acceptedLeadIn(settings.raceLeadIn, trainingGoals, today), planned: plannedSessions, templates,
       after: afterGoalWindows(trainingGoals, undefined, anchor, today, settings),
+      days: steadyDays({ settings, logs: sessionLogs, program, config: goalEngineConfig }),
     });
     if (!offer || offer.raceLeadIn?.goalId !== road.block.goalId || advice.some((a) => a.id === offer.id)) return null;
     // The build-up rides along again, unless you answered that one by itself.
     const both = !answeredApartIds.has(RACE_BUILD_UP_ID) && raceCard({ settings, goals: trainingGoals, milestones: goalMilestones, logs: sessionLogs, templates, program, planned: plannedSessions, today }).length > 0;
     return both ? withRaceBuildUp(offer, racesAhead({ goals: trainingGoals, today }).length) : offer;
-  }, [trainingGoals, goalMilestones, settings, plannedSessions, sessionLogs, templates, program, advice, answeredApartIds, today, road.block.goalId]);
+  }, [trainingGoals, goalMilestones, settings, plannedSessions, sessionLogs, templates, program, goalEngineConfig, advice, answeredApartIds, today, road.block.goalId]);
 }
 
 // His own tap opens the same proposal with Akkoord; nothing is stored before that.

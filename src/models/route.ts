@@ -7,7 +7,7 @@ export interface RoutePoint {
   ele?: number;
   /**
    * The point lies on a big road (only BRouter says so). A step counts only when both ends have it (`bigRoadMeters`).
-   * In memory only: a stored route and a GPX file take position and elevation.
+   * In memory, and in the loops kept per start for three days: a stored route and a GPX file take position and elevation.
    */
   bigRoad?: true;
   /** The surface of the piece that ends at this point (only BRouter). Absent means unknown. In memory only. */

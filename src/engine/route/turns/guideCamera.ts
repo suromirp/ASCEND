@@ -6,6 +6,7 @@ import { metersBetween } from '../routeGeometry';
 const TILE_PX = 512;
 // Metres in one pixel on the equator at zoom 0.
 const METRES_PER_PX = 40_075_017 / TILE_PX;
+export const metresPerPx = (lat: number, zoom: number): number => (METRES_PER_PX * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 const CLOSE = 16.75;
 const FAR = 15.6;
 const WHOLE_MAX = 16;

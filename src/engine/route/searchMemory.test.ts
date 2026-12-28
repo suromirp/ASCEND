@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REMEMBERED_MAX, recallSearch, rememberSearch, worthRemembering, type RememberedSearch } from './searchMemory';
+import { KEPT_SEARCH_DAYS, REMEMBERED_MAX, freshSearches, readKeptSearches, recallSearch, rememberSearch, worthRemembering, type RememberedSearch } from './searchMemory';
 import type { RoutePlans } from './planner/planInput';
 
 const loop = { ok: true as const, proposal: { style: 'adventure' as const, source: 'brouter' as const, points: [], distanceM: 6000, ascentM: 0, repeatedShare: 0 } };
@@ -26,5 +26,17 @@ describe('loops found earlier', () => {
     expect(worthRemembering({ ...plans, map: 'none' })).toBe(false);
     expect(worthRemembering({ ...plans, simple: { ok: false, reason: 'timeout' } })).toBe(false);
     expect(worthRemembering({ ...plans, simple: { ok: false, reason: 'nothing' } })).toBe(true);
+  });
+  it('end after a few days, and never count from a time that is still to come', () => {
+    const now = new Date('2026-11-11T08:00:00.000Z');
+    const at = (days: number): RememberedSearch => ({ ...entry(52.1), keptAt: new Date(now.getTime() - days * 86_400_000).toISOString() });
+    expect(freshSearches([at(0), at(KEPT_SEARCH_DAYS - 0.1), at(KEPT_SEARCH_DAYS + 0.1), at(-1), entry(52.1)], now)).toHaveLength(2);
+  });
+  it('are read back from storage only when they are whole', () => {
+    const now = new Date('2026-11-11T08:00:00.000Z');
+    const good = { ...entry(52.1), keptAt: now.toISOString(), stamp: 'v' };
+    expect(readKeptSearches([good, { ...good, at: { lat: 'x', lon: 5 } }, { ...good, plans: undefined }, { ...good, question: 6 }, null, 'a', { ...good, stamp: 'w' }, { ...good, plans: {} }], now, 'v')).toEqual([good]);
+    expect(readKeptSearches({ 0: good }, now, 'v')).toEqual([]);
+    expect(readKeptSearches(undefined, now, 'v')).toEqual([]);
   });
 });

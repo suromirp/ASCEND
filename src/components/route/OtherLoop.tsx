@@ -1,4 +1,4 @@
-// The button "Andere lus" under the loop and its sheet of choices. A choice is a one-off
+// The button "Andere route" under the loop and its sheet of choices. A choice is a one-off
 // deviation from the current loop and never changes the loop kind setting. On failure the loop
 // stays as it was.
 

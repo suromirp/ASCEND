@@ -11,6 +11,7 @@ const DAMAGED: unknown[] = ['kapot', -987.5, { kapot: true }, ['kapot'], null];
 const MAY_PASS: Record<string, string> = {
   anchorNoticeSeen: 'a free text that is only compared with another',
   routeLongerDeclined: 'a list of ids; an unknown id matches nothing',
+  withoutRoute: 'a list of ids; an unknown id matches nothing',
   shelterAsked: 'a list of ids; an unknown id matches nothing',
   strapWorn: 'a list of ids; an unknown id matches nothing',
   enabledSports: 'a switch per sport; an unknown sport is never looked up',
