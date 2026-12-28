@@ -67,7 +67,7 @@ export async function cueAudio(choice: CueChoice, key: CueSound, options?: Param
   const side = cueSide(key);
   return {
     ...(wav ? { wav } : {}),
-    ...(choice.kind === 'word' ? { say: cueLabels()[key], ...spokenAt(key), pan: side === 'left' ? -1 : side === 'right' ? 1 : 0 } : {}),
+    ...(choice.kind === 'word' ? { say: key === 'wrongWay' ? guideText.wrongWaySaid : cueLabels()[key], ...spokenAt(key), pan: side === 'left' ? -1 : side === 'right' ? 1 : 0 } : {}),
   };
 }
 
