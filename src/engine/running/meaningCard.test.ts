@@ -3,7 +3,7 @@ import type { SessionLog } from '../../models/training';
 import type { CompletionSummary } from '../history/completionSummary';
 import type { AfterRunMoment } from './afterRunMoment';
 import type { InsightLine, RunInsight } from './insight/insightModel';
-import { capRows, insightPhase, meaningCard, readsInsight, runDetailAvailable, type MeaningCardInput, type MeaningRow } from './meaningCard';
+import { capRows, insightPhase, meaningCard, readsInsight, runDetailAvailable, shownLinesOf, type MeaningCardInput, type MeaningRow } from './meaningCard';
 
 // Made up data.
 const run = (overrides: Partial<SessionLog> = {}): SessionLog =>
@@ -109,6 +109,14 @@ describe('meaningCard: one card for the moment and the log sheet', () => {
   it('passes the texts of what could not be compared on to the sheet Waarom', () => {
     const card = meaningCard({ ...base, insight: { ...insight, notCompared: [{ topic: 'efficiency', reason: { code: 'windy' }, text: 'het woei veel' }] } as RunInsight });
     expect(card.notCompared).toEqual(['het woei veel']);
+  });
+});
+
+describe('what counts as shown for the brake', () => {
+  it('every line of the card, and on a screen that shows only "Beter" that line alone', () => {
+    expect(shownLinesOf(insight, false).map((l) => l.topic)).toEqual(['efficiency', 'drift']);
+    expect(shownLinesOf(insight, true).map((l) => l.topic)).toEqual(['efficiency']);
+    expect(shownLinesOf({ watch: line('drift', 'Let op') }, true)).toEqual([]);
   });
 });
 

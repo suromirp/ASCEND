@@ -5,7 +5,7 @@
 import type { SessionLog } from '../../models/training';
 import type { CompletionFacts, CompletionLine, CompletionSummary } from '../history/completionSummary';
 import type { AfterRunMoment } from './afterRunMoment';
-import { insightRows, type InsightRow, type RunInsight } from './insight/insightModel';
+import { insightRows, type InsightLine, type InsightRow, type RunInsight } from './insight/insightModel';
 import { resolveRunInsight, type RunInsightSettings } from './runInsightSettings';
 import { logSport } from '../history/sports';
 
@@ -57,6 +57,11 @@ export function readsInsight(log: SessionLog | undefined, detailsOn: boolean): b
 /** Button "Run in detail": the same rule as in the log sheet. */
 export function runDetailAvailable(log: SessionLog | undefined, detailsOn: boolean, settings: RunInsightSettings | undefined): boolean {
   return !!log && detailsOn && resolveRunInsight(settings).detail.show && logSport(log) === 'running' && (!!log.runDetail || !!log.externalId);
+}
+
+/** The lines that count as shown for the brake. A screen that shows only "Beter" has not shown the others. */
+export function shownLinesOf(insight: RunInsight, onlyBetter: boolean): InsightLine[] {
+  return insightRows(insight).flatMap((r) => (r.kind === 'line' && (!onlyBetter || r.line === insight.better) ? [r.line] : []));
 }
 
 /** Still reading, done, or failed (error or time limit). */

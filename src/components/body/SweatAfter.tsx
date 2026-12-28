@@ -5,8 +5,8 @@ import { Eyebrow } from '../core/ui';
 import type { SweatAfterState } from './useSweatAfter';
 import { kgLabel } from '../../utils/kg';
 
-/** `showHeading` is off when the card around it already has the heading. */
-export function SweatAfterRow({ sweat, showHeading = true }: { sweat: SweatAfterState; showHeading?: boolean }) {
+/** `showHeading` is off when the card around it already has the heading; `tone` is its colour, mint without it. */
+export function SweatAfterRow({ sweat, showHeading = true, tone }: { sweat: SweatAfterState; showHeading?: boolean; tone?: string }) {
   const [more, setMore] = useState(false);
   const [editBefore, setEditBefore] = useState(false);
   if (!sweat.show) return null;
@@ -14,7 +14,7 @@ export function SweatAfterRow({ sweat, showHeading = true }: { sweat: SweatAfter
 
   return (
     <div className="flex flex-col gap-3" aria-label="Zweetverlies">
-      {showHeading && <Eyebrow>Zweetverlies</Eyebrow>}
+      {showHeading && <Eyebrow tone={tone}>Zweetverlies</Eyebrow>}
       {sweat.preKnown && !editBefore && (
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
