@@ -115,8 +115,8 @@ export const en: GoalsText = {
   },
   load: {
     usual: (times, same, planLength) => `${planLength ? 'Effort like' : 'Like'} your last ${times} ${same ? 'times' : 'strength sessions'}`,
-    ridgeNote: 'Planned strength counts like your strength sessions of the last weeks.',
-    info: 'Planned strength counts like your strength sessions of the last eight weeks, never longer than your plan. With fewer than three of them with an effort, your plan counts.',
+    ridgeNote: 'Planned strength counts as your strength sessions went in the last weeks.',
+    info: 'Planned strength counts as your strength sessions went in the last eight weeks, never longer than your plan. If fewer than three of them have an effort, your plan counts.',
   },
   change: {
     title: (name) => `${name || 'Your goal'}: how your plan changes`,
