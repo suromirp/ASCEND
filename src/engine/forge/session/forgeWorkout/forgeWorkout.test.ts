@@ -524,6 +524,8 @@ describe('one word about your legs', () => {
     const neutral = 'Een lange duurloop eergisteren telt nog mee. Een herhaling minder is normaal.';
     expect(line([run('2026-09-15', 95, { painReports: [{ area: 'Knie', score: 6 }] })])).toBe(neutral);
     expect(line([run('2026-09-15', 95)], note('pijn'))).toBe(neutral);
+    const today = { ...run(DAY, 45), templateId: 'tpl_upper_a', type: 'strength' as never, sport: undefined as never, painReports: [{ area: 'Knie', score: 6 }] };
+    expect(line([run('2026-09-15', 95), today])).toBe(neutral);
     expect(line([run('2026-09-15', 95)], note('spierpijn'))).toBe('Je meldde spierpijn in je benen. Een herhaling minder is normaal.');
   });
   it('a training of tomorrow done today: the run of today is of today, and the legs are not called fresh', () => {
@@ -531,6 +533,10 @@ describe('one word about your legs', () => {
     const deps = { logs, templates, program, bodyKg: BODY, today: DAY };
     expect(legDayLine('2026-09-18', deps)).toMatch(/^Je benen zijn nog moe van een lange duurloop eerder vandaag\./);
     expect(legsTiredAt('2026-09-18', undefined, deps)).toEqual({ because: 'een lange duurloop eerder vandaag' });
+  });
+  it('a training of tomorrow done today still knows the soreness of yesterday', () => {
+    const sore = { injuries: [{ id: 'n1', date: '2026-09-16', bodyPart: 'Kuit rechts', severity: 'licht' as const, kind: 'spierpijn' as const }], checkIns: [] };
+    expect(legDayLine('2026-09-18', { logs: [run('2026-09-16', 95)], templates, program, bodyKg: BODY, sore, today: DAY })).toMatch(/^Je meldde spierpijn in je benen\./);
   });
   it('soreness of yesterday is said as what you reported', () => {
     const sore = { injuries: [{ id: 'n1', date: '2026-09-16', bodyPart: 'Kuit rechts', severity: 'licht' as const, kind: 'spierpijn' as const }], checkIns: [] };

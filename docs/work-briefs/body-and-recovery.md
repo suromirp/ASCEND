@@ -24,7 +24,7 @@ Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate num
 - Changing `legFatigueOn` or the planner from a card.
 - Legs called tired while `fatigueWord` says fresh, or fresh after pain (`engine/forge/program/legsTired.ts`).
 - `engine/goals/usualStrength.ts` outside the load still to come, or longer than `minutesOf` (return, light start).
-- Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, proposal sheet):
+- Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, body check, proposal sheet):
   always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.
 - Changing a log for a note or a judgment: it is a list beside it.
 - Deriving alcohol or cannabis yourself; a reason never appears in a list, a notification or the Strava text.

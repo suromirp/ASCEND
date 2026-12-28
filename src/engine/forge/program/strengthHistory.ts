@@ -9,7 +9,8 @@ import type { ExercisePrescription, SessionLog, SessionTemplate } from '../../..
 import { addDays, daysBetween, formatDateNL } from '../../../utils/dates';
 import { legsTiredText as text } from '../../../text/legsTired';
 import { cleanExerciseName, matchExercise, normalizeExerciseName } from '../exercises/exerciseMatch';
-import { FATIGUE_THRESHOLDS, clampFactor, fatigueEvents, fatigueWord, legFatigueOn, type FatigueEvent, type LegFatigueInputs } from '../../body/legFatigue';
+import { significantPain } from '../../body/pain';
+import { FATIGUE_THRESHOLDS, LEG_AREAS, clampFactor, fatigueEvents, fatigueWord, legFatigueOn, type FatigueEvent, type LegFatigueInputs } from '../../body/legFatigue';
 import { logSport } from '../../history/sports';
 import { legPainOpen, legSorenessList, soreFromNotes, type SoreSource } from '../../body/legSoreness';
 import { checkDone, checkProposal, checkRow, isNear, logOrigin, summariseChecks, targetIndexOf, targetOfSlot, type CheckOrigin, type CheckSummary, type RepTarget, type RowCheck } from './prescriptionCheck';
@@ -81,12 +82,14 @@ export function legsTiredAt(date: string, before: string | undefined, deps: Legs
   const day = deps.today && deps.today < date ? deps.today : date;
   // For a training that is already logged, a report of soreness on that day itself does not count: it has no time and
   // can be from after the training.
-  const sore = !!deps.sore && soreFromNotes(deps.sore.injuries, deps.sore.checkIns, date, !before);
+  const soreOn = (on: string) => !!deps.sore && soreFromNotes(deps.sore.injuries, deps.sore.checkIns, on, !before);
+  // `painRecent` leaves out the day itself.
+  const painOn = (on: string) => deps.logs.some((l) => l.completedDate === on && significantPain(l).some((p) => LEG_AREAS.includes(p.area)));
   const withIndex = (because: string): LegsTired => {
     if (before || deps.logs.some((l) => l.completedDate === day && l.type !== 'strength' && hardLegLabel(l))) return { because };
     const { index, painRecent } = indexFor(day, deps);
     if (fatigueWord(index).level > 0) return { because };
-    return { because, fresh: true, ...(sore ? { reported: 'sore' } : painRecent || legPainOpen(deps.sore?.injuries ?? [], day) ? { reported: 'pain' } : {}) };
+    return { because, fresh: true, ...(soreOn(day) || soreOn(date) ? { reported: 'sore' } : painRecent || painOn(day) || legPainOpen(deps.sore?.injuries ?? [], day) ? { reported: 'pain' } : {}) };
   };
   for (const log of deps.logs) {
     if (log.type === 'strength') continue;
@@ -96,7 +99,7 @@ export function legsTiredAt(date: string, before: string | undefined, deps: Legs
     const label = hardLegLabel(log);
     if (label) return withIndex(text.when(label, daysBetween(log.completedDate, day)));
   }
-  if (sore) return withIndex(text.soreness);
+  if (soreOn(date)) return withIndex(text.soreness);
   const inputs = indexInputs(date, deps);
   const events = deps.events ?? fatigueEvents(inputs);
   const result = legFatigueOn(date, inputs, events);
