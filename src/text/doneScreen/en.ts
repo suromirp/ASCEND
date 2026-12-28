@@ -5,7 +5,7 @@ import { plural } from '../plural';
 
 const COUNT = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const count = (n: number) => COUNT[n] ?? String(n);
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const capital = (s: string) => String(s).replace(/^./, (c) => c.toUpperCase());
 const minutesOf = (n: number) => `${n} ${plural(n, 'minute', 'minutes')}`;
 
 export const en: DoneScreenText = {
@@ -154,6 +154,6 @@ export const en: DoneScreenText = {
     easy: 'You can train tomorrow, but keep it easy.',
     notFresh: (name) => `Your legs will not be fresh yet for ${name} tomorrow.`,
     rest: 'Tomorrow is a rest day.',
-    next: (name, day) => `After that comes ${name} on ${day}.`,
+    next: (name, day) => `${name} is waiting for you on ${day}.`,
   },
 };

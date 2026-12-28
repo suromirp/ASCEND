@@ -48,7 +48,8 @@ One training has a screen of its own: `components/history/CompletionMoment.tsx` 
 Every block answers one of three questions: did it do its job, am I getting better, what do I do now.
 `engine/history/done/doneScreen.ts#doneScreen` builds the whole screen and the components only draw it:
 - `doneVerdict.ts` one line and one sentence, only what can be calculated; else what you did beside the plan. "Alles
-  gedaan" needs `doneAsked.ts`: the sets Forge opened with, held against the sets in the log
+  gedaan" needs `doneAsked.ts`: the sets Forge opened with, held against the rows in the log. When those do not fit, it only
+  counts the sets
 - `doneChart.ts` heart rate, pace and height over the distance, from `runDetail.line`; `doneFigures.ts` the numbers, the time
   per zone and the repeats; `doneSets.ts` the sets, beside the last time in the same gym; on an
   assisted machine less help is heavier
@@ -57,8 +58,8 @@ Every block answers one of three questions: did it do its job, am I getting bett
   every half; a last block that was broken off is no ending. The limits stand in `NEXT_TIME` and are own assumptions
 - `doneBetter.ts` the line "Beter" of the run insight; a tap opens the sheet "Waarom"
 - `doneRoad.ts` a bar per week to the goal, in km, hours or sets, and calendar weeks for a strength block;
-  `doneTomorrow.ts` the plan of tomorrow with one verdict, from the fatigue status for the purpose of that training. With recent
-  pain only the plan
+  `doneTomorrow.ts` the plan of tomorrow with one verdict, from the fatigue status for the purpose of that training and the
+  spacing rules of the planner. With pain, or when the coach note already asks for a calm day, only the plan
 
 When the series is not there yet, the hook `components/history/done/useDoneScreen.ts` asks for it once, with the limit
 `INSIGHT_LIMIT_MS`. Repeats under `MIN_REPEAT_M` have no pace worth comparing, so most hill repeats show the highest heart

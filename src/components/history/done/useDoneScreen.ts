@@ -34,7 +34,7 @@ function useSeries(log: SessionLog, awaits: boolean): SeriesState {
   return state;
 }
 
-export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean) {
+export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean, coachNote?: string) {
   const { sessionLogs, plannedSessions, templates, program, trainingGoals, goalMilestones, goalMilestoneProgress, strengthProgramStrategies, settings } = useAppData();
   const legs = useLegFatigueInputs();
   const easyPace = useEasyPace();
@@ -43,9 +43,9 @@ export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean
   return useMemo(() => {
     const standing = testState(sessionLogs, judgmentOptions(settings, templates), log.id)?.standing;
     return doneScreen({
-      log, title, logs: sessionLogs, templates, program, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today,
+      log, title, coachNote, logs: sessionLogs, templates, program, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today,
       strategies: strengthProgramStrategies, settings, hr: settings.heartRate, judge: resolveEasyJudge(settings), easyPace, detailsOn, series,
       testWaits: standing === 'pending' || standing === 'held',
     });
-  }, [log, title, sessionLogs, templates, program, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, strengthProgramStrategies, settings, easyPace, detailsOn, series]);
+  }, [log, title, coachNote, sessionLogs, templates, program, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, strengthProgramStrategies, settings, easyPace, detailsOn, series]);
 }

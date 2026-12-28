@@ -40,6 +40,7 @@ export interface DoneScreenInput extends Omit<CompletionInputs, 'logIds' | 'mile
   log: SessionLog;
   /** The name as the moment calls it. */
   title: string;
+  coachNote?: string;
   program: Program | null | undefined;
   strategies: readonly StrengthProgramStrategy[];
   hr: HeartRateSettings | undefined;

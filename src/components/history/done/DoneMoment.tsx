@@ -63,7 +63,7 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
   const { settings } = useAppData();
   const detailsOn = useDetailsOn();
   const { summary, moment, adviceItems, insight, notCompared } = useMeaningCard({ place: 'moment', onlyBetter: true, logIds: [log.id], meaningLogId: event.meaningLogId });
-  const screen = useDoneScreen(log, summary.title, detailsOn);
+  const screen = useDoneScreen(log, summary.title, detailsOn, event.coachNote);
   const [why, setWhy] = useState<InsightLine | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 

@@ -21,7 +21,7 @@ function allTicked(templateId: string, settings: AskedInput['settings']): { log:
   const { slots } = forgeShown({ template, date: TODAY, variant: 'full', program, settings, logs: [], row, week: { plannedSessionId: row.id, planned: [row], templates, today: TODAY } }).capped;
   const light = lightPlanOn(model, TODAY, program);
   const workout = planWorkout(slots, { logs: [], templates, program, bodyKg: 75, settings: resolveStrengthSettings(model), date: TODAY, modelOn: true, ...(light ? { light } : {}) });
-  const strengthData: ExerciseSetLog[] = workout.filter((e) => !e.timed).map((e) => ({ exerciseId: e.exerciseId, exerciseName: e.name, sets: e.rows.map((r) => ({ reps: 8, kind: r.kind })) }));
+  const strengthData: ExerciseSetLog[] = workout.filter((e) => !e.timed).map((e) => ({ exerciseId: e.exerciseId, exerciseName: e.name, sets: e.rows.map((r) => ({ reps: 8, kind: r.kind, rowId: r.id })) }));
   const log: SessionLog = { id: 'l1', templateId, plannedSessionId: 'p1', type: 'strength', completedDate: TODAY, completedAt: `${TODAY}T10:00:00Z`, variant: 'full', durationMinutes: 50, source: 'manual', strengthData };
   return { log, input: { log, logs: [log], today: TODAY, plannedSessions: [row], templates, program, strategies: [], goals: [], goalMilestones: [], settings } };
 }
@@ -41,6 +41,17 @@ describe('the asked sets are the ones Forge opened with', () => {
       expect(askedDone({ ...input, log: less })?.full).toBe((all?.total ?? 0) - 1);
     });
   }
+  it('is not known when the settings changed after Forge opened', () => {
+    const { input } = allTicked('tpl_upper_a', {});
+    // An exercise added since then, which is in neither the log nor what was left out.
+    expect(askedDone({ ...input, settings: { strengthModel: { addedExercises: { tpl_upper_a: ['plank'] } } } })).toBeUndefined();
+    expect(askedDone({ ...input, settings: { strengthModel: lightWeek } })).toBeUndefined();
+    // "Lichter" asked fewer sets, and may have been switched off since.
+    const [first, ...rest] = input.log.strengthData ?? [];
+    const log: SessionLog = { ...input.log, strengthData: [{ ...first, sets: first.sets.slice(0, -1) }, ...rest] };
+    const legEaseDays = [{ date: TODAY, plannedSessionId: 'p1', choice: 'lichter' }] as unknown as AskedInput['settings']['legEaseDays'];
+    expect(askedDone({ ...input, log, settings: { legEaseDays } })).toBeUndefined();
+  });
   it('is not known without a planned training, or from another app', () => {
     const { log, input } = allTicked('tpl_upper_a', {});
     expect(askedDone({ ...input, log: { ...log, plannedSessionId: undefined } })).toBeUndefined();

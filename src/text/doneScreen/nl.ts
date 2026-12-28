@@ -4,7 +4,7 @@ import { plural } from '../plural';
 
 const COUNT = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
 const count = (n: number) => COUNT[n] ?? String(n);
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const capital = (s: string) => String(s).replace(/^./, (c) => c.toUpperCase());
 const minutesOf = (n: number) => `${n} ${plural(n, 'minuut', 'minuten')}`;
 
 export const nl = {
@@ -154,7 +154,7 @@ export const nl = {
     easy: 'Je kunt morgen trainen, maar houd het rustig.',
     notFresh: (name: string) => `Je benen zijn morgen nog niet fris voor ${name}.`,
     rest: 'Morgen heb je rust.',
-    next: (name: string, day: string) => `Daarna ${name}, ${day}.`,
+    next: (name: string, day: string) => `${capital(day)} staat ${name} klaar.`,
   },
 };
 

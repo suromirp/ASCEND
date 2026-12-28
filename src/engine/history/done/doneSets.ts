@@ -10,6 +10,7 @@ import { effectiveGymProfileId } from '../../forge/exercises/gymCorrection';
 import { exerciseKey, fromTotalSource } from '../../forge/program/strengthHistory';
 import { formatWeight } from '../../forge/program/strengthModel/prescription';
 import { isWorkSet } from '../../forge/session/workSets';
+import { slotOf } from './doneAsked';
 import type { DoneSetsRow } from './doneModel';
 
 const workOf = (e: ExerciseSetLog): SetLog[] => e.sets.filter((s) => isWorkSet(s) && s.reps > 0);
@@ -54,8 +55,8 @@ export function doneSets(log: SessionLog, logs: readonly SessionLog[], short?: R
   return (effectiveStrengthData(log) ?? []).flatMap((e) => {
     const sets = workOf(e);
     if (sets.length === 0) return [];
-    const { key, exercise } = exerciseKey(e.exerciseId, e.exerciseName);
-    const wanted = short?.get(key);
+    const { exercise } = exerciseKey(e.exerciseId, e.exerciseName);
+    const wanted = short?.get(slotOf(e) ?? '');
     const top = topWeight(exercise, sets);
     const before = top && lastLoad(e, log, logs);
     return [{

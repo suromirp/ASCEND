@@ -1,12 +1,12 @@
 // How many exercises of a strength training got every set the training asked for. The asked sets are the ones Forge
-// opens with: the time limit, a light week, the build-up and "Lichter" included.
+// opens with: the time limit, a light week and the build-up included.
 
 import type { Program } from '../../../models/program';
 import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { GoalMilestone, TrainingGoal } from '../../../models/goals';
 import type { LegEaseDay } from '../../../models/legEase';
+import type { ExerciseSetLog, SetLog } from '../../../models/sessionMeasures';
 import type { ExercisePrescription, PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
-import { decisionFor, easeSlots } from '../../body/legDayEase';
 import { effectiveStrengthData } from '../../forge/exercises/exerciseCorrection';
 import { hasMountainGoal } from '../../forge/muscles/mountainMuscles';
 import { lightPlanOn, lightSlot } from '../../forge/program/lightWeek';
@@ -19,8 +19,8 @@ import { resolveStrengthSettings } from '../../forge/program/strengthSettings/st
 import { forgeShown, type ForgeShownArgs } from '../../forge/session/forgeShown';
 import { slimStrategy } from '../../forge/session/forgeSlim';
 import { parseReps } from '../../forge/session/forgeWorkout/workoutRow';
+import { isExtraSlot } from '../../forge/session/sessionExtras';
 import { isWorkSet } from '../../forge/session/workSets';
-import { resolveLegEaseHow } from '../../settings/legEaseSettings';
 
 export interface AskedInput {
   log: SessionLog;
@@ -32,7 +32,7 @@ export interface AskedInput {
   strategies: readonly StrengthProgramStrategy[];
   goals: readonly TrainingGoal[];
   goalMilestones: readonly GoalMilestone[];
-  settings: ForgeShownArgs['settings'] & { legEaseDays?: LegEaseDay[]; legEaseHow?: unknown };
+  settings: ForgeShownArgs['settings'] & { legEaseDays?: LegEaseDay[] };
 }
 
 function askedSlots(input: AskedInput): ExercisePrescription[] {
@@ -49,13 +49,12 @@ function askedSlots(input: AskedInput): ExercisePrescription[] {
   const slim = slimStrategy(activeStrengthStrategy([...input.strategies]), templates, { program, date });
   const mountainGoal = resolveStrengthSettings(model).mountainMuscles && hasMountainGoal(input.goals, input.goalMilestones);
   const { slots } = forgeShown({ template, date, variant: log.variant, program, settings, logs, mountainGoal, row, week: { plannedSessionId: row.id, planned: input.plannedSessions, templates, today, ...slim } }).capped;
-  const eased = decisionFor(settings.legEaseDays, date, row.id)?.choice === 'lichter' ? easeSlots(slots, resolveLegEaseHow(settings)).slots : slots;
   const light = lightPlanOn(model, date, program);
-  if (light) return eased.map((s) => lightSlot(s, light.setsFactor));
+  if (light) return slots.map((s) => lightSlot(s, light.setsFactor));
   const ramp = rampOn({ model, strategyId: slim.strategyId, logs, date, program, templateId: template.id });
-  if (!ramp) return eased;
+  if (!ramp) return slots;
   const sets = rampSets(slots, ramp.ratio, ramp.cap);
-  return eased.map((s) => rampSlot(s, ramp.ratio, sets?.[s.id]));
+  return slots.map((s) => rampSlot(s, ramp.ratio, sets?.[s.id]));
 }
 
 // A stretch you only tick off by the clock is never in the sets of a log.
@@ -64,30 +63,49 @@ const isTimed = (slot: ExercisePrescription) => parseReps(slot.reps)?.timedSec !
 export interface AskedDone {
   full: number;
   total: number;
-  /** The asked sets of the exercises you did a part of, by exercise key. */
+  /** The asked sets of the exercises you did a part of, by slot. */
   short: ReadonlyMap<string, number>;
 }
 
-/** Undefined when it is not known what was asked; then nobody may say that everything is done. */
+const rowOf = (set: SetLog) => /^(.+):([^:]+)$/.exec(set.rowId ?? '');
+
+/** The slot of the training an exercise was done in, from the rows Forge wrote. */
+export const slotOf = (entry: ExerciseSetLog): string | undefined => entry.sets.map((s) => rowOf(s)?.[1]).find((slot) => slot !== undefined);
+
+/**
+ * Undefined when it is not certain what was asked; then nobody may say what is missing or that nothing is. The plan is
+ * made again from the settings of now, while Forge kept the ones it opened with. So it only counts when the rows in the
+ * log fit it: every asked slot was done or left out, and there is no slot or row that this plan does not have.
+ */
 export function askedDone(input: AskedInput): AskedDone | undefined {
-  const asked = askedSlots(input).filter((s) => prescribedSets(s) > 0 && !isTimed(s));
-  if (asked.length === 0) return undefined;
-  const did = (effectiveStrengthData(input.log) ?? []).map((e) => ({ key: exerciseKey(e.exerciseId, e.exerciseName).key, sets: e.sets.filter((s) => isWorkSet(s) && s.reps > 0).length }));
+  const asked = new Map(askedSlots(input).filter((s) => prescribedSets(s) > 0 && !isTimed(s)).map((s) => [s.id, prescribedSets(s)]));
+  if (asked.size === 0) return undefined;
+  const done = new Map<string, { rows: Set<number>; sets: number }>();
+  for (const e of effectiveStrengthData(input.log) ?? []) {
+    const sets = e.sets.filter((s) => isWorkSet(s) && s.reps > 0);
+    if (sets.length === 0) continue;
+    const slot = slotOf(e);
+    // Made by hand: the rows of Forge were never there.
+    if (!slot) return undefined;
+    if (isExtraSlot(slot)) continue;
+    const rows = new Set(sets.flatMap((s) => /^s(\d+)$/.exec(rowOf(s)?.[2] ?? '')?.[1] ?? []).map(Number));
+    if (!asked.has(slot) || Math.max(-1, ...rows) >= (asked.get(slot) ?? 0)) return undefined;
+    done.set(slot, { rows, sets: sets.length });
+  }
+  const leftOut = new Set((input.log.leftOut ?? []).map((f) => f.slot));
+  if ([...leftOut].some((slot) => !asked.has(slot))) return undefined;
   const short = new Map<string, number>();
-  const open = asked.filter((slot) => {
-    const at = did.findIndex((d) => d.key === exerciseKey(slot.id, slot.exerciseName).key);
-    if (at < 0) return true;
-    const [own] = did.splice(at, 1);
-    if (own.sets >= prescribedSets(slot)) return false;
-    short.set(own.key, prescribedSets(slot));
-    return true;
-  });
-  // An exercise you swapped for today has another name; what is left goes together in the order of the training.
-  const missing = open.filter((slot) => {
-    const found = did.findIndex((d) => d.sets >= prescribedSets(slot));
-    if (found < 0) return true;
-    did.splice(found, 1);
-    return false;
-  });
-  return { full: asked.length - missing.length, total: asked.length, short };
+  let full = 0;
+  for (const [slot, sets] of asked) {
+    const own = done.get(slot);
+    if (!own && !leftOut.has(slot)) return undefined;
+    if (!own) continue;
+    if (own.rows.size === sets) full++;
+    // A set you added in the place of one of the plan cannot be told from a plan with fewer sets.
+    else if (own.sets >= sets) return undefined;
+    else short.set(slot, sets);
+  }
+  // "Lichter" can be switched off after the training opened with it, and then fewer sets were asked than here.
+  if (full < asked.size && input.settings.legEaseDays?.some((d) => d.plannedSessionId === input.log.plannedSessionId)) return undefined;
+  return { full, total: asked.size, short };
 }

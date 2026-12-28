@@ -5,6 +5,7 @@ import type { RunDetail, RunLap } from '../../../models/runDetail';
 import type { PlannedSession, SessionLog } from '../../../models/training';
 import { zoneBpm } from '../../body/heartRateZones';
 import { runDetailFingerprint } from '../../running/detail/buildRunDetail';
+import { coachReaction } from '../../today/coach';
 import { EASY_JUDGE_ADVICE } from '../../running/easyRunVerdict';
 
 // Everything here is made up. A Wednesday.
@@ -256,7 +257,8 @@ describe('strength', () => {
   const asks = (name: string, sets = 3) => ({ id: name, exerciseName: name, sets, reps: '8', priority: 'core' });
   const plain = templates.map((t) => (t.id === 'tpl_upper_a' ? { ...t, exercises: [asks('Bankdrukken'), asks('Kabelroeien')] as never } : t));
   const sets = (kg: number | undefined, reps = [8, 8, 8], asked: number | undefined = 8) => reps.map((r) => ({ reps: r, ...(kg !== undefined ? { weightKg: kg } : {}), ...(asked ? { repsAsked: asked } : {}) }));
-  const did = (name: string, list: ReturnType<typeof sets>, id = name) => ({ exerciseId: id, exerciseName: name, sets: list });
+  // The rows as Forge wrote them, in the slot of the training.
+  const did = (name: string, list: ReturnType<typeof sets>, id = name, slot = name) => ({ exerciseId: id, exerciseName: name, sets: list.map((s, i) => ({ ...s, rowId: `${slot}:s${i}` })) });
   const both = (press: number, row: number) => [did('Bankdrukken', sets(press)), did('Kabelroeien', sets(row, [8, 8, 7]))];
   const before = log('tpl_upper_a', { completedDate: '2026-10-14', completedAt: '2026-10-14T10:00:00Z', strengthData: both(60, 50) as never });
   const now = (extra: Partial<SessionLog> = {}) => log('tpl_upper_a', { durationMinutes: 52, plannedSessionId: 'p1', strengthData: both(62.5, 50) as never, ...extra });
@@ -281,11 +283,11 @@ describe('strength', () => {
     const some = now({ strengthData: [did('Bankdrukken', sets(60)), did('Kabelroeien', sets(50, [8]))] as never });
     expect(show(some).verdict).toEqual({ tone: 'plain', title: '1 van 2 oefeningen helemaal gedaan', text: '4 sets · 52 minuten' });
     expect(show(some).sets?.map((r) => r.asked)).toEqual(['3 × 8', '1 van 3 sets']);
-    const one = now({ strengthData: [did('Bankdrukken', sets(60, [8]))] as never });
+    const one = now({ strengthData: [did('Bankdrukken', sets(60, [8]))] as never, leftOut: [{ slot: 'Kabelroeien', name: 'Kabelroeien' }] });
     expect(show(one).verdict).toMatchObject({ tone: 'plain', title: 'Een deel gedaan' });
   });
   it('an exercise swapped for today still fills its place', () => {
-    const swapped = now({ strengthData: [did('Bankdrukken', sets(60)), did('Iets anders', sets(20))] as never });
+    const swapped = now({ strengthData: [did('Bankdrukken', sets(60)), did('Iets anders', sets(20), 'Iets anders', 'Kabelroeien')] as never });
     expect(show(swapped).verdict.title).toBe('Alles gedaan');
   });
   it('without knowing what was asked it only counts, and names the exercises once', () => {
@@ -295,7 +297,40 @@ describe('strength', () => {
     expect(show(now({ source: 'macrofactor' as never })).verdict.title).toMatch(/^6 sets gedaan/);
   });
   it('an exercise you left out is not everything', () => {
-    expect(show(now({ leftOut: [{ slot: 'c', name: 'Derde' }] })).verdict).toMatchObject({ tone: 'plain', title: '1 van 2 oefeningen helemaal gedaan' });
+    const l = now({ strengthData: [did('Bankdrukken', sets(60))] as never, leftOut: [{ slot: 'Kabelroeien', name: 'Kabelroeien' }] });
+    expect(show(l).verdict).toMatchObject({ tone: 'plain', title: '1 van 2 oefeningen helemaal gedaan' });
+  });
+  it('an extra exercise never fills the place of one you did a part of', () => {
+    const extra = did('Extra', sets(20, [8, 8, 8, 8, 8]), 'Extra', 'erbij:curl');
+    const s = show(now({ strengthData: [did('Bankdrukken', sets(60)), did('Kabelroeien', sets(50, [8])), extra] as never }));
+    expect(s.verdict.title).toBe('1 van 2 oefeningen helemaal gedaan');
+    expect(s.sets?.map((r) => r.asked)).toEqual(['3 × 8', '1 van 3 sets', '5 × 8']);
+  });
+  it('a log that does not fit the plan only counts its sets', () => {
+    const neutral = /^\d+ sets? gedaan/;
+    const bench = did('Bankdrukken', sets(60));
+    // An asked exercise that was neither done nor left out: Forge did not show it.
+    expect(show(now({ strengthData: [bench] as never })).verdict.title).toMatch(neutral);
+    // A slot, or a row, that this plan does not have.
+    expect(show(now({ strengthData: [bench, did('Kabelroeien', sets(50)), did('Derde', sets(20))] as never })).verdict.title).toMatch(neutral);
+    expect(show(now({ strengthData: [bench, did('Kabelroeien', sets(50, [8, 8, 8, 8]))] as never })).verdict.title).toMatch(neutral);
+    // Made by hand: nobody saw the plan of Forge.
+    const byHand = both(60, 50).map((e) => ({ ...e, sets: e.sets.map(({ rowId: _r, ...s }) => { void _r; return s; }) }));
+    expect(show(now({ strengthData: byHand as never })).verdict).toMatchObject({ tone: 'plain', title: '6 sets gedaan' });
+  });
+  it('never says that everything is done above a row that is short, or with something left out', () => {
+    const data = [0, 1, 2, 3, 4].flatMap((a) => [0, 1, 2, 3, 4].flatMap((b) => [0, 5].map((c) => ({ a, b, c }))));
+    for (const { a, b, c } of data) {
+      const strengthData = ([['Bankdrukken', a], ['Kabelroeien', b], ['erbij:curl', c]] as const).filter(([, k]) => k > 0).map(([slot, k]) => did(slot, sets(50, Array(k).fill(8)), slot, slot));
+      for (const leftOut of [undefined, [...(a ? [] : ['Bankdrukken']), ...(b ? [] : ['Kabelroeien'])].map((slot) => ({ slot, name: slot }))]) {
+        const s = show(now({ strengthData: strengthData as never, ...(leftOut?.length ? { leftOut } : {}) }));
+        if (s.verdict.title.startsWith('Alles gedaan')) {
+          expect(s.sets?.some((r) => / van /.test(r.asked ?? ''))).toBe(false);
+          expect(leftOut?.length ?? 0).toBe(0);
+          expect([a, b]).toEqual([3, 3]);
+        }
+      }
+    }
   });
   it('less help is heavier, more help is not', () => {
     const chins = (kg: number, over: Partial<SessionLog> = {}) => now({ strengthData: [did('Optrekken met hulp', sets(kg), 'assisted-pull-up')] as never, ...over });
@@ -351,6 +386,27 @@ describe('tomorrow', () => {
   it('a training that spares the legs can go on with tired ones', () => {
     expect(verdict(heavy, 'tpl_upper_a')?.kind).toBe('go');
   });
+  it('two trainings the planner keeps apart: never just go on, also with a low index', () => {
+    // Heavy enough legs to clash by the spacing rules, not by the index.
+    const legs = log('tpl_lower_a', { durationMinutes: 45, rpe: 7, strengthData: [{ exerciseId: 'a', exerciseName: 'Squat', sets: [1, 2, 3].map(() => ({ reps: 6, weightKg: 80, rir: 3 })) }] as never });
+    for (const id of ['tpl_lower_a', 'tpl_lower_b', 'tpl_intervals']) {
+      for (const l of [legs, { ...legs, plannedSessionId: 'p1' }]) expect(verdict([l], id)).toEqual({ kind: 'notFresh', title: `Je benen zijn morgen nog niet fris voor ${templates.find((t) => t.id === id)?.name}.` });
+    }
+    // Upper body twice is no matter of the legs, so it says nothing.
+    expect(verdict([log('tpl_upper_a', { durationMinutes: 45 })], 'tpl_upper_b')?.kind).not.toBe('go');
+  });
+  it('it felt worse or much heavier than asked: easy, and nothing when the coach says so already', () => {
+    const plannedSessions = [plan('p2', 'tpl_easy_run', TOMORROW)];
+    for (const felt of [{ subjectiveFeel: 'worse' as const }, { rpe: 9 }]) {
+      const bad = { ...l, ...felt };
+      expect(screen(bad, { plannedSessions }).tomorrow?.verdict?.kind).toBe('easy');
+      const coachNote = coachReaction(bad, templates.find((t) => t.id === l.templateId), program);
+      const s = screen(bad, { plannedSessions, coachNote });
+      expect(s.tomorrow?.sessions).toHaveLength(1);
+      expect(s.tomorrow?.verdict).toBeUndefined();
+    }
+    expect(screen(l, { plannedSessions, coachNote: coachReaction(l, templates.find((t) => t.id === l.templateId), program) }).tomorrow?.verdict?.kind).toBe('go');
+  });
   it('recent pain, on this log or an earlier one: only the trainings', () => {
     const hurt = { painReports: [{ area: 'Knie' as const, score: 6 }] };
     expect(verdict([{ ...l, ...hurt }], 'tpl_easy_run')).toBeUndefined();
@@ -361,7 +417,7 @@ describe('tomorrow', () => {
   it('nothing planned is rest, with what comes after it this week', () => {
     expect(screen(l).tomorrow).toEqual({ title: 'Morgen · donderdag', sessions: [], verdict: { kind: 'rest', title: 'Morgen heb je rust.' } });
     const plannedSessions = [plan('p2', 'tpl_long_run', '2026-10-24'), plan('p3', 'tpl_easy_run', '2026-10-23', { status: 'skipped' }), plan('p4', 'tpl_easy_run', '2026-10-27')];
-    expect(screen(l, { plannedSessions }).tomorrow?.verdict?.text).toBe('Daarna Lange duurloop, zaterdag.');
+    expect(screen(l, { plannedSessions }).tomorrow?.verdict?.text).toBe('Zaterdag staat Lange duurloop klaar.');
   });
   it('is not there for a training of another day', () => {
     expect(screen({ ...l, completedDate: '2026-10-19' }).tomorrow).toBeUndefined();

@@ -6,19 +6,21 @@ import { coreText } from '../../../text/core';
 import { doneText as text } from '../../../text/doneScreen';
 import { addDays, mondayOfWeek, weekdayLongNL } from '../../../utils/dates';
 import { fatigueStatus, legFatigueOn, type FatiguePurpose, type LegFatigueInputs } from '../../body/legFatigue';
-import { hasSignificantPain } from '../../body/pain';
+import { painReports } from '../../body/pain';
 import { resolveEffectiveStressProfile } from '../../body/stressProfile';
-import { isHardRun } from '../../planning/scheduler';
+import { findHeavyConflicts, isHardRun, sharedHeavyAxes } from '../../planning/scheduler';
 import { makesHeavyLegDay } from '../../planning/strengthStart';
 import { plannedMinutesOf } from '../../planning/substitutions';
 import { hasRole } from '../../planning/templateRoles';
+import { asksCalm, feltHeavy } from '../../today/coach';
 import { isBodyweightTemplate, sportKind, type SportKind } from '../sportKind';
 import { isPlainWalk } from '../sports';
 
 export interface DoneTomorrow {
   title: string;
   sessions: { id: string; name: string; note: string; sport: SportKind; bodyweight: boolean }[];
-  /** Absent with recent pain: then nothing here says that you can go on. */
+  /** Absent when something argues against it that has its own place: pain, a note that asks for a calm day, or two
+   * heavy trainings for the upper body. Then nothing here says that you can go on. */
   verdict?: { kind: 'go' | 'easy' | 'notFresh' | 'rest'; title: string; text?: string };
 }
 
@@ -29,6 +31,8 @@ export interface TomorrowInput {
   templates: readonly SessionTemplate[];
   program: Program | null | undefined;
   legs: LegFatigueInputs;
+  /** What the coach says about this training on the same screen. */
+  coachNote?: string;
 }
 
 // What this training asks of the legs. Undefined: an easy one, or one that spares them.
@@ -38,20 +42,41 @@ function purposeOf(t: SessionTemplate, place: string | undefined): FatiguePurpos
   return isHardRun(t) || makesHeavyLegDay(t, undefined, place) ? 'hard' : undefined;
 }
 
-function verdictOf(date: string, day: readonly { s: PlannedSession; t: SessionTemplate }[], legs: LegFatigueInputs): DoneTomorrow['verdict'] {
+type Planned = { s: PlannedSession; t: SessionTemplate };
+
+// The spacing rules of the planner, with this training on today. A clash of the upper body is no matter of the legs, and
+// then nothing is said.
+function clashOf(log: SessionLog, date: string, { s, t }: Planned, templates: readonly SessionTemplate[]): 'legs' | 'other' | undefined {
+  const id = log.plannedSessionId ?? log.id;
+  const byId = new Map(templates.map((x) => [x.id, x]));
+  const done: PlannedSession = { ...s, id, templateId: log.templateId, scheduledDate: log.completedDate, status: 'planned' };
+  const own = byId.get(log.templateId);
+  if (!own || findHeavyConflicts(s.id, t, date, [done, s], byId, [{ ...log, plannedSessionId: id }]).length === 0) return undefined;
+  const shared = sharedHeavyAxes(own, t);
+  return shared.length === 0 || shared.includes('lowerBodyLoad') ? 'legs' : 'other';
+}
+
+function verdictOf({ log, templates, program, legs, coachNote }: TomorrowInput, date: string, day: readonly Planned[]): DoneTomorrow['verdict'] {
   const w = text.tomorrow;
+  // Any pain on this log has its own note, also when it is small.
+  if (painReports(log).length > 0) return undefined;
   const state = legFatigueOn(date, legs);
   if (state.painRecent) return undefined;
+  const clashes = day.map((d) => ({ t: d.t, clash: clashOf(log, date, d, templates) }));
   const asks = day.map(({ s, t }) => ({ t, purpose: purposeOf(t, legs.places?.[s.id]) }));
-  const tired = asks.find((a) => a.purpose && fatigueStatus(state, a.purpose) !== 'fris');
+  const tired = asks.find((a) => a.purpose && fatigueStatus(state, a.purpose) !== 'fris') ?? clashes.find((c) => c.clash === 'legs');
   if (tired) return { kind: 'notFresh', title: w.notFresh(tired.t.name) };
+  if (coachNote && asksCalm(coachNote)) return undefined;
+  if (feltHeavy(log, templates.find((t) => t.id === log.templateId), program)) return { kind: 'easy', title: w.easy };
   // The limit of a hard training: under it the legs are fresh enough for an easy one too.
   const onLegs = day.some(({ t }) => resolveEffectiveStressProfile(t).lowerBodyLoad !== 'none');
-  return onLegs && fatigueStatus(state, 'hard') !== 'fris' ? { kind: 'easy', title: w.easy } : { kind: 'go', title: w.go };
+  if (onLegs && fatigueStatus(state, 'hard') !== 'fris') return { kind: 'easy', title: w.easy };
+  return clashes.some((c) => c.clash) ? undefined : { kind: 'go', title: w.go };
 }
 
 /** Only for a training of today. */
-export function doneTomorrow({ log, today, plannedSessions, templates, program, legs }: TomorrowInput): DoneTomorrow | undefined {
+export function doneTomorrow(input: TomorrowInput): DoneTomorrow | undefined {
+  const { log, today, plannedSessions, templates, program, legs } = input;
   if (log.completedDate !== today) return undefined;
   const date = addDays(today, 1);
   const byId = new Map(templates.map((t) => [t.id, t]));
@@ -73,6 +98,6 @@ export function doneTomorrow({ log, today, plannedSessions, templates, program, 
     id: s.id, name: t.name, sport: sportKind(t), bodyweight: isBodyweightTemplate(t),
     note: t.type === 'strength' ? text.tomorrow.strength : coreText.minutes(plannedMinutesOf(s, t, program)),
   }));
-  const verdict = hasSignificantPain(log) ? undefined : verdictOf(date, day, legs);
+  const verdict = verdictOf(input, date, day);
   return { title, sessions, ...(verdict ? { verdict } : {}) };
 }

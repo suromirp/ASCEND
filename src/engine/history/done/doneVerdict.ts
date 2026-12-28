@@ -128,11 +128,10 @@ function strength({ log, sets, asked }: VerdictInput): DoneVerdict | undefined {
   const heavier = sets.filter((s) => s.heavier).length;
   const withHeavier = (title: string) => (heavier > 0 ? t.heavier(title, heavier) : title);
   // Without knowing what was asked nobody can say that nothing is missing, so then it only counts.
-  if (!asked) return { tone: n.leftOut > 0 ? 'plain' : 'good', title: withHeavier(t.setsDone(n.sets)), text: t.sizes(n.exercises, 0, minutes) };
-  const full = Math.min(asked.full, asked.total - n.leftOut);
-  if (full >= asked.total) return { tone: 'good', title: withHeavier(t.all), text: t.sizes(n.exercises, n.sets, minutes) };
-  if (full <= 0) return { tone: 'plain', title: t.part, text: t.sizes(n.exercises, n.sets, minutes) };
-  return { tone: 'plain', title: t.some(full, asked.total), text: t.sizes(0, n.sets, minutes) };
+  if (!asked) return { tone: 'plain', title: withHeavier(t.setsDone(n.sets)), text: t.sizes(n.exercises, 0, minutes) };
+  if (asked.full === asked.total) return { tone: 'good', title: withHeavier(t.all), text: t.sizes(n.exercises, n.sets, minutes) };
+  if (asked.full === 0) return { tone: 'plain', title: t.part, text: t.sizes(n.exercises, n.sets, minutes) };
+  return { tone: 'plain', title: t.some(asked.full, asked.total), text: t.sizes(0, n.sets, minutes) };
 }
 
 // What you did beside the plan.
