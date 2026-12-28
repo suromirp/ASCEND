@@ -2,7 +2,7 @@
 // raceBlock.ts applies it.
 
 import type { PlannedSession, SessionTemplate } from '../../models/training';
-import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
+import { addDays, daysBetween, isoWeekday, mondayOfWeek } from '../../utils/dates';
 import { isHardRun as isHardRunTemplate, isLegHeavyTemplate, testRestHours } from '../planning/scheduler';
 import { idHasRole } from '../planning/templateRoles';
 import { dayTakes } from '../week/openDays';
@@ -90,7 +90,7 @@ function beforeTestOrRace(legs: PlannedSession, backTo: PlannedSession, sessions
 // "Rust voor een test" (3 or 2 days).
 const needFor = (run: PlannedSession) => (run.templateId === TEST_TEMPLATE_ID ? testRestHours() / 24 : 2);
 
-export function swapLegsBeforeHardRuns(open: PlannedSession[], update: Map<string, PlannedSession>, byId: Map<string, SessionTemplate>, removed: Set<string>, past: PlannedSession[], today?: string, done?: ReadonlySet<string | undefined>): void {
+export function swapLegsBeforeHardRuns(open: PlannedSession[], update: Map<string, PlannedSession>, byId: Map<string, SessionTemplate>, removed: Set<string>, past: PlannedSession[], today?: string, done?: ReadonlySet<string | undefined>, restDay?: number): void {
   const now = () => open.filter((s) => !removed.has(s.id) && free(s)).map((s) => update.get(s.id) ?? s);
   const all = () => open.filter((s) => !removed.has(s.id)).map((s) => update.get(s.id) ?? s);
   const runs = all().filter(isHardRun);
@@ -142,13 +142,13 @@ export function swapLegsBeforeHardRuns(open: PlannedSession[], update: Map<strin
 
   // To a free day or one with an upper body day of the block after the test. Never the test day, never next
   // to another heavy day or hard run. A system Saturday session right after becomes the quiet run
-  // (blockQuiet, so it comes back). A day that needs no change goes first.
+  // (blockQuiet, so it comes back). A day that needs no change goes first. Your rest day stays free.
   function placeAfterTest(legs: PlannedSession, test: PlannedSession, pair: string, from: string): boolean {
     const week = all().filter((s) => s.id !== legs.id && s.weekStartDate === legs.weekStartDate && s.status !== 'skipped');
     const sunday = addDays(legs.weekStartDate, 6);
     const options: { day: string; partner?: PlannedSession; quiet?: PlannedSession }[] = [];
     for (let d = addDays(test.scheduledDate, 1); d <= sunday; d = addDays(d, 1)) {
-      if (!dayTakes(d, byId.get(legs.templateId))) continue;
+      if (isoWeekday(d) === restDay || !dayTakes(d, byId.get(legs.templateId))) continue;
       const there = week.filter((s) => s.scheduledDate === d && byId.get(s.templateId)?.type !== 'recovery');
       if (there.length > 1 || (there.length === 1 && !(isUpper(there[0]) && free(there[0]) && dayTakes(legs.scheduledDate, byId.get(there[0].templateId))))) continue;
       const near = (day: string) => all().filter((s) => s.id !== legs.id && s.status !== 'skipped' && s.scheduledDate === day);

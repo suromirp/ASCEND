@@ -131,6 +131,10 @@ describe('the Saturday, heavy legs before a hard run, and the first test', () =>
     expect(of('tpl_hill_intervals')).toMatchObject({ templateId: 'tpl_strides_run', blockQuiet: true });
     const settled = week('2027-02-01').map((s) => test.update.find((u) => u.id === s.id) ?? s);
     expect(applyRaceBlocks(settled, blocks, templates, newId, program).update).toEqual([]);
+    // With Friday as your rest day the legs go to Tuesday, short, and nothing comes to that Friday.
+    const calm = applyRaceBlocks(week('2027-02-01').filter((s) => s.scheduledDate !== '2027-02-05'), blocks, templates, newId, program, undefined, undefined, undefined, undefined, undefined, undefined, 5);
+    expect(calm.update.find((u) => u.id === '2027-02-01-tpl_lower_a')).toMatchObject({ scheduledDate: '2027-02-02', plannedMinutes: 45 });
+    expect(calm.update.some((u) => u.scheduledDate === '2027-02-05')).toBe(false);
     // With the setting on 48 hours Tuesday is enough: the swap as before, full length.
     const at48 = withTestRestHours(48, () => applyRaceBlocks(week('2027-02-01'), blocks, templates, newId, program));
     const legs48 = at48.update.find((u) => u.id === '2027-02-01-tpl_lower_a');
