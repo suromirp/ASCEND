@@ -22,7 +22,7 @@ stronger body, or a multi-day trek through the Alps with a pack on your back.
 - **Forge.** Strength training with a target for every set, based on what you lifted before. Two exercises can go in turns as a superset. An exercise you left out comes back later that week. You correct the weights of your gym while you train.
 - **Running and mountains.** Paces from your own tests, your pace at an easy heart rate on the road apart from hills and trail, routes with elevation that fit the time of your training, a flat version when no hill is near, places near and further away with the way there in your maps app, short cues at each turn and roundabout on Android (a tone or a voice that says the metres) with your pace in the band of the training and the other ways at the next crossings on the map, also above the lock screen, your heart rate live from a Bluetooth chest strap on Android, on its own and on the zone bar of that run, and a build-up in climbing and pack weight.
 - **Ascend.** Your goal, and an honest view of how ready you are for it.
-- **Stand** and **Logbook.** Where you are now, and everything you have done. A workout counts from your watch, typed in,
+- **Stand** and **Logbook.** Whether you are going to make it: one answer with one picture or one next step, for a race, a trek, strength or a week you keep up, and also when you are ill, hurt or were away. And everything you have done. A workout counts from your watch, typed in,
   or read from a `.fit` file of any app.
 
 ## What it stands for

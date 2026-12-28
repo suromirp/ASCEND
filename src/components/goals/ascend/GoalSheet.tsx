@@ -18,7 +18,6 @@ import { formatDateNL } from '../../../utils/dates';
 import { AscentLadder } from '../AscentLadder';
 import { Icon } from '../../core/icons';
 import { MilestoneDetailSheet } from '../MilestoneDetailSheet';
-import { OnCourseCard } from '../OnCourseCard';
 import { TextButton } from '../../core/TextButton';
 import { Eyebrow, Meter, Ring } from '../../core/ui';
 import { Sheet } from '../../settings/Sheet';
@@ -145,8 +144,6 @@ export function GoalSheet({
             {readiness?.weakestSentence && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.weakestSentence}</p>}
             {readiness?.missingSentence && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.missingSentence}</p>}
             {readiness?.derivedNote && <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.derivedNote}</p>}
-
-            {goal.targetDate && goal.status === 'active' && timing.state === 'ahead' && <OnCourseCard goalName={goal.name} goalDate={goal.targetDate} />}
 
             {kind && isTrekGoal(kind) && <JourneyRows goalId={goal.id} onNavigate={(to) => { pending.current = { to }; close(); }} />}
 

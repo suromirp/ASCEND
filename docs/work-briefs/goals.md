@@ -16,6 +16,7 @@ The Ascend tab as goals and how far you are: order, labels, conflicts, readiness
 - `engine/goals/goalClosing.ts#closingRow` closing a goal, with `engine/goals/goalClosingState.ts#awaitsClosing`
 - `engine/route/trekShelter.ts#needsShelterCheck` huts, tent or both: one choice on the goal
 - `engine/goals/skillGoal.ts#clearedSkillSteps` a skill read from the logs; storage in `storage/goals/skillGoals.ts#recordSkillSteps`
+- `engine/goals/standing/goalStanding.ts#goalStanding` the one answer of Je stand; a new state gets a case in its test
 - `engine/week/yourWeek.ts#yourWeek` Je week without a goal, one ring
 - `state/goalActions.ts#useGoalActions` where goals are written
 
@@ -23,6 +24,7 @@ The Ascend tab as goals and how far you are: order, labels, conflicts, readiness
 - A new label, a goal added or changed, "In hutten" or "Met tent", or an order that shifts a conflict without a
   proposal with Akkoord.
 - A second percentage or an "x van y" for progress towards a goal: extend the engine function instead.
+- A verdict, a score or a number of days on Je stand that is not in the logs, the plan or a proposal.
 - The GR5 percentage on Je stand; it is shown on Ascend only.
 - Je week next to a goal, or a percentage in the review after a wave.
 - Changing a goal time or asking for it by default: the app only says if it is realistic.
