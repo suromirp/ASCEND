@@ -17,7 +17,7 @@ import { isRestTemplate, templateSport } from '../history/sports';
 import { freeDaysOfWeek, lockLevel, validateWeeks, type CheckInput, type Finding } from '../week/weekValidator';
 import { CONCERN_RULES, weekConcerns } from '../week/weekConcerns';
 import { planWeekFix } from '../week/weekFixProposal';
-import { twinOfMoved } from '../week/twiceInWeek';
+import { ownTurnBeside } from '../week/twiceInWeek';
 import { applyPlanChangeItems } from '../planning/proposalEngine';
 import { weatherAdvice } from '../weather/weatherSwap';
 import { restBackAdvice } from '../week/restDayBack';
@@ -487,8 +487,9 @@ function newConcernsOfEnd(end: PlannedSession[], touched: Set<string>, inputs: A
 // A training you moved into this week while its own turn stands there too: the proposal of Week, also on Vandaag.
 function twiceAdvice(inputs: AdviceInputs): Advice[] {
   const check: CheckInput = { sessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, today: inputs.asOf, restDay: inputs.restDay ?? inputs.extraSession?.restDay, program: inputs.program, dailyTimeBudget: inputs.dailyTimeBudget, sameDayPairingPreference: inputs.sameDayPairingPreference, leave: inputs.leave };
+  if (inputs.weekFixProposal === false) return [];
   const facts = { sessions: inputs.plannedSessions, logs: inputs.logs, templateById: new Map(inputs.templates.map((t) => [t.id, t])), today: inputs.asOf };
-  if (!inputs.plannedSessions.some((s) => twinOfMoved(s, facts))) return [];
+  if (!inputs.plannedSessions.some((s) => ownTurnBeside(s, facts))) return [];
   return weekConcerns(check, inputs.asOf).filter((c) => c.rule === 'TWICE').map((c) => planWeekFix(check, c, inputs.asOf)).filter((a): a is Advice => !!a);
 }
 

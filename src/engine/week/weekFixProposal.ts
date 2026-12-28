@@ -23,6 +23,7 @@ import { plannedMinutesOf, withFixedMinutesOf } from '../planning/substitutions'
 import { countedBudget } from './timeBudget';
 import { ownLength } from './madeShort';
 import { dayTakes } from './openDays';
+import { inDutch } from '../../text/language';
 
 const SOURCE = ['engine/weekFixProposal.ts'];
 const MAX_OPTIONS = 3;
@@ -52,6 +53,14 @@ export function weekFixId(concern: WeekConcern, sessions: PlannedSession[]): str
  * proposals never pull the same training two ways.
  */
 export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart: string, avoid: ReadonlySet<string> = new Set()): Advice | null {
+  // Dutch, whatever the language of the app: the proposal is stored, and so are the words of the concern in it.
+  return inDutch(() => {
+    const dutch = concern.rule === 'TWICE' ? weekConcerns(input, weekStart).find((c) => c.key === concern.key) : undefined;
+    return planInDutch(input, dutch ?? concern, weekStart, avoid);
+  });
+}
+
+function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string, avoid: ReadonlySet<string>): Advice | null {
   // Week also shows legs that are not fresh for a test of next week (`weekConcerns.ts`); the test moves in its own week.
   const monday = mondayOfWeek(concern.rule === 'TEST-FRESH' ? concern.finding.date : weekStart);
   const byTemplate = new Map(input.templates.map((t) => [t.id, t]));
@@ -241,7 +250,9 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
     }
     case 'TWICE': {
       const [subject, twin] = concern.finding.sessionIds.map(sessionById);
-      if (subject && twin && level(subject) === 1) push([{ id: subject.id, from: subject.scheduledDate, removed: true, keeps: twin.id }]);
+      // A turn that is done is not kept but past, so the sentence leaves it out.
+      const ahead = twin && !input.logs.some((l) => l.plannedSessionId === twin.id);
+      if (subject && twin && level(subject) === 1) push([{ id: subject.id, from: subject.scheduledDate, removed: true, ...(ahead ? { keeps: twin.id } : {}) }]);
       break;
     }
     case 'ONE-LONG': {

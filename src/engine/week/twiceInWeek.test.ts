@@ -5,13 +5,14 @@ import { mondayOfWeek } from '../../utils/dates';
 import { computeAdvice } from '../today/adviceEngine';
 import { catchUpRows } from './catchUp';
 import { suggestMoveDates } from './moveSuggestions';
-import { twiceAsk, twinOfMoved } from './twiceInWeek';
+import { ownTurnBeside, twiceAfterMove } from './twiceInWeek';
 import { weekConcerns } from './weekConcerns';
 import { askOfSuggestion } from './weekDrag';
 import { planWeekFix } from './weekFixProposal';
 import { repairWeeks } from './weekRepair';
 
-const { templates, program } = buildDefaultProgramData();
+const { templates, program: made } = buildDefaultProgramData();
+const program = { ...made, startDate: '2026-09-07' };
 const templateById = new Map(templates.map((t) => [t.id, t]));
 // The first Saturday went by without its training, and the next Saturday has its own.
 const TODAY = '2026-10-05';
@@ -19,6 +20,7 @@ const YOURS = { by: 'user' as const, at: '2026-10-05T08:00:00.000Z' };
 const row = (id: string, templateId: string, date: string, extra: Partial<PlannedSession> = {}): PlannedSession => ({ id, templateId, scheduledDate: date, weekStartDate: mondayOfWeek(date), status: 'planned', order: 0, ...extra });
 const missed = row('old', 'tpl_upper_b', '2026-10-03');
 const plan = [missed, row('easy', 'tpl_easy_run', '2026-10-05'), row('lower', 'tpl_lower_a', '2026-10-06'), row('own', 'tpl_upper_b', '2026-10-10'), row('long', 'tpl_long_run', '2026-10-11')];
+const twiceAsk = (...args: Parameters<typeof twiceAfterMove>) => twiceAfterMove(...args)?.ask;
 const facts = (sessions = plan, logs: SessionLog[] = []) => ({ sessions, logs, templateById, today: TODAY });
 const moved = (lock: PlannedSession['lock'] = YOURS) => { const { skipped, added } = catchUpRows(missed, '2026-10-08', lock!, 'extra'); return [skipped, added, ...plan.slice(1)]; };
 const check = (sessions: PlannedSession[]) => ({ sessions, logs: [], templates, today: TODAY, program });
@@ -37,7 +39,7 @@ describe('the same training twice in a week', () => {
     const past = plan.map((s) => (s.id === 'own' ? { ...s, scheduledDate: '2026-10-04', weekStartDate: '2026-09-28' } : s));
     const back = row('next', 'tpl_upper_b', '2026-10-17');
     expect(twiceAsk(back, '2026-10-04', facts(past))).toBeUndefined();
-    expect(twiceAsk(back, '2026-10-04', facts(past, [{ id: 'l', plannedSessionId: 'own' } as SessionLog]))).toContain('zondag 4');
+    expect(twiceAsk(back, '2026-10-04', facts(past, [{ id: 'l', plannedSessionId: 'own', completedDate: '2026-10-04' } as SessionLog]))).toContain('zondag 4');
   });
 
   it('a suggested day says so and asks as well', () => {
@@ -55,7 +57,7 @@ describe('the same training twice in a week', () => {
   it('Week and Vandaag propose to take the moved one out, and keep the one of the plan', () => {
     const [concern, ...more] = weekConcerns(check(moved()), TODAY).filter((c) => c.rule === 'TWICE');
     expect(more).toEqual([]);
-    expect(concern).toMatchObject({ headline: 'Er staat een extra Bovenlichaam B in deze week.', fact: 'Je doet hem nu op donderdag 8 en op zaterdag 10.', notes: { extra: 'ook al op zaterdag 10' } });
+    expect(concern).toMatchObject({ headline: 'Er staat een extra Bovenlichaam B in deze week.', fact: 'Hij staat op donderdag 8 en zaterdag 10.', notes: { extra: 'ook al op zaterdag 10' } });
     const fix = planWeekFix(check(moved()), concern, TODAY)!;
     expect(fix.proposal!.changes).toEqual([expect.objectContaining({ plannedSessionId: 'extra', action: 'remove' })]);
     expect(fix.effect).toContain('zaterdag 10');
@@ -66,8 +68,60 @@ describe('the same training twice in a week', () => {
   });
 
   it('nothing for a move that ASCEND proposed, and the planning never takes it out by itself', () => {
-    expect(twinOfMoved(moved({ ...YOURS, by: 'proposal' })[1], facts(moved({ ...YOURS, by: 'proposal' })))).toBeUndefined();
+    expect(ownTurnBeside(moved({ ...YOURS, by: 'proposal' })[1], facts(moved({ ...YOURS, by: 'proposal' })))).toBeUndefined();
+    // Your lock on a move of ASCEND, after a drag inside the week.
+    const dragged = [...plan.slice(1), row('app', 'tpl_upper_b', '2026-10-08', { status: 'moved', lock: YOURS, movedFromDate: '2026-10-03' })];
+    expect(advice(dragged)).toEqual([]);
     expect(advice(plan)).toEqual([]);
     expect(repairWeeks(check(moved())).sessions.some((s) => s.id === 'extra' && s.status !== 'skipped')).toBe(true);
+  });
+
+  const log = (id: string, plannedSessionId: string, completedDate: string) => ({ id, plannedSessionId, templateId: 'tpl_upper_b', type: 'strength', completedDate, durationMinutes: 60, completedVariant: 'full' }) as unknown as SessionLog;
+  const twice = (sessions: PlannedSession[], logs: SessionLog[] = [], today = TODAY) => weekConcerns({ ...check(sessions), logs, today }, TODAY).filter((c) => c.rule === 'TWICE');
+
+  it('two moved ones beside the turn of the week give a proposal each, and name every day', () => {
+    const second = catchUpRows(row('old2', 'tpl_upper_b', '2026-10-02'), '2026-10-06', YOURS, 'extra2').added;
+    const all = [...moved(), second];
+    const concerns = twice(all);
+    expect(concerns.map((c) => c.fact)).toEqual(Array(2).fill('Hij staat op dinsdag 6, donderdag 8 en zaterdag 10.'));
+    const fixes = concerns.map((c) => planWeekFix(check(all), c, TODAY)!);
+    expect(new Set(fixes.map((f) => f.id)).size).toBe(2);
+    for (const f of fixes) expect(f.effect).toContain('Je houdt de bovenlichaam B op zaterdag 10.');
+  });
+
+  it('a turn done on another day counts on that day, and the sentence says it is done', () => {
+    const logs = [log('l', 'own', '2026-10-07')];
+    expect(twiceAsk(missed, '2026-10-09', { ...facts(), logs })).toBe('Bovenlichaam B deed je die week al op woensdag 7. Deze komt er dan bovenop.');
+    const [concern] = twice(moved(), logs, '2026-10-08');
+    expect(concern).toMatchObject({ fact: 'Je deed hem al op woensdag 7 en hij staat nog op donderdag 8.', notes: { extra: 'al gedaan op woensdag 7' } });
+    expect(planWeekFix({ ...check(moved()), logs, today: '2026-10-08' }, concern, TODAY)!.effect).not.toContain('Je houdt');
+  });
+
+  it('on the day of its own turn there is one concern with a proposal, not a second one about spacing', () => {
+    const { skipped, added } = catchUpRows(missed, '2026-10-10', YOURS, 'extra');
+    const concerns = weekConcerns(check([skipped, added, ...plan.slice(1)]), TODAY);
+    expect(concerns.map((c) => c.rule)).toEqual(['TWICE']);
+    expect(concerns[0].fact).toBe('Hij staat twee keer op zaterdag 10.');
+  });
+
+  it('never about a test or race, and not for a training that goes back to its own day', () => {
+    for (const id of ['tpl_race', 'tpl_test_run']) {
+      const list = [row('a', id, '2026-10-18'), row('b', id, '2026-10-11')];
+      expect(twiceAsk(list[0], '2026-10-08', facts(list))).toBeUndefined();
+    }
+    const away = row('e2', 'tpl_easy_run', '2026-10-14', { movedFromDate: '2026-10-08' });
+    expect(twiceAsk(away, '2026-10-08', facts([...plan, away]))).toBeUndefined();
+    expect(twiceAsk(away, '2026-10-09', facts([...plan, away]))).toBeDefined();
+  });
+
+  it('with the setting off Vandaag is quiet too, and Akkoord brings no new proposal for the same training', () => {
+    const input = { logs: [], plannedSessions: moved(), templates, injuries: [], program, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic' as const, respondedIds: new Set<string>(), asOf: TODAY, reentry: { choice: 'off' as const } };
+    expect(computeAdvice({ ...input, weekFixProposal: false }).filter((a) => a.ruleId === 'WEEK-CHECK')).toEqual([]);
+    const long = row('oldLong', 'tpl_long_run', '2026-10-04');
+    const { skipped, added } = catchUpRows(long, '2026-10-07', YOURS, 'extraLong');
+    const after = [skipped, { ...added, status: 'skipped' as const }, ...plan.slice(3), row('rest', 'tpl_herstel', TODAY)];
+    expect(computeAdvice({ ...input, plannedSessions: after, removedByPlanIds: new Set(['extraLong']) }).filter((a) => a.ruleId === 'SKIPPED-KEY-TO-REST')).toEqual([]);
+    // Taken out by hand it still asks, so the test sees the rule.
+    expect(computeAdvice({ ...input, plannedSessions: after }).some((a) => a.ruleId === 'SKIPPED-KEY-TO-REST')).toBe(true);
   });
 });

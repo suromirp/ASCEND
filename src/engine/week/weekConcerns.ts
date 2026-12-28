@@ -15,6 +15,7 @@ import { anySportDefinition } from '../../data/sports';
 import { sportOfLog } from '../history/sportOfLog';
 import { NO_GYM_ASK } from '../forge/exercises/noGymGuard';
 import { DAY_CAUSE_TEXT } from './dayRules';
+import { ownTurnBeside, twiceWords } from './twiceInWeek';
 
 /**
  * HARD-DAYS only occurs with a sport in the week: a fixed appointment set to Zwaar or a logged hard sport day. When
@@ -313,9 +314,11 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
         };
       }
       case 'TWICE': {
-        const text = weekText.twice;
-        const [first, second] = [a, b].map(dateOf).sort();
-        return { ...base, headline: text.headline(nameOf(a)), fact: text.fact(dayName(first), dayName(second)), title: text.title(nameOf(a)), why: text.why, notes: { [a]: text.note(dayName(dateOf(b))) } };
+        const row = byId.get(a);
+        const beside = row && ownTurnBeside(row, { sessions: input.sessions, logs: input.logs, templateById: new Map(input.templates.map((t) => [t.id, t])), today: input.today });
+        if (!beside) throw new Error(base.key);
+        const { note, ...words } = twiceWords(row, beside, nameOf(a));
+        return { ...base, ...words, notes: { [a]: note } };
       }
       case 'TEST-REST': {
         // The plain fact first: the hours between the heavy day and the test, and how many ASCEND prefers.
@@ -346,7 +349,9 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
       }
     }
   });
-  return dedupeRestNoGym(concerns);
+  // The two turns of one training are close together too; taking the extra one out solves both.
+  const twice = concerns.filter((c) => c.rule === 'TWICE').map((c) => c.finding.sessionIds);
+  return dedupeRestNoGym(concerns.filter((c) => c.rule !== 'LEG-SPACING' || !twice.some((ids) => c.finding.sessionIds.every((id) => ids.includes(id)))));
 }
 
 /**

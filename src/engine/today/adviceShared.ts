@@ -206,6 +206,8 @@ export interface AdviceInputs {
   slotDays?: Map<string, number>;
   // "Rustdag terugzetten voorstellen". Absent means on.
   restDayBack?: boolean;
+  // "Voorstel bij een probleem in de week". Absent means on.
+  weekFixProposal?: boolean;
   // "Log op een andere dag koppelen" and the pairs the user declined. A missed training that a loose log may belong
   // to gets the link proposal first, never a catch-up. Absent means on with nothing declined.
   missedLink?: { on: boolean; declined: readonly string[]; declinedOn?: Readonly<Record<string, string>>; places?: Readonly<Record<string, string>>; easyPace?: PaceRange };

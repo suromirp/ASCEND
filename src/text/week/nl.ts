@@ -61,12 +61,17 @@ export const nl = {
   // The same training once more in a week, because you moved one to it from another week.
   twice: {
     ask: (name: string, day: string) => `${name} staat die week al op ${day}. Deze komt er dan bovenop.`,
+    askDone: (name: string, day: string) => `${name} deed je die week al op ${day}. Deze komt er dan bovenop.`,
+    suggestionDone: (day: string) => `Die week al gedaan op ${day}`,
     suggestion: (day: string) => `Die week al op ${day}`,
     headline: (name: string) => `Er staat een extra ${name} in deze week.`,
-    fact: (first: string, second: string) => `Je doet hem nu op ${first} en op ${second}.`,
+    fact: (days: string) => `Hij staat op ${days}.`,
+    factOneDay: (day: string) => `Hij staat twee keer op ${day}.`,
+    factDone: (done: string, days: string) => `Je deed hem al op ${done} en hij staat nog op ${days}.`,
     title: (name: string) => `De extra ${name} weghalen`,
-    why: 'Je verplaatste deze training uit een andere week. Zonder de extra houd je meer tijd over om te herstellen.',
+    why: 'Je haalde deze training uit de week ervoor. Zonder de extra houd je meer tijd over om te herstellen.',
     note: (day: string) => `ook al op ${day}`,
+    noteDone: (day: string) => `al gedaan op ${day}`,
   },
   // A run gets another kind because the week around it changed.
   otherKind: {

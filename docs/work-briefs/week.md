@@ -141,8 +141,8 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - The chip of the target day hangs half over its top edge, never over the pill or the handle.
 
 ### Catching up, merging and topping up
-- A missed training that goes to a later day is not a moved row. It is a new row with your lock and `catchUp`, and the
-  old row is skipped. Week hides the old one; the words are Verplaatsen and Toch verplaatsen.
+- A missed training that goes to a later day is a new row with your lock and `catchUp`, and the
+  old row is skipped. Week hides the old one; it says Verplaatsen, Toch verplaatsen.
 - Every road that brings back a missed training goes through `engine/week/catchUp.ts#catchUpEligibility`, with the pause
   (`catchUpPause`) and what was merged or topped up. A road without it, such as
   `engine/body/reentry.ts#reentryCatchUp`, excludes `mergedGuestIds` and `toppedUpIds` itself.
@@ -151,10 +151,10 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - One day never gets two catch-ups. The advice brings back at most one key training
   (`engine/today/adviceWeek.ts#missedAdvice`), never beside another hard run
   (`engine/running/hardRunApart.ts#weekAccepts`), with the 48 hours read across the edge of the week.
-- Leave the rest day of tomorrow while a training of today is open
-  (`engine/today/adviceShared.ts#findRestDayToUse`). Open is what Week calls open.
-- A text about the long training, and `engine/week/restDayBack.ts`, read the focus from `engine/planning/keySession.ts`.
-- The same training twice in a week after a move of yours: `twiceInWeek.ts` asks first, TWICE proposes to drop it.
+- Leave the rest day of tomorrow while a training of today is open, as in Week (`adviceShared.ts#findRestDayToUse`).
+- A text about the long training, and `engine/week/restDayBack.ts`, read the focus from `keySession.ts`.
+- Moved to a week that has the training already: `twiceInWeek.ts` asks, and TWICE proposes to drop a catch-up. A lock
+  with `movedFromDate` does not say who chose.
 - The catch-up advice title names days, never its own number: it looks three days back, the row at the whole week.
 
 ### Planning the week again
