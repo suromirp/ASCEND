@@ -52,6 +52,16 @@ export interface DoneScreenInput extends Omit<CompletionInputs, 'logIds' | 'mile
   series: SeriesState;
   /** The test still waits for "Telt mee". */
   testWaits: boolean;
+  /** A done training opened again later. */
+  lookBack?: boolean;
+}
+
+// A newer run of the same template or kind: then the advice for next time may be out of date.
+function hasNewer(log: SessionLog, { logs, templates }: DoneScreenInput): boolean {
+  const kind = runKindOf(log, templates);
+  return logs.some((l) => l.id !== log.id
+    && (l.completedDate > log.completedDate || (l.completedDate === log.completedDate && l.completedAt > log.completedAt))
+    && (l.templateId === log.templateId || (kind !== 'other' && logSport(l) === 'running' && runKindOf(l, templates) === kind)));
 }
 
 function usableDetail(log: SessionLog): RunDetail | undefined {
@@ -132,7 +142,8 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
 
   const pain = hasSignificantPain(log);
   const zoneTop = zone === 2 ? bpm?.[1] : undefined;
-  const next = isRun
+  const outdated = !!input.lookBack && isRun && hasNewer(log, input);
+  const next = isRun && !outdated
     ? nextTime({ kind, rd, paceSecKm: logNumbers(log).paceSecKm, zoneTop, band: input.easyPace, pain })
     : undefined;
   const chart = rd && doneChart({
@@ -172,7 +183,7 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
     repeats,
     ...(sets.length > 0 ? { sets } : {}),
     next: nextTile(next, input.title, zone),
-    nextWaits: line === 'loading' && isRun && !pain && (kind === 'blocks' || ((kind === 'easy' || kind === 'long') && zoneTop !== undefined)),
+    nextWaits: line === 'loading' && isRun && !outdated && !pain && (kind === 'blocks' || ((kind === 'easy' || kind === 'long') && zoneTop !== undefined)),
     road: doneRoad(input),
     tomorrow: doneTomorrow(input),
   };

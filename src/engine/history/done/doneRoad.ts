@@ -50,8 +50,11 @@ export interface RoadInput extends Pick<CompletionInputs, 'logs' | 'templates' |
 const MAX_BARS = 44;
 const PAST_WEEKS = 9;
 const MIN_PAST_WEEKS = 2;
-// Labels under the bars closer than this share of the width would touch.
+// Week labels under a strength block closer than this share of the width would touch, and one this near the end
+// does not fit.
 const AXIS_ROOM = 0.13;
+// The same for the shorter month names; a whole month is always wider than this, also on the longest road.
+const MONTH_ROOM = 0.1;
 // The pace that turns planned minutes into km is the middle one of this many last runs.
 const PACE_RUNS = 8;
 
@@ -89,6 +92,30 @@ function measureOf(unit: RoadUnit, cycling: boolean, input: RoadInput): Measure 
   };
 }
 
+type Axis = { at: number; text: string }[];
+
+function blockAxis(count: number): Axis {
+  const axis: Axis = [];
+  for (let i = 0; i < count; i++) {
+    const place = i / count;
+    if ((axis.length > 0 && place - axis[axis.length - 1].at < AXIS_ROOM * 1.6) || place > 1 - AXIS_ROOM) continue;
+    axis.push({ at: place, text: text.road.blockWeek(i + 1) });
+  }
+  return axis;
+}
+
+// Every month at the week that holds its first day. The month the road starts in the middle of gives way when its name
+// would touch the next one.
+function monthAxis(weeks: readonly string[]): Axis {
+  const name = (date: string) => coreText.monthsShort[Number(date.slice(5, 7)) - 1];
+  const axis = weeks.flatMap((week, i) => {
+    const last = addDays(week, 6);
+    return week.endsWith('-01') || week.slice(5, 7) !== last.slice(5, 7) ? [{ at: i / weeks.length, text: name(last) }] : [];
+  });
+  if (axis.length > 0 && axis[0].at < MONTH_ROOM) return axis;
+  return [{ at: 0, text: name(weeks[0]) }, ...axis];
+}
+
 function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: string, count: number, flag: string | undefined, blockWeek: boolean): DoneRoad['bars'] {
   const { logs, plannedSessions, templates, today } = input;
   const byId = new Map(templates.map((t) => [t.id, t]));
@@ -114,14 +141,8 @@ function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: strin
   const top = Math.max(...rows.map((r) => r.done + r.planned));
   if (!(top > 0)) return undefined;
   const list = rows.map((r) => ({ week: r.week, done: r.done / top, planned: r.planned / top, now: r.week === now, ...(r.test && unit === 'km' ? { test: r.test } : {}) }));
-  const axis: { at: number; text: string }[] = [];
-  rows.forEach((r, i) => {
-    const place = i / count;
-    const month = Number(r.week.slice(5, 7));
-    const starts = blockWeek || i === 0 || month !== Number(rows[i - 1].week.slice(5, 7));
-    if (!starts || (axis.length > 0 && place - axis[axis.length - 1].at < AXIS_ROOM * (blockWeek ? 1.6 : 1)) || place > 1 - AXIS_ROOM) return;
-    axis.push({ at: place, text: blockWeek ? text.road.blockWeek(i + 1) : coreText.monthsShort[month - 1] });
-  });
+  const weeks = rows.map((r) => r.week);
+  const axis = blockWeek ? blockAxis(count) : monthAxis(weeks);
   return { list, unit: text.road.unit[unit], hasTests: list.some((b) => b.test), axis, ...(flag ? { flag: { at: 1, text: flag } } : {}), label: text.road.label(count) };
 }
 

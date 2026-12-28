@@ -49,6 +49,7 @@ export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean
       log, title, coachNote, logs: sessionLogs, templates, program, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today,
       strategies: strengthProgramStrategies, settings, hr: settings.heartRate, judge: resolveEasyJudge(settings), easyPace, detailsOn, series,
       testWaits: standing === 'pending' || standing === 'held',
+      lookBack,
     });
-  }, [log, title, coachNote, sessionLogs, templates, program, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, strengthProgramStrategies, settings, easyPace, detailsOn, series]);
+  }, [log, title, coachNote, sessionLogs, templates, program, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, strengthProgramStrategies, settings, easyPace, detailsOn, series, lookBack]);
 }
