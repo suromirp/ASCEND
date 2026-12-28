@@ -15,6 +15,7 @@ import type { FirstPlanText } from '../../engine/planning/firstPlan';
 import type { DurationScope } from '../../engine/planning/substitutions';
 import type { LongRunWeek } from '../../engine/running/raceBuildUpOffer';
 import type { RaceLeadIn } from '../../engine/running/raceLeadIn';
+import type { ProposalPoint } from '../../engine/running/steadyRuns';
 import type { PlannedHike } from '../../engine/planning/trekRoute';
 import type { RoadPart } from './roadPlan';
 import type { WeekendPart } from './weekendConsent';
@@ -101,6 +102,8 @@ export interface HorizonPlan extends WeekendPart, RoadPart {
   road?: PlannedHike[];
   programAfter?: Program; // As it is after "Akkoord", because the minutes depend on it.
   longRuns?: LongRunWeek[]; // Toward your races, for the picture in a proposal about them.
+  // What changes with the mark and the source of the rule behind it, above the list.
+  points?: ProposalPoint[];
   // One sentence about the hikes of a beginner that get another length, beside the summary.
   hikes?: string;
 }

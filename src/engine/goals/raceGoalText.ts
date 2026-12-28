@@ -6,7 +6,8 @@ import { addDays, formatWeekdayDayMonthNL, daysBetween, mondayOfWeek } from '../
 import { goalKindOf } from './goalLabels';
 import { noBuildUpText } from './goalRunway';
 import { mainGoal } from './mainGoal';
-import { TEST_WEEKS_BEFORE_RACE, raceBlocks, testWeeksOf } from '../running/raceBlock';
+import { raceBlocks, testWeeksOf } from '../running/raceBlock';
+import { TEST_WEEKS_BEFORE_RACE } from '../running/runKinds';
 import { raceBuildUpConsent } from '../running/raceBuildUp';
 import { blockTempoFrom } from '../running/ladderRaces';
 import { raceLadderEnd } from '../today/calmStart';
