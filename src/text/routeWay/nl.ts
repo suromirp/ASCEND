@@ -92,8 +92,6 @@ export const nl = {
     noNetwork: 'Je telefoon had geen netwerk.',
     shortStart: (km: string) => `${km} km, korter dan`,
     double: (share: string) => `${share}% dubbel`,
-    savedAs: (name: string, label: string) => `Opgeslagen als ${name} in ${label}.`,
-    downloaded: (name: string) => `Gedownload als ${name}.`,
   },
 
   proposal: {
@@ -248,6 +246,8 @@ export const nl = {
     stepWatch: 'Op je horloge: kies Hardlopen, dan Navigatie, Koersen.',
     needsNet: 'Dat vraagt internet.',
     saveLost: 'Opslaan lukte niet. Probeer het nog eens.',
+    fileOpen: 'Het deelvenster is geopend. Kies daar Bewaar in Bestanden.',
+    fileShared: 'Je route is doorgegeven. Koos je Bewaar in Bestanden, dan staat hij daar.',
     inFolder: (name: string, folder: string) => `Opgeslagen als ${name} in ${folder}.`,
     downloaded: (name: string) => `Gedownload als ${name}.`,
   },

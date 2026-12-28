@@ -55,9 +55,15 @@ async function registerSync(reg: Registration): Promise<boolean> {
   }
 }
 
+// Without a server the browser can only show a notice by waking the app itself (Periodic Background Sync). A browser
+// without that, as on an iPhone, never shows one, so there is no permission to ask for either.
+export function canWakeInBackground(): boolean {
+  return typeof ServiceWorkerRegistration !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype;
+}
+
 /** Call this from a tap: permission first, then the sync. The answer says why it failed, so the row can tell. */
 export async function enableMorningNotice(): Promise<'ok' | 'denied' | 'no_background' | 'sync_refused'> {
-  if (typeof Notification === 'undefined') return 'no_background';
+  if (typeof Notification === 'undefined' || !canWakeInBackground()) return 'no_background';
   const asked = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
   if (asked !== 'granted') return 'denied';
   const reg = await registration();

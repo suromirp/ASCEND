@@ -6,6 +6,7 @@
 import { Capacitor } from '@capacitor/core';
 import { CREATINE_NOTICE_IDS } from '../engine/core/creatine';
 import { MORNING_NOTICE_IDS, NOTICE_CHANNELS, WEEK_NOTICE_ID, type DevicePermissions, type PermissionState, type ScheduledNotice } from '../engine/core/deviceNotices';
+import { canWakeInBackground } from '../utils/morningNotice';
 import { withTimeout } from '../utils/withTimeout';
 
 export interface NotificationPort {
@@ -37,7 +38,7 @@ function browserPermission(): PermissionState {
 export const browserPort: NotificationPort = {
   timed: false,
   async permissions() {
-    return { timed: false, notifications: browserPermission(), exactAlarm: 'unavailable', healthConnect: 'unavailable' };
+    return { timed: false, notifications: canWakeInBackground() ? browserPermission() : 'unavailable', exactAlarm: 'unavailable', healthConnect: 'unavailable' };
   },
   async requestNotifications() {
     if (typeof Notification === 'undefined') return 'unavailable';
