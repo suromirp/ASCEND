@@ -11,6 +11,7 @@ import { isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { raceBlocks } from '../../engine/running/raceBlock';
 import { acceptedLeadIn, isRunTemplate, type RaceLeadIn } from '../../engine/running/raceLeadIn';
 import { raceAdviceChange, raceLeadInAdvice, steadyOfferId } from '../../engine/running/raceLeadInOffer';
+import { setOpenDays } from '../../engine/week/openDays';
 import { steadyDays } from '../../engine/running/steadyRuns';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek } from '../../utils/dates';
@@ -221,6 +222,17 @@ describe('better days for the runs toward a race', () => {
     const day = (preferredMinutes: number) => ({ preferredMinutes, softFlexMinutes: 0 });
     await GoalEngineConfigRepo.set({ ...config, availability: { ...config.availability, dailyTimeBudgetEnabled: true, dailyTimeBudget: { mon: day(120), tue: day(120), wed: day(120), thu: day(20), fri: day(120), sat: day(120), sun: day(120) } } });
     expect((await offers()).flatMap((o) => o.raceMoves!).map((m) => isoWeekday(m.toDate!))).not.toContain(4);
+  });
+
+  it('never moves a run to a day you switched off', async () => {
+    await agreedBefore();
+    const days = async () => (await offers()).flatMap((o) => o.raceMoves!).map((m) => isoWeekday(m.toDate!));
+    expect(await days()).toContain(4);
+    const config = (await GoalEngineConfigRepo.get())!;
+    const availability = { ...config.availability, allowedDays: config.availability.allowedDays.filter((d) => d !== 'thu') };
+    expect(availability.allowedDays).toHaveLength(config.availability.allowedDays.length - 1);
+    setOpenDays(availability);
+    expect(await days()).not.toContain(4);
   });
 
   it('halfway a preparation what you ran keeps its blocks, and the last run never gets further from the race', async () => {

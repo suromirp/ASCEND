@@ -247,9 +247,9 @@ a pause and planning without a goal.
 
 ### Durations and the start
 - The beginner ladder comes after the amount per kind in `resolveEffectiveFullDuration`, or Week and the proposal
-  differ. It also limits the recovery walk and the recovery run.
-- The limit after the beginner start has three branches: a log from the start, a log of your own, no log. Test a new rule on
-  the week the first own log arrives and on the day the last log of the start leaves the 30 days.
+  differ. It also limits the recovery walk and run.
+- The limit after the start has three branches: a log from the start, a log of your own, no log. Test a new rule
+  when the first own log arrives and when the last log of the start leaves the 30 days.
 - Return weeks count from before the pause (`maximaBefore`).
 - `afterStartStep` adds at least 5, because 110% of 20 rounds back to 20.
 - Keep `tpl_walk_jog` and `tpl_walk_jog_long` apart, so `programLayout.ts#templateForPhase` puts back the right run after the
@@ -275,26 +275,21 @@ a pause and planning without a goal.
 - A swapped leg day keeps its quiet Saturday by its own mark (`raceBlock`): the test can go.
 - The preparation of a race (`racePrep.ts`) lies over the race block; its text comes from a simulation. A changed row
   keeps its old kind in `raceEase` after its day: open every day (`raceLeadInDaily.test.ts`).
-- The mark `steady` on that register (`steadyRuns.ts`): the run after the long one moves, the hard run follows by `cost()`.
-  Only by Akkoord on a preparation from before; there the test keeps its day.
-  `steady` equal to `from` marks a new preparation. Test: `steadyRuns.test.ts`.
-- A finder of its own for the day of a run asks the week without a gym, the time per day and the distance to the race too, not
-  only off, trek and light.
+- `steadyRuns.ts` moves the run after the long one, by Akkoord; `steady` equal to `from` is a new preparation.
 
 ### Rows that belong together
-- The route of a training hangs on the id of the planned session, not on a field in it: a swap, proposal or undo writes a
-  whole row and would lose the field. A path that makes a new id follows `catchUp.fromId`, and cleaning up reads the same
+- The route of a training hangs on the id of the planned session, not on a field: a swap, proposal or undo writes a whole
+  row. A path that makes a new id follows `catchUp.fromId`, and cleaning up reads the same
   chain (`engine/route/sessionRoute.ts#routesOfSessions`). A route never changes minutes or day.
 - A row with a merged guest (`forgeAdd`, kind merge) is heavy on the axes of both templates. Every 48-hour check after
   Akkoord reads that or drops the merge; test with the merged row, with each template alone, with
   `adviceShared.ts#leavesNextHardFresh` and in a taper.
 - Catching up and merging in one proposal read the planning with the catch-up in it
-  (`engine/today/adviceWeek.ts#missedAdvice`). The merged list counts only while the guest reads as merged
+  (`engine/today/adviceWeek.ts#missedAdvice`). The merged list counts only while the guest is merged
   (`engine/forge/session/forgeSlots.ts#SlotRow`, field `merged`).
-- A missed training that is topped up is not merged as well (`engine/history/mergeSessions.ts`, `al_bijgevuld`), and not
+- A topped-up training is not merged as well (`engine/history/mergeSessions.ts`, `al_bijgevuld`), and not
   caught up.
-- A row fixed on its own day, or put back by you, keeps `wasYours` after moving and back
-  (`engine/running/testMoveRestore.ts`).
+- A row fixed on its own day, or put back by you, keeps `wasYours` (`engine/running/testMoveRestore.ts`).
 - Phase names for a race without mountains exist only in `engine/planning/phaseNames.ts#displayProgram`. Never pass the
   program from the context to something that stores it.
 
