@@ -210,6 +210,16 @@ describe('the tiles', () => {
     expect(runPatterns(slower, { kind: 'easy' }).some((p) => p.topic === 'Hartslag')).toBe(false);
     expect(runAdvice(slower, 'easy')).toBeUndefined();
   });
+  it('claims the same pace only when the pace was the same', () => {
+    const at = (sec: number, hr: number) => run([...Array.from({ length: 7 }, (_, i) => km(i, 330, 150)), ...Array.from({ length: 5 }, (_, i) => km(i + 7, sec, hr))]);
+    const heart = (rd: RunDetail) => runTiles(rd, rd, input({ kind: 'easy' })).find((t) => t.key === 'heart')!;
+    const said = (rd: RunDetail) => runPatterns(rd, { kind: 'easy' }).find((p) => p.topic === 'Hartslag')!.text;
+    expect(heart(at(330, 164)).note).toMatch(/bij hetzelfde tempo$/);
+    expect(said(at(330, 164))).toContain('tempo ongeveer gelijk');
+    expect(heart(at(350, 154))).toMatchObject({ word: 'Liep op' });
+    expect(heart(at(350, 154)).note).toMatch(/hoger in de tweede helft$/);
+    expect(said(at(350, 154))).not.toContain('gelijk');
+  });
   it('leaves out a word about climbing that does not fit the metres beside it', () => {
     const at = (gain: number) => run(Array.from({ length: 10 }, (_, i) => km(i, 330, undefined, { gainM: gain })));
     expect(runTiles(at(15), at(4), input()).find((t) => t.key === 'climb')).toMatchObject({ word: '150 m omhoog' });

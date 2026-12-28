@@ -36,9 +36,10 @@ export function heartDrops(rd: RunDetail): { after: number; beats: number }[] {
   const seen = new Set<number>();
   const list = laps.flatMap((l, i) => {
     const after = laps.slice(0, i).filter((w) => w.kind === 'work').length;
-    if (l.kind !== 'recovery' || after === 0 || seen.has(after) || !isNum(l.hrDropFirstMinute)) return [];
+    if (l.kind !== 'recovery' || after === 0 || seen.has(after)) return [];
+    // Only the first recovery starts right after the repeat.
     seen.add(after);
-    return [{ after, beats: l.hrDropFirstMinute }];
+    return isNum(l.hrDropFirstMinute) ? [{ after, beats: l.hrDropFirstMinute }] : [];
   });
   return list.length >= 2 && sum(list.map((d) => d.beats)) >= list.length ? list : [];
 }

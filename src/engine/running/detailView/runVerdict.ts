@@ -1,6 +1,7 @@
 // Every sentence of "Run in detail" is a fact, with "kan" for meaning, never a cause or promise. It
 // reads only: the stored run detail is derived and append-only.
 
+import { heartRose, pacedAlike } from './runPatterns';
 import type { RunDetail, RunKm } from '../../../models/runDetail';
 import { formatPace } from '../aerobicTrend';
 import { isUnavailable } from '../runMetrics';
@@ -69,7 +70,7 @@ export function runVerdict(rd: RunDetail, kind: RunKind, about: 'run' | 'pace' =
   }
   if (about === 'run' && easyOrLong(kind)) {
     const drift = driftFromKms(rd, { easyOrLong: true });
-    if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) {
+    if (!isUnavailable(drift) && heartRose(drift) && pacedAlike(drift)) {
       return {
         word: 'Hartslag liep op',
         tone: 'heart',

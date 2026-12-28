@@ -14,7 +14,7 @@ import { runGainTotal } from './headline';
 import { halvesOf, heartOf, medianOf } from './halves';
 import { FORM_INFO, formSeries, type FormKey } from './runFormFacts';
 import { easyOrLong, verdictKms, type RunKind } from './runKind';
-import { DRIFT_ADVICE, heartRose, type RunAdvice, type RunPattern } from './runPatterns';
+import { DRIFT_ADVICE, heartRose, pacedAlike, type RunAdvice, type RunPattern } from './runPatterns';
 import { heartDrops, runRepeats } from './runRepeats';
 import { runVerdict, testFocusLine } from './runVerdict';
 
@@ -113,8 +113,9 @@ function heartTile(rules: RunDetail, kind: RunKind): Bare | undefined {
   const midHr = medianOf(full.map((k) => k.hrAvg));
   const midSpeed = medianOf(full.map((k) => 1 / k.paceSecKm));
   const tops = kms.map((k) => k.hrMax).filter(isNum);
+  const beatsUp = known ? Math.round(drift.secondHeartRate - drift.firstHeartRate) : 0;
   const words = rose
-    ? { word: text.heart.rose, note: text.heart.roseNote(Math.round(drift.secondHeartRate - drift.firstHeartRate)) }
+    ? { word: text.heart.rose, note: pacedAlike(drift) ? text.heart.roseNote(beatsUp) : text.heart.higher(beatsUp) }
     : known && !slowed
       ? { word: text.heart.steady, note: text.heart.meanNote(mean) }
       : { word: text.heart.mean(mean), note: !split ? undefined : d === 0 ? text.heart.same : d > 0 ? text.heart.higher(d) : text.heart.lower(-d) };

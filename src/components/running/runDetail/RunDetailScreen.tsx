@@ -132,6 +132,13 @@ function FoldingRun({ view, eyebrow, title, choice, onPick, has, toggle, onClose
   }, [end]);
   const fold = Math.min(1, (scrolled * FOLD_PER_PX) / folds);
 
+  // The row of lines folds away while you scroll, so a tap down the page first goes back to where you can see it.
+  function openLines() {
+    const folded = fold > 0.5;
+    if (folded) place.current?.closest('[role=dialog]')?.scrollTo({ top: 0 });
+    if (!folded || !chips) toggle('lines');
+  }
+
   const subject = useMemo((): ReadSubject => {
     if (spot !== null) return { kind: 'spot', spot: spotAt(rd.line, spot), sec: rd.line.timeSec[spot] };
     if (choice?.kind === 'stretch' && stretches[choice.index]) return { kind: 'piece', piece: stretches[choice.index], label: text.read.piece, timed: stretches[choice.index].timed };
@@ -153,7 +160,7 @@ function FoldingRun({ view, eyebrow, title, choice, onPick, has, toggle, onClose
     <>
       <div ref={place} className="sticky top-0 z-10 h-0">
         <div className="absolute inset-x-0 top-0">
-          <RunTop measure={measure} eyebrow={eyebrow} title={title} onBack={onClose} onLines={extras.length > 0 ? () => toggle('lines') : undefined} linesOpen={chips}>
+          <RunTop measure={measure} eyebrow={eyebrow} title={title} onBack={onClose} onLines={extras.length > 0 ? openLines : undefined} linesOpen={chips}>
             <Readout cells={runReadout(rd, subject, hr)} chosen={subject.kind !== 'whole'} />
           </RunTop>
           {chips && (

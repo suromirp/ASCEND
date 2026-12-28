@@ -42,6 +42,10 @@ const ROSE_BEATS = 3;
 export const heartRose = (d: KmDrift): boolean =>
   d.beyondNoise && d.percent > 0 && Math.round(d.secondHeartRate - d.firstHeartRate) >= ROSE_BEATS;
 
+/** Both halves went at about the same speed, from the drift and the heart rate of each. */
+export const pacedAlike = (d: KmDrift): boolean =>
+  Math.abs((1 - d.percent / 100) * (d.secondHeartRate / d.firstHeartRate) - 1) * 100 < PACING.halfPct;
+
 interface PatternContext {
   kind: RunKind;
   indoor?: boolean;
@@ -126,7 +130,7 @@ export function runPatterns(rd: RunDetail, ctx: PatternContext): RunPattern[] {
     if (!isUnavailable(drift) && heartRose(drift)) {
       out.push({
         topic: 'Hartslag',
-        text: `Je hartslag liep ${beats(drift.secondHeartRate - drift.firstHeartRate)} op terwijl je tempo ongeveer gelijk bleef. Dat kan passen bij vermoeidheid of warmte.`,
+        text: `Je hartslag liep ${beats(drift.secondHeartRate - drift.firstHeartRate)} op${pacedAlike(drift) ? ' terwijl je tempo ongeveer gelijk bleef' : ''}. Dat kan passen bij vermoeidheid of warmte.`,
         strength: drift.percent / NOISE.driftPoints,
         why: {
           compared: `Je tempo per hartslag in de tweede helft tegen de eerste, over ${drift.blockMinutes} minuten zonder de eerste tien.`,
