@@ -9,6 +9,13 @@ ZA 31 oktober
 Basis, week 1 van 4
 
 --- card 1 ---
+[button: ma] (aria: maandag, open je week)
+[button: di] (aria: dinsdag, open je week)
+[button: wo] (aria: Open Benen A (zwaar) van woensdag)
+[button: do] (aria: Open Testloop 5 km van donderdag)
+[button: vr] (aria: vrijdag, open je week)
+[button: za] (aria: zaterdag, open je week)
+[button: zo] (aria: zondag, open je week)
 
 --- card 2 ---
 Ziek

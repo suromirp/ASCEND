@@ -9,6 +9,13 @@ ZA 31 oktober
 Basis, week 1 van 4
 
 --- card 1 ---
+[button: ma] (aria: maandag, open je week)
+[button: di] (aria: dinsdag, open je week)
+[button: wo] (aria: Open Benen A (zwaar) van woensdag)
+[button: do] (aria: Open Testloop 5 km van donderdag)
+[button: vr] (aria: vrijdag, open je week)
+[button: za] (aria: zaterdag, open je week)
+[button: zo] (aria: Open Lange duurloop van zondag)
 
 --- card 2 ---
 [button: Drie loopjes per week voor je wedstrijdVoorstel wacht op je akkoord]
@@ -17,7 +24,7 @@ Basis, week 1 van 4
 Vandaag
 ### Rust of vrije dag
 Vandaag staat er niets gepland.
-Morgen: Lange duurloop, 50 min
+[button: Morgen: Lange duurloop, 50 min]
 
 --- card 4 ---
 De avond ervoor

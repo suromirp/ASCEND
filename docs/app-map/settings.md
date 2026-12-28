@@ -10,10 +10,10 @@ Meer
 [button: Back-upNog nooitNu maken] (aria: Back-up: nog nooit, nu maken)
 Zoek in de instellingen
 [field: Zoek, bijvoorbeeld horloge]
-[button: Mijn week, Rust ma, 6 dagen]
+[button: Mijn week, Rust ma, 4 dagen]
 Mijn week
 Hardlopen en wandelen, weekschema
-Rust ma, 6 dagen
+Rust ma, 4 dagen
 [button: Mijn doel]
 Mijn doel
 Hardloopwedstrijd op 6 maart, basis

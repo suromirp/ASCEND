@@ -6,9 +6,10 @@ Address: `#/more/planning`. Clock: 31 October 2026, 08:00. Width: 390 px.
 [button: Instellingen]
 ## Mijn week
 Je week
-[button: Dagen en tijd, Rust ma]
+[button: Dagen en tijd, 4 dagen]
 Dagen en tijd
-Rust ma
+Rust op maandag
+4 dagen
 Sporten
 [button: Sporten, 2 gepland]
 Sporten
