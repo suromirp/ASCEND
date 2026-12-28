@@ -8,15 +8,15 @@ Basis, week 1 van 4
 ## Je stand
 
 --- card 1 ---
-[button: BenenFris1 training werkt nog door] (aria: Benen: Fris, 1 training werkt nog door. Open Benen.)
-[button: BelastingIn lijnwordt 424, gewoonlijk 541] (aria: Belasting: In lijn, wordt 424, gewoonlijk 541. Open Belasting.)
-[button: RitmeNog nietsna twee weken] (aria: Ritme: Nog niets, na twee weken. Open Ritme.)
+Hardloopwedstrijd
+nog 18 weken
+### 47:00 haal je nu niet
+Met je laatste testloop verwacht je op 6 mrt 51 tot 55 minuten. Je doel blijft staan tot jij het verandert.
 
 --- card 2 ---
-Tempo bij zone 2
-[button: Wat tempo bij zone 2 zegt]
-Je lopen hebben geen hartslag, daarom staat hier nog geen tempo.
+[button: Trainingen deze week0 van 3 gedaan]
+[button: Langste loop8,6 van 10 km]
+[button: Je lichaamFris, geen pijn gemeld]
 
 --- card 3 ---
-[button: Kracht1 oefening ging omhoog in 8 weken] (aria: Kracht: 1 oefening ging omhoog in 8 weken)
-[button: LopenTempo naast je test] (aria: Lopen: Tempo naast je test)
+[button: Al je cijfersBenen, belasting, ritme, tempo en meer]
