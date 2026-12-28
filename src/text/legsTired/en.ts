@@ -15,4 +15,5 @@ export const en: LegsTiredText = {
   line: (lead) => `${lead}. Same weight, and one rep fewer is normal.`,
   freshLine: (lead) => `${lead}. One rep fewer is normal.`,
   reason: (lead) => `${lead}, so the weight stays the same and one rep fewer is normal.`,
+  reasonNearest: (lead) => `${lead}, so the weight stays as close to last time as possible and one rep fewer is normal.`,
 };

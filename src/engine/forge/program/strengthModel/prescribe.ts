@@ -6,6 +6,7 @@
 import type { Exercise } from '../../../../models/exercise';
 import type { SetLog } from '../../../../models/sessionMeasures';
 import { daysBetween } from '../../../../utils/dates';
+import { gymWeightsText } from '../../../../text/gymWeights';
 import { kgLabel } from '../../../../utils/kg';
 import { legsTiredReason } from '../legsTired';
 import { ownWeightsFor } from '../../exercises/machineWeights';
@@ -136,6 +137,9 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
   // to it never counts as a step.
   const lastLoad = mismatch ? candidates[lastIdx].loadKg : last.top.loadKg;
   const lastExternal = mismatch ? candidates[lastIdx].externalKg : last.top.weightKg;
+  // One step up from what you really lifted. A last weight rounded up already is that step, or 24 kg would go over 25
+  // to 27.5.
+  const stepUp = mismatch && candidates[lastIdx].externalKg > last.top.weightKg ? lastIdx : lastIdx + 1;
 
   // KR-5: how far the strength may move in one training and in one week, set against the strength from before the
   // last training (`before`) and before the first training of the last seven days.
@@ -214,8 +218,8 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
     if (i < lastIdx && held && !twoUnder) i = lastIdx;
     // Double progression: with "eerst herhalingen" the top of the range, reached with the reps in reserve asked, is
     // the sign for one step heavier.
-    if (settings.progression === 'reps_first' && held && last.top!.reps >= high && i <= lastIdx) i = lastIdx + 1;
-    else if (raise && reckonRaise && i <= lastIdx && lastIdx + 1 < candidates.length) i = lastIdx + 1;
+    if (settings.progression === 'reps_first' && held && last.top!.reps >= high && i <= lastIdx) i = stepUp;
+    else if (raise && reckonRaise && i <= lastIdx && stepUp < candidates.length) i = stepUp;
     return Math.min(i, candidates.length - 1);
   };
   const strengthKg = (legsTired ? rawStrength : cappedStrength) * factor;
@@ -287,11 +291,12 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
       shownRir = rir + (expectedFirst - hi);
     }
   }
-  const sameWeight = Math.abs(first.externalKg - lastExternal) < 1e-6;
   // "Forge rekent mee" made the step only when the plain rule would have kept the weight.
-  const raised = reckonRaise && idx === lastIdx + 1 && !coarseHeavier && first.loadKg > lastLoad + 1e-6 && pick(strengthKg, false) <= lastIdx
-    ? { fromKg: lastExternal, stepKg: Math.abs(first.externalKg - lastExternal), reps: last.top.reps, ...(topReached ? { rir: last.top.rir! } : {}) }
+  // It counts from the weight you lifted, not from the nearest one of the gym: 10 to 11.5 kg is 1.5 kg more.
+  const raised = reckonRaise && idx === stepUp && !coarseHeavier && first.loadKg > last.top.loadKg + 1e-6 && pick(strengthKg, false) < stepUp
+    ? { fromKg: last.top.weightKg, stepKg: Math.abs(first.externalKg - last.top.weightKg), reps: last.top.reps, ...(topReached ? { rir: last.top.rir! } : {}) }
     : undefined;
+  const sameWeight = !raised && Math.abs(first.externalKg - lastExternal) < 1e-6;
   // Same weight: one more than last time if the model expects it, never fewer than last time, because the smoothing
   // lags half a step behind a good day. On tired legs one rep fewer than last time is the aim, as the reason says.
   const targetReps = Math.min(hi, Math.max(lo, sameWeight ? (legsTired ? Math.min(last.top.reps, expectedFirst) - 1 : Math.max(last.top.reps, Math.min(last.top.reps + 1, expectedFirst))) : expectedFirst));
@@ -342,11 +347,13 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
   };
 
   const assisted = exercise?.resistance === 'assisted_bodyweight';
+  // The nearest weight to one the gym cannot make is no step, but it is not the same weight either.
+  const nearestInstead = mismatch && idx === lastIdx;
   let kind: PrescriptionKind;
   let reason: string;
   if (legsTired) {
     kind = 'tired';
-    reason = legsTiredReason(input.tired!);
+    reason = legsTiredReason(input.tired!, nearestInstead);
   } else if (twoUnder) {
     kind = 'two_under';
     const dropped = 1 - first.loadKg / lastLoad;
@@ -384,6 +391,9 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
   } else if (pauseDays > BREAK_DAYS) {
     kind = 'pause';
     reason = 'Je deed dit een tijd niet, dus het voorstel begint op je laatste niveau. Na deze training volgt een nieuw voorstel.';
+  } else if (nearestInstead) {
+    kind = 'same';
+    reason = gymWeightsText.offRack.nearest;
   } else if (cappedUp) {
     kind = 'capped';
     reason = weekBound
@@ -412,12 +422,12 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
   }
 
   const kg = (weightKg: number) => formatWeight(exercise, weightKg, dumbbellTotal);
-  const offRack = mismatch ? undefined : lighterSetOffRack(exercise, last, candidates);
-  const notice = mismatch
-    ? `Je vorige gewicht (${kg(last.top.weightKg)}) past niet bij je sportschool. Dit is het dichtstbijzijnde gewicht dat je wel hebt (${kg(candidates[lastIdx].externalKg)}). Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`
-    : offRack !== undefined
-      ? `Een lichtere set van vorige keer (${kg(offRack)}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`
-      : undefined;
+  const offKg = mismatch ? last.top.weightKg : lighterSetOffRack(exercise, last, candidates);
+  // Never a weight it asks: the reps of today, the fatigue of earlier exercises and a light week may each still change
+  // the one below this sentence.
+  const notice = offKg !== undefined
+    ? gymWeightsText.offRack[mismatch ? 'last' : 'lighterSet'](kg(offKg))
+    : undefined;
 
   return {
     sets,

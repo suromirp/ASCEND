@@ -18,6 +18,8 @@ export const nl = {
   // Shorter, because this start is longer: two lines on a narrow phone.
   freshLine: (lead: string) => `${lead}. Een herhaling minder is normaal.`,
   reason: (lead: string) => `${lead}, dus het gewicht blijft gelijk en één herhaling minder is normaal.`,
+  // Your gym does not have the weight of last time.
+  reasonNearest: (lead: string) => `${lead}, dus het gewicht blijft zo dicht mogelijk bij vorige keer en één herhaling minder is normaal.`,
 };
 
 export type LegsTiredText = typeof nl;

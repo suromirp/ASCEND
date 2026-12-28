@@ -20,4 +20,4 @@ function lead({ because, fresh, reported }: LegsTired): string {
 }
 
 export const legsTiredLine = (tired: LegsTired) => (tired.fresh ? text.freshLine : text.line)(lead(tired));
-export const legsTiredReason = (tired: LegsTired) => text.reason(lead(tired));
+export const legsTiredReason = (tired: LegsTired, nearest = false) => (nearest ? text.reasonNearest : text.reason)(lead(tired));

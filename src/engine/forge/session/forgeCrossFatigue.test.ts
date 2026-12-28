@@ -214,6 +214,28 @@ describe('in the prescription of Forge', () => {
     expect(strengthFor(on, work(on)[0].id, ctx)).toBeCloseTo(on.strengthKg!, 6);
   });
 
+  it('a first set made lighter is not called the same weight or a step heavier beside it', () => {
+    const on = planWorkout(today, ctxOf(benchFirst))[1];
+    expect(on.reason).not.toMatch(/[Zz]elfde gewicht|zwaarder|erbij/);
+  });
+
+  it('on tired legs a first set made lighter does not say the weight stays equal', () => {
+    const logs = DATES.map((d, i) => log(`l${i}`, d, [entry('back-squat', 'Barbell Back Squat', [set(6, 80, 0), set(6, 80, 0)])]));
+    const slots = [slot('a', 'Leg Extension', 3, '10-12'), slot('b', 'Barbell Back Squat', 2, '8-12')];
+    const on = planWorkout(slots, ctxOf(logs, { sore: { injuries: [], checkIns: [{ date: TODAY, legs: 'spierpijn' }] } }))[1];
+    expect(work(on)[0].weightKg!).toBeLessThan(80);
+    expect(on.reason).toMatch(/je eerste set iets lichter/);
+    expect(on.reason).not.toMatch(/blijft gelijk/);
+  });
+
+  it('a step up that this fatigue takes away again is not announced as one', () => {
+    const on = planWorkout([today[0], slot('b', 'Barbell Bench Press', 3, '7-8')], ctxOf(benchFirst))[1];
+    const last = Math.max(...benchSets().map((s) => s.weightKg ?? 0));
+    expect(work(on)[0].weightKg!).toBeLessThanOrEqual(last);
+    expect(on.raise!.line).toMatch(/je eerste set iets lichter/);
+    expect(on.raise!.line).not.toMatch(/erbij/);
+  });
+
   it('the same order as always: difference zero, nothing adjusted', () => {
     const off = planWorkout(today, ctxOf(flyThenBench, {}, { crossFatigue: false }));
     const on = planWorkout(today, ctxOf(flyThenBench));
