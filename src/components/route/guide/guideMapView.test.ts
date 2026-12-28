@@ -87,3 +87,28 @@ it('jumps without motion in Rustig and Uit', () => {
   view.camera('whole');
   expect(eases.at(-1)).toMatchObject({ duration: 0, bearing: 0 });
 });
+
+it('puts another line under the same map, and shows the other ways with a button each', () => {
+  const { view, coordinates, data, shown } = setup();
+  const buttons: { click?: () => void; attrs: Record<string, string> }[] = [];
+  vi.stubGlobal('document', { createElement: () => {
+    const el = { style: {}, attrs: {} as Record<string, string>, click: undefined as (() => void) | undefined, setAttribute(k: string, v: string) { el.attrs[k] = v; }, removeAttribute(k: string) { delete el.attrs[k]; }, append() {}, addEventListener(_: string, l: () => void) { el.click = l; } };
+    buttons.push(el);
+    return el;
+  } });
+  view.camera('follow');
+  view.show({ alongM: 40, off: false, found: true, turnM: 100 });
+  const before = shown.size;
+  const onTake = vi.fn(async () => undefined);
+  const way = [LINE[1], { lat: LINE[1].lat + 100 * M, lon: 5 }];
+  view.ways([{ way, text: '+1 min', label: 'Neem deze weg' }], onTake);
+  expect(data[GUIDE_SOURCES.ways].features).toHaveLength(1);
+  expect(shown.size).toBe(before + 1);
+  buttons.find((b) => b.click)!.click!();
+  expect(onTake).toHaveBeenCalledWith(0);
+  // Over the whole loop only the line.
+  view.camera('whole');
+  expect(shown.size).toBeLessThan(before + 1);
+  view.route([LINE[0], LINE[1], ...way.slice(1)]);
+  expect(coordinates(GUIDE_SOURCES.ahead).at(-1)).toEqual([5, way[1].lat]);
+});

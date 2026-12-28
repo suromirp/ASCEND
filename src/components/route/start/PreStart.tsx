@@ -24,7 +24,7 @@ export function Ground() {
   );
 }
 
-export function PreStartCard({ model, onDecline }: { model: RouteSearchModel; onDecline: () => void }) {
+export function PreStartCard({ model, onDecline, onWithout }: { model: RouteSearchModel; onDecline: () => void; onWithout?: () => void }) {
   const { updateSettings } = useAppData();
   // The place you live, the same one the weather uses: set right here, without leaving the screen.
   const [choosing, setChoosing] = useState(false);
@@ -38,7 +38,7 @@ export function PreStartCard({ model, onDecline }: { model: RouteSearchModel; on
   return (
     <div className="flex min-h-[150px] shrink-0 flex-col justify-center rounded-xl border px-3 py-2" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
       {model.stage === 'first-question'
-        ? <FirstQuestion model={model} onDecline={onDecline} />
+        ? <FirstQuestion model={model} onDecline={onDecline} {...(onWithout ? { onWithout } : {})} />
         : (
           <div className="flex flex-col gap-2">
             <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{NO_PLACE_LINE}</p>

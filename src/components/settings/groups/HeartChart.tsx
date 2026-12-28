@@ -41,7 +41,8 @@ export function HeartChart({ picture, lthr }: { picture: HeartPicture; lthr?: nu
     labels[i] = i === bands.length - 1 ? Math.max(middle, TOP + 10) : Math.max(middle, labels[i + 1] + LABEL_GAP);
   }
   // Up to the edge of the picture, so that a change of today is a step and not a tick.
-  const steps = line.length > 1 ? [...line.map((p) => ({ ...p, x: x(p.at) })), { ...line[line.length - 1], x: plot }] : [];
+  // With only the number of today the line runs over the whole width, as the zones of today do.
+  const steps = line.length === 1 ? [{ ...line[0], x: 0 }, { ...line[0], x: plot }] : [...line.map((p) => ({ ...p, x: x(p.at) })), ...line.slice(-1).map((p) => ({ ...p, x: plot }))];
   const path = (points: [number, number][]) => points.map(([a, b], i) => `${i === 0 ? 'M' : 'L'}${a.toFixed(1)},${b.toFixed(1)}`).join('');
   const band = [...steps.map((p): [number, number] => [p.x, y(p.value + p.margin)]), ...[...steps].reverse().map((p): [number, number] => [p.x, y(p.value - p.margin)])];
   return (
@@ -59,8 +60,8 @@ export function HeartChart({ picture, lthr }: { picture: HeartPicture; lthr?: nu
         {runs.map((r, i) => (
           <line key={i} x1={x(r.at)} x2={x(r.at)} y1={y(r.avg)} y2={y(r.peak)} stroke="var(--color-stone)" strokeWidth={3} strokeLinecap="round" opacity={0.75} />
         ))}
-        {line.length > 1 && <path d={`${path(band)}Z`} fill="var(--color-ink)" opacity={0.26} />}
-        {line.length > 1 && <path d={path(steps.map((p) => [p.x, y(p.value)]))} fill="none" stroke="var(--color-ink)" strokeWidth={2.5} strokeLinejoin="round" />}
+        {line.length > 0 && <path d={`${path(band)}Z`} fill="var(--color-ink)" opacity={0.26} />}
+        {line.length > 0 && <path d={path(steps.map((p) => [p.x, y(p.value)]))} fill="none" stroke="var(--color-ink)" strokeWidth={2.5} strokeLinejoin="round" />}
         {marks.map((m, i) => (
           <circle key={i} cx={x(m.at)} cy={y(m.value)} r={5} fill="var(--color-action)" stroke="var(--color-surface)" strokeWidth={2} />
         ))}
@@ -70,8 +71,8 @@ export function HeartChart({ picture, lthr }: { picture: HeartPicture; lthr?: nu
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
         {runs.length > 0 && <span className="flex items-center gap-1.5"><span className="h-3.5 w-[3px] rounded-full" style={{ background: 'var(--color-stone)' }} aria-hidden />{text.keyRun}</span>}
         {marks.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--color-action)' }} aria-hidden />{text.keyTest}</span>}
-        {line.length > 1 && <span className="flex items-center gap-1.5"><span className="h-[2.5px] w-4 rounded-full" style={{ background: 'var(--color-ink)' }} aria-hidden />{text.keyLine}</span>}
-        {line.length > 1 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm" style={{ background: 'color-mix(in srgb, var(--color-ink) 40%, transparent)' }} aria-hidden />{text.keyBand}</span>}
+        {line.length > 0 && <span className="flex items-center gap-1.5"><span className="h-[2.5px] w-4 rounded-full" style={{ background: 'var(--color-ink)' }} aria-hidden />{text.keyLine}</span>}
+        {line.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm" style={{ background: 'color-mix(in srgb, var(--color-ink) 40%, transparent)' }} aria-hidden />{text.keyBand}</span>}
       </div>
     </div>
   );

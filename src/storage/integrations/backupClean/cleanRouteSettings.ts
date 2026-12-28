@@ -2,7 +2,7 @@
 
 import { cleanClothingAdjust } from '../../../engine/weather/clothingFeedback';
 import { BREAKIN_KM_OPTIONS } from '../../../engine/body/bootBreakIn';
-import { migrateLongerForDrive } from '../../core/migrations';
+import { migrateLongerForDrive, migrateWithoutRoute } from '../../core/migrations';
 import { normalizeJourneyState } from '../../../engine/goals/journey';
 import { normalizePackList } from '../../../engine/goals/packList';
 import { knownCueChoice } from '../../../engine/route/turns/cueChoice';
@@ -52,6 +52,12 @@ export function cleanRouteSettings(s: Record<string, unknown>, skipped: Counter)
     if (longer.value.routeLongerDeclined === undefined) delete s.routeLongerDeclined;
     else s.routeLongerDeclined = longer.value.routeLongerDeclined;
     skipped.n += longer.skipped;
+  }
+  if ('withoutRoute' in s) {
+    const kinds = migrateWithoutRoute(s.withoutRoute);
+    if (kinds.value === undefined) delete s.withoutRoute;
+    else s.withoutRoute = kinds.value;
+    skipped.n += kinds.skipped;
   }
   if ('routeAscentLength' in s && ![1, 1.2, 1.3, 1.5, 2].includes(s.routeAscentLength as number)) {
     delete s.routeAscentLength;
