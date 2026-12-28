@@ -35,6 +35,7 @@ export const nl = {
   heart: {
     title: 'Hart bij je tempo', testTitle: 'Je hart in de test', plainTitle: 'Je hartslag',
     rose: 'Liep op', roseNote: (n: number) => `${n} ${beats(n)} bij hetzelfde tempo`,
+    pattern: (n: number, same: boolean) => `Je hartslag liep ${n} ${beats(n)} op${same ? ' terwijl je tempo ongeveer gelijk bleef' : ''}. Dat kan passen bij vermoeidheid of warmte.`,
     steady: 'Bleef in de pas', mean: (bpm: number) => `Gemiddeld ${bpm}`, meanNote: (bpm: number) => `gemiddeld ${bpm}`,
     higher: (n: number) => `${n} ${beats(n)} hoger in de tweede helft`, lower: (n: number) => `${n} ${beats(n)} lager in de tweede helft`, same: 'in beide helften gelijk',
     first: 'eerste helft', second: 'tweede helft', max: 'hoogst', drift: 'hart bij je tempo',

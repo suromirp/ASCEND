@@ -35,6 +35,7 @@ export const en: typeof nl = {
   heart: {
     title: 'Heart at your pace', testTitle: 'Your heart in the test', plainTitle: 'Your heart rate',
     rose: 'Crept up', roseNote: (n) => `${n} ${beats(n)} at the same pace`,
+    pattern: (n, same) => `Your heart rate rose by ${n} ${beats(n)}${same ? ' while your pace stayed about the same' : ''}. That can go with fatigue or heat.`,
     steady: 'Stayed in step', mean: (bpm) => `Average ${bpm}`, meanNote: (bpm) => `average ${bpm}`,
     higher: (n) => `${n} ${beats(n)} higher in the second half`, lower: (n) => `${n} ${beats(n)} lower in the second half`, same: 'the same in both halves',
     first: 'first half', second: 'second half', max: 'highest', drift: 'heart at your pace',

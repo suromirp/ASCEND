@@ -1,5 +1,6 @@
 import type { RunDetail } from '../../../models/runDetail';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
+import { runDetailText } from '../../../text/runDetail';
 import { formatPace } from '../aerobicTrend';
 import { NOISE, isUnavailable } from '../runMetrics';
 import { climbLimitFor } from '../../route/elevation';
@@ -130,7 +131,7 @@ export function runPatterns(rd: RunDetail, ctx: PatternContext): RunPattern[] {
     if (!isUnavailable(drift) && heartRose(drift)) {
       out.push({
         topic: 'Hartslag',
-        text: `Je hartslag liep ${beats(drift.secondHeartRate - drift.firstHeartRate)} op${pacedAlike(drift) ? ' terwijl je tempo ongeveer gelijk bleef' : ''}. Dat kan passen bij vermoeidheid of warmte.`,
+        text: runDetailText.heart.pattern(Math.round(drift.secondHeartRate - drift.firstHeartRate), pacedAlike(drift)),
         strength: drift.percent / NOISE.driftPoints,
         why: {
           compared: `Je tempo per hartslag in de tweede helft tegen de eerste, over ${drift.blockMinutes} minuten zonder de eerste tien.`,
