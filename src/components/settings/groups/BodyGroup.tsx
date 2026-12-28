@@ -6,7 +6,7 @@ import { SettingsList, SettingsSection } from '../SettingsList';
 import { Eyebrow } from '../../core/ui';
 import { resolveAfterRunQuestions } from '../../../engine/running/afterRun';
 import type { InsightTopicSwitch, RunDetailScreenSettings, RunFormSwitch, RunInsightSettings } from '../../../engine/running/runInsightSettings';
-import { anyShown } from './rowShown';
+import { anyShown, rowShown } from './rowShown';
 import { FigureSheet, WeightSheet } from './BodySheets';
 import { HeartRateSheet } from './HeartRateSheet';
 import { CauseSheet, RecordedSheet } from './CauseSheets';
@@ -45,7 +45,7 @@ export function BodyGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       </SettingsSection>
       {note && <p className="st-hint" style={{ marginLeft: 0, marginRight: 0, color: 'var(--color-ink)' }} role="status">{note}</p>}
       {sheet === 'lichaamsgewicht' && <WeightSheet health={facts.healthConnect} reload={reload} onClose={close} />}
-      {sheet === 'hartslag' && <HeartRateSheet onClose={close} />}
+      {sheet === 'hartslag' && <HeartRateSheet live={rowShown('live-hartslag', facts)} onClose={close} />}
       {sheet === 'intensiteit' && <ChoiceFromDef def={CHOICES.intensiteit} value={resolveIntensityCounting(settings)} onPick={(v) => void updateSettings({ intensityCounting: v })} onClose={close} />}
       {sheet === 'figuur' && <FigureSheet onClose={close} />}
       {inner === 'rustiger-instap' && <ChoiceFromDef def={CHOICES.rustigerInstap} value={resolveReentry(settings.reentry)} onPick={(v) => void updateSettings({ reentry: v })} onClose={closeInner} />}

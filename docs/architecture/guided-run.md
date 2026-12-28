@@ -45,6 +45,19 @@ When the gps is silent for five seconds the service asks for it again, every hal
 until the gps is back, only a fresh and sure place that keeps up with you (`SparePlaces.java`): one that stands still would hide that the gps is gone. Close to a turn
 "gps lost" comes as soon as the eight seconds are over. The log writes this down (`src`), with the screen going on and off.
 
+Asking again does not help on a phone that stops the gps as long as it sleeps: Android then waits until the phone is awake, whatever an
+app asks. So a sleeping phone with a silent gps is woken (`StayAwake.java`). It stays awake when power saving is the cause, or when the gps
+falls silent again as soon as it sleeps; one recovery proves nothing, because after an underpass the gps comes back by itself.
+Its own sensor keeps the screen dark in a pocket, and dark by that sensor it still counts as awake. It stays locked. Put it to sleep yourself and
+it is woken again some seconds later when the gps stops again. Without gps in half a minute, as in a tunnel, it may sleep and is tried again after three
+minutes, one with power saving. In a pocket it sleeps only once it is out of it: until then it stays awake with a dark screen, which costs little.
+The log says when it woke, whether that helped, and how many satellites there were: none for some seconds is a tunnel, no word at all a gps that was stopped.
+
+The phone can go on on another way during a run (`goOn` in `RouteCuesPlugin.java`, `goOnFrom` in `RouteFollower.java`): the new line is the
+same up to the crossing, so the place, the pace and the word you just heard stay. Past the crossing already, the places decide.
+Test choosing one past its crossing while you keep to the old way: you must hear "off". And test waking with a slow first place and with two
+underpasses on a phone that keeps its gps: a gps that comes back proves nothing.
+
 A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
 
 ## Roundabouts
@@ -75,6 +88,17 @@ while locked the app goes to the back, or it would stay on top. Otherwise the on
 ## Pace
 
 `src/engine/route/turns/paceBand.ts` puts your pace now in the band of the training. Without a training that has a pace there is only the pace.
+
+With a paired chest strap and a heart rate of now the same bar shows the five zones (`engine/body/liveZone.ts#zoneBar`): lit is
+the zone you are in, the rim is the zone of the training. Every other moment it is the bar of the pace (`PaceNow.tsx`);
+without a pace to aim for a strap that dropped out keeps its place with an empty bar, so that the map does not jump.
+
+- The strap may never touch a cue, the gps or the start: the sheet of a running run asks for it, so never before the start, and
+  `RouteCueService.java` does not know it. An exception in the same app would stop the cues too, so `HeartStrap.java` lets none out.
+- The sheet reads the strap and not the screen: a beat every second would draw the map again.
+- After three failed searches it searches calmly, because the same radio brings the cues to the earbuds.
+- An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
+  repaired and the cues go on. How a watch takes it only a real run can show.
 
 ## Height and slope
 

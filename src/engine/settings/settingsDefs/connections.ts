@@ -1,5 +1,6 @@
 import { settingsText } from '../../../text/settings';
 import { DEFAULT_WATCH_MODEL_ID, WATCH_MODELS } from '../../../data/watchModels';
+import { heartStrapText } from '../../../text/heartStrap';
 import { watchText } from '../../../text/watch';
 import type { WatchBrand } from '../../integrations/watchBrand';
 import { B, def } from './parts';
@@ -384,6 +385,18 @@ export const CONNECTIONS: SettingDef[] = [
     keywords: ['markering', 'icoon', 'week', 'verstuurd', 'mislukt', 'status', 'horloge', 'garmin', 'trainingen naar je horloge'],
     route: '/koppelen/horloge',
     showWhen: [B.garmin, B.send],
+  },
+  {
+    // Which strap is yours is kept by the phone (HeartStrap.java), so there is no value here.
+    id: 'live-hartslag',
+    page: 'lichaam',
+    place: { in: 'hartslag' },
+    title: heartStrapText.title,
+    note: heartStrapText.settingNote,
+    keywords: ['borstband', 'hartslagband', 'hartslagmeter', 'hartslag', 'live', 'bluetooth', 'koppelen', 'polar', 'garmin', 'wahoo', 'hrm', 'zone'],
+    help: true,
+    helpKey: 'liveHartslag',
+    showWhen: [B.strap],
   },
   {
     id: 'health-connect',

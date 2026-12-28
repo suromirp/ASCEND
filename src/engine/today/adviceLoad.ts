@@ -11,16 +11,31 @@ import { plannedRpeTop, EASY_RPE_TOP } from './coach';
 import { LEG_BODY_PARTS } from '../body/legSpots';
 import { type AdviceInputs, type Advice, LOAD_SPORT_TYPES, catchUpDates, moveOptions, inProgram, isDone, proposal } from './adviceShared';
 import { legCardSessionOf } from '../body/adviceMorning';
+import { heavyDayText } from '../../text/heavyDay';
 import { idIsTestOrRace } from '../planning/templateRoles';
 
-// Rule HARD-THEN-SPACE. Trigger: a run, ride or hike of today or yesterday at RPE 8 or higher, or felt worse than
-// normal. Effect: the next leg-heavy session within a day of it moves one day, if there is room. A test or race does
-// not count: it should be hard and has its own rest, and "rustig houden" would contradict the advice for a new test
-// attempt.
+/**
+ * A training that asks more recovery than planned: RPE 8 or higher, or felt worse than normal. "Slechter" beside an easy
+ * rating says how it felt and not that it was heavy, so it does not count.
+ */
+const wasHeavy = (l: SessionLog): boolean => (l.rpe ?? 0) >= 8 || (l.subjectiveFeel === 'worse' && (l.rpe === undefined || l.rpe > EASY_RPE_TOP));
+
+const hardAdviceId = (logId: string, askedId: string): string => `hard:${logId}:${askedId}`;
+
+/** Whether Vandaag asked about exactly these two trainings, one of them logged, and got an answer. Week then does not repeat it. */
+export function answeredAfterHard(sessionIds: readonly string[], logs: readonly SessionLog[], answered: ReadonlySet<string>): boolean {
+  const [a, b] = sessionIds;
+  return sessionIds.length === 2 && logs.some((l) => (l.plannedSessionId === a && answered.has(hardAdviceId(l.id, b))) || (l.plannedSessionId === b && answered.has(hardAdviceId(l.id, a))));
+}
+
+// Rule HARD-THEN-SPACE. Trigger: a run, ride or hike of today or yesterday that was heavy (`wasHeavy`). Effect: the next
+// leg-heavy session within a day of it moves one day. When nothing can move there is no advice: a card that only asks to be
+// read leads to nothing. Two trainings the program puts back to back on purpose stay together. A test or race does not
+// count: it should be hard and has its own rest.
 export function tooHardAdvice(inputs: AdviceInputs, templateById: Map<string, SessionTemplate>): Advice[] {
   const recent = inputs.logs
     .filter((l) => LOAD_SPORT_TYPES.has(l.type) && daysBetween(l.completedDate, inputs.asOf) <= 1 && daysBetween(l.completedDate, inputs.asOf) >= 0)
-    .filter((l) => (l.rpe ?? 0) >= 8 || l.subjectiveFeel === 'worse')
+    .filter(wasHeavy)
     .sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0];
   // The newest hard log is picked first and only then skipped. Otherwise a hard run earlier on the day of the test
   // would appear as the last training next to the new test attempt.
@@ -30,36 +45,31 @@ export function tooHardAdvice(inputs: AdviceInputs, templateById: Map<string, Se
   const next = inputs.plannedSessions
     .filter((s) => s.status !== 'skipped' && !loggedIds.has(s.id) && s.scheduledDate >= inputs.asOf && daysBetween(recent.completedDate, s.scheduledDate) <= 1)
     .find((s) => { const t = templateById.get(s.templateId); return t ? isLegHeavyTemplate(t) : false; });
-  const signal = recent.rpe !== undefined && recent.rpe >= 8 ? `zwaarte ${recent.rpe} van 10` : 'zwaarder dan normaal';
-  // One word for the verdict, "was zwaar" or "voelde zwaarder dan normaal", never both.
-  const hardWas = (who: string) => (recent.rpe !== undefined && recent.rpe >= 8 ? `${who} was zwaar (${signal})` : `${who} voelde zwaarder dan normaal`);
-  const rule = 'Na een zware training krijgt de eerstvolgende beendag een dag extra herstel, als daar plek voor is.';
-  const base = { trigger: 'session_too_hard' as const, ruleId: 'HARD-THEN-SPACE', title: hardWas(loggedName), relatedLogId: recent.id, priority: 4 };
-  if (!next) {
-    return [{ ...base, id: `hard:${recent.id}`, effect: 'Er staat morgen geen beendag, dus er hoeft niets te schuiven. Houd het de komende dag rustig.', why: `${hardWas('Je laatste training')}. ${rule}`, priority: 1 }];
-  }
+  if (!next) return [];
+  const hardWas = (who: string) => (recent.rpe !== undefined && recent.rpe >= 8 ? heavyDayText.was(who, recent.rpe) : heavyDayText.felt(who));
+  const why = `${hardWas(heavyDayText.lastTraining)}. ${heavyDayText.rule}`;
+  const base = { trigger: 'session_too_hard' as const, ruleId: 'HARD-THEN-SPACE', id: hardAdviceId(recent.id, next.id), title: hardWas(loggedName), relatedLogId: recent.id, priority: 4 };
   // When the leg card (LEG-EASE) already stands for this training today, that card offers the move. When it stays
   // away because the legs are fresh enough, nothing has to move either.
   if (next.scheduledDate === inputs.asOf && legCardSessionOf(inputs)?.id === next.id) return [];
   const nextTemplate = templateById.get(next.templateId)!;
+  const loggedTemplate = templateById.get(recent.templateId);
+  if (loggedTemplate && isIntentionalBackToBack(loggedTemplate, nextTemplate)) return [];
   const laterDates = catchUpDates(next, nextTemplate, inputs, templateById, addDays(next.scheduledDate, 1));
   const later = laterDates[0];
-  if (!later) {
-    return [{ ...base, id: `hard:${recent.id}`, effect: `${nextTemplate.name} op ${formatWeekdayDateNL(next.scheduledDate)} rustig houden (RPE 3-4); er is geen latere plek deze week.`, why: `${hardWas('Je laatste training')}. ${rule}` }];
-  }
-  const hardEffect = (d: string) => `${nextTemplate.name} naar ${formatWeekdayDateNL(d)}.`;
-  const moved = moveOptions(base.title, { plannedSessionId: next.id, action: 'move', fromDate: next.scheduledDate, toDate: later, reason: `Extra herstel na ${loggedName} (${signal}).`, generatedBy: ['engine/adviceEngine.ts', 'HARD-THEN-SPACE'] }, laterDates, nextTemplate.name, rule, hardEffect);
+  if (!later) return [];
+  const hardEffect = (d: string) => heavyDayText.moved(nextTemplate.name, formatWeekdayDateNL(d));
+  const moved = moveOptions(base.title, { plannedSessionId: next.id, action: 'move', fromDate: next.scheduledDate, toDate: later, reason: heavyDayText.reasonMoved(loggedName), generatedBy: ['engine/adviceEngine.ts', 'HARD-THEN-SPACE'] }, laterDates, nextTemplate.name, heavyDayText.rule, hardEffect);
   return [{
     ...base,
-    id: `hard:${recent.id}`,
     effect: hardEffect(later),
-    why: `${hardWas('Je laatste training')}. ${rule}`,
+    why,
     ...moved,
   }];
 }
 
 // Rule LIGHT-TWICE. Trigger: the same run, ride or hike twice in a row at RPE 3 or lower. Effect: a hint only,
-// because only the weekly planning raises the load.
+// because only the weekly planning raises the load. "Slechter" the last time says it did not feel light.
 export function tooLightAdvice(inputs: AdviceInputs, templateById: Map<string, SessionTemplate>): Advice[] {
   const byTemplate = new Map<string, SessionLog[]>();
   for (const l of inputs.logs) {
@@ -73,7 +83,7 @@ export function tooLightAdvice(inputs: AdviceInputs, templateById: Map<string, S
     const template = templateById.get(templateId);
     const top = template ? plannedRpeTop(template, lastTwo[0]?.completedDate ?? inputs.asOf, inputs.program) : undefined;
     if (top !== undefined && top <= EASY_RPE_TOP) continue;
-    if (lastTwo.length < 2 || !lastTwo.every((l) => l.rpe !== undefined && l.rpe <= 3)) continue;
+    if (lastTwo.length < 2 || !lastTwo.every((l) => l.rpe !== undefined && l.rpe <= 3) || lastTwo[0].subjectiveFeel === 'worse') continue;
     const name = template?.name ?? 'Deze sessie';
     advice.push({
       id: `light:${lastTwo[0].id}`,

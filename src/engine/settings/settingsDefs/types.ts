@@ -12,6 +12,8 @@ export interface RowContext {
   garminWatch: boolean;
   // Not an iPhone or iPad, so what only the Android app can do may be named.
   androidPhone: boolean;
+  // The installed Android app can read a chest strap itself.
+  strap?: boolean;
   // The watch is linked through intervals.icu; the next ones say what is used from the watch.
   garmin: boolean;
   // Health Connect is on (only in the Android app).
