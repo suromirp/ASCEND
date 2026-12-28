@@ -29,6 +29,9 @@ export interface ScheduleProposal {
   alternatives?: WeekPlacementCandidate[];
   // The clash in one short sentence, for a sheet that also gives a reason of its own for the day.
   short?: string;
+  // The same for a clash that stays or that pushes another training aside, beside the question about the same training
+  // twice in a week. Apart from `short`, which also replaces the reason on a day that asks.
+  brief?: string;
   // Asks a question with these two buttons instead of "Akkoord".
   confirm?: { yes: string; no: string };
   // Two trainings that trade days: always exactly two changes, written together or not at all.
@@ -106,6 +109,8 @@ export function dayHasRoomFor(...args: Parameters<typeof dayHasTime>): boolean {
   return dayTakes(args[0], args[1]) && dayHasTime(...args);
 }
 
+const closeTo = (name: string) => `Dicht op ${name}, liefst 48 uur ertussen.`;
+
 /**
  * Moves a session and shifts the heavy sessions it then clashes with, within the same week. Only a proposal:
  * nothing changes here. Without a budget the search uses empty days only.
@@ -159,7 +164,7 @@ export function proposeMove(
     return {
       changes,
       reason: `Let op: dit valt dicht op ${name}, ook zwaar voor ${musclesWith(history)}. ${past ? 'Die is al geweest' : 'Die heb je al gedaan'}, dus die blijft staan. Liefst ongeveer 48 uur ertussen.`,
-      short: `Dicht op ${name}, liefst 48 uur ertussen.`,
+      short: closeTo(name),
       resolved: false,
     };
   }
@@ -172,7 +177,7 @@ export function proposeMove(
   let alternatives: WeekPlacementCandidate[] | undefined;
   for (const conflicting of conflicts) {
     const conflictingTemplate = templateMap.get(conflicting.templateId);
-    if (!conflictingTemplate) return { changes, reason: unresolvedReason(conflicting), resolved: false };
+    if (!conflictingTemplate) return { changes, reason: unresolvedReason(conflicting), brief: closeTo(templateName(templateMap, conflicting.templateId)), resolved: false };
     const fixed = working.filter((s) => s.id !== conflicting.id);
     const hardValidDatesProvider = (template: SessionTemplate, tentativePlacements: { sessionOrDraft: string; date: string }[]) => {
       const tentativeAsSessions: PlannedSession[] = tentativePlacements.map((p, i) => ({
@@ -195,7 +200,7 @@ export function proposeMove(
     const toPlace: PlacementRequest[] = [{ template: conflictingTemplate, source: 'cascade', sessionId: conflicting.id }];
     const result = searchWeeklyPlacement(toPlace, fixed, hardValidDatesProvider, templateMap, recentLogs, new Map());
     const newSpot = result.status === 'clean' || result.status === 'compromised' ? result.bestFound.placements[0]?.date : undefined;
-    if (!newSpot) return { changes, reason: unresolvedReason(conflicting), resolved: false };
+    if (!newSpot) return { changes, reason: unresolvedReason(conflicting), brief: closeTo(templateName(templateMap, conflicting.templateId)), resolved: false };
     if (result.status === 'compromised') compromisedNote ??= result.compromisedReason;
     if (result.status === 'clean' || result.status === 'compromised') alternatives ??= result.alternatives;
     changes.push({
@@ -212,7 +217,8 @@ export function proposeMove(
   const reason = compromisedNote
     ? `Let op: ${compromisedNote} ${names} ${conflicts.length === 1 ? 'schuift' : 'schuiven'} op naar de minst slechte optie.`
     : `Zware training voor ${musclesWith(conflicts[0])} hoort ongeveer 48 uur uit elkaar te liggen: ${names} ${conflicts.length === 1 ? 'schuift' : 'schuiven'} op.`;
-  return { changes, reason, resolved: true, alternatives };
+  const brief = compromisedNote ? `${names} ${conflicts.length === 1 ? 'schuift' : 'schuiven'} op naar de minst slechte optie.` : undefined;
+  return { changes, reason, ...(brief ? { brief } : {}), resolved: true, alternatives };
 
   function unresolvedReason(conflicting: PlannedSession): string {
     const keys = Object.keys(dailyTimeBudget ?? {});

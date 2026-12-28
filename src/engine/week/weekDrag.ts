@@ -315,7 +315,7 @@ export function decideMove(proposal: ScheduleProposal, opts: DecideOptions = {})
   }
   // A cascade or clash keeps its own reason, with the new ones in front. Beside the same training in that week the clash
   // is often with that very one, so the short sentence is enough.
-  const kept = clean ? [] : [(opts.twice && proposal.short) || proposal.reason];
+  const kept = clean ? [] : [(opts.twice && (proposal.short ?? proposal.brief)) || proposal.reason];
   return { action: 'ask', proposal: { ...proposal, resolved, reason: [...reasons, ...kept].join(' '), ...(legs && reasons.length === 1 ? { confirm: { ...LEGS_CONFIRM } } : {}) } };
 }
 

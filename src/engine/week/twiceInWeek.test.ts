@@ -3,11 +3,12 @@ import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { PlannedSession, SessionLog } from '../../models/training';
 import { mondayOfWeek } from '../../utils/dates';
 import { computeAdvice } from '../today/adviceEngine';
+import { proposeMove } from '../planning/scheduleProposals';
 import { catchUpRows } from './catchUp';
 import { suggestMoveDates } from './moveSuggestions';
 import { ownTurnBeside, twiceAfterMove } from './twiceInWeek';
 import { weekConcerns } from './weekConcerns';
-import { askOfSuggestion, newConcernLines } from './weekDrag';
+import { askOfSuggestion, decideMove, newConcernLines } from './weekDrag';
 import { planWeekFix, weekNotice } from './weekFixProposal';
 import { repairWeeks } from './weekRepair';
 
@@ -144,5 +145,15 @@ describe('the same training twice in a week', () => {
       expect(weekConcerns({ ...check(moved()), leave }, TODAY).filter((c) => c.rule === 'TWICE')).toEqual([]);
       expect(twiceAsk(missed, '2026-10-08', { ...facts(), leave })).toBeUndefined();
     }
+  });
+
+  it('beside the question a clash is one short sentence', () => {
+    const ask = 'Bovenlichaam B staat die week al op zaterdag 10. Deze komt er dan bovenop.';
+    const full = [...plan, ...['2026-10-07', '2026-10-08', '2026-10-09'].map((d) => row(d, 'tpl_easy_run', d))];
+    const clash = proposeMove(full, templates, 'old', '2026-10-09', [], program, undefined, 'automatic', TODAY);
+    expect(clash.resolved).toBe(false);
+    expect(decideMove(clash, { twice: ask }).proposal.reason).toBe(`${ask} Dicht op Bovenlichaam B, liefst 48 uur ertussen.`);
+    // Without that question the whole reason stays.
+    expect(decideMove(clash).proposal.reason).toContain('hersteltijd');
   });
 });
