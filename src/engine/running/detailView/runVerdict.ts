@@ -1,14 +1,15 @@
 // Every sentence of "Run in detail" is a fact, with "kan" for meaning, never a cause or promise. It
 // reads only: the stored run detail is derived and append-only.
 
+import { heartRose, pacedAlike } from './runPatterns';
 import type { RunDetail, RunKm } from '../../../models/runDetail';
 import { formatPace } from '../aerobicTrend';
 import { isUnavailable } from '../runMetrics';
-import { PACING, blockFade, blockFadeSentence, driftFromKms, explainedSentence, pacingOf, type Pacing } from '../runDetailRules';
-import { isNum } from '../../../utils/guards';
+import { PACING, blockFadeSentence, driftFromKms, explainedSentence, pacingOf, type Pacing } from '../runDetailRules';
 import { type RunKind, verdictKms, easyOrLong } from './runKind';
 import { medianOf, halvesOf } from './halves';
 import { secs, pct, kmList } from './detailText';
+import { runRepeats } from './runRepeats';
 import { testLayout } from './testCompare';
 
 // The verdict in one word and one sentence.
@@ -25,8 +26,8 @@ interface RunVerdict {
 const MEASURE_FAST_FACTOR = 0.6;
 
 /** First rule that fits: something the measurement cannot be, a pace pattern, a heart rate pattern, else
- * even or mixed. */
-export function runVerdict(rd: RunDetail, kind: RunKind): RunVerdict {
+ * even or mixed. With `pace` the heart rate stays out, because it has its own place on the screen. */
+export function runVerdict(rd: RunDetail, kind: RunKind, about: 'run' | 'pace' = 'run'): RunVerdict {
   const full = rd.kms.filter((k) => k.distanceM >= PACING.fullKmM);
   if (full.length >= 3) {
     const mid = medianOf(full.map((k) => k.paceSecKm));
@@ -41,12 +42,10 @@ export function runVerdict(rd: RunDetail, kind: RunKind): RunVerdict {
   }
 
   if (kind === 'blocks') {
-    const work = (rd.laps ?? []).filter((l) => l.kind === 'work' && isNum(l.paceSecKm));
-    const fade = blockFade(rd.laps);
-    if (fade) return { word: 'Laatste blok trager', tone: 'blocks-fade', sentence: blockFadeSentence(fade) as string };
-    if (work.length >= 2 && work.every((l) => l.distanceM >= 400)) {
-      return { word: 'Blokken gelijk', tone: 'blocks-even', sentence: `Je ${work.length} blokken liepen binnen 4 procent van elkaar.` };
-    }
+    const r = runRepeats(rd);
+    if (r?.fade) return { word: 'Laatste blok trager', tone: 'blocks-fade', sentence: blockFadeSentence(r.fade) as string };
+    if (r?.spread?.even) return { word: 'Blokken gelijk', tone: 'blocks-even', sentence: `Je ${r.work.length} blokken liepen binnen 4 procent van elkaar.` };
+    if (r?.spread) return { word: 'Blokken wisselend', tone: 'mixed', sentence: `Tussen je snelste en je traagste blok zat ${secs(r.spread.diffSec)} per km.` };
   }
 
   const p = pacingOf(verdictKms(rd, kind));
@@ -69,9 +68,9 @@ export function runVerdict(rd: RunDetail, kind: RunKind): RunVerdict {
   if (p.explained) {
     return { word: p.explained.by === 'wind' ? 'Tegenwind' : 'Heuvelachtig', tone: 'explained', sentence: explainedSentence(p) as string };
   }
-  if (easyOrLong(kind)) {
+  if (about === 'run' && easyOrLong(kind)) {
     const drift = driftFromKms(rd, { easyOrLong: true });
-    if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) {
+    if (!isUnavailable(drift) && heartRose(drift) && pacedAlike(drift)) {
       return {
         word: 'Hartslag liep op',
         tone: 'heart',
@@ -113,7 +112,7 @@ function nearEvenTest(kms: RunKm[], p: Pacing): RunVerdict | undefined {
 }
 
 // With a warm-up or cooling down around the best 5 km, verdict, spread and heart rate are about the test.
-export function testStretchKms(rd: RunDetail, kind: RunKind): RunKm[] | undefined {
+function testStretchKms(rd: RunDetail, kind: RunKind): RunKm[] | undefined {
   return kind === 'test' && rd.bestFive ? rd.bestFive.kms : undefined;
 }
 

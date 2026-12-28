@@ -5,28 +5,28 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 ## Files
 - `engine/running/racePrediction.ts#countedTests` which tests count; paces, prediction and watch all read this
 - `engine/running/testJudgment.ts#pacesFromLogs` paces from the logs; `#judgmentOptions` builds the options
-- `engine/running/bestEffort.ts#bestEffortFromStream` fastest unbroken 5 km from the watch's series
+- `engine/running/bestEffort.ts#bestEffortFromStream` fastest unbroken 5 km from the series
 - `storage/history/activityDetail.ts#ensureRecentTestEfforts` reads recent tests in the background
-- `engine/running/detail/buildRunDetail.ts#buildRunDetail` kilometres, laps and line; verdicts in `runDetailRules.ts`, screen in
-  `engine/running/detailView/runVerdict.ts#testFocusLine`
+- `engine/running/detail/buildRunDetail.ts#buildRunDetail` km, laps and line; verdicts in `runDetailRules.ts`
+- `engine/running/detailView/runTiles.ts#runTiles` and `runVerdict.ts#testFocusLine` "Run in detail"
 - `engine/running/afterRunMoment.ts#afterRunMoment` and `engine/running/meaningCard.ts#meaningCard` what a run means
 - `engine/history/done/doneScreen.ts#doneScreen` after one training
 - `engine/running/runClimb.ts#runClimb` the one climb number of a log; counting in `engine/route/elevation.ts`
 - `engine/running/aerobicTrend.ts#aerobicTrend` pace at zone 2, from `engine/running/zone2Pieces.ts#stablePieces`,
   limits in `zone2Rules.ts`, chart in `engine/running/zone2Chart.ts#zone2Chart`
 - `engine/running/runGround.ts#groundKindOf` road, hills or unknown
-- `engine/running/easyRunVerdict.ts#easyRunVerdict` easy, near the limit or too hard
+- `engine/running/easyRunVerdict.ts#easyRunVerdict` easy or hard
 - `engine/body/thresholdFromRuns.ts#thresholdPatch` new threshold after a test or race (`raceEffort.ts`); estimate in `thresholdEstimate.ts`, history in
   `heartAnchors.ts`, lab test in `labTest.ts`, margin in `thresholdMargin.ts` (never changes the number)
 - `running/shortTestOutcome.ts#shortTestView` the short test; limits in `shortTestRules.ts`, linking in `linkShortTest.ts`
-- `engine/integrations/watchHeartRate.ts#resolveWatchHr` heart rate on the watch; workout in `watchWorkout.ts`
-- `engine/running/testRest.ts#resolveTestRest` rest before a test; rule in `engine/planning/scheduler.ts#tooCloseBeforeTest`
+- `engine/integrations/watchHeartRate.ts#resolveWatchHr` heart rate on the watch
+- `engine/running/testRest.ts#resolveTestRest` rest before a test; `engine/planning/scheduler.ts#tooCloseBeforeTest`
 - `engine/running/testEffortSplit.ts#testEffortSplit` a test with warm-up and cool-down in two parts
 - `engine/today/adviceCompute.ts#testRetryAdvice` TEST-RETRY; `adviceTestDue.ts` TEST-DUE
-- `engine/route/routeTarget.ts#routeTarget` what a run asks of a route; search in `engine/route/planner/`
-- `engine/route/placeAdvice.ts#placeAdvice` drive, near, home; `openPlaces.ts`
+- `engine/route/routeTarget.ts#routeTarget` the route a run asks; search in `engine/route/planner/`
+- `engine/route/placeAdvice.ts#placeAdvice`
 - `engine/route/tileHeights.ts#elevateLine` height from tiles, fetched by `integrations/elevationTiles.ts`
-- `engine/route/routeInfo.ts#surfaceLine` facts of the chosen loop; `storage/route/sessionRoutes.ts` stores the choice
+- `engine/route/routeInfo.ts#surfaceLine` the chosen loop; `storage/route/sessionRoutes.ts` stores the choice
 
 ## Never
 - Read `tests.at(-1)` or make your own "last test": everything goes through `pacesFromLogs` and `countedTests`.
@@ -50,6 +50,7 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - Let `planGolden.test.ts` move for this topic; scenarios A and C never move.
 
 ## Traps
+- `runDetail.laps`: the heart rate drop stands on the recovery lap. A mean of a km says nothing about a part of it.
 - A new field on a draft is also copied in `state/logSession.ts#writeLog`; test it through `logSession`.
 - A sentence about tomorrow reads the fatigue status for the purpose of that training and recent pain, never only the
   fatigue word.
@@ -150,11 +151,10 @@ Test runs and their paces, run in detail, zone 2, climb, the short test, the thr
 - Compare logs on the number of the watch, and own counts only with the same mark (`runComparison.ts`). A 0 or a number far
   from the own count does not hold; with an old mark only a too high number says something.
 - A share in percent says little in flat country: a rule that distrusts the watch on percent also has a floor in metres
-  (`gainDisagreement`, 20 m).
+  (`gainDisagreement`).
 - Without a number of the watch `climbPerKm` in `aerobicTrend.ts` takes the own sum, not 0. It keeps its own trust rule,
   apart from `watchClimbTrusted`, and like `HILLY_M_PER_KM` it does not look at the mark.
-- The kilometres of a log without a mark can count far too low. Run in detail scales them to the total for display;
-  the stored ones stay.
+- The kilometres of a log without a mark can count far too low. Run in detail scales what it shows, never what is stored.
 - `runDetailViews` gives `shown` and `rules`. `runVerdict`, `runPatterns`, `runAdvice`, `compareWithSimilar` and
   `formKeysOf` get `rules`; only what you see reads `shown`. Scaled kilometres give no verdict.
 

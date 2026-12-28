@@ -1,5 +1,6 @@
 import type { RunDetail } from '../../../models/runDetail';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
+import { runDetailText } from '../../../text/runDetail';
 import { formatPace } from '../aerobicTrend';
 import { NOISE, isUnavailable } from '../runMetrics';
 import { climbLimitFor } from '../../route/elevation';
@@ -15,12 +16,13 @@ import {
   nextTimeAdvice,
   pacingOf,
   testConditions,
+  type KmDrift,
   type Pacing,
   type PlayedContext,
 } from '../runDetailRules';
 import { isNum } from '../../../utils/guards';
 import { type RunKind, verdictKms, easyOrLong, runKindOf } from './runKind';
-import { secs, beats, nl, pct, kmList, sum } from './detailText';
+import { secs, nl, pct, kmList, sum } from './detailText';
 
 // Patterns.
 
@@ -33,9 +35,23 @@ export interface RunPattern {
   why: { compared: string; strength: string; meaning: string };
 }
 
+// Drift is pace against heart rate, so it also grows when you slow down. Under this many beats the heart rate itself
+// did not rise.
+const ROSE_BEATS = 3;
+
+/** The heart rate went up by itself while the pace stayed about the same. */
+export const heartRose = (d: KmDrift): boolean =>
+  d.beyondNoise && d.percent > 0 && Math.round(d.secondHeartRate - d.firstHeartRate) >= ROSE_BEATS;
+
+/** Both halves went at about the same speed, from the drift and the heart rate of each. */
+export const pacedAlike = (d: KmDrift): boolean =>
+  Math.abs((1 - d.percent / 100) * (d.secondHeartRate / d.firstHeartRate) - 1) * 100 < PACING.halfPct;
+
 interface PatternContext {
   kind: RunKind;
   indoor?: boolean;
+  /** The climbs were the training, so a slow kilometre with one is no news. */
+  hills?: boolean;
   played?: PlayedContext;
   /** A fast start in several of the latest hard runs. */
   recurring?: RecurringStart;
@@ -112,10 +128,10 @@ export function runPatterns(rd: RunDetail, ctx: PatternContext): RunPattern[] {
 
   if (easyOrLong(ctx.kind)) {
     const drift = driftFromKms(rd, { easyOrLong: true });
-    if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) {
+    if (!isUnavailable(drift) && heartRose(drift)) {
       out.push({
         topic: 'Hartslag',
-        text: `Je hartslag liep ${beats(drift.secondHeartRate - drift.firstHeartRate)} op terwijl je tempo ongeveer gelijk bleef. Dat kan passen bij vermoeidheid of warmte.`,
+        text: runDetailText.heart.pattern(Math.round(drift.secondHeartRate - drift.firstHeartRate), pacedAlike(drift)),
         strength: drift.percent / NOISE.driftPoints,
         why: {
           compared: `Je tempo per hartslag in de tweede helft tegen de eerste, over ${drift.blockMinutes} minuten zonder de eerste tien.`,
@@ -160,7 +176,7 @@ export function runPatterns(rd: RunDetail, ctx: PatternContext): RunPattern[] {
     const climbs = rd.kms
       .filter((k) => k.distanceM >= PACING.fullKmM && (k.gainM ?? 0) >= PACING.climbM && pct(k.paceSecKm, meanPace) >= PACING.sagPct)
       .sort((a, b) => b.paceSecKm - a.paceSecKm);
-    if (climbs.length > 0) {
+    if (climbs.length > 0 && !ctx.hills) {
       const k = climbs[0];
       const cost = k.paceSecKm - meanPace;
       out.push({
@@ -256,6 +272,9 @@ export interface RunAdvice {
   why: string;
 }
 
+/** The one line of advice that is about the heart rate. */
+export const DRIFT_ADVICE = 'Neem bij warm weer water mee en begin het eerste half uur rustig. Dat kan helpen je hartslag laag te houden.';
+
 /** One or two suggestions from a fixed list; never a time or promise, never a planning change. Gone after
  * pain or "Slechter". */
 export function runAdvice(rd: RunDetail, kind: RunKind, opts: { pain?: boolean; feltWorse?: boolean; indoor?: boolean } = {}): RunAdvice | undefined {
@@ -288,7 +307,7 @@ export function runAdvice(rd: RunDetail, kind: RunKind, opts: { pain?: boolean; 
     }
     if (easyOrLong(kind)) {
       const drift = driftFromKms(rd, { easyOrLong: true });
-      if (!isUnavailable(drift) && drift.beyondNoise && drift.percent > 0) lines.push('Neem bij warm weer water mee en begin het eerste half uur rustig. Dat kan helpen je hartslag laag te houden.');
+      if (!isUnavailable(drift) && heartRose(drift)) lines.push(DRIFT_ADVICE);
     }
   }
   return lines.length > 0 ? { title: 'Voor de volgende keer', lines: lines.slice(0, 2), why: 'Uit de verdeling van je tempo en je hartslag in deze loop. Een suggestie: je planning verandert er niet door.' } : undefined;

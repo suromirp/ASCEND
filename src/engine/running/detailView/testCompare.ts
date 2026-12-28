@@ -3,6 +3,7 @@ import { formatPace } from '../aerobicTrend';
 import { PACING } from '../runDetailRules';
 import { type Halves, movingSecBetween, halvesOf, medianOf, heartOf, type HeartHalves } from './halves';
 import { pct } from './detailText';
+import { runDetailText } from '../../../text/runDetail';
 
 // The test as a special case.
 
@@ -42,13 +43,6 @@ export function testLayout(rd: RunDetail): TestLayout | undefined {
   };
 }
 
-/** "Eerste 2,5 km: 5:28, tweede helft: 5:36, verschil +8 s". */
-export function testHalvesLine(h: Halves | undefined): string | undefined {
-  if (!h) return undefined;
-  const d = Math.round(h.diffSec);
-  return `Eerste 2,5 km in ${formatPace(h.firstPace)} per km, tweede helft in ${formatPace(h.secondPace)}, verschil ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s.`;
-}
-
 // Against similar runs.
 
 type CompareWord = 'Beter' | 'Normaal' | 'Slechter';
@@ -65,11 +59,25 @@ export interface SimilarComparison {
   rows: CompareRow[];
   /** Median pace per km index of the earlier runs (null where too few). */
   medianPerKm: (number | null)[];
+  /** Fastest and slowest earlier pace at the same kilometre. */
+  rangePerKm: ([number, number] | null)[];
+  /** Seconds per km the whole run was slower (positive) than the middle of the earlier ones. */
+  paceDiffSec: number;
 }
 
 // From this many percent a difference gets a word (the spread of a 5 km time trial is 3.4%).
 const COMPARE_PACE_PCT = 3.5;
 const COMPARE_SPLIT_SEC = 5;
+
+// Seconds per km under which two runs were as fast: the whole-run noise of the gps.
+const SAME_PACE_SEC = 3;
+
+export function compareWords(c: Pick<SimilarComparison, 'n' | 'paceDiffSec'>): { word: string; note: string } {
+  const t = runDetailText.compare;
+  const sec = Math.round(Math.abs(c.paceDiffSec));
+  if (sec < SAME_PACE_SEC) return { word: t.same, note: t.as(c.n) };
+  return { word: c.paceDiffSec < 0 ? t.faster(sec) : t.slower(sec), note: t.than(c.n) };
+}
 
 /** Against the median of the runs the gate chose (similarRuns). Undefined under three. */
 export function compareWithSimilar(rd: RunDetail, others: RunDetail[]): SimilarComparison | undefined {
@@ -114,9 +122,11 @@ export function compareWithSimilar(rd: RunDetail, others: RunDetail[]): SimilarC
   }
   const len = rd.kms.length;
   const medianPerKm: (number | null)[] = [];
+  const rangePerKm: ([number, number] | null)[] = [];
   for (let i = 0; i < len; i++) {
     const v = others.map((o) => o.kms[i]).filter((k): k is RunKm => !!k && k.distanceM >= PACING.fullKmM).map((k) => k.paceSecKm);
     medianPerKm.push(v.length >= 3 ? medianOf(v) : null);
+    rangePerKm.push(v.length >= 3 ? [Math.min(...v), Math.max(...v)] : null);
   }
-  return { n: others.length, rows, medianPerKm };
+  return { n: others.length, rows, medianPerKm, rangePerKm, paceDiffSec: own - theirs };
 }

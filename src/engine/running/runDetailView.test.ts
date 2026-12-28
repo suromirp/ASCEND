@@ -4,12 +4,16 @@ import { buildRunDetail, edgePausesOfStreams } from './detail/buildRunDetail';
 import { context, runLog } from '../../test/fixtures/runLogs';
 import { similarRuns } from './runComparison';
 import { clock, distanceLabel } from './detailView/detailText';
-import { compareWithSimilar, testHalvesLine, testLayout } from './detailView/testCompare';
+import { compareWithSimilar, compareWords, testLayout } from './detailView/testCompare';
 import { formFactLine, formKeysOf, formSeries, type FormKey } from './detailView/runFormFacts';
 import { halvesOf, heartOf, movingSecBetween } from './detailView/halves';
-import { headlineStats, runGainTotal } from './detailView/headline';
+import { runGainTotal } from './detailView/headline';
 import { heartNote, hrZoneOf, runDetailRowLine, runTotalsOf, edgePauseLine, withoutEdgePauses, withPausesHidden } from './detailView/detailLines';
-import { kmBetween, kmChips, paceBars } from './detailView/paceBars';
+import { kmBetween, paceBars } from './detailView/paceBars';
+import { pieceFacts } from './detailView/pieceFacts';
+import { pieceOf, spotAt, spotIndex } from './detailView/runPieces';
+import { runReadout } from './detailView/runReadout';
+import { runTiles } from './detailView/runTiles';
 import { recurringFastStart, runAdvice, runPatterns } from './detailView/runPatterns';
 import { runKindOf } from './detailView/runKind';
 import { runVerdict, testFocusLine } from './detailView/runVerdict';
@@ -139,57 +143,58 @@ describe('the verdict (4.2, 5.2)', () => {
     expect(runVerdict(rd, 'blocks').tone).toBe('blocks-fade');
     const flat = detailOf(kmsOf([300, 330, 330]), { laps: laps.map((l) => (l.kind === 'work' ? { ...l, paceSecKm: 300 } : l)) });
     expect(runVerdict(flat, 'blocks').word).toBe('Blokken gelijk');
+    // First and last alike, the middle one much slower: not even, and not a fade.
+    const work = (i: number, pace: number) => ({ ...laps[0], index: i, startM: (i - 1) * 1500, endM: i * 1500, paceSecKm: pace });
+    const bumpy = detailOf(kmsOf([300, 330, 330]), { laps: [work(1, 300), work(2, 330), work(3, 301)] });
+    expect(runVerdict(bumpy, 'blocks')).toMatchObject({ word: 'Blokken wisselend', sentence: 'Tussen je snelste en je traagste blok zat 30 seconden per km.' });
   });
 });
 
-describe('the three numbers', () => {
-  it('are always three: pace, spread and heart rate for a run', () => {
-    const s = headlineStats(even(6, 330, 150), 'other');
-    expect(s.map((x) => x.key)).toEqual(['pace', 'split', 'heart']);
-    expect(s[0]).toMatchObject({ value: '5:30', unit: '/km' });
-    expect(s[1].value).toBe('0');
-    expect(s[2]).toMatchObject({ value: '150', unit: 'bpm' });
+describe('the numbers at the top', () => {
+  const whole = (rd: RunDetail) => runReadout(rd, { kind: 'whole', totals: { km: rd.totalM / 1000, sec: rd.movingSec } }, undefined);
+  it('are distance, pace, heart rate and climb for the whole run', () => {
+    const s = whole(even(6, 330, 150));
+    expect(s.map((x) => x.key)).toEqual(['place', 'pace', 'heart', 'height']);
+    expect(s[0]).toMatchObject({ value: '6', unit: 'km' });
+    expect(s[1]).toMatchObject({ value: '5:30', unit: '/km' });
+    expect(s[2].value).toBe('150');
   });
 
-  it('start with the best 5 km for a test', () => {
-    const s = headlineStats(buildRunDetail(fastStartTest(), OPTS)!, 'test');
-    expect(s.map((x) => x.key)).toEqual(['best', 'split', 'heart']);
-    expect(s[0].value).toBe(clock(322 + 338 + 358 + 362 + 345));
-    expect(s[1].value.startsWith('+')).toBe(true);
-    expect(s[1].note).toContain('van je 5 km');
+  it('give the place of a missing heart rate or height to the time', () => {
+    expect(whole(buildRunDetail(fastStartTest({ noHr: true }), OPTS)!).map((x) => x.key)).toEqual(['place', 'pace', 'height', 'time']);
+    const bare = detailOf([{ index: 1, startM: 0, endM: 1000, distanceM: 1000, sec: 330, paceSecKm: 330 }]);
+    expect(whole(bare).map((x) => x.key)).toEqual(['place', 'pace', 'time']);
   });
 
-  it('fill the place of a missing heart rate with the climb or the distance', () => {
-    const noHr = buildRunDetail(fastStartTest({ noHr: true }), OPTS)!;
-    const s = headlineStats(noHr, 'other');
-    expect(s).toHaveLength(3);
-    expect(s.map((x) => x.key)).toEqual(['pace', 'split', 'climb']);
-    const short = headlineStats(detailOf(kmsOf([330])), 'other');
-    expect(short).toHaveLength(3);
-    expect(new Set(short.map((x) => x.key)).size).toBe(3);
+  it('follow a piece by its name and a spot by its distance', () => {
+    const rd = even(6, 330, 150);
+    const km = runReadout(rd, { kind: 'piece', piece: pieceOf(rd.kms[2]), label: 'kilometer', name: 'km 3' }, { lthr: 170 });
+    expect(km[0]).toEqual({ key: 'place', value: 'km 3', label: 'kilometer' });
+    expect(km[2].label).toMatch(/^hart, /);
+    const i = spotIndex(rd.line, 0.5);
+    const spot = runReadout(rd, { kind: 'spot', spot: spotAt(rd.line, i), sec: rd.line.timeSec[i] }, undefined);
+    expect(spot[0]).toMatchObject({ value: '3', unit: 'km' });
+    expect(spot[3].label).toBe('hoogte');
   });
 });
 
 describe('the bars per kilometre (4.4)', () => {
-  it('make a faster kilometre higher, start under the slowest and mark the outliers', () => {
+  it('make a faster kilometre higher, and never let the slowest vanish', () => {
     const b = paceBars(detailOf(kmsOf([300, 330, 330, 360])), 'other')!;
     expect(b.by).toBe('km');
     expect(b.bars[0].height).toBe(1);
     expect(b.bars[3].height).toBeLessThan(b.bars[1].height);
     expect(b.bars[3].height).toBeGreaterThan(0);
-    expect(b.basePace).toBeGreaterThan(360);
-    expect(b.basePace % 15).toBe(0);
-    expect(b.bars[0].off).toBe('fast');
-    expect(b.bars[3].off).toBe('slow');
-    expect(b.bars[1].off).toBeUndefined();
+    expect(b.bars.map((x) => x.label)).toEqual(['1', '2', '3', '4']);
   });
 
-  it('dim what is not the best 5 km of a test and narrow the last short piece', () => {
+  it('dim what is not the best 5 km of a test and leave the last short piece without a number', () => {
     const b = paceBars(buildRunDetail(fastStartTest(), OPTS)!, 'test')!;
     expect(b.bars[0].counts).toBe(false);
     expect(b.bars.slice(1, 6).every((x) => x.counts)).toBe(true);
-    expect(b.bars[6]).toMatchObject({ counts: false, partial: true });
-    expect(b.bars[6].width).toBeCloseTo(0.6, 1);
+    expect(b.bars[6].counts).toBe(false);
+    expect(b.bars[6].label).toBeUndefined();
+    expect(b.bars[6].endM - b.bars[6].startM).toBeCloseTo(600, -1);
   });
 
   it('go per lap for a training with blocks', () => {
@@ -200,15 +205,20 @@ describe('the bars per kilometre (4.4)', () => {
     const b = paceBars(detailOf(kmsOf([300, 330]), { laps }), 'blocks')!;
     expect(b.by).toBe('lap');
     expect(b.bars.map((x) => x.counts)).toEqual([true, false]);
+    expect(b.bars.map((x) => x.label)).toEqual(['1', undefined]);
+    expect(paceBars(detailOf(kmsOf([300, 330]), { laps }), 'other', true)?.by).toBe('lap');
   });
 });
 
 describe('a kilometre in words (4.6, 5.3)', () => {
-  it('has short pieces for the second line', () => {
-    expect(kmChips({ gainM: 14, lossM: 22.4, cadence: 171.6, pauseSec: 12, headwindKmh: 18 })).toEqual(['klim 14 m', 'daling 22 m', 'cadans 172', 'stilgestaan 0:12', 'wind tegen 18 km/u']);
-    expect(kmChips({ gainM: 1, lossM: 0 })).toEqual([]);
+  it('has every measured number once, and none that was not measured', () => {
+    const km: RunKm = { ...kmsOf([330])[0], gainM: 14, lossM: 22.4, cadence: 171.6, pauseSec: 12, headwindKmh: 18, stepLengthM: 1.02 };
+    const f = pieceFacts(km);
+    expect(f.map((x) => `${x.value}${x.unit ?? ''}`)).toEqual(['5:30', '5:30/km', '14m', '22m', '0:12', '18km/u', '172', '102cm']);
+    expect(f.map((x) => x.label)).toContain('tegenwind');
+    expect(new Set(f.map((x) => x.label)).size).toBe(f.length);
+    expect(pieceFacts({ ...km, headwindKmh: -8 }).map((x) => x.label)).toContain('wind mee');
   });
-
   it('tells what happened inside a kilometre', () => {
     const rd = build([{ m: 500, pace: 300 }, { m: 500, pace: 360, climb: 20 }, { m: 3000, pace: 330 }], { pauses: [{ atM: 700, seconds: 40 }] });
     const lines = kmBetween(rd, rd.kms[0]);
@@ -301,7 +311,7 @@ describe('the test as a special case (6.2)', () => {
     expect(t.cool.m).toBeCloseTo(600, -1);
     expect(t.warmFrac + t.bestFrac + t.coolFrac).toBeCloseTo(1, 5);
     expect(t.warm.sec).toBeCloseTo(395, -1);
-    expect(testHalvesLine(t.halves)).toMatch(/^Eerste 2,5 km in \d:\d\d per km, tweede helft in \d:\d\d, verschil \+\d+ s\.$/);
+    expect(t.halves!.diffSec).toBeGreaterThan(0);
   });
 
   it('has nothing to split when the best 5 km is the whole run', () => {
@@ -319,6 +329,11 @@ describe('against similar runs (4.9)', () => {
     expect(c.rows[0]).toMatchObject({ label: 'Tempo', word: 'Normaal' });
     expect(c.rows.map((r) => r.label)).toEqual(['Tempo', 'Hartslag bij je tempo', 'Verdeling']);
     expect(c.medianPerKm[0]).toBeCloseTo(340, 0);
+    expect(c.rangePerKm[0]![0]).toBeCloseTo(338, 0);
+    expect(c.rangePerKm[0]![1]).toBeCloseTo(342, 0);
+    expect(compareWords(c).word).toBe('5 s per km sneller');
+    expect(compareWords({ n: 3, paceDiffSec: 2 }).word).toBe('Ongeveer even snel');
+    expect(compareWords({ n: 3, paceDiffSec: 12 }).word).toBe('12 s per km trager');
     const faster = compareWithSimilar(even(6, 300, 150), others)!;
     expect(faster.rows[0].word).toBe('Beter');
     expect(compareWithSimilar(own, others.slice(0, 2))).toBeUndefined();
@@ -366,7 +381,7 @@ describe('the totals of the log', () => {
 
   it('give a pace that matches time over distance in the header', () => {
     const t = runTotalsOf(log, rd);
-    const pace = headlineStats(rd, 'other', t)[0];
+    const pace = runReadout(rd, { kind: 'whole', totals: t }, undefined)[1];
     expect(pace.value).toBe('5:54');
     expect(runDetailRowLine(rd, t)).toBe('6,10 km in 5:54 per km');
   });
@@ -464,13 +479,16 @@ describe('a test with warm-up and cooling down (2026-11-03)', () => {
     expect(v.sentence).not.toContain('eruit sprong');
   });
 
-  it('gives the heart rate of the test stretch at the top', () => {
-    const heart = headlineStats(rd, 'test').find((s) => s.key === 'heart')!;
-    expect(Math.abs(Number(heart.value) - 183)).toBeLessThanOrEqual(1);
-    expect(heart.note).toContain('je 5 km');
+  it('gives the heart rate of the test stretch in its own tile', () => {
+    const mean = (kind: 'test' | 'other') => {
+      const tile = runTiles(rd, rd, { kind, hills: false, indoor: false, formKeys: [] }).find((t) => t.key === 'heart')!;
+      return { title: tile.title, value: Number(/\d+/.exec(tile.word)![0]) };
+    };
+    const heart = mean('test');
+    expect(Math.abs(heart.value - 183)).toBeLessThanOrEqual(1);
+    expect(heart.title).toBe('Je hart in de test');
     // A plain run keeps its heart rate over the whole run.
-    const whole = headlineStats(rd, 'other').find((s) => s.key === 'heart')!;
-    expect(Number(whole.value)).toBeLessThan(180);
+    expect(mean('other').value).toBeLessThan(180);
   });
 
   it('says once that warm-up and cooling down do not count, only for a test', () => {
@@ -501,7 +519,7 @@ describe('standing still before the start and after the end (2026-11-03)', () =>
       expect(rd).toEqual(before);
       const last = shown.kms[shown.kms.length - 1];
       expect(last.pauseSec ?? 0).toBeLessThan(1);
-      expect(kmChips(last).some((c) => c.startsWith('stilgestaan'))).toBe(false);
+      expect(pieceFacts(last).some((f) => f.label === 'stilgestaan')).toBe(false);
       expect(Math.abs((shown.kms[0].pauseSec ?? 0) - 69)).toBeLessThanOrEqual(2);
       expect(edgePauseLine(edge)).toMatch(/^Na afloop liep je horloge nog 9:\d\d door\. Die tijd telt nergens mee\.$/);
     }
@@ -554,8 +572,7 @@ describe('standing still before the start and after the end (2026-11-03)', () =>
     const hidden = withPausesHidden(rd);
     expect(hidden.pauseSec).toBe(0);
     expect(hidden.kms.every((k) => k.pauseSec === undefined)).toBe(true);
-    expect(hidden.kms.flatMap((k) => kmChips(k)).some((c) => c.startsWith('stilgestaan'))).toBe(false);
-    expect(headlineStats(hidden, 'other').every((x) => !x.note.includes('stilstaan') || x.key === 'pace')).toBe(true);
+    expect(hidden.kms.flatMap((k) => pieceFacts(k)).some((f) => f.label === 'stilgestaan')).toBe(false);
     expect(hidden.movingSec).toBe(rd.movingSec);
     expect(rd.pauseSec).toBeGreaterThan(600);
   });
