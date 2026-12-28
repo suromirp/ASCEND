@@ -280,8 +280,6 @@ function candidates(input: FullWeekInput, ctx: Ctx, pick: (s: PlannedSession) =>
       || b.session.scheduledDate.localeCompare(a.session.scheduledDate) || a.session.id.localeCompare(b.session.id));
 }
 
-const lower = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
-
 // One sentence, however the day fell away.
 function lostText(lost: WeekLoss[]): string {
   const days = new Set(lost.map((l) => l.date)).size;
@@ -305,17 +303,22 @@ export interface FullWeekAdviceInput extends FullWeekInput {
   taken?: ReadonlySet<string>;
 }
 
+// The full week for which a question may stand. Recover first, and only then the question about the week.
+function openFullWeek(input: FullWeekAdviceInput): ReturnType<typeof fullWeek> {
+  if (!input.ask || input.respondedIds.has(fullWeekId(input.today)) || !mayPropose(input.today, input.illnessEpisodes)) return undefined;
+  return fullWeek(input);
+}
+
+/** Whether this week is full and unanswered, also when there is no training to let go. Nothing extra comes in then. */
+export const fullWeekOpen = (input: FullWeekAdviceInput): boolean => !!openFullWeek(input);
+
 /**
- * At most one proposal per week. Without a training that ASCEND may suggest it is only a sentence with Begrepen,
- * with the lightest of what you placed yourself as a tip.
+ * At most one proposal per week. Without a training that ASCEND may suggest there is no card: the full week
+ * stands in Week (`fullWeekConcern`).
  */
 export function fullWeekAdvice(input: FullWeekAdviceInput): Advice[] {
-  if (!input.ask) return [];
   const id = fullWeekId(input.today);
-  if (input.respondedIds.has(id)) return [];
-  // Recover first, and only then the question about the week.
-  if (!mayPropose(input.today, input.illnessEpisodes)) return [];
-  const state = fullWeek(input);
+  const state = openFullWeek(input);
   if (!state) return [];
   const ctx = contextOf(input);
   const taken = input.taken ?? new Set<string>();
@@ -326,11 +329,7 @@ export function fullWeekAdvice(input: FullWeekAdviceInput): Advice[] {
   const base = { id, trigger: 'plan_update' as const, ruleId: FULL_WEEK_RULE, title, lead, brief, why: WHY, priority: 2 };
 
   const list = candidates(input, ctx, (s) => !isYours(s), taken);
-  if (list.length === 0) {
-    const own = candidates(input, ctx, isYours, taken).filter((c) => !c.session.fixed)[0];
-    const tip = own ? ` Wil je lucht, dan ${own.tier === 3 ? `komt ${lower(own.template.name)} op ${formatWeekdayDateNL(own.session.scheduledDate)} als eerste in aanmerking` : `kost ${lower(own.template.name)} op ${formatWeekdayDateNL(own.session.scheduledDate)} je het minst`}. Overslaan doe je zelf in Week.` : ' Wil je lucht, dan sla je zelf een training over in Week.';
-    return [{ ...base, effect: `${lead} Geen advies om iets te laten vallen: wat er nog staat zette je zelf neer, is je sleuteltraining of een test, of maakt je week niet rustiger als het vervalt.${tip}` }];
-  }
+  if (list.length === 0) return [];
   // At most two sentences: what goes and why, and what is left. When the week is still full after that, it says so.
   const afterOf = (c: Candidate) => (c.after.full ? `Ook dan is je week nog vol: ${shapeText(c.after)}.` : `Dan ${areLeft(c.after)} er nog ${shapeText(c.after)}.`);
   const sayOf = (c: Candidate) => `${c.template.name} van ${formatWeekdayDateNL(c.session.scheduledDate)} vervalt: ${REASON[c.tier]}. ${afterOf(c)}`;
@@ -365,8 +364,8 @@ export function fullWeekConcern(input: FullWeekInput, weekStart: string, status?
   const state = fullWeek(input);
   if (!state) return undefined;
   const text = shapeText(state.shape);
-  const tail = status === 'declined' ? ' Je liet alles staan.' : status === 'open' ? ' Op Vandaag staat een voorstel.' : '';
   const ctx = contextOf(input);
+  const tail = status === 'declined' ? ' Je liet alles staan.' : status === 'open' ? ' Op Vandaag staat een voorstel.' : '';
   const doubles = new Set(state.shape.doubles);
   const onFullDay = input.sessions.filter((s) => doubles.has(s.scheduledDate) && s.status !== 'skipped' && !ctx.done(s) && ctx.trains(s));
   return {

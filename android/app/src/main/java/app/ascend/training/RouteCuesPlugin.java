@@ -89,6 +89,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("spokenMetres", true);
         out.put("changeSound", true);
         out.put("roundabouts", true);
+        out.put("otherWay", true);
         call.resolve(out);
     }
 
@@ -135,6 +136,24 @@ public class RouteCuesPlugin extends Plugin {
         main.post(() -> {
             if (RouteCueService.change(sounds, vibrate, language)) call.resolve();
             else call.reject("nothing runs", "none");
+        });
+    }
+
+    /** Another way chosen while you run. The line is the same as the one before up to `sameM`, from the very same first point. */
+    @PluginMethod
+    public void goOn(PluginCall call) {
+        RouteCueService.Guide other = new RouteCueService.Guide();
+        try {
+            if (!call.getData().has("leadSec")) throw new IllegalArgumentException("leadSec");
+            route(call, other);
+        } catch (JSONException | IllegalArgumentException e) {
+            call.reject("unreadable route", "route");
+            return;
+        }
+        double sameM = call.getDouble("sameM", 0.0);
+        main.post(() -> {
+            if (RouteCueService.goOn(other, sameM)) call.resolve();
+            else call.reject("another run, or none", RouteCueService.isRunning() ? "other" : "none");
         });
     }
 
@@ -319,7 +338,7 @@ public class RouteCuesPlugin extends Plugin {
         return false;
     }
 
-    private static RouteCueService.Guide guide(PluginCall call) throws JSONException {
+    private static void route(PluginCall call, RouteCueService.Guide guide) throws JSONException {
         JSArray line = call.getArray("line");
         if (line == null || line.length() < 2 || line.length() > MAX_POINTS) throw new IllegalArgumentException("line");
         double[] lat = new double[line.length()];
@@ -335,14 +354,18 @@ public class RouteCuesPlugin extends Plugin {
             JSONObject cue = given.getJSONObject(i);
             cues.add(new RouteFollower.Cue(cue.getString("key"), cue.getDouble("atM"), cue.getDouble("lastM")));
         }
-        JSObject texts = call.getObject("texts");
-        if (texts == null) throw new IllegalArgumentException("texts");
-        RouteCueService.Guide guide = new RouteCueService.Guide();
         guide.lat = lat;
         guide.lon = lon;
         guide.cues = cues;
         guide.leadSec = call.getDouble("leadSec", 8.0);
         guide.follower = new RouteFollower(lat, lon, cues, guide.leadSec);
+    }
+
+    private static RouteCueService.Guide guide(PluginCall call) throws JSONException {
+        JSObject texts = call.getObject("texts");
+        if (texts == null) throw new IllegalArgumentException("texts");
+        RouteCueService.Guide guide = new RouteCueService.Guide();
+        route(call, guide);
         JSObject log = call.getObject("log");
         guide.log = log == null ? null : log.toString();
         guide.logging = texts.optString("testMode", "");

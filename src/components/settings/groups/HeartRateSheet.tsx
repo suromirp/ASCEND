@@ -25,6 +25,7 @@ import { patchSettings, readMorningRest, setHeartMode } from '../../../storage/i
 import { streamsForLogs } from '../../../storage/integrations/testStreams';
 import { syncWatchWorkouts } from '../../../storage/integrations/watchWorkouts';
 import type { AppSettings } from '../../../storage/settings/databaseSettings';
+import { heartStrapText } from '../../../text/heartStrap';
 import { thresholdText } from '../../../text/threshold';
 import { formatDateNL, todayISO } from '../../../utils/dates';
 import { withTimeout } from '../../../utils/withTimeout';
@@ -34,16 +35,19 @@ import { SettingsFieldRow, SettingsList, SettingsRow } from '../SettingsList';
 import { ChoiceList, Sheet } from '../Sheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
 import { HeartChart } from './HeartChart';
+import { HeartStrapSheet } from './HeartStrapSheet';
 import { LabTestSheet, ThresholdCourseSheet } from './ThresholdSheets';
 
 const SAVE_LIMIT_MS = 10_000;
 
-export function HeartRateSheet({ onClose }: { onClose: () => void }) {
+/** `live`: this phone can read a chest strap itself. */
+export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onClose: () => void }) {
   const { settings, sessionLogs, templates, updateSettings, refresh } = useAppData();
   const text = thresholdText.heart;
   const today = todayISO();
   const inSight = (id: string) => !isOutOfSight(id, settings);
   const [open, setOpen] = useState<AutoField | null>(null);
+  const [strapOpen, setStrapOpen] = useState(false);
   const [gapPick, setGapPick] = useState(false);
   const [marginPick, setMarginPick] = useState(false);
   const [rest, setRest] = useState<MorningRest>({ days: 0 });
@@ -104,6 +108,11 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
         <SettingsRow id="hartslag-max" {...row('maxHr')} />
         <SettingsRow id="hartslag-rust" {...row('restingHr')} />
       </SettingsList>
+      {canLive && (
+        <SettingsList className="mt-6">
+          <SettingsRow id="live-hartslag" title={heartStrapText.title} sub={heartStrapText.rowLine} info={rowHelpKey('live-hartslag')} onClick={() => setStrapOpen(true)} />
+        </SettingsList>
+      )}
       {margin?.wide && margin.testHelps && margin.sound && <p className="st-hint">{text.sharper}</p>}
       {['hartslag-gat', 'oordeel-marge', 'oordeel-zwaarte', 'oordeel-drift'].some(inSight) && (
         <SettingsList className="mt-6">
@@ -126,6 +135,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
         onClose={() => setOpen(null)}
       />
     )}
+    {strapOpen && <HeartStrapSheet onClose={() => setStrapOpen(false)} />}
     {gapPick && <ChoiceFromDef def={CHOICES.hartslagGat} value={resolveHrGapSec(settings)} onPick={(v) => void updateSettings({ hrTimeMaxGapSec: v })} onClose={() => setGapPick(false)} />}
     {marginPick && <ChoiceFromDef def={CHOICES.oordeelMarge} value={judge.marginBpm} onPick={(v) => void updateSettings({ easyJudgeMargin: v })} onClose={() => setMarginPick(false)} />}
     </>

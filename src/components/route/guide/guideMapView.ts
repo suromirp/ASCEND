@@ -3,7 +3,8 @@
 
 import type { RoutePoint } from '../../../models/route';
 import { bearing, cumulative } from '../../../engine/route/routeGeometry';
-import { bothCamera, wholeCamera, zoomFor } from '../../../engine/route/turns/guideCamera';
+import { wayLabelM, type OpenMap } from '../../../engine/route/turns/wayLabel';
+import { bothCamera, metresPerPx, wholeCamera, zoomFor } from '../../../engine/route/turns/guideCamera';
 import { pointAt } from '../../../engine/route/turns/terrain';
 import { GUIDE_SOURCES, TILE_SOURCE, guideStyle, lineData, type GuideColors } from '../../../engine/route/turns/guideMap';
 
@@ -45,15 +46,33 @@ interface GuidePlace {
   turnM?: number;
 }
 
+/** Something just above the sheet, in pixels from the left and up from the sheet. */
+interface MapCorner {
+  left: number;
+  right: number;
+  high: number;
+}
+
 type GuideCamera = 'follow' | 'whole' | 'free';
 
+/** Another way at a crossing ahead: a grey line with what it costs, and a tap takes it. */
+interface GuideMapWay {
+  way: readonly RoutePoint[];
+  text: string;
+  label: string;
+}
+
 export interface GuideMapView {
+  /** Another line under the same map. */
+  route(points: readonly RoutePoint[]): void;
+  /** The label waits as long as `onTake` does. */
+  ways(ways: readonly GuideMapWay[], onTake: (index: number) => Promise<unknown>): void;
   show(place: GuidePlace): void;
   camera(mode: GuideCamera): void;
   tilt(on: boolean): void;
   mark(alongM: number | undefined): void;
   /** What the strip and the sheet cover. */
-  insets(top: number, bottom: number): void;
+  insets(top: number, bottom: number, corners?: MapCorner[]): void;
   destroy(): void;
 }
 
@@ -77,9 +96,10 @@ const PUCK = '<circle cx="32" cy="32" r="28" fill="var(--color-nav-me)" opacity=
 const ARROW = '<path d="M15 4 26 23 15 18 4 23Z" fill="var(--color-ink)" stroke="var(--color-bg)" stroke-width="2.5" stroke-linejoin="round"/>';
 const MARK = '<circle cx="13" cy="13" r="9" fill="var(--color-ink)" stroke="var(--color-bg)" stroke-width="4"/>';
 
-export function createGuideMapView(container: HTMLElement, points: readonly RoutePoint[], lib: GuideMapLib, options: { colors: GuideColors; still: () => boolean; onFree: () => void; onReady: () => void; onTiles: (good: boolean) => void }): GuideMapView {
-  const along = cumulative([...points]);
-  const total = along[along.length - 1];
+export function createGuideMapView(container: HTMLElement, first: readonly RoutePoint[], lib: GuideMapLib, options: { colors: GuideColors; still: () => boolean; onFree: () => void; onReady: () => void; onTiles: (good: boolean) => void }): GuideMapView {
+  let points = first;
+  let along = cumulative([...points]);
+  let total = along[along.length - 1];
   const cut = (from: number, to: number): RoutePoint[] =>
     to <= from ? [] : [pointAt(points, along, from), ...points.filter((_, i) => along[i] > from && along[i] < to), pointAt(points, along, to)];
   const lineHeading = (m: number) => bearing(pointAt(points, along, Math.max(0, Math.min(total - 1, m) - 2)), pointAt(points, along, Math.min(total, m + AHEAD_M)));
@@ -90,6 +110,7 @@ export function createGuideMapView(container: HTMLElement, points: readonly Rout
   let tilted = false;
   let top = 0;
   let bottom = 0;
+  let corners: MapCorner[] = [];
   let marked: number | undefined;
   const start = points[0];
   const map = new lib.Map({ container, style: guideStyle(options.colors, points), center: [start.lon, start.lat], zoom: 13, attributionControl: false, fadeDuration: 0, maxPitch: 60, dragRotate: false, pitchWithRotate: false });
@@ -110,15 +131,53 @@ export function createGuideMapView(container: HTMLElement, points: readonly Rout
       marker.addTo(map);
     }
   };
-  const set = (id: string, line: readonly RoutePoint[]) => map.getSource(id)?.setData?.(lineData(line));
+  const set = (id: string, ...lines: (readonly RoutePoint[])[]) => map.getSource(id)?.setData?.(lineData(...lines));
+  let others: { way: readonly RoutePoint[]; steps: number[]; marker: MarkerLike; m?: number }[] = [];
+  let zoom = 16;
 
   const heading = () => (place.off && place.heading !== undefined ? place.heading : lineHeading(place.alongM));
   // Before you are on the line your own place, if there is one.
   const spot = () => (place.me && (place.off || !place.found) ? place.me : pointAt(points, along, place.alongM));
 
+  const nearZoom = () => {
+    const above = Math.max(0, container.clientHeight - top - bottom) * LOW;
+    return zoomFor(spot().lat, above, place.turnM === undefined ? undefined : place.turnM - place.alongM);
+  };
+
+  /** On which pixel a place comes to lie once the camera that follows you has come to rest. */
+  const openMap = (): OpenMap => {
+    const me = spot();
+    const turned = (heading() * Math.PI) / 180;
+    const px = metresPerPx(me.lat, zoom);
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    const meY = top + Math.max(0, height - top - bottom) * LOW;
+    return {
+      left: 0, right: width, top, bottom: height - bottom,
+      taken: corners.map(({ left, right, high }) => ({ left, right, top: height - bottom - high })),
+      at: (p) => {
+        const east = ((p.lon - me.lon) * 111_195 * Math.cos((me.lat * Math.PI) / 180)) / px;
+        const north = ((p.lat - me.lat) * 111_195) / px;
+        return { x: width / 2 + east * Math.cos(turned) - north * Math.sin(turned), y: meY - (east * Math.sin(turned) + north * Math.cos(turned)) * (tilted ? Math.cos((TILT_DEG * Math.PI) / 180) : 1) };
+      },
+    };
+  };
+  function label() {
+    const taken: RoutePoint[] = [];
+    // Off your route, and with the map moved by hand, the camera is not where this counts with.
+    const open = mode === 'follow' && !place.off ? openMap() : undefined;
+    for (const o of others) {
+      if (mode !== 'whole' && (mode === 'follow' || o.m === undefined)) o.m = wayLabelM(o.way, o.steps, points, metresPerPx(o.way[0].lat, zoom), taken, open, o.m);
+      const at = mode === 'whole' || o.m === undefined ? undefined : pointAt(o.way, o.steps, o.m);
+      put(o.marker, at);
+      if (at) taken.push(at);
+    }
+  }
+
   function draw() {
     if (destroyed) return;
     const at = spot();
+    if (mode === 'follow') zoom = nearZoom();
     set(GUIDE_SOURCES.done, cut(0, place.alongM));
     set(GUIDE_SOURCES.ahead, cut(place.alongM, total));
     set(GUIDE_SOURCES.gap, place.off && place.me ? [place.me, pointAt(points, along, place.alongM)] : []);
@@ -128,6 +187,9 @@ export function createGuideMapView(container: HTMLElement, points: readonly Rout
     set(GUIDE_SOURCES.turn, turn === undefined ? [] : cut(Math.max(place.alongM, turn - ARROW_M), Math.min(total, turn + ARROW_M)));
     put(arrow, turn === undefined ? undefined : pointAt(points, along, turn + ARROW_M), turn === undefined ? undefined : bearing(pointAt(points, along, turn + ARROW_M - 4), pointAt(points, along, turn + ARROW_M)));
     put(mark, marked === undefined ? undefined : pointAt(points, along, marked));
+    set(GUIDE_SOURCES.ways, ...others.map((o) => o.way));
+    // Over the whole loop the labels would lie on top of each other.
+    label();
   }
 
   function move() {
@@ -150,8 +212,7 @@ export function createGuideMapView(container: HTMLElement, points: readonly Rout
     }
     // You stand low in the open part of the map: what lies ahead is what counts.
     const above = Math.max(0, height - top - bottom) * LOW;
-    const ahead = place.turnM === undefined ? undefined : place.turnM - place.alongM;
-    map.easeTo({ center: [at.lon, at.lat], bearing: heading(), pitch: tilted ? TILT_DEG : 0, zoom: zoomFor(at.lat, above, ahead), padding: { top: top + above * 2 - (height - top - bottom), bottom, left: 0, right: 0 }, duration });
+    map.easeTo({ center: [at.lon, at.lat], bearing: heading(), pitch: tilted ? TILT_DEG : 0, zoom: nearZoom(), padding: { top: top + above * 2 - (height - top - bottom), bottom, left: 0, right: 0 }, duration });
   }
 
   map.on('load', () => {
@@ -179,6 +240,39 @@ export function createGuideMapView(container: HTMLElement, points: readonly Rout
   });
 
   return {
+    route(next) {
+      if (next === points) return;
+      points = next;
+      along = cumulative([...points]);
+      total = along[along.length - 1];
+      draw();
+      move();
+    },
+    ways(next, onTake) {
+      for (const o of others) put(o.marker, undefined);
+      others = next.map(({ way, text, label }, i) => {
+        const steps = cumulative([...way]);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'grid min-h-11 min-w-11 cursor-pointer place-items-center';
+        button.setAttribute('aria-label', label);
+        const pill = document.createElement('span');
+        pill.className = 'whitespace-nowrap rounded-full border px-3 py-1 text-[15px] font-semibold leading-5';
+        pill.style.cssText = 'background: var(--color-bg); border-color: var(--color-nav-way); color: var(--color-ink)';
+        pill.textContent = text;
+        button.append(pill);
+        button.addEventListener('click', () => {
+          button.setAttribute('aria-busy', 'true');
+          pill.style.opacity = '.55';
+          void onTake(i).finally(() => {
+            button.removeAttribute('aria-busy');
+            pill.style.opacity = '';
+          });
+        });
+        return { way, steps, marker: new lib.Marker({ element: button }) };
+      });
+      draw();
+    },
     show(next) {
       place = next;
       draw();
@@ -191,6 +285,7 @@ export function createGuideMapView(container: HTMLElement, points: readonly Rout
     },
     tilt(on) {
       tilted = on;
+      draw();
       if (mode === 'free') mode = 'follow';
       move();
     },
@@ -198,10 +293,13 @@ export function createGuideMapView(container: HTMLElement, points: readonly Rout
       marked = m;
       put(mark, m === undefined ? undefined : pointAt(points, along, m));
     },
-    insets(nextTop, nextBottom) {
-      if (nextTop === top && nextBottom === bottom) return;
+    insets(nextTop, nextBottom, nextCorners = []) {
+      const same = JSON.stringify(nextCorners) === JSON.stringify(corners);
+      if (nextTop === top && nextBottom === bottom && same) return;
+      corners = nextCorners;
       top = nextTop;
       bottom = nextBottom;
+      draw();
       move();
     },
     destroy() {

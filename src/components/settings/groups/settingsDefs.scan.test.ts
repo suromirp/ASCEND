@@ -24,6 +24,7 @@ const PART_OF: Record<string, string> = {
   'labtest-eerste': 'hartslag',
   'hartslag-max': 'hartslag',
   'hartslag-rust': 'hartslag',
+  'jouw-band': 'live-hartslag',
   'toestemming-laden': 'toestemmingen',
   'golven-licht': 'golven',
   'weekbudget-dubbel': 'weekbudget',
