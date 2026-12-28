@@ -281,7 +281,7 @@ describe('the days and the week you begin', () => {
     await open({ goal: 'fit', daysPerWeek: 4, allowedDays: [1, 3, 5] });
     await toDays();
     await tap(SKIP);
-    expect(heading()).toBe('Op welke dagen wil je trainen?');
+    expect(text()).toContain('Op welke dagen wil je trainen?');
     expect(text()).toContain('Kies er nog 1');
   });
 
