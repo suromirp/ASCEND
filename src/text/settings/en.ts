@@ -29,6 +29,7 @@ export const en: SettingsText = {
       { head: 'Off', text: 'no question. A run like that does not count in your pace in zone 2.' },
     ],
   },
+  openingSound: { head: 'When it opens', text: 'in the Android app a soft horn sounds once a day with the logo. When your phone is on silent or do not disturb, or music is playing, you hear nothing.' },
   aboveMissionPlan: { head: 'Above when there is room', text: 'a proposal about your whole plan that waits for your Akkoord, as one row.' },
   darkAfterSunset: 'Dark after sunset',
   darkFrom: (from) => `Dark ${from}`,

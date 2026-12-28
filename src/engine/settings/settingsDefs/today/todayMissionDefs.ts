@@ -84,7 +84,7 @@ export const TODAY_MISSION: SettingDef[] = [
     page: 'app',
     place: { in: 'bundel-gevoel' },
     title: 'Geluid',
-    note: 'Een alarm als een afteltimer afloopt, bijvoorbeeld bij rekken, en een klank als je een training afrondt.',
+    note: 'Een alarm als een afteltimer afloopt, bijvoorbeeld bij rekken, en een klank als je een training afrondt. In de Android-app klinkt ook het openingsscherm, één keer per dag.',
     keywords: ['geluid', 'audio', 'tonen', 'klank', 'stil', 'uitzetten', 'timer', 'geluidseffecten'],
     help: true,
   },
