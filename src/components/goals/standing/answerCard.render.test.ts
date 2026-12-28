@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { GoalStanding } from '../../../engine/goals/standing/types';
+import type { GoalStanding } from '../../../engine/goals/standing/answerTypes';
 
 // The card and the rows as they stand on the page: one heading, a button only with a step, a row opens only with a place.
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ advice: [] }) }));
@@ -31,7 +31,7 @@ describe('the card of Je stand', () => {
   });
 
   it.each([
-    [{ kind: 'line', sport: 'run', label: 'Langste loop per week', values: [30, null, 55, 60], planned: 3, startLabel: '30 min', endLabel: '1:00 uur', axis: { start: '1 feb', end: '8 mei' }, now: { index: 2, label: 'Nu 55 min' } }, 'aria-label="Langste loop per week. Nu 55 min."'],
+    [{ kind: 'line', sport: 'run', label: 'Langste loop per week', values: [30, null, 55, 60], planned: 3, startLabel: '30 min', endLabel: '1:00 uur', axis: { start: '1 feb', end: '8 mei' }, now: { index: 2, label: 'Nu 55 min' } }, 'aria-label="Langste loop per week. Nu 55 min"'],
     [{ kind: 'time', from: 40, width: 30, mark: 14, goal: 'Doel 47:00', lo: '51', hi: '55', out: true }, 'Doel 47:00'],
     [{ kind: 'lifts', lifts: [{ name: 'Bankdrukken', now: '70 kg', share: 0.87, was: 0.8 }], note: 'Het streepje is zes weken geleden.' }, '70 kg'],
     [{ kind: 'weeks', label: 'Minuten per week, deze week 40', minutes: [120, 150, 40], asks: 150 }, 'aria-label="Minuten per week, deze week 40"'],

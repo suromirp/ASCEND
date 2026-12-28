@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../../../state/AppDataContext';
-import type { GoalStanding, AnswerRow, AnswerStep } from '../../../engine/goals/standing/types';
+import type { GoalStanding, AnswerRow, AnswerStep } from '../../../engine/goals/standing/answerTypes';
 import { useIllnessProposal } from '../../body/useIllnessProposal';
 import { Icon } from '../../core/icons';
 import { Card, PrimaryButton } from '../../core/ui';
+import { TextButton } from '../../core/TextButton';
 import { jumpRoute } from '../../settings/jump';
 import { AdviceItem } from '../../today/CoachCard';
 import { TodaySheet } from '../../today/yourDay/TodaySheet';
@@ -31,6 +32,7 @@ function Step({ step }: { step: AnswerStep }) {
   return (
     <>
       <PrimaryButton className="mt-4" disabled={illness.busy} onClick={go}>{step.label}</PrimaryButton>
+      {step.kind === 'recover' && step.worse && <TextButton className="mt-1 self-start text-left" onClick={() => void illness.request({ action: 'report', kind: 'below_neck' })}>{step.worse}</TextButton>}
       {illness.error && <p className="mt-2 text-sm" role="status" style={{ color: 'var(--color-warning)' }}>{illness.error}</p>}
       {illness.sheet}
       {open && shown && (
@@ -50,8 +52,8 @@ export function AnswerCard({ standing }: { standing: GoalStanding }) {
           <span className="min-w-0 font-medium" style={INK}>{standing.name}</span>
           {standing.when && <span className="shrink-0 tabular-nums">{standing.when}</span>}
         </p>
-        <h2 className="mt-1 flex items-center gap-2 font-display text-[28px] leading-[34px] text-balance" style={INK}>
-          {standing.warn && <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: 'var(--color-warning)' }} aria-hidden="true" />}
+        <h2 className="mt-1 font-display text-[28px] leading-[34px] text-balance" style={INK}>
+          {standing.warn && <span className="mr-2 inline-block h-3 w-3 rounded-full align-middle" style={{ background: 'var(--color-warning)' }} aria-hidden="true" />}
           {standing.answer}
         </h2>
         <p className="mt-1 text-sm text-pretty tabular-nums" style={DIM}>{standing.line}</p>

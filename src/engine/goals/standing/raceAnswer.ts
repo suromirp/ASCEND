@@ -4,13 +4,14 @@
 import { standingText } from '../../../text/standing';
 import { daysBetween, formatDayMonthNL } from '../../../utils/dates';
 import { formatRaceTime } from '../../running/racePrediction';
+import { goalDetailsOf } from '../goalLabels';
 import { TEST_RUN_ID } from '../../today/adviceTestRun';
 import { formatNumberNL } from '../../../utils/number';
 import { withoutLog } from '../../history/logDay';
-import { jogWeeks, longestWeeks, type JogLine, type WeekLine } from './history';
+import { jogWeeks, longestWeeks, type JogLine, type WeekLine } from './weekLines';
 import { longestRunRow, volumeRow } from './rows';
-import type { GoalAnswer, StandingInputs, AnswerPicture, AnswerRow } from './types';
-import { comingDay, timeText } from './words';
+import type { GoalAnswer, StandingInputs, AnswerPicture, AnswerRow } from './answerTypes';
+import { comingDay, onComingDay, timeText } from './words';
 
 /** `verdict` when the answer is not simply being on course. */
 export interface OwnAnswer { answer: Omit<GoalAnswer, 'answer' | 'line'> & { verdict?: string }; lines: string[]; rows: (AnswerRow | undefined)[] }
@@ -29,28 +30,28 @@ function bridged(values: readonly (number | null)[]): (number | null)[] {
 }
 
 /** The end of a chart is the last week it shows, or the day itself when the plan reaches it. */
-export function linePicture(line: WeekLine, o: { sport: 'run' | 'mountain'; label: string; goal?: number; until?: string }): AnswerPicture | undefined {
-  const values = line.values;
+export function linePicture(line: WeekLine, o: { sport: 'run' | 'mountain'; label: string; goal?: number; until?: string; end?: string }): AnswerPicture | undefined {
+  const { values } = line;
   const known = values.filter((v) => v !== null);
   if (known.length < 2) return undefined;
   const lastWeek = new Date(Date.parse(`${line.from}T12:00:00Z`) + (values.length - 1) * 7 * 86_400_000).toISOString().slice(0, 10);
   const goal = o.goal !== undefined && line.complete ? o.goal : undefined;
-  const index = line.longest?.index ?? line.nowIndex;
+  const { longest } = line;
   return {
     kind: 'line', sport: o.sport, label: o.label, values: bridged(values), planned: line.nowIndex + 1, startLabel: timeText(known[0]), endLabel: timeText(goal ?? known[known.length - 1]),
-    axis: { start: formatDayMonthNL(line.from), end: formatDayMonthNL(line.complete && o.until ? o.until : lastWeek) },
-    now: { index, label: text.nowAt(timeText(values[index] ?? known[0])) }, ...(goal === undefined ? {} : { goal }),
+    axis: { start: formatDayMonthNL(line.from), end: formatDayMonthNL(o.end ?? (goal !== undefined && o.until ? o.until : lastWeek)) },
+    ...(longest ? { now: { index: longest.index, label: text.nowAt(timeText(longest.minutes)) } } : {}), ...(goal === undefined ? {} : { goal }),
   };
 }
 
 function jogging(jog: JogLine, i: StandingInputs, line: WeekLine | undefined): OwnAnswer {
   const now = jog.longest.minutes;
-  const picture = linePicture(jog, { sport: 'run', label: text.jogChart });
+  const picture = linePicture(jog, { sport: 'run', label: text.jogChart, ...(jog.whole ? { end: jog.whole.date } : {}) });
   const out = line?.longest?.minutes;
   return {
     answer: { state: 'jog', ...(picture ? { picture } : {}) },
     lines: [text.jog(now), jog.whole ? text.jogTo(comingDay(jog.whole.date, i.today), jog.whole.minutes) : jog.first < now ? text.jogFrom(jog.first) : ''].filter(Boolean),
-    rows: [out ? { id: 'out', question: standingText.rows.longestOut, answer: timeText(out), target: { to: '/stand/belasting', from: true } } : undefined],
+    rows: [out ? { id: 'out', question: standingText.rows.longestOut, answer: timeText(out) } : undefined],
   };
 }
 
@@ -74,7 +75,8 @@ export function raceAnswer(i: StandingInputs): OwnAnswer | undefined {
   const jog = jogWeeks(i);
   if (jog) return jogging(jog, i, line);
   const longest = longestRunRow(i, line);
-  const target = goal.details?.targetMinutes;
+  // "Nooit" at the gap to your goal time keeps the verdict on Ascend.
+  const target = i.gapShown === false ? undefined : goalDetailsOf(goal).targetMinutes;
   const due = i.advice.find((a) => a.ruleId === 'TEST-DUE');
   const step = due && { kind: 'advice' as const, label: text.step, adviceId: due.id };
   const { forecast } = expected ?? {};
@@ -88,7 +90,7 @@ export function raceAnswer(i: StandingInputs): OwnAnswer | undefined {
     return {
       answer: {
         state: beyond ? 'beyond' : verdict === 'edge' ? 'edge' : 'possible', verdict: beyond ? text.beyond(time) : verdict === 'edge' ? text.tight(time) : text.possible(time), warn: beyond,
-        picture: { kind: 'time', ...timeBand(forecast.fast, forecast.slow, target), goal: text.goal(time), lo: ends.from, hi: ends.to, out: target < forecast.fast },
+        picture: { kind: 'time', ...timeBand(forecast.fast, forecast.slow, target), goal: text.goal(time), lo: ends.from, hi: ends.unit === 'hours' ? standingText.hours(ends.to) : ends.unit ? standingText.minutes(ends.to) : ends.to, out: target < forecast.fast },
         ...(step ? { step } : {}),
       },
       lines,
@@ -101,7 +103,7 @@ export function raceAnswer(i: StandingInputs): OwnAnswer | undefined {
   const now = line?.longest?.minutes;
   const grown = line?.first !== undefined && now !== undefined && now > line.first ? text.grew(timeText(line.first), timeText(now)) : now === undefined ? undefined : text.longest(timeText(now));
   const test = upcomingTest(i);
-  const unsure = target && expected?.status === 'none' ? (test ? text.planned(formatRaceTime(target), comingDay(test, i.today)) : text.noTest(formatRaceTime(target))) : undefined;
+  const unsure = target && expected?.status === 'none' ? (test ? text.planned(formatRaceTime(target), onComingDay(test, i.today)) : text.noTest(formatRaceTime(target))) : undefined;
   const next = line?.ahead !== undefined && now !== undefined && line.ahead > now ? text.ahead(timeText(line.ahead)) : undefined;
   const lines = [grown, unsure ?? next].filter((l) => l !== undefined);
   return {

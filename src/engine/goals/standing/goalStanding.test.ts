@@ -4,7 +4,7 @@ import type { SessionLog, SessionTemplate } from '../../../models/training';
 import type { WeekReview } from '../../week/weekReview';
 import { addDays, mondayOfWeek } from '../../../utils/dates';
 import { goalStanding } from './goalStanding';
-import type { DirectionWeeks, LiftFact, StandingInputs } from './types';
+import type { DirectionWeeks, LiftFact, StandingInputs } from './answerTypes';
 
 // Made up. Every group gets one answer, and every sentence says only what the logs or the plan hold.
 const TODAY = '2027-03-05';
@@ -73,11 +73,11 @@ describe('the first thing that holds is the answer', () => {
 
   it('pain names a score only when you gave one, and a calmer week only when it is ready', () => {
     const scored = log('2027-03-03', 'run', 30, { painReports: [{ area: 'Knie', score: 6 }] });
-    const s = standing({ logs: [...LOGS, scored], injuries: [{ ...knee[0], fromLogId: scored.id }], advice: [{ id: 'a1', ruleId: 'PAIN-SPOT' }] });
-    expect(s.line).toContain('pijn 6 van 10');
+    const s = standing({ logs: [...LOGS, scored], injuries: [{ ...knee[0], fromLogId: scored.id }], advice: [{ id: 'pain:p:matig', ruleId: 'PAIN-SPOT' }] });
+    expect(s.line).toBe('Je gaf woensdag 6 van 10 voor de pijn aan je knie. Er staat een rustigere week voor je klaar.');
     const old = log('2027-03-03', 'run', 30, { painAreas: ['Knie'] });
     const none = standing({ logs: [...LOGS, old], injuries: [{ ...knee[0], fromLogId: old.id }] });
-    expect(none.line).toBe('Je meldde woensdag dat je hier pijn hebt. Stop als het tijdens een training erger wordt.');
+    expect(none.line).toBe('Je meldde woensdag pijn aan je knie. Stop als het tijdens een training erger wordt.');
     expect(none.step).toBeUndefined();
     expect(row(none, 'pain')).toBe('Matig');
   });
@@ -93,7 +93,7 @@ describe('beginning and coming back', () => {
 
   it('the first training is named, also when the first weeks say nothing yet', () => {
     expect(row(standing({ logs: [], plannedSessions: [soon], adherence: NOT_YET }), 'next')).toBe('Lange duurloop, di 9 mrt');
-    expect(standing({ adherence: NOT_YET })).toMatchObject({ state: 'started', line: 'Je deed al 4 trainingen. Na twee volle weken zie je hier of je op schema ligt.' });
+    expect(standing({ adherence: NOT_YET, logs: LOGS.slice(2) })).toMatchObject({ state: 'started', line: 'Je deed al 2 trainingen. Na twee volle weken zie je hier of je op schema ligt.' });
   });
 
   it('in the first weeks a test already says whether the time fits', () => {
@@ -123,7 +123,7 @@ describe('a race', () => {
 
   it.each([['solid', '52:00 is haalbaar', false], ['edge', '52:00 wordt krap', false], ['beyond', '52:00 haal je nu niet', true]] as const)('a goal time that is %s', (verdict, answer, warn) => {
     const s = standing({ goal: race(52), expected: forecast(verdict) });
-    expect(s).toMatchObject({ answer, warn, picture: { kind: 'time', lo: '51', hi: '55' } });
+    expect(s).toMatchObject({ answer, warn, picture: { kind: 'time', lo: '51', hi: '55 min' } });
     expect(s.line).toContain('verwacht je op 8 mei 51 tot 55 minuten.');
     if (verdict === 'beyond') expect(s.line).toContain('Je doel blijft staan tot jij het verandert.');
   });
@@ -185,11 +185,11 @@ describe('a trek and getting stronger', () => {
 });
 
 describe('without a day to train for', () => {
-  const weeks = (minutes: number[], id: DirectionWeeks['id'] = 'maintain', target = 150): DirectionWeeks => ({ id, label: 'Fit blijven', target, weeks: minutes.map((m) => ({ minutes: m, target, light: false })) });
+  const weeks = (minutes: number[], id: DirectionWeeks['id'] = 'maintain', target = 150): DirectionWeeks => ({ id, label: 'Fit blijven', target, weeks: minutes.map((m) => ({ minutes: m, target, light: false, off: false })) });
   const of = (d: DirectionWeeks, over: Partial<StandingInputs> = {}) => standing({ goal: undefined, direction: d, ...over });
 
   it('keeping it up is enough', () => {
-    expect(of(weeks([150, 140, 155, 150, 160, 40]))).toMatchObject({ state: 'week-steady', when: '150 minuten per week', line: 'Van de laatste 5 weken haalde je er 5. Meer hoeft niet.' });
+    expect(of(weeks([150, 140, 155, 150, 160, 40]))).toMatchObject({ state: 'week-steady', when: '150 minuten per week', line: 'In 5 van 5 weken haalde je 150 minuten. Meer hoeft niet.' });
   });
   it('less than you chose: a smaller number, never a harder push', () => {
     expect(of(weeks([60, 70, 150, 50, 40]))).toMatchObject({ state: 'week-less', step: { jumpTo: 'weekbudget' } });
@@ -215,4 +215,113 @@ it('at most three rows, your body last, and no row twice', () => {
   expect(s.rows).toHaveLength(3);
   expect(s.rows.at(-1)?.id).toBe('body');
   expect(new Set(s.rows.map((r) => r.id)).size).toBe(3);
+});
+
+describe('what the review found, each in its own words', () => {
+  const note = (bodyPart: string, severity: 'matig' | 'ernstig', date: string, id = 'p') => ({ id, date, bodyPart, severity, kind: 'pijn' as const });
+  const hurt = (day: string, area: string, score: number) => log(day, 'run', 30, { painReports: [{ area, score }] });
+
+  it('names the spot you reported, not its neighbour on the figure', () => {
+    const s = standing({ logs: [...LOGS, hurt('2027-03-04', 'Voet', 7)], injuries: [note('Voet links', 'ernstig', '2027-03-04')] });
+    expect(s.answer).toBe('Eerst je voet');
+    expect(row(s, 'pain')).toBe('7 van 10');
+    expect(row(s, 'look')).toBe('Laat ernaar kijken');
+  });
+
+  it('a complaint that got worse counts from the day it did, with the score of that day', () => {
+    const s = standing({ logs: [...LOGS, hurt('2027-02-10', 'Knie', 4), hurt('2027-03-04', 'Knie', 8)], injuries: [note('Knie', 'ernstig', '2027-02-10')] });
+    expect(s).toMatchObject({ state: 'pain', line: 'Je gaf gisteren 8 van 10 voor de pijn aan je knie. Stop als het tijdens een training erger wordt.' });
+    expect(row(s, 'pain')).toBe('8 van 10, was 4');
+  });
+
+  it('severe goes first, and the button belongs to the spot it names', () => {
+    const both = [note('Knie', 'ernstig', '2027-03-02', 'k'), note('Schouder', 'matig', '2027-03-04', 's')];
+    expect(standing({ injuries: both, advice: [{ id: 'pain:k:ernstig', ruleId: 'PAIN-SPOT' }] })).toMatchObject({ answer: 'Eerst je knie', step: { adviceId: 'pain:k:ernstig' } });
+    expect(standing({ injuries: [both[1]], advice: [{ id: 'pain:k:ernstig', ruleId: 'PAIN-SPOT' }] }).step).toBeUndefined();
+  });
+
+  it('pain older than fourteen days no longer comes first, thirteen days does', () => {
+    expect(standing({ injuries: [note('Knie', 'matig', '2027-02-18')] }).state).toBe('course');
+    expect(standing({ injuries: [note('Knie', 'matig', '2027-02-20')] }).state).toBe('pain');
+  });
+
+  it('a plan that begins tomorrow says so, also with logs of a watch from before', () => {
+    const s = standing({ program: { startDate: '2027-03-06', phases: [] } as never, adherence: NOT_YET });
+    expect(s).toMatchObject({ state: 'notYet', line: 'Je plan begint morgen. Voor die tijd hoef je geen training te doen.' });
+  });
+
+  it('whoever trained for months and comes back has not just begun', () => {
+    const program = { startDate: '2026-10-05', phases: [] } as never;
+    expect(standing({ program, adherence: NOT_YET })).toMatchObject({ state: 'again', answer: 'Je bent weer bezig', line: 'Je deed de laatste twee weken 3 trainingen. Na twee volle weken zie je hier of je op schema ligt.' });
+    expect(standing({ program: { startDate: '2027-03-01', phases: [] } as never, adherence: NOT_YET })).toMatchObject({ state: 'started', line: 'Je deed al 2 trainingen. Na twee volle weken zie je hier of je op schema ligt.' });
+    expect(standing({ program: { startDate: '2027-03-04', phases: [] } as never, adherence: NOT_YET }).state).toBe('planned');
+  });
+
+  it('"nu" is lately: a long run of two months ago is no longer what you can do', () => {
+    const s = standing({ logs: [log('2027-01-10', 'long', 100), log('2027-02-28', 'run', 40)] });
+    expect(s.line).toBe('Je langste loop is nu 40 min.');
+    expect(standing({ logs: [log('2027-01-10', 'long', 100)] }).line).toBe('Je deed 15 van de 16 trainingen van de laatste 4 weken.');
+  });
+
+  it('the words of the day itself fit the kind of goal', () => {
+    const day = (kind: string) => standing({ goal: goal(kind, { targetDate: TODAY }) });
+    expect(day('trail').answer).toBe('Vandaag is het zover');
+    expect(day('bike').answer).toBe('Vandaag is het zover');
+    expect(day('trek_hut').answer).toBe('Je bent op pad');
+    const raced = { id: 'race', name: 'Wedstrijd', type: 'cardio', role: ['race'], roles: ['race'], durationVariants: { full: 50, short: 50 } } as unknown as SessionTemplate;
+    expect(standing({ goal: goal('run_race', { targetDate: TODAY }), templates: [...TEMPLATES, raced], logs: [log(TODAY, 'race', 50)] }).state).toBe('raced');
+  });
+
+  it('"Nooit" at the gap to your goal time keeps the verdict away', () => {
+    expect(standing({ goal: race(47), expected: forecast('beyond'), gapShown: false }).state).toBe('course');
+  });
+
+  it('a goal time that only stands in the requirements counts too', () => {
+    const old = goal('run_race', { details: undefined, requirements: [{ id: 't', kind: 'targetTime', target: { amount: 52, unit: 'min' } }, { id: 'd', kind: 'distance', target: { amount: 10, unit: 'km' } }] as unknown as TrainingGoal['requirements'] });
+    expect(standing({ goal: old, expected: forecast('solid') }).answer).toBe('52:00 is haalbaar');
+  });
+
+  it('a trek logged as an outing is your longest hike', () => {
+    const outing = { ...log('2027-02-20', 'hike', 360), type: 'adventure', sport: undefined } as SessionLog;
+    const trek = goal('trek_hut', { details: { days: 5, distanceKm: 80, gainM: 3000, lossM: 3000 }, requirements: [{ id: 'a', kind: 'distance', scope: 'TOTAL_EVENT', target: { amount: 80, unit: 'km' } }, { id: 'b', kind: 'elevationGain', scope: 'TOTAL_EVENT', target: { amount: 3000, unit: 'm' } }, { id: 'c', kind: 'elevationLoss', scope: 'TOTAL_EVENT', target: { amount: 3000, unit: 'm' } }] as TrainingGoal['requirements'] });
+    expect(standing({ goal: trek, logs: [outing] }).line).toContain('Jouw langste wandeling is nu 6:00 uur.');
+  });
+
+  it('behind just before the day: rest, and no fewer days', () => {
+    const s = standing({ goal: goal('run_race', { targetDate: '2027-03-08', details: { distanceKm: 10 } }), adherence: weeksOf(4, 16) });
+    expect(s).toMatchObject({ state: 'late', answer: 'Je deed minder dan gepland' });
+    expect(s.step).toBeUndefined();
+    expect(s.warn).toBeUndefined();
+  });
+
+  it('behind with a time that is out of reach says both', () => {
+    expect(row(standing({ goal: race(47), expected: forecast('beyond'), adherence: weeksOf(4, 16) }), 'time')).toBe('47:00 haal je nu niet');
+  });
+
+  it('nearly on course says so, with what you did', () => {
+    expect(standing({ adherence: weeksOf(11, 16) })).toMatchObject({ state: 'nearly', answer: 'Je ligt bijna op schema', line: 'Je deed 11 van de 16 trainingen van de laatste 4 weken.' });
+    expect(row(standing({ goal: goal('stronger'), strengthOn: true, lifts: [], adherence: weeksOf(13, 16) }), 'held')).toBe('13 van 16 trainingen');
+  });
+
+  it('building up again after an illness, until the day it ends', () => {
+    expect(standing({ illness: [{ id: 'i', kind: 'above_neck', startDate: '2027-02-27', endDate: '2027-03-04' }] })).toMatchObject({ state: 'building', answer: 'Je bouwt weer op' });
+  });
+
+  it('the running time per week is not divided by the weeks before you ran', () => {
+    expect(row(standing({ goal: race(52), expected: { status: 'none' }, logs: [log('2027-02-24', 'run', 30)] }), 'volume')).toBe('30 min');
+    const eight = [1, 2, 3, 4, 5, 6, 7, 8].map((w) => log(addDays(mondayOfWeek(TODAY), -7 * w), 'run', w <= 4 ? 60 : 30));
+    expect(row(standing({ goal: race(52), expected: { status: 'none' }, logs: eight }), 'volume')).toBe('1:00 uur, was 30 min');
+  });
+
+  it('a week with a holiday says nothing about keeping it up', () => {
+    const w = (minutes: number, off = false) => ({ minutes, target: 150, light: false, off });
+    const d = { id: 'maintain' as const, label: 'Fit blijven', target: 150, weeks: [w(150), w(155), w(0, true), w(0, true), w(150), w(40)] };
+    expect(standing({ goal: undefined, direction: d })).toMatchObject({ state: 'week-steady', line: 'In 3 van 3 weken haalde je 150 minuten. Weken met vakantie of ziekte tellen niet mee.' });
+  });
+
+  it('weeks that asked another number are not measured by the one of today', () => {
+    const w = (minutes: number, target: number) => ({ minutes, target, light: false, off: false });
+    const d = { id: 'maintain' as const, label: 'Fit blijven', target: 150, weeks: [w(95, 90), w(95, 90), w(95, 150), w(40, 150)] };
+    expect(standing({ goal: undefined, direction: d }).line).toBe('In 2 van 3 weken haalde je je minuten. Meer hoeft niet.');
+  });
 });

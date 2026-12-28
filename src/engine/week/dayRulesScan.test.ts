@@ -18,6 +18,8 @@ const SOURCES = new Set(['engine/week/dayRules.ts', 'engine/week/leave.ts', 'eng
 const LEFT: Record<string, { calls: Partial<Record<typeof OLD[number], number>>; why: string }> = {
   // These show the illness or the way back itself and do not decide whether a training is allowed.
   'components/body/IllnessCard.tsx': { calls: { activeIllness: 2, recoveryRamp: 1 }, why: 'de kaart Ziek toont de melding en de opbouw' },
+  'engine/goals/standing/goalStanding.ts': { calls: { activeIllness: 1, recoveryRamp: 1, isPauseDay: 1 }, why: 'Je stand noemt de melding, de opbouw en de periode zelf en beslist niets over een training' },
+  'engine/goals/standing/directionWeeks.ts': { calls: { isPauseDay: 1, isIllnessDay: 1 }, why: 'een week met vakantie of ziekte zegt op Je stand niets over volhouden' },
   'components/body/useIllnessSign.ts': { calls: { activeIllness: 1 }, why: 'het teken dat je ziek gemeld bent' },
   'components/today/yourDay/yourDayRows.ts': { calls: { activeIllness: 1 }, why: 'geen weegherinnering terwijl je ziek bent' },
   'engine/today/widgetSummary.ts': { calls: { activeIllness: 1, leaveLabelOn: 2 }, why: 'de widget zegt dat je ziek bent en noemt de periode van vandaag' },

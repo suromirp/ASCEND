@@ -3,11 +3,11 @@
 import { standingText } from '../../../text/standing';
 import { trekDemandOf } from '../trekDay';
 import { walkingTime } from '../trekGoalView';
-import { longestWeeks } from './history';
-import type { OwnAnswer } from './race';
-import { linePicture } from './race';
+import { longestWeeks } from './weekLines';
+import type { OwnAnswer } from './raceAnswer';
+import { linePicture } from './raceAnswer';
 import { meterRows } from './rows';
-import type { StandingInputs } from './types';
+import type { StandingInputs } from './answerTypes';
 
 const OUTSIDE = ['volhouden', 'verwachteTijd'];
 

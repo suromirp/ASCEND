@@ -127,7 +127,7 @@ function Rhythm() {
   return (
     <>
       <RhythmCard rhythm={d.rhythm} mainPast={d.mainPast} />
-      {goal?.targetDate && goalTiming(goal, d.today).state === 'ahead' && <OnCourseCard goalName={goal.name} goalDate={goal.targetDate} />}
+      {d.rhythm.enough && goal?.targetDate && goalTiming(goal, d.today).state === 'ahead' && <OnCourseCard goalName={goal.name} goalDate={goal.targetDate} />}
     </>
   );
 }

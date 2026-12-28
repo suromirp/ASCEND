@@ -6,7 +6,7 @@ import { compareExercise, forgePoints, type ForgePoint } from '../../forge/sessi
 import type { ExerciseView } from '../../forge/program/strengthHistory';
 import { formatNumberNL } from '../../../utils/number';
 import { heldRow, liftTrend, stuckRow } from './rows';
-import type { LiftFact, GoalAnswer, StandingInputs, AnswerRow } from './types';
+import type { LiftFact, GoalAnswer, StandingInputs, AnswerRow } from './answerTypes';
 
 const BARS = 4;
 const text = standingText.strength;
@@ -49,10 +49,11 @@ export function liftFacts(views: readonly ExerciseView[], today: string): LiftFa
   return views.flatMap((v) => {
     const points = forgePoints(v, 'work_weight').filter((p) => p.date <= today);
     const now = points.at(-1);
-    if (!now || daysBetween(now.date, today) > ACTIVE_DAYS) return [];
+    // Assisted: the weight is what the machine takes off, and less is better there.
+    if (!now || now.value <= 0 || daysBetween(now.date, today) > ACTIVE_DAYS) return [];
     const then = compareExercise(points, today, [COMPARE_WEEKS]).moments[0];
-    const same = then.status === 'ok' && then.point && then.point.unit === now.unit ? then.point.value : undefined;
+    const same = then.status === 'ok' && then.point && then.point.unit === now.unit && then.point.value > 0 ? then.point.value : undefined;
     const recent = points.filter((p) => daysBetween(p.date, today) <= 7 * COMPARE_WEEKS);
-    return [{ name: v.history.name, sessions: recent.length, unit: now.unit, now: now.value, ...(same === undefined ? {} : { then: same }), stuckWeeks: stuckWeeks(recent, today) }];
+    return [{ name: v.history.name, sessions: recent.length, unit: now.unit, now: now.value, ...(same === undefined ? {} : { then: same }), stuckWeeks: stuckWeeks(points, today) }];
   });
 }

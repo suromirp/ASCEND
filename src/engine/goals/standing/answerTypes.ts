@@ -34,7 +34,7 @@ export interface AnswerRow {
 interface LiftBar { name: string; now: string; share: number; was?: number }
 
 export type AnswerPicture =
-  | { kind: 'line'; sport: 'run' | 'mountain'; label: string; values: (number | null)[]; planned: number; startLabel: string; endLabel: string; axis: { start: string; end: string }; now: { index: number; label: string }; goal?: number }
+  | { kind: 'line'; sport: 'run' | 'mountain'; label: string; values: (number | null)[]; planned: number; startLabel: string; endLabel: string; axis: { start: string; end: string }; now?: { index: number; label: string }; goal?: number }
   | { kind: 'time'; from: number; width: number; mark: number; goal: string; lo: string; hi: string; out: boolean }
   | { kind: 'lifts'; lifts: LiftBar[]; note: string }
   | { kind: 'weeks'; label: string; minutes: number[]; asks: number }
@@ -42,7 +42,7 @@ export type AnswerPicture =
 
 export type AnswerStep =
   | { kind: 'advice'; label: string; adviceId: string }
-  | { kind: 'recover'; label: string }
+  | { kind: 'recover'; label: string; worse?: string }
   | { kind: 'go'; label: string; to: string; jumpTo?: string };
 
 export interface GoalAnswer {
@@ -76,7 +76,7 @@ export interface DirectionWeeks {
   id: DirectionId;
   label: string;
   target: number;
-  weeks: { minutes: number; target: number; light: boolean }[];
+  weeks: { minutes: number; target: number; light: boolean; /** A holiday or being ill in it: it says nothing about keeping it up. */ off: boolean }[];
 }
 
 export interface StandingInputs {
@@ -102,4 +102,6 @@ export interface StandingInputs {
   illness?: IllnessEpisode[];
   leave?: LeavePeriod[];
   reentryWeeks?: unknown;
+  /** False when you never want to hear about the gap to your goal time. */
+  gapShown?: boolean;
 }

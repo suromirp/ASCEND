@@ -5,29 +5,28 @@ import { standingText } from '../../../text/standing';
 import { formatNumberNL } from '../../../utils/number';
 import { mondayOfWeek } from '../../../utils/dates';
 import { plannedRaceMinutes } from '../../running/raceMinutes';
-import { openComplaints, spotForComplaint } from '../../body/bodyMap';
+import { spotForComplaint } from '../../body/bodyMap';
+import { openPain, spotWord } from './openPain';
 import type { InjuryNote } from '../../../models/injury';
 import type { MeterPart } from '../goalReadiness';
+import { goalDetailsOf } from '../goalLabels';
 import { raceKm } from '../runGoalView';
-import { mostMissed, runVolume, type WeekLine } from './history';
-import type { PictureColor, StandingInputs, AnswerRow } from './types';
+import { mostMissed, runVolume, type WeekLine } from './weekLines';
+import type { PictureColor, StandingInputs, AnswerRow } from './answerTypes';
 import { clock, timeText } from './words';
 
 const text = standingText.rows;
 const RHYTHM = { to: '/stand/ritme', from: true } as const;
-const LOAD = { to: '/stand/belasting', from: true } as const;
 const FORGE = { to: '/forge' } as const;
 const GOAL = { to: '/ascend' } as const;
 
 const share = (now: number, need: number) => (need > 0 ? Math.min(1, now / need) : 0);
 
-/** The place of a complaint in running text, without its side. */
-export const spotWord = (note: InjuryNote): string => (spotForComplaint(note)?.injuryParts[0] ?? note.bodyPart).toLowerCase();
 export const spotRoute = (note: InjuryNote): string => { const spot = spotForComplaint(note); return spot ? `/lichaam/${spot.id}` : '/lichaam'; };
 
 export function bodyRow(i: StandingInputs): AnswerRow {
   const legs = text.legs[i.legs.level];
-  const pain = openComplaints([...i.injuries], i.today)[0];
+  const pain = openPain(i)[0]?.note;
   return {
     id: 'body', question: text.body, answer: pain ? text.withPain(legs, spotWord(pain)) : text.noPain(legs),
     picture: { kind: 'legs', level: 4 - i.legs.level, warn: i.legs.warn },
@@ -48,25 +47,33 @@ export function heldRow(i: StandingInputs, color: PictureColor): AnswerRow | und
 
 export function missedRow(i: StandingInputs): AnswerRow | undefined {
   const most = mostMissed(i);
-  return most && { id: 'often', question: text.often, answer: text.oftenOf(most.name, most.times, most.weeks), picture: { kind: 'part', share: most.times / most.weeks, color: 'warning' }, target: { to: '/week' } };
+  return most && { id: 'often', question: text.often, answer: text.oftenOf(most.name, most.missed.filter(Boolean).length, most.missed.length), picture: { kind: 'bars', shares: most.missed.map((m) => (m ? 0 : 1)), color: 'run' }, target: { to: '/week' } };
 }
 
 /** In km beside what the race asks. Without a distance in the logs in time, beside the time the race takes. */
 export function longestRunRow(i: StandingInputs, line: WeekLine | undefined): AnswerRow | undefined {
-  const details = i.goal?.details ?? {};
+  const details = i.goal ? goalDetailsOf(i.goal) : {};
   const part = i.readiness?.meters.find((m) => m.key === 'langsteLoop')?.parts[0];
-  if (part && part.best > 0) return partRow('longest', text.longestRun, part, 'run', LOAD);
+  if (part && part.best > 0) return { id: 'longest', question: text.longestRun, answer: partText([part]), picture: { kind: 'part', share: part.share, color: 'run' }, target: GOAL };
   const minutes = line?.longest?.minutes;
   if (!minutes) return undefined;
   const need = plannedRaceMinutes({ distanceKm: raceKm(details), targetMinutes: details.targetMinutes });
   return {
     id: 'longest', question: text.longestRun, answer: minutes >= need ? timeText(minutes) : standingText.ofTime(clock(minutes), standingText.hours(clock(need))),
-    picture: { kind: 'part', share: share(minutes, need), color: 'run' }, target: LOAD,
+    picture: { kind: 'part', share: share(minutes, need), color: 'run' }, target: GOAL,
   };
 }
 
-function partRow(id: string, question: string, part: MeterPart, color: PictureColor, target: AnswerRow['target']): AnswerRow {
-  return { id, question, answer: part.text, picture: { kind: 'part', share: part.share, color }, target };
+const UNIT = { km: standingText.km, kg: standingText.strength.kg, m: standingText.metres, dagen: text.days };
+const amount = (unit: MeterPart['unit'], n: number, digits = 0): string => (unit === 'min' ? timeText(n) : UNIT[unit](formatNumberNL(n, digits)));
+const plain = (part: MeterPart, n: number): string => (part.unit === 'min' ? timeText(n) : formatNumberNL(n, part.unit === 'km' || part.unit === 'kg' ? 1 : 0));
+
+/** Climb and descent together when both ask the same. Nothing done yet is said in words: "0 en 0" tells nobody anything. */
+function partText(parts: readonly MeterPart[]): string {
+  const need = amount(parts[0].unit, parts[0].need, parts[0].unit === 'km' || parts[0].unit === 'kg' ? 1 : 0);
+  if (parts.every((p) => p.best === 0)) return text.nothingOf(need);
+  const same = parts.every((p) => p.need === parts[0].need);
+  return same ? standingText.ofTime(parts.map((p) => plain(p, p.best)).join(text.and), need) : parts.map((p) => standingText.ofTime(plain(p, p.best), amount(p.unit, p.need))).join(text.and);
 }
 
 export function volumeRow(i: StandingInputs): AnswerRow | undefined {
@@ -76,14 +83,14 @@ export function volumeRow(i: StandingInputs): AnswerRow | undefined {
   const say = (n: number) => (v.unit === 'km' ? standingText.km(formatNumberNL(n, 0)) : timeText(n));
   return {
     id: 'volume', question: v.unit === 'km' ? text.kmWeek : text.minutesWeek, answer: v.before === undefined || say(v.before) === say(v.now) ? say(v.now) : standingText.wasBefore(say(v.now), v.unit === 'km' ? formatNumberNL(v.before, 0) : timeText(v.before)),
-    picture: { kind: 'bars', shares: v.weeks.map((w) => share(w, top)), color: 'run' }, target: LOAD,
+    picture: { kind: 'bars', shares: v.weeks.map((w) => share(w, top)), color: 'run' },
   };
 }
 
 /** What the goal asks, as Ascend measures it: the pack, the climb, the longest day. */
 export function meterRows(i: StandingInputs, skip: readonly string[], color: PictureColor): AnswerRow[] {
   return (i.readiness?.meters ?? []).filter((m) => !skip.includes(m.key) && m.parts.length > 0)
-    .map((m) => ({ id: `meter-${m.key}`, question: m.label, answer: m.text, picture: { kind: 'part' as const, share: m.share, color }, target: GOAL }));
+    .map((m) => ({ id: `meter-${m.key}`, question: (text.meters as Record<string, string>)[m.key] ?? m.label, answer: partText(m.parts), picture: { kind: 'part' as const, share: m.share, color }, target: GOAL }));
 }
 
 export type LiftTrend = 'up' | 'same' | 'down' | 'early';

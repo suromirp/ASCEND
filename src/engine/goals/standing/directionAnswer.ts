@@ -6,7 +6,7 @@ import { logDay, plannedByIdOf } from '../../history/logDay';
 import { isRestTemplate } from '../../history/sports';
 import { loggedMinutes } from '../../history/sessionStatus';
 import { heldRow, volumeRow } from './rows';
-import type { DirectionWeeks, GoalAnswer, StandingInputs, AnswerRow } from './types';
+import type { DirectionWeeks, GoalAnswer, StandingInputs, AnswerRow } from './answerTypes';
 
 const text = standingText.week;
 // A week counts as held from this share of what it asked: a few minutes short is no missed week.
@@ -45,7 +45,9 @@ function easy(i: StandingInputs): { answer: GoalAnswer; rows: (AnswerRow | undef
 export function directionAnswer(i: StandingInputs, d: DirectionWeeks): { answer: GoalAnswer; rows: (AnswerRow | undefined)[] } {
   const now = d.weeks.at(-1);
   if (d.id === 'easy' || !now) return easy(i);
-  const full = d.weeks.slice(0, -1).slice(-LOOK_BACK);
+  const behind = d.weeks.slice(0, -1).slice(-LOOK_BACK);
+  const full = behind.filter((w) => !w.off);
+  const pause = full.length < behind.length;
   const held = full.filter((w) => w.minutes >= HELD_SHARE * w.target).length;
   // A lighter week is less on purpose, so it stays beside the comparison.
   const plain = full.filter((w) => !w.light);
@@ -55,10 +57,12 @@ export function directionAnswer(i: StandingInputs, d: DirectionWeeks): { answer:
   const picture = { kind: 'weeks' as const, label: text.chart(Math.round(now.minutes)), minutes: d.weeks.map((w) => Math.round(w.minutes)), asks: now.target };
   const light = i.restWeek ? standingText.course.light : undefined;
   const say = (...lines: (string | undefined)[]) => lines.filter((l) => l !== undefined).join(' ');
-  const answer: GoalAnswer = full.length < LEAST_WEEKS ? { state: 'week-first', answer: text.building, line: text.first, picture }
+  // What your week asks today, only when it asked that all along; else each week beside its own number.
+  const heldLine = text.heldLine(held, full.length, full.every((w) => w.target === now.target) ? now.target : undefined);
+  const answer: GoalAnswer = full.length < LEAST_WEEKS ? { state: 'week-first', answer: text.building, line: pause ? text.pause : text.first, picture }
     : grew ? { state: 'week-more', answer: text.more, line: say(text.moreLine(from, to), light), picture }
-    : most ? { state: 'week-steady', answer: text.steady, line: say(text.heldLine(held, full.length), light ?? text.enough), picture }
-    : { state: 'week-less', answer: text.less, line: `${text.heldLine(held, full.length)} ${text.smaller}`, picture, step: { kind: 'go', label: text.step, to: 'doel', jumpTo: 'weekbudget' } };
+    : most ? { state: 'week-steady', answer: text.steady, line: say(heldLine, light ?? (pause ? text.pause : text.enough)), picture }
+    : { state: 'week-less', answer: text.less, line: `${heldLine} ${pause ? text.pause : text.smaller}`, picture, step: { kind: 'go', label: text.step, to: 'doel', jumpTo: 'weekbudget' } };
   const recovery = new Set(i.templates.filter(isRestTemplate).map((t) => t.id));
   const four = moved({ ...i, logs: i.logs.filter((l) => !recovery.has(l.templateId)) }, addDays(mondayOfWeek(i.today), -21), 28);
   const strength = four.filter((m) => m.strength).length;
@@ -66,7 +70,7 @@ export function directionAnswer(i: StandingInputs, d: DirectionWeeks): { answer:
     answer,
     rows: [
       { id: 'week', question: text.row, answer: text.of(Math.round(now.minutes), now.target), picture: { kind: 'part', share: Math.min(1, now.minutes / Math.max(1, now.target)), color: 'progress' }, target: { to: '/ascend' } },
-      i.strengthOn && four.length > 0 ? { id: 'kinds', question: text.kinds, answer: text.kindsOf(four.length - strength, strength), picture: { kind: 'split', share: (four.length - strength) / four.length }, target: { to: '/stand/belasting', from: true } } : heldRow(i, 'progress') ?? volumeRow(i),
+      i.strengthOn && four.length > 0 ? { id: 'kinds', question: text.kinds, answer: text.kindsOf(four.length - strength, strength), picture: { kind: 'split', share: (four.length - strength) / four.length }, target: { to: '/history' } } : heldRow(i, 'progress') ?? volumeRow(i),
     ],
   };
 }

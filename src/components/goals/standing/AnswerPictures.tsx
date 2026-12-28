@@ -1,4 +1,4 @@
-import type { RowPicture, PictureColor, AnswerPicture } from '../../../engine/goals/standing/types';
+import type { RowPicture, PictureColor, AnswerPicture } from '../../../engine/goals/standing/answerTypes';
 import { standingText } from '../../../text/standing';
 import { Icon } from '../../core/icons';
 import { LineChart } from '../../core/stage/LineChart';
@@ -9,6 +9,8 @@ import { LineChart } from '../../core/stage/LineChart';
 const INK = { color: 'var(--color-ink)' };
 const DIM = { color: 'var(--color-ink-dim)' };
 const TRACK = 'var(--color-track)';
+// On the dark card the track itself hardly shows, and here it carries your goal.
+const SCALE = 'color-mix(in srgb, var(--color-ink-dim) 30%, transparent)';
 const COLOR: Record<PictureColor, string> = {
   run: 'var(--color-chart-run)', strength: 'var(--color-chart-strength)', mountain: 'var(--color-sport-mountain)', progress: 'var(--color-progress)', warning: 'var(--color-warning)',
 };
@@ -47,14 +49,14 @@ function TimeBand({ p }: { p: Extract<AnswerPicture, { kind: 'time' }> }) {
   return (
     <div className="mt-4" aria-hidden="true">
       <span className="relative block h-5 text-sm font-semibold tabular-nums" style={INK}><span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${p.mark}%` }}>{p.goal}</span></span>
-      <span className="relative mt-1.5 block h-3 rounded-full" style={{ background: TRACK }}>
+      <span className="relative mt-1.5 block h-3 rounded-full" style={{ background: SCALE }}>
         <span className="absolute inset-y-0 rounded-full" style={{ left: `${p.from}%`, width: `${p.width}%`, background: COLOR.run }} />
         <span className="absolute -top-1 h-5 w-1 -translate-x-1/2 rounded-full" style={{ left: `${p.mark}%`, background: p.out ? COLOR.warning : 'var(--color-ink)' }} />
       </span>
       {/* Two labels that would meet stand to the left and the right of the range. */}
       <span className="relative mt-1.5 block h-5 text-sm tabular-nums" style={DIM}>
-        <span className={`absolute ${p.width < 26 ? '-translate-x-full pr-1' : '-translate-x-1/2'}`} style={{ left: `${p.width < 26 ? p.from + p.width / 2 : p.from}%` }}>{p.lo}</span>
-        <span className={`absolute ${p.width < 26 ? 'pl-1' : '-translate-x-1/2'}`} style={{ left: `${p.width < 26 ? p.from + p.width / 2 : p.from + p.width}%` }}>{p.hi}</span>
+        <span className={`absolute whitespace-nowrap ${p.width < 26 ? '-translate-x-full pr-1' : '-translate-x-1/2'}`} style={{ left: `${p.width < 26 ? p.from + p.width / 2 : p.from}%` }}>{p.lo}</span>
+        <span className={`absolute whitespace-nowrap ${p.width < 26 ? 'pl-1' : '-translate-x-1/2'}`} style={{ left: `${p.width < 26 ? p.from + p.width / 2 : p.from + p.width}%` }}>{p.hi}</span>
       </span>
     </div>
   );
@@ -80,13 +82,15 @@ function Lifts({ p }: { p: Extract<AnswerPicture, { kind: 'lifts' }> }) {
 /** Minutes per week, this week last; the line is what your week asks. */
 function WeekColumns({ p }: { p: Extract<AnswerPicture, { kind: 'weeks' }> }) {
   const top = Math.max(...p.minutes, p.asks, 1) * 1.2;
+  // The number beside the line stands where no bar runs through it; the head of the card says it too.
+  const side = [p.minutes[0], p.minutes[p.minutes.length - 1]].findIndex((m) => m <= p.asks);
   return (
     <div className="mt-3" role="img" aria-label={p.label}>
       <div className="relative flex h-28 items-end gap-2">
         {p.minutes.map((m, i) => <span key={i} className="flex-1 rounded-md" style={{ height: `${Math.max((m / top) * 100, 2)}%`, background: m > 0 ? COLOR.progress : TRACK, opacity: i === p.minutes.length - 1 ? 1 : 0.5 }} />)}
-        <span className="absolute inset-x-0 border-t-2 border-dashed" style={{ bottom: `${(p.asks / top) * 100}%`, borderColor: 'var(--color-ink-dim)' }} />
+        <span className="absolute inset-x-0 border-t-2 border-dashed" style={{ bottom: `${(p.asks / top) * 100}%`, borderColor: 'var(--color-ink-dim)' }}>{side >= 0 && <span className={`absolute bottom-0.5 text-xs tabular-nums ${side ? 'right-0' : 'left-0'}`} style={DIM}>{standingText.minutes(p.asks)}</span>}</span>
       </div>
-      <div className="mt-1.5 flex gap-2">{p.minutes.map((m, i) => <span key={i} className="flex-1 text-center text-xs tabular-nums" style={i === p.minutes.length - 1 ? INK : DIM}>{m}</span>)}</div>
+      <div className="mt-1.5 flex gap-2">{p.minutes.map((m, i) => <span key={i} className="flex-1 whitespace-nowrap text-center text-xs tabular-nums" style={i === p.minutes.length - 1 ? INK : DIM}>{i === p.minutes.length - 1 ? standingText.week.now(m) : m}</span>)}</div>
     </div>
   );
 }
@@ -108,8 +112,8 @@ export function LargePicture({ picture: p }: { picture: AnswerPicture }) {
   switch (p.kind) {
     case 'line': return (
       <LineChart
-        label={`${p.label}. ${p.now.label}.`} sport={p.sport} values={p.values} planned={p.planned} startLabel={p.startLabel} endLabel={p.endLabel}
-        axis={p.axis} goal={p.goal} peak={{ index: p.now.index, label: p.now.label }} marks={[p.now.index]}
+        label={[p.label, p.now?.label].filter(Boolean).join('. ')} sport={p.sport} values={p.values} planned={p.planned} startLabel={p.startLabel} endLabel={p.endLabel}
+        axis={p.axis} goal={p.goal} peak={p.now} marks={p.now ? [p.now.index] : []}
       />
     );
     case 'time': return <TimeBand p={p} />;

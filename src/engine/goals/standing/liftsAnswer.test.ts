@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseView } from '../../forge/program/strengthHistory';
-import { liftFacts } from './lifts';
+import { liftFacts } from './liftsAnswer';
 
 // Made up: one exercise as Forge shows it, with the weight you work with per training.
 const TODAY = '2027-03-05';
@@ -26,6 +26,16 @@ describe('the exercises of Je stand', () => {
     const flat = (days: string[]) => liftFacts([view('Roeien', days.map((d) => [d, 50]))], TODAY)[0].stuckWeeks;
     expect(flat(['2027-01-25', '2027-02-08', '2027-02-22', '2027-03-01'])).toBe(5);
     expect(flat(['2027-02-01', '2027-02-15', '2027-03-01'])).toBe(0);
+  });
+
+  it('counts every week it has been stuck, also longer than the six it compares', () => {
+    const days = Array.from({ length: 14 }, (_, w) => `2026-${w < 5 ? '11' : '12'}-${String((w < 5 ? 2 : -33) + 7 * w).padStart(2, '0')}`).filter((d) => d < '2026-12-31');
+    const more = ['2027-01-11', '2027-01-25', '2027-02-08', '2027-02-22', '2027-03-01'];
+    expect(liftFacts([view('Roeien', [...days, ...more].map((d) => [d, 50]))], TODAY)[0].stuckWeeks).toBe(17);
+  });
+
+  it('leaves out an exercise where the machine helps, because less is better there', () => {
+    expect(liftFacts([view('Optrekken met hulp', [['2027-02-20', -25], ['2027-03-01', -23.5]])], TODAY)).toEqual([]);
   });
 
   it('reads nothing after today', () => {
