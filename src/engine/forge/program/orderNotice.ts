@@ -5,7 +5,7 @@ import { strengthBlockText } from '../../../text/strengthBlock';
 import { inDoingOrder } from './exerciseOrder';
 
 /** From this moment the app does the exercises in this order (decision `2026-12-28-order-of-exercises.md`). */
-const ORDER_SINCE = '2026-12-28T19:00:00.000Z';
+const ORDER_SINCE = '2026-12-28T19:30:00.000Z';
 
 const moved = (t: Pick<SessionTemplate, 'id' | 'exercises'>): boolean => {
   const own = t.exercises ?? [];
