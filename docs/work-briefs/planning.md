@@ -39,8 +39,8 @@ a pause and planning without a goal.
 - Tick a start day before the user taps it, or plan outside the chosen days.
 - Start a ladder or a direction before the program: `utils/dates.ts#firstMondayFor`.
 - Make a program or planning at start: ask first, then propose (`engine/planning/firstPlan.ts`).
-- Store weeks: they are derived.
-- Write prescriptions anywhere but in `storage/planning/weeklyPrescriptionStep.ts`; a scan test checks it.
+- Store weeks (derived).
+- Write prescriptions anywhere but in `storage/planning/weeklyPrescriptionStep.ts` (scan test).
 - Plan a mountain hike, hiking day or backpack ladder without a goal.
 - Store an illness, free period or trek before the user gives Akkoord.
 
@@ -52,7 +52,7 @@ a pause and planning without a goal.
 - Starts in one test file share registers: prime again, or give `applyHorizonPlanNow` `prime`.
 - A new rule can undo itself in the next run. Test `planPass` twice and three openings in a row
   (`storage/planning/openingPingPong.test.ts`); test an Akkoord with three openings after it.
-- A fix can already exist, or miss the cause. Replay it, compare dates.
+- A fix can exist already, or miss the cause: replay it.
 - A test on the kind of a tempo run or intervals outside a block proves nothing: the race block converts them.
 - A fixture without logs gets the calmer return. To test catching up, set
   `reentry: { choice: 'off' }`.
