@@ -243,7 +243,7 @@ export function AscendPage() {
     () => (noSteering && !emptyInstall
       ? yourWeek({
           settings, goals: listed.map((l) => l.goal), milestones: ladder, logs: sessionLogs, templates, plannedSessions, today,
-          recoveries: closingRecoveries(trainingGoals),
+          recoveries: closingRecoveries(trainingGoals), program,
           plannedRest: plannedRestFor({ plannedSessions, templates, logs: sessionLogs, program, settings, today }),
           startBudgets: startBudgetsFor({ plannedSessions, templates, program, settings, today }),
         })

@@ -414,7 +414,7 @@ export const INVARIANTS = [
         if (evening <= mission) out.push(`today-evening: De avond ervoor (card ${evening + 1}) is not below the mission (card ${mission + 1})`);
         // Per training a row that opens its story: name, hour, "later" or "5 uur later", minutes.
         const rows = [...list[evening].matchAll(/^\[button: (.+?)(?:(?:\d{2}:\d{2}|later|\d+ uur later) · )*(\d+) min/gm)];
-        const tomorrow = list[mission].match(/^Morgen: (.+?), (?:samen )?(\d+) min$/m);
+        const tomorrow = list[mission].match(/^(?:\[button: )?Morgen: (.+?), (?:samen )?(\d+)\smin\b/m);
         if (rows.length === 0) out.push('today-evening: De avond ervoor names no training of tomorrow');
         else if (!tomorrow) out.push('today-evening: the mission card names no training of tomorrow, so the evening card cannot be checked');
         else {

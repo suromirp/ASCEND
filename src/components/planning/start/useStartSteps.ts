@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppData } from '../../../state/AppDataContext';
 import { asksForGoal, shortcutSteps, trainsRegularly } from '../../../engine/planning/beginnerQuestion';
-import { isDirectionKind, startSteps, type StartAnswers, type StartStep } from '../../../engine/planning/firstPlan';
+import { canStartNextWeek, isDirectionKind, startSteps, type StartAnswers, type StartStep } from '../../../engine/planning/firstPlan';
 import { startStrengthSteps } from '../../../engine/forge/program/levelSheet';
 
 /** The questions of the start and the one you are at. `goalAsks`: a race or a trek that was there before the start asks too. */
@@ -14,7 +14,8 @@ export function useStartSteps(answers: StartAnswers, hasGoal: boolean, today: st
     // Toward a goal only regular training answers the beginner question; a direction reads the log by itself.
     const answered = isDirectionKind(a.goal) ? sessionLogs.length > 0 : trainsRegularly(sessionLogs, today);
     // Man or woman only when the figure is not known yet.
-    return [...startSteps(a.goal, hasGoal, answered, startStrengthSteps(a.strength, settings)), ...(goalAsks ? ['beginner' as const] : [])];
+    const later = canStartNextWeek([a.goalDate, ...trainingGoals.filter((g) => g.status === 'active').map((g) => g.targetDate)], today);
+    return [...startSteps(a.goal, hasGoal, answered, startStrengthSteps(a.strength, settings)), ...(goalAsks ? ['beginner' as const] : [])].filter((s) => s !== 'begin' || later);
   };
   const all = stepsFor(answers);
   const [shortcut, setShortcut] = useState(false);

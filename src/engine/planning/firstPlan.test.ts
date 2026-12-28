@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
-import { buildFirstPlan, defaultAnswers, firstPlanLines, FOLLOW_WEEKS_LINE, kindOfExistingGoals, startDateProblem, startSteps, stepCounter, tapTooSoon, GOAL_OPTIONS, STEP_TAP_GUARD_MS } from './firstPlan';
+import { buildFirstPlan, canStartNextWeek, defaultAnswers, firstPlanLines, FOLLOW_WEEKS_LINE, kindOfExistingGoals, startDateProblem, startMonday, startSteps, stepCounter, tapTooSoon, GOAL_OPTIONS, STEP_TAP_GUARD_MS } from './firstPlan';
 import { adviceDays } from '../week/weekShape';
 import { isBeginnerStart, WALK_JOG_LINE } from './beginnerStart';
 import type { SessionLog } from '../../models/training';
-import { addDays } from '../../utils/dates';
+import { addDays, longDayNL, mondayOfWeek } from '../../utils/dates';
 
 const templates = buildDefaultProgramData().templates;
 const TODAY = '2026-11-02';
@@ -165,15 +165,15 @@ describe('startDateProblem', () => {
 
 describe('goals that are already there', () => {
   it('makes no goal and asks only about the week', () => {
-    expect(startSteps('trek', true)).toEqual(['days', 'which', 'time', 'strength']);
-    expect(startSteps('fit')).toEqual(['goal', 'days', 'which', 'time', 'strength', 'beginner']);
-    expect(startSteps('fit', false, true)).toEqual(['goal', 'days', 'which', 'time', 'strength']);
+    expect(startSteps('trek', true)).toEqual(['begin', 'days', 'which', 'time', 'strength']);
+    expect(startSteps('fit')).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
+    expect(startSteps('fit', false, true)).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength']);
     // With strength comes the question about experience, and the one about the figure only while that is unknown.
-    expect(startSteps('fit', false, true, { strength: true, figureFallback: false })).toEqual(['goal', 'days', 'which', 'time', 'strength', 'strengthExperience']);
-    expect(startSteps('fit', false, true, { strength: true, figureFallback: true })).toEqual(['goal', 'days', 'which', 'time', 'strength', 'strengthExperience', 'figure']);
-    expect(startSteps('fit', false, true, { strength: false, figureFallback: true })).toEqual(['goal', 'days', 'which', 'time', 'strength']);
-    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'days', 'which', 'time', 'strength', 'beginner']);
-    expect(startSteps('race')).toEqual(['goal', 'target', 'race', 'date', 'days', 'which', 'time', 'strength', 'beginner']);
+    expect(startSteps('fit', false, true, { strength: true, figureFallback: false })).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength', 'strengthExperience']);
+    expect(startSteps('fit', false, true, { strength: true, figureFallback: true })).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength', 'strengthExperience', 'figure']);
+    expect(startSteps('fit', false, true, { strength: false, figureFallback: true })).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength']);
+    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
+    expect(startSteps('race')).toEqual(['goal', 'target', 'race', 'date', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
     const plan = buildFirstPlan(defaultAnswers('trek'), templates, TODAY, NOW, { kind: 'trek' });
     expect(plan.goals).toEqual([]);
     expect(plan.milestones).toEqual([]);
@@ -206,7 +206,7 @@ describe('where you sleep on a trek', () => {
   const { templates } = buildDefaultProgramData();
 
   it('a trek asks it after trek or race, a race and a direction do not', () => {
-    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'days', 'which', 'time', 'strength', 'beginner']);
+    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
     expect(startSteps('race')).not.toContain('shelter');
     expect(startSteps('fit')).not.toContain('shelter');
   });
@@ -363,5 +363,28 @@ describe('a week with only the long run beside strength', () => {
     expect(text).toContain('Lange duurloop');
     expect(text).toContain('Je week bestaat uit kracht en lopen.');
     expect(text).toMatch(/Je week: \d+ minuten/);
+  });
+});
+
+describe('the week you begin', () => {
+  const race = (goalDate: string) => ({ ...defaultAnswers('race'), goalDate, startOn: addDays(mondayOfWeek(TODAY), 7) });
+  it('is this week without an answer, and next Monday when you chose it', () => {
+    expect(startMonday({}, TODAY)).toBe(mondayOfWeek(TODAY));
+    expect(startMonday(race(addDays(TODAY, 100)), TODAY)).toBe(addDays(mondayOfWeek(TODAY), 7));
+    const plan = buildFirstPlan(race(addDays(TODAY, 100)), templates, TODAY, NOW);
+    expect(plan.program.startDate).toBe(addDays(mondayOfWeek(TODAY), 7));
+    expect(plan.lines.join(' ')).toContain(`Je begint op ${longDayNL(plan.program.startDate)}.`);
+  });
+  it('is this week when the answer is of an earlier week, or when the goal comes before that week is over', () => {
+    expect(startMonday({ startOn: mondayOfWeek(TODAY) }, TODAY)).toBe(mondayOfWeek(TODAY));
+    const lastDay = addDays(mondayOfWeek(TODAY), 13);
+    expect(startMonday(race(lastDay), TODAY)).toBe(mondayOfWeek(TODAY));
+    expect(canStartNextWeek([lastDay], TODAY)).toBe(false);
+    expect(canStartNextWeek([addDays(lastDay, 1), undefined, addDays(TODAY, -3)], TODAY)).toBe(true);
+  });
+  it('without days chosen it is the plan with every day', () => {
+    const every = buildFirstPlan({ ...defaultAnswers('fit'), allowedDays: [1, 2, 3, 4, 5, 6, 7] }, templates, TODAY, NOW);
+    expect(buildFirstPlan(defaultAnswers('fit'), templates, TODAY, NOW).settings).toEqual(every.settings);
+    expect(every.allowedDays).toHaveLength(7);
   });
 });

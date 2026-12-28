@@ -9,6 +9,13 @@ ZO 1 november
 Basis, week 1 van 4
 
 --- card 1 ---
+[button: ma] (aria: maandag, open je week)
+[button: di] (aria: dinsdag, open je week)
+[button: wo] (aria: Open Benen A (zwaar) van woensdag)
+[button: do] (aria: Open Testloop 5 km van donderdag)
+[button: vr] (aria: vrijdag, open je week)
+[button: za] (aria: zaterdag, open je week)
+[button: zo] (aria: Open Lange duurloop van zondag)
 
 --- card 2 ---
 [button: Drie loopjes per week voor je wedstrijdVoorstel wacht op je akkoord]

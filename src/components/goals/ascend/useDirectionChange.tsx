@@ -9,7 +9,7 @@ import { resolveWaveSettings } from '../../../engine/planning/waves';
 import { mountainStillPlanned, noGoalWavesLines, wavesHeld } from '../../../engine/goals/noGoalWaves';
 import { hasIdleWish, steeringGoals } from '../../../engine/goals/wishGoal';
 import { waveReviewPatch, type WaveReviewCard, type WaveReviewChoice } from '../../../engine/planning/waveReviewCard';
-import { mondayOfWeek, todayISO } from '../../../utils/dates';
+import { firstMondayFor, todayISO } from '../../../utils/dates';
 import { reshapeStrength, strengthNotes, strengthPlanItems, strengthTargetFor } from '../../../engine/goals/directionStrength';
 import { resolveWeekBudget } from '../../../engine/week/weekBudget';
 import { listedGoals } from '../../../engine/goals/goalList';
@@ -68,8 +68,8 @@ export function useDirectionChange(): {
   }
 
   async function choose(id: DirectionId) {
-    // The same direction again keeps its wave; another one starts this week.
-    const start = (settings.direction === id && parseDirectionStart(settings.directionStart)) || mondayOfWeek(todayISO());
+    // The same direction again keeps its wave; another one starts this week, or with a plan still to begin.
+    const start = (settings.direction === id && parseDirectionStart(settings.directionStart)) || firstMondayFor(program, todayISO());
     const patch = { direction: id, directionStart: start, ...buildConsentPatch(settings) };
     if (!program) {
       await updateSettings(patch);

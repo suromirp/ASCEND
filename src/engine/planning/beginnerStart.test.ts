@@ -59,5 +59,8 @@ describe('beginnerStartLine', () => {
 describe('"De rest overslaan"', () => {
   it('keeps the answer about regular training as you gave it', () => {
     expect(shortcutAnswers({ ...defaultAnswers('trek'), beginner: true, regular: 'back' })).toMatchObject({ beginner: true, regular: 'back' });
+    // The days you tapped stay yours, unless there are too few of them to train on.
+    expect(shortcutAnswers({ ...defaultAnswers('fit'), daysPerWeek: 3, allowedDays: [1, 3, 5] }).allowedDays).toEqual([1, 3, 5]);
+    expect(shortcutAnswers({ ...defaultAnswers('fit'), daysPerWeek: 3, allowedDays: [1, 3] }).allowedDays).toEqual([]);
   });
 });

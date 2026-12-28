@@ -30,7 +30,7 @@ export function StartWelcome({ onHold }: { onHold: (hold: boolean) => void }) {
   const [draft] = useState(() => readStartDraft(loadDraft<StartDraft>(START_DRAFT_KEY, 'local'), todayISO(), existing));
   const [answers, setAnswers] = useState<StartAnswers>(() => draft?.answers ?? fresh());
   const [step, setStep] = useState<StartStep | undefined>(draft?.step);
-  const begun = open === null && step !== undefined && step !== (existing ? 'days' : 'goal');
+  const begun = open === null && step !== undefined && !(existing ? step === 'begin' || (step === 'days' && !answers.tapped?.begin) : step === 'goal');
   // One that is old or belongs to other goals does not stay behind on the phone.
   useEffect(() => { if (!draft) clearDraft(START_DRAFT_KEY, 'local'); }, [draft]);
   const keepStep = useCallback((next: StartStep) => setStep(next), []);

@@ -14,7 +14,7 @@ const fit = (more: Partial<StartAnswers> = {}): StartAnswers => ({ ...defaultAns
 describe('startSteps: the strength questions', () => {
   it('without the fourth parameter nothing changes', () => {
     expect(startSteps('fit')).not.toContain('strengthExperience');
-    expect(startSteps('fit', true)).toEqual(['days', 'which', 'time', 'strength']);
+    expect(startSteps('fit', true)).toEqual(['begin', 'days', 'which', 'time', 'strength']);
   });
 
   it('the experience question is right after strength, only if strength is chosen', () => {
@@ -29,7 +29,7 @@ describe('startSteps: the strength questions', () => {
     const steps = startSteps('race', false, false, { strength: true, figureFallback: true });
     const i = steps.indexOf('strengthExperience');
     expect(steps.slice(i - 1, i + 2)).toEqual(['strength', 'strengthExperience', 'figure']);
-    expect(startSteps('fit', true, false, { strength: true, figureFallback: true })).toEqual(['days', 'which', 'time', 'strength', 'strengthExperience', 'figure']);
+    expect(startSteps('fit', true, false, { strength: true, figureFallback: true })).toEqual(['begin', 'days', 'which', 'time', 'strength', 'strengthExperience', 'figure']);
   });
 
   it('the beginner question stays where it was', () => {
