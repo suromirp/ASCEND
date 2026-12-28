@@ -101,7 +101,7 @@ export const en: DoneScreenText = {
     heavier: 'heavier than last time',
     seconds: (n) => `${n} s`,
     count: (n) => `${n} ${plural(n, 'work set', 'work sets')}`,
-    partOf: (done, total) => `${done} of ${total} sets`,
+    partOf: (done, total) => `${done} of ${total} ${plural(total, 'set', 'sets')}`,
   },
   next: {
     title: (name) => `Next ${name}`,
@@ -152,7 +152,8 @@ export const en: DoneScreenText = {
     strength: 'strength',
     go: 'You can train tomorrow as planned.',
     easy: 'You can train tomorrow, but keep it easy.',
-    notFresh: (name) => `Your legs will not be fresh yet for ${name} tomorrow.`,
+    notFresh: 'Your legs will not be fresh yet tomorrow.',
+    standsThen: (name) => `${name} is planned for that day.`,
     rest: 'Tomorrow is a rest day.',
     next: (name, day) => `${name} is waiting for you on ${day}.`,
   },

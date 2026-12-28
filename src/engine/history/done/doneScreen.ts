@@ -145,7 +145,7 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
   const line = phaseOf(log, !!chart, input.detailsOn, input.series);
   const seconds = isRun || isHike ? zoneSecondsOf(log, hr) : undefined;
   const asked = log.type === 'strength' ? askedDone(input) : undefined;
-  const sets = log.type === 'strength' ? doneSets(log, input.logs, asked?.short) : [];
+  const sets = log.type === 'strength' ? doneSets(log, input.logs, asked) : [];
   const figures = doneFigures(log);
   const lessData = whyLess(log, line, input.detailsOn, figures.fromWatch, input.series);
   const repeats = kind === 'blocks' ? doneRepeats(rd?.laps) : undefined;

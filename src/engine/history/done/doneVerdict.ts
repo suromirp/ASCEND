@@ -94,7 +94,10 @@ function blocks({ laps, plannedRepeats, uphill, repeats }: VerdictInput): DoneVe
   const plan = plannedRepeats === undefined ? undefined : all === plannedRepeats ? t.asPlanned : t.planned(plannedRepeats);
   const work = comparableLaps(laps);
   const paces = work.map((l) => l.paceSecKm as number);
-  if (paces.length === 0) return { tone, title: uphill ? t.uphill(all) : t.done(all), text: tone === 'plain' ? plan : lessDrop(repeats) ?? plan };
+  if (paces.length === 0) {
+    const less = tone === 'good' ? lessDrop(repeats) : undefined;
+    return { tone: less ? 'plain' : tone, title: uphill ? t.uphill(all) : t.done(all), text: less ?? plan };
+  }
   if (paces.length < 2 || tone === 'plain') return { tone, title: t.done(all), text: plan };
   const mean = sum(paces) / paces.length;
   const last = paces[paces.length - 1];

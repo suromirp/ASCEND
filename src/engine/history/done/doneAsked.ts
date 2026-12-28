@@ -65,6 +65,8 @@ export interface AskedDone {
   total: number;
   /** The asked sets of the exercises you did a part of, by slot. */
   short: ReadonlyMap<string, number>;
+  /** What you left out, so that every exercise that counts can be seen. */
+  leftOut: readonly { name: string; sets: number }[];
 }
 
 const rowOf = (set: SetLog) => /^(.+):([^:]+)$/.exec(set.rowId ?? '');
@@ -92,8 +94,8 @@ export function askedDone(input: AskedInput): AskedDone | undefined {
     if (!asked.has(slot) || Math.max(-1, ...rows) >= (asked.get(slot) ?? 0)) return undefined;
     done.set(slot, { rows, sets: sets.length });
   }
-  const leftOut = new Set((input.log.leftOut ?? []).map((f) => f.slot));
-  if ([...leftOut].some((slot) => !asked.has(slot))) return undefined;
+  const leftOut = new Map((input.log.leftOut ?? []).map((f) => [f.slot, f.name]));
+  if ([...leftOut.keys()].some((slot) => !asked.has(slot))) return undefined;
   const short = new Map<string, number>();
   let full = 0;
   for (const [slot, sets] of asked) {
@@ -107,5 +109,6 @@ export function askedDone(input: AskedInput): AskedDone | undefined {
   }
   // "Lichter" can be switched off after the training opened with it, and then fewer sets were asked than here.
   if (full < asked.size && input.settings.legEaseDays?.some((d) => d.plannedSessionId === input.log.plannedSessionId)) return undefined;
-  return { full, total: asked.size, short };
+  const missing = [...leftOut].filter(([slot]) => !done.has(slot)).map(([slot, name]) => ({ name: exerciseKey(slot, name).exercise?.name ?? name, sets: asked.get(slot) ?? 0 }));
+  return { full, total: asked.size, short, leftOut: missing };
 }

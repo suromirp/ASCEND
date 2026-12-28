@@ -101,7 +101,7 @@ export const nl = {
     heavier: 'zwaarder dan vorige keer',
     seconds: (n: number) => `${n} sec`,
     count: (n: number) => `${n} ${plural(n, 'set', 'sets')}`,
-    partOf: (done: number, total: number) => `${done} van ${total} sets`,
+    partOf: (done: number, total: number) => `${done} van ${total} ${plural(total, 'set', 'sets')}`,
   },
   next: {
     title: (name: string) => `Volgende ${name}`,
@@ -152,7 +152,8 @@ export const nl = {
     strength: 'kracht',
     go: 'Je kunt morgen gewoon trainen.',
     easy: 'Je kunt morgen trainen, maar houd het rustig.',
-    notFresh: (name: string) => `Je benen zijn morgen nog niet fris voor ${name}.`,
+    notFresh: 'Je benen zijn morgen nog niet fris.',
+    standsThen: (name: string) => `Dan staat ${name} klaar.`,
     rest: 'Morgen heb je rust.',
     next: (name: string, day: string) => `${capital(day)} staat ${name} klaar.`,
   },

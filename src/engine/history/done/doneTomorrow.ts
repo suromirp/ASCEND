@@ -44,28 +44,47 @@ function purposeOf(t: SessionTemplate, place: string | undefined): FatiguePurpos
 
 interface Planned { s: PlannedSession; t: SessionTemplate }
 
-// The spacing rules of the planner, with this training on today. A clash of the upper body is no matter of the legs, and
-// then nothing is said.
-function clashOf(log: SessionLog, date: string, { s, t }: Planned, templates: readonly SessionTemplate[]): 'legs' | 'other' | undefined {
-  const id = log.plannedSessionId ?? log.id;
-  const byId = new Map(templates.map((x) => [x.id, x]));
-  const done: PlannedSession = { ...s, id, templateId: log.templateId, scheduledDate: log.completedDate, status: 'planned' };
-  const own = byId.get(log.templateId);
-  if (!own || findHeavyConflicts(s.id, t, date, [done, s], byId, [{ ...log, plannedSessionId: id }]).length === 0) return undefined;
-  const shared = sharedHeavyAxes(own, t);
-  return shared.length === 0 || shared.includes('lowerBodyLoad') ? 'legs' : 'other';
+// What the planner looks back for a session tomorrow: 72 hours after a hike, a day more after a bigger one than usual.
+const LOOK_BACK_DAYS = 2;
+
+interface Before { sessions: PlannedSession[]; logs: SessionLog[]; byId: Map<string, SessionTemplate> }
+
+// Everything you did in the last days on the day you did it, for the spacing rules of the planner. A loose training gets an
+// id of its own, so that it counts once.
+function doneBefore({ log, today, plannedSessions, templates, legs }: TomorrowInput): Before {
+  const all = legs.logs.some((l) => l.id === log.id) ? legs.logs : [...legs.logs, log];
+  const logs = all.map((l) => ({ ...l, plannedSessionId: l.plannedSessionId ?? l.id }));
+  const rows = new Map(plannedSessions.map((s) => [s.id, s]));
+  const sessions = logs
+    .filter((l) => l.completedDate <= today && l.completedDate >= addDays(today, -LOOK_BACK_DAYS))
+    .map((l): PlannedSession => ({ order: 0, ...rows.get(l.plannedSessionId), id: l.plannedSessionId, templateId: l.templateId, scheduledDate: l.completedDate, weekStartDate: mondayOfWeek(l.completedDate), status: 'planned' }));
+  return { sessions, logs, byId: new Map(templates.map((t) => [t.id, t])) };
 }
 
-function verdictOf({ log, templates, program, legs, coachNote }: TomorrowInput, date: string, day: readonly Planned[]): DoneTomorrow['verdict'] {
+// A clash of the upper body is no matter of the legs, and then nothing is said.
+function clashOf(date: string, { s, t }: Planned, { sessions, logs, byId }: Before): 'legs' | 'other' | undefined {
+  const clashes = findHeavyConflicts(s.id, t, date, [...sessions, s], byId, logs);
+  if (clashes.length === 0) return undefined;
+  const onLegs = clashes.some((c) => {
+    const other = byId.get(c.templateId);
+    const shared = other ? sharedHeavyAxes(other, t) : [];
+    return shared.length === 0 || shared.includes('lowerBodyLoad');
+  });
+  return onLegs ? 'legs' : 'other';
+}
+
+function verdictOf(input: TomorrowInput, date: string, day: readonly Planned[]): DoneTomorrow['verdict'] {
+  const { log, templates, program, legs, coachNote } = input;
   const w = text.tomorrow;
   // Any pain on this log has its own note, also when it is small.
   if (painReports(log).length > 0) return undefined;
   const state = legFatigueOn(date, legs);
   if (state.painRecent) return undefined;
-  const clashes = day.map((d) => ({ t: d.t, clash: clashOf(log, date, d, templates) }));
+  const before = doneBefore(input);
+  const clashes = day.map((d) => ({ t: d.t, clash: clashOf(date, d, before) }));
   const asks = day.map(({ s, t }) => ({ t, purpose: purposeOf(t, legs.places?.[s.id]) }));
   const tired = asks.find((a) => a.purpose && fatigueStatus(state, a.purpose) !== 'fris') ?? clashes.find((c) => c.clash === 'legs');
-  if (tired) return { kind: 'notFresh', title: w.notFresh(tired.t.name) };
+  if (tired) return { kind: 'notFresh', title: w.notFresh, text: w.standsThen(tired.t.name) };
   if (coachNote && asksCalm(coachNote)) return undefined;
   if (feltHeavy(log, templates.find((t) => t.id === log.templateId), program)) return { kind: 'easy', title: w.easy };
   // The limit of a hard training: under it the legs are fresh enough for an easy one too.

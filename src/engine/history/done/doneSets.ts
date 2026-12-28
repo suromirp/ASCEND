@@ -10,7 +10,7 @@ import { effectiveGymProfileId } from '../../forge/exercises/gymCorrection';
 import { exerciseKey, fromTotalSource } from '../../forge/program/strengthHistory';
 import { formatWeight } from '../../forge/program/strengthModel/prescription';
 import { isWorkSet } from '../../forge/session/workSets';
-import { slotOf } from './doneAsked';
+import { slotOf, type AskedDone } from './doneAsked';
 import type { DoneSetsRow } from './doneModel';
 
 const workOf = (e: ExerciseSetLog): SetLog[] => e.sets.filter((s) => isWorkSet(s) && s.reps > 0);
@@ -50,13 +50,14 @@ function askedOf(sets: readonly SetLog[]): string | undefined {
   return same ? `${sets.length} × ${reps}` : text.sets.count(sets.length);
 }
 
-/** One row per exercise with at least one work set, in the order you did them. `short` has the asked sets of what you did a part of. */
-export function doneSets(log: SessionLog, logs: readonly SessionLog[], short?: ReadonlyMap<string, number>): DoneSetsRow[] {
-  return (effectiveStrengthData(log) ?? []).flatMap((e) => {
+/** One row per exercise with at least one work set, in the order you did them. With `asked` what you left out
+ * stands below, so that the count in the verdict can be seen in the rows. */
+export function doneSets(log: SessionLog, logs: readonly SessionLog[], asked?: AskedDone): DoneSetsRow[] {
+  const rows = (effectiveStrengthData(log) ?? []).flatMap((e) => {
     const sets = workOf(e);
     if (sets.length === 0) return [];
     const { exercise } = exerciseKey(e.exerciseId, e.exerciseName);
-    const wanted = short?.get(slotOf(e) ?? '');
+    const wanted = asked?.short.get(slotOf(e) ?? '');
     const top = topWeight(exercise, sets);
     const before = top && lastLoad(e, log, logs);
     return [{
@@ -67,4 +68,5 @@ export function doneSets(log: SessionLog, logs: readonly SessionLog[], short?: R
       heavier: top !== undefined && before !== undefined && top.load > before,
     }];
   });
+  return [...rows, ...(asked?.leftOut ?? []).map((e) => ({ name: e.name, asked: text.sets.partOf(0, e.sets), reps: '', heavier: false }))];
 }

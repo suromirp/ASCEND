@@ -214,8 +214,8 @@ describe('a run with blocks', () => {
   });
   it('says it when the heart rate came down clearly less after the last hill', () => {
     const hills = (drops: number[]) => screen(log('tpl_hill_intervals', { source: 'garmin', externalId: 'x5', durationMinutes: 40, cardioData: cardio(6, 40, 150), runDetail: detail(6, 40, () => 150, { laps: drops.flatMap((d, i) => [lap(i * 2 + 1, 'work', 300, 200), lap(i * 2 + 2, 'recovery', 600, 200, { hrDropFirstMinute: d })]) }) })).verdict;
-    expect(hills([32, 30, 31, 29, 18])).toEqual({ tone: 'good', title: 'Vijf keer omhoog', text: 'Na de laatste zakte je hartslag 18 slagen, daarvoor rond de 31.' });
-    expect(hills([32, 30, 31, 29, 27]).text).toBeUndefined();
+    expect(hills([32, 30, 31, 29, 18])).toEqual({ tone: 'plain', title: 'Vijf keer omhoog', text: 'Na de laatste zakte je hartslag 18 slagen, daarvoor rond de 31.' });
+    expect(hills([32, 30, 31, 29, 27])).toEqual({ tone: 'good', title: 'Vijf keer omhoog', text: undefined });
   });
   it('a last block that was broken off is not called slower', () => {
     const laps = blockLaps([285, 292, 299, 300, 315]);
@@ -299,6 +299,7 @@ describe('strength', () => {
   it('an exercise you left out is not everything', () => {
     const l = now({ strengthData: [did('Bankdrukken', sets(60))] as never, leftOut: [{ slot: 'Kabelroeien', name: 'Kabelroeien' }] });
     expect(show(l).verdict).toMatchObject({ tone: 'plain', title: '1 van 2 oefeningen helemaal gedaan' });
+    expect(show(l).sets?.map((r) => r.asked)).toEqual(['3 × 8', '0 van 3 sets']);
   });
   it('an extra exercise never fills the place of one you did a part of', () => {
     const extra = did('Extra', sets(20, [8, 8, 8, 8, 8]), 'Extra', 'erbij:curl');
@@ -324,6 +325,9 @@ describe('strength', () => {
       const strengthData = ([['Bankdrukken', a], ['Kabelroeien', b], ['erbij:curl', c]] as const).filter(([, k]) => k > 0).map(([slot, k]) => did(slot, sets(50, Array(k).fill(8)), slot, slot));
       for (const leftOut of [undefined, [...(a ? [] : ['Bankdrukken']), ...(b ? [] : ['Kabelroeien'])].map((slot) => ({ slot, name: slot }))]) {
         const s = show(now({ strengthData: strengthData as never, ...(leftOut?.length ? { leftOut } : {}) }));
+        // Every exercise that counts in the title stands in a row.
+        const total = / van (\d+) oefeningen/.exec(s.verdict.title)?.[1];
+        if (total) expect(s.sets?.filter((r) => r.name !== 'erbij:curl')).toHaveLength(Number(total));
         if (s.verdict.title.startsWith('Alles gedaan')) {
           expect(s.sets?.some((r) => / van /.test(r.asked ?? ''))).toBe(false);
           expect(leftOut?.length ?? 0).toBe(0);
@@ -375,7 +379,7 @@ describe('tomorrow', () => {
   it('loaded legs and a hard one: it says so, by name', () => {
     for (const id of ['tpl_lower_a', 'tpl_intervals', 'tpl_test_run', 'tpl_race']) {
       const name = templates.find((t) => t.id === id)?.name;
-      expect(verdict(heavy, id)).toEqual({ kind: 'notFresh', title: `Je benen zijn morgen nog niet fris voor ${name}.` });
+      expect(verdict(heavy, id)).toEqual({ kind: 'notFresh', title: 'Je benen zijn morgen nog niet fris.', text: `Dan staat ${name} klaar.` });
     }
   });
   it('a race asks fresher legs than a hard training', () => {
@@ -390,10 +394,21 @@ describe('tomorrow', () => {
     // Heavy enough legs to clash by the spacing rules, not by the index.
     const legs = log('tpl_lower_a', { durationMinutes: 45, rpe: 7, strengthData: [{ exerciseId: 'a', exerciseName: 'Squat', sets: [1, 2, 3].map(() => ({ reps: 6, weightKg: 80, rir: 3 })) }] as never });
     for (const id of ['tpl_lower_a', 'tpl_lower_b', 'tpl_intervals']) {
-      for (const l of [legs, { ...legs, plannedSessionId: 'p1' }]) expect(verdict([l], id)).toEqual({ kind: 'notFresh', title: `Je benen zijn morgen nog niet fris voor ${templates.find((t) => t.id === id)?.name}.` });
+      for (const l of [legs, { ...legs, plannedSessionId: 'p1' }]) expect(verdict([l], id)).toEqual({ kind: 'notFresh', title: 'Je benen zijn morgen nog niet fris.', text: `Dan staat ${templates.find((t) => t.id === id)?.name} klaar.` });
     }
     // Upper body twice is no matter of the legs, so it says nothing.
     expect(verdict([log('tpl_upper_a', { durationMinutes: 45 })], 'tpl_upper_b')?.kind).not.toBe('go');
+  });
+  it('holds tomorrow against everything of the last days, not only the training on this screen', () => {
+    const legs = log('tpl_lower_a', { durationMinutes: 45, rpe: 7, completedAt: `${TODAY}T08:00:00Z` });
+    const ride = log('tpl_bike', { durationMinutes: 20, completedAt: `${TODAY}T17:00:00Z` });
+    for (const id of ['tpl_lower_b', 'tpl_intervals']) expect(verdict([legs, ride], id)?.kind).toBe('notFresh');
+    const hike = after(1, { durationMinutes: 180, outdoorData: { durationMinutes: 180, distanceKm: 10, elevationGainM: 400, elevationLossM: 400, source: 'manual' } });
+    const upper = log('tpl_upper_a', { durationMinutes: 45 });
+    // The planner asks 72 hours after a hike.
+    expect(verdict([hike, upper], 'tpl_lower_a')?.kind).toBe('notFresh');
+    // Longer ago it keeps nothing apart.
+    expect(verdict([{ ...legs, completedDate: '2026-10-18', completedAt: '2026-10-18T08:00:00Z' }, upper], 'tpl_lower_b')?.kind).toBe('go');
   });
   it('it felt worse or much heavier than asked: easy, and nothing when the coach says so already', () => {
     const plannedSessions = [plan('p2', 'tpl_easy_run', TOMORROW)];
