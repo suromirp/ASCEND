@@ -50,11 +50,12 @@ interface TodaySheetsProps {
   isQuickComplete: ReturnType<typeof useTodayActions>['isQuickComplete'];
   startSession: ReturnType<typeof useTodayActions>['startSession'];
   handleMove: ReturnType<typeof useTodayActions>['handleMove'];
+  handleSuggestion: ReturnType<typeof useTodayActions>['handleSuggestion'];
   handleSkip: ReturnType<typeof useTodayActions>['handleSkip'];
 }
 
 // Every layer Vandaag can open above its cards.
-export function TodaySheets({ program, settings, templateById, loggingSession, loggingTemplate, loggingVariant, loggingAtForm, setLoggingSession, setLoggingVariant, setLoggingAtForm, watchAskOpen, setWatchAskOpen, watchQuestion, actionSheetSession, actionSheetTemplate, actionSheetLog, setActionSheetSession, briefingFor, openLog, setOpenLog, shorter, setShorter, pendingProposal, setPendingProposal, suggestMoves, applyProposal, showFailure, proposeBackOnPlan, undoLog, isQuickComplete, startSession, handleMove, handleSkip }: TodaySheetsProps) {
+export function TodaySheets({ program, settings, templateById, loggingSession, loggingTemplate, loggingVariant, loggingAtForm, setLoggingSession, setLoggingVariant, setLoggingAtForm, watchAskOpen, setWatchAskOpen, watchQuestion, actionSheetSession, actionSheetTemplate, actionSheetLog, setActionSheetSession, briefingFor, openLog, setOpenLog, shorter, setShorter, pendingProposal, setPendingProposal, suggestMoves, applyProposal, showFailure, proposeBackOnPlan, undoLog, isQuickComplete, startSession, handleMove, handleSuggestion, handleSkip }: TodaySheetsProps) {
   return (
     <>
       {loggingSession && loggingTemplate && (
@@ -108,7 +109,7 @@ export function TodaySheets({ program, settings, templateById, loggingSession, l
           }}
           suggestions={suggestMoves(actionSheetSession.id)}
           onPickSuggestion={(sug) => {
-            void applyProposal(sug.proposal);
+            handleSuggestion(sug);
             setActionSheetSession(null);
           }}
           onSkip={() => {
