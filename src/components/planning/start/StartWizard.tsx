@@ -66,7 +66,8 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
 
   async function makePlan(close: () => void, withAnswers: StartAnswers = answers) {
     // Goals that were there already can come too soon for a start next week.
-    const first = buildFirstPlan(steps.includes('begin') ? withAnswers : { ...withAnswers, startOn: undefined }, templates, today, undefined, existing, { figureSource: resolveFigure(stored).source, ...knownAtStart(stored, sessionLogs) });
+    const planAnswers = steps.includes('begin') ? withAnswers : { ...withAnswers, startOn: undefined };
+    const first = buildFirstPlan(planAnswers, templates, today, undefined, existing, { figureSource: resolveFigure(stored).source, ...knownAtStart(stored, sessionLogs) });
     // For a goal that was already there `buildFirstPlan` leaves the start as it is.
     const setup = goalAsks && startsWalking(withAnswers) ? withBeginnerStart(first, { settings: stored, goals: trainingGoals, logs: sessionLogs, templates, today, milestones: goalMilestones }) : first;
     const level = setup.levelEntry;
