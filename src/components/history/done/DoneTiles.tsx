@@ -198,6 +198,32 @@ export function RepeatsTile({ repeats }: { repeats: DoneRepeat[] }) {
   );
 }
 
+// More columns than this do not fit beside each other at 360 px, so then the sets break into rows of the same length.
+const PAIRS_IN_A_ROW = 6;
+
+// One column per set, so that reps and kilos read as pairs, all columns as wide as the widest. The unit stands right
+// after the last set. Beside a long name the block moves under it.
+function SetPairs({ weights }: { weights: NonNullable<DoneSetsRow['weights']> }) {
+  const count = weights.sets.length;
+  const perRow = count <= PAIRS_IN_A_ROW ? count : Math.ceil(count / Math.ceil(count / PAIRS_IN_A_ROW));
+  const lead = weights.lead ? 1 : 0;
+  const column = (top: string, bottom: string, at: { gridColumn: number; gridRow: number }, key: number, align = 'items-end') => (
+    <span key={key} className={`flex flex-col whitespace-nowrap ${align}`} style={at}>
+      <span className="min-h-5 text-sm">{top}</span>
+      <span className="min-h-4 text-xs" style={ink}>{bottom}</span>
+    </span>
+  );
+  const at = (i: number) => ({ gridColumn: lead + (i % perRow) + 1, gridRow: Math.floor(i / perRow) + 1 });
+  const last = at(count - 1);
+  return (
+    <span className="grid justify-end gap-x-2 gap-y-1 tabular-nums" style={{ ...dim, gridTemplateColumns: `${lead ? 'auto ' : ''}repeat(${perRow}, 1fr) auto` }}>
+      {weights.lead && column('', weights.lead, { gridColumn: 1, gridRow: 1 }, -1)}
+      {weights.sets.map((set, i) => column(set.reps, set.kg, at(i), i))}
+      {column('', weights.unit, { ...last, gridColumn: last.gridColumn + 1 }, -2, 'items-start')}
+    </span>
+  );
+}
+
 export function SetsTile({ sets }: { sets: DoneSetsRow[] }) {
   const arrow = <span style={{ color: 'var(--color-status)' }}><Icon name="omhoog" size={16} /></span>;
   return (
@@ -205,12 +231,17 @@ export function SetsTile({ sets }: { sets: DoneSetsRow[] }) {
       <Head right={sets.some((s) => s.heavier) && <span className="flex items-center gap-1 text-xs" style={ink} aria-hidden="true">{arrow}{text.sets.heavier}</span>}>{text.sets.title}</Head>
       <ul className="mt-1">
         {sets.map((s, i) => (
-          <li key={i} className={`flex min-h-[52px] items-center gap-3 py-2 ${i > 0 ? 'border-t' : ''}`} style={rule}>
-            <span className="min-w-0 flex-1">
+          <li key={i} className={`flex min-h-[52px] items-center gap-x-3 gap-y-1 py-2 ${s.weights ? 'flex-wrap' : ''} ${i > 0 ? 'border-t' : ''}`} style={rule}>
+            <span className={`flex-1 ${s.weights ? 'min-w-[55%]' : 'min-w-0'}`}>
               <span className="line-clamp-2 hyphens-auto break-words text-sm font-semibold leading-snug" style={ink}>{s.name}</span>
               {s.asked && <span className="block text-xs tabular-nums" style={dim}>{s.asked}</span>}
             </span>
-            <span className="max-w-[38%] text-right text-sm tabular-nums" style={dim}>{s.reps}</span>
+            {s.weights ? (
+              <span className="ml-auto flex max-w-full items-center gap-2">
+                {s.heavier && <>{arrow}<span className="sr-only">{text.sets.heavier}</span></>}
+                <SetPairs weights={s.weights} />
+              </span>
+            ) : <span className="max-w-[38%] text-right text-sm tabular-nums" style={dim}>{s.reps}</span>}
             {s.weight && (
               <span className="flex min-w-[60px] items-center justify-end gap-1 whitespace-nowrap text-sm font-semibold tabular-nums" style={ink}>
                 {s.heavier && <>{arrow}<span className="sr-only">{text.sets.heavier}</span></>}
@@ -321,6 +352,7 @@ export function TomorrowTile({ tomorrow }: { tomorrow: DoneTomorrow }) {
               <span className="min-w-0">
                 <span className="block text-sm font-semibold leading-snug" style={ink}>{s.name}</span>
                 <span className="block text-xs tabular-nums" style={dim}>{s.note}</span>
+                {s.added && <span className="block text-xs leading-snug tabular-nums" style={ink}>{s.added}</span>}
               </span>
             </li>
           ))}

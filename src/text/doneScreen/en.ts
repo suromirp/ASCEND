@@ -72,8 +72,9 @@ export const en: DoneScreenText = {
   strength: {
     all: 'Everything done',
     setsDone: (n) => `${n} ${plural(n, 'set', 'sets')} done`,
-    some: (done, total) => `${done} of ${total} exercises fully done`,
-    part: 'Part of it done',
+    ofSets: (done, total) => `${done} of ${total} ${plural(total, 'set', 'sets')} done`,
+    partSizes: (done, total, minutes) =>
+      [`${done} of ${total} ${plural(total, 'exercise', 'exercises')}`, minutes && minutesOf(minutes)].filter(Boolean).join(' · '),
     heavier: (title, n) => `${title}, ${count(n)} heavier`,
     sizes: (exercises, sets, minutes) =>
       [exercises && `${exercises} ${plural(exercises, 'exercise', 'exercises')}`, sets && `${sets} ${plural(sets, 'set', 'sets')}`, minutes && minutesOf(minutes)].filter(Boolean).join(' · '),
@@ -122,8 +123,15 @@ export const en: DoneScreenText = {
     title: 'Your sets',
     heavier: 'heavier than last time',
     seconds: (n) => `${n} s`,
-    count: (n) => `${n} ${plural(n, 'work set', 'work sets')}`,
+    count: (n) => `${n} ${plural(n, 'set', 'sets')}`,
     partOf: (done, total) => `${done} of ${total} ${plural(total, 'set', 'sets')}`,
+    extra: (n) => `${n} extra ${plural(n, 'set', 'sets')}`,
+    andExtra: (n, extra) => `${n} ${plural(n, 'set', 'sets')} and ${extra} extra`,
+    partAndExtra: (done, total, extra) => `${done} of ${total} ${plural(total, 'set', 'sets')} and ${extra} extra`,
+    kg: 'kg',
+    help: 'help',
+    noHelp: 'no help',
+    bodyweight: 'body weight',
   },
   next: {
     title: (name) => `Next ${name}`,
@@ -178,5 +186,10 @@ export const en: DoneScreenText = {
     standsThen: (name) => `${name} is planned for that day.`,
     rest: 'Tomorrow is a rest day.',
     next: (name, day) => `${name} is waiting for you on ${day}.`,
+    added: (names) => `${names} added`,
+  },
+  besideAdded: {
+    worse: 'Worse than normal, that happens. Sleeping and eating well can help.',
+    loose: 'That was not an easy run.',
   },
 };

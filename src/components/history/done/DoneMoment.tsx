@@ -39,6 +39,7 @@ import { ClothingFeedback } from '../../weather/ClothingFeedback';
 import type { CelebrationEvent } from '../CompletionMoment';
 import { CompletionQuote } from '../CompletionQuote';
 import { LeftOutCard } from '../LeftOutCard';
+import { ReservedText } from '../ReservedText';
 import { DoneChart } from './DoneChart';
 import { DoneRoadTile } from './DoneRoadTile';
 import { BetterTile, FeelTile, Figures, NextPlace, RepeatsTile, SetsTile, TestTile, TomorrowTile, VerdictRow, ZonesTile, type FeelAsk } from './DoneTiles';
@@ -54,12 +55,13 @@ function Rise({ at, className = 'mt-3', children }: { at: number; className?: st
   return <div className={`completion-rise empty:hidden ${className}`} style={{ '--d': `${at}ms` } as CSSProperties}>{children}</div>;
 }
 
-function Coach({ note, pain }: { note: string; pain: boolean }) {
+/** `room`: the note as it was saved, the longest it gets. */
+function Coach({ note, room, pain }: { note: string; room: string; pain: boolean }) {
   return (
-    <Card>
+    <Card className={note ? '' : 'invisible'}>
       <p className="flex items-start gap-3 text-sm leading-snug" style={ink}>
         <span aria-hidden="true" className="shrink-0" style={pain ? { color: 'var(--color-warning)' } : dim}><Icon name={pain ? 'letOp' : 'infoRond'} size={20} /></span>
-        {note}
+        <ReservedText text={note} room={room} />
       </p>
     </Card>
   );
@@ -187,7 +189,7 @@ export function DoneMoment({ event, log, onDismiss, auto, back }: { event: Celeb
             )}
 
             {feel && <Rise at={250}><FeelTile feel={feel} /></Rise>}
-            {event.coachNote && <Rise at={260}><Coach note={event.coachNote} pain={hasSignificantPain(log)} /></Rise>}
+            {event.coachNote && <Rise at={260}><Coach note={screen.coachNote ?? ''} room={event.coachNote} pain={hasSignificantPain(log)} /></Rise>}
             {moment.testLogId && (
               <Rise at={280}>
                 <Card>

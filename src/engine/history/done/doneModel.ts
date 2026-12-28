@@ -46,11 +46,20 @@ export interface DoneRepeat {
   drop?: number;
 }
 
+/** Reps and weight per set, for a row whose weight changed. The unit and `lead` ("hulp") stand once. */
+export interface DoneSetWeights {
+  sets: { reps: string; kg: string }[];
+  unit: string;
+  lead?: string;
+}
+
 export interface DoneSetsRow {
   name: string;
   asked?: string;
   reps: string;
+  /** The one weight of every set. */
   weight?: string;
+  weights?: DoneSetWeights;
   heavier: boolean;
 }
 
@@ -61,6 +70,8 @@ export interface DoneScreen {
   eyebrow: string;
   title: string;
   verdict: DoneVerdict;
+  /** The sentence of the coach, made to agree with what stands on this screen about tomorrow. */
+  coachNote?: string;
   line: LinePhase;
   chart?: DoneChart;
   /** Large, then small. */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coachLineForToday, coachReaction, UNDER_RANGE_TEXT } from './coach';
+import { coachLineForToday, coachReaction, noteBesideAddedWork, UNDER_RANGE_TEXT } from './coach';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { Program } from '../../models/program';
 import type { SessionLog, SessionTemplate } from '../../models/training';
@@ -193,5 +193,14 @@ describe('coachReaction after a loose sport', () => {
   it('lets pain go first', () => {
     const l = sportLog('padel', { painReports: [{ area: 'Knie', score: 4 }] } as Partial<SessionLog>);
     expect(react(l, sportTemplate('padel'))).toContain('knie');
+  });
+});
+
+describe('the note beside work that was just added to tomorrow', () => {
+  it('drops only the advice about tomorrow or the next training, and keeps the note of a loose sport', () => {
+    expect(noteBesideAddedWork('Slechter dan normaal, dat hoort erbij. Houd het morgen rustig; goed slapen en eten kan helpen.')).toBe('Slechter dan normaal, dat hoort erbij. Goed slapen en eten kan helpen.');
+    expect(noteBesideAddedWork('Dit was geen rustige loop. Houd je volgende training rustig.')).toBe('Dit was geen rustige loop.');
+    expect(noteBesideAddedWork('Dit telt zwaarder dan gepland. Houd je volgende training rustig.')).toBe('');
+    for (const note of ['Zwaar geweest. Morgen liever geen zware beendag.', 'Zwaar gespeeld. Morgen liever geen zware beendag.', 'Gedaan zoals gepland. Zo bouw je op.']) expect(noteBesideAddedWork(note)).toBe(note);
   });
 });

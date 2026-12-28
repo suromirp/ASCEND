@@ -1,5 +1,6 @@
 // Fixed rules, no AI. A line only says what is true: it never claims that the app adjusts something it does not.
 
+import { doneText } from '../../text/doneScreen';
 import { leftOutText } from '../../text/leftOut';
 import { buildSessionBrief } from './sessionBrief';
 import { isShortTraining, SHORT_TRAINING_TEXT } from './shortTraining';
@@ -184,6 +185,17 @@ function sportReaction(log: SessionLog, template: SessionTemplate | undefined, o
 
 /** Whether this reaction already asks for a calmer next day. A sentence about progress may stand behind it. */
 export const asksCalm = (note: string): boolean => [WORSE_TEXT, HARD_PLANNED_TEXT, HARD_LOOSE_TEXT, SPORT_HEAVY_TEXT, SPORT_PLAYED_TEXT].some((t) => note.startsWith(t));
+
+/**
+ * The same note on a screen that just added work to tomorrow. Only the advice about tomorrow or the next training drops
+ * out, and what follows the note (the sentence about progress) stays. The note of a loose sport stays as it is. Empty:
+ * nothing is left worth a card ("Dit telt zwaarder dan gepland" alone is the app's bookkeeping).
+ */
+export function noteBesideAddedWork(note: string): string {
+  const calm: [string, string][] = [[WORSE_TEXT, doneText.besideAdded.worse], [HARD_PLANNED_TEXT, ''], [HARD_LOOSE_TEXT, doneText.besideAdded.loose]];
+  const found = calm.find(([from]) => note.startsWith(from));
+  return found ? `${found[1]}${note.slice(found[0].length)}`.trim() : note;
+}
 
 export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number | 'unknown'; sportOff?: boolean; injuries?: readonly InjuryNote[] } = {}): string {
   const pain = painReaction(log, history, fit.injuries);
