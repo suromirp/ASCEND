@@ -3,18 +3,20 @@
 
 import { useState } from 'react';
 import { gpxCourseName, routeGpx } from '../../../engine/route/gpx';
-import { routeOutcomeLine } from '../../../engine/route/routeSheet';
+import { routeLeft, routeOutcomeLine } from '../../../engine/route/routeSheet';
 import type { RoutePoint, RouteStyle } from '../../../models/route';
 import { saveRouteGpx, type RouteFileResult } from '../../../storage/route/routeFile';
 import { routeStartText as text } from '../../../text/routeStart';
 import { TextButton } from '../../core/TextButton';
 
-export function GpxFallback({ points, style, distanceM, date }: { points: RoutePoint[]; style: RouteStyle; distanceM: number; date: string }) {
+export function GpxFallback({ points, style, distanceM, date, onTake }: { points: RoutePoint[]; style: RouteStyle; distanceM: number; date: string; onTake?: () => void }) {
   const [done, setDone] = useState<RouteFileResult | 'busy'>();
   const line = done && done !== 'busy' ? routeOutcomeLine(true, { file: done }) : undefined;
   async function download() {
     setDone('busy');
-    setDone(await saveRouteGpx(routeGpx(points, gpxCourseName(style, distanceM)), style, date));
+    const file = await saveRouteGpx(routeGpx(points, gpxCourseName(style, distanceM)), style, date);
+    if (routeLeft({ file })) onTake?.();
+    setDone(file);
   }
   return (
     <div className="flex flex-col items-start">

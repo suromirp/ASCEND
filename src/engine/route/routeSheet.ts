@@ -230,6 +230,11 @@ export function routeOutcomeLine(hasSender: boolean, done?: { send: RouteSendOut
   return routeActionLine(hasSender, done, brand);
 }
 
+/** Whether the route left the app with this tap. A sheet you closed, or one still open, is no choice for this route. */
+export function routeLeft(done: { send: RouteSendOutcome } | { file: Pick<RouteFileLine, 'ok'> }): boolean {
+  return 'file' in done ? done.file.ok : done.send.kind === 'shared' || done.send.kind === 'offered';
+}
+
 // A loop title beside its lines: when the amber there-and-back line is shown, the title does not
 // repeat it.
 export function loopTitle(p: RouteProposal, target: RouteTarget, notes: string[]): string {

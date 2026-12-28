@@ -61,6 +61,15 @@ export const en: BriefingScreenText = {
     line: 'Your place goes to map services outside ASCEND, without a name or address.',
     details: 'What goes where',
   },
+  without: {
+    title: (today) => (today ? 'How are you going today?' : 'How are you doing this session?'),
+    name: 'Without a route',
+    line: 'you go your own way',
+    more: 'More places and the map',
+    search: 'Find a loop',
+    searchHill: 'Find a hill',
+    notKept: 'Your choice counts now, but saving it failed.',
+  },
   exercises: (n) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
   sentSince: (day) => `On your watch since ${day}`,
   words: {

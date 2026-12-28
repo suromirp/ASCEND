@@ -55,6 +55,9 @@ export interface RouteSettings {
   // The ids of the planned trainings where you said Liever niet to that proposal. Only added to, 200 at most; cleaned
   // on import (migrationsSettings.ts#migrateLongerDeclines).
   routeLongerDeclined?: string[];
+  // The kinds of training (template ids) you do without a route (engine/route/withoutRoute.ts): the Briefing then shows no
+  // map and searches nothing. Absent = none.
+  withoutRoute?: string[];
   // How many times the distance a loop may be to reach its climb (engine/route/routeClimbPlan.ts#resolveAscentLength).
   // Absent = 1 for running and 1.3 for walking.
   routeAscentLength?: 1 | 1.2 | 1.3 | 1.5 | 2;
