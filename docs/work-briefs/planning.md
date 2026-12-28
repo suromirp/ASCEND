@@ -36,12 +36,11 @@ a pause and planning without a goal.
 - Recognise a training by a list of template ids, or count sets without `engine/forge/session/workSets.ts#isWorkSet`.
 - Place two leg-heavy sessions within 48 hours, or within 72 after a mountain hike with descent, except the weekend
   block, a sport day with its own rest and the settings listed in `docs/architecture/planning.md`.
-- Mark a day in the start before the user tapped it, or put a training on a day that was not chosen.
-- Let a start that follows from today (a ladder, a direction) begin before the program: `utils/dates.ts#firstMondayFor`.
+- Tick a start day before the user taps it, or plan outside the chosen days.
+- Start a ladder or a direction before the program: `utils/dates.ts#firstMondayFor`.
 - Make a program or planning at start: ask first, then propose (`engine/planning/firstPlan.ts`).
 - Store weeks: they are derived.
-- Write prescriptions anywhere but in `storage/planning/weeklyPrescriptionStep.ts`
-  (`src/trainingPrescriptions.scan.test.ts` checks it).
+- Write prescriptions anywhere but in `storage/planning/weeklyPrescriptionStep.ts`; a scan test checks it.
 - Plan a mountain hike, hiking day or backpack ladder without a goal.
 - Store an illness, free period or trek before the user gives Akkoord.
 
@@ -49,13 +48,13 @@ a pause and planning without a goal.
 
 ### Reproducing and testing
 - An error only with real data needs `state/planningSync.ts#primePlanningRegisters` and
-  `TZ=Europe/Amsterdam` (skill `replay`). Without the registers the planning uses other durations than the app.
-- Several starts in one test file share registers: call `primePlanningRegisters` again, or give `applyHorizonPlanNow` `prime`.
+  `TZ=Europe/Amsterdam` (skill `replay`). Without it durations differ from the app.
+- Starts in one test file share registers: prime again, or give `applyHorizonPlanNow` `prime`.
 - A new rule can undo itself in the next run. Test `planPass` twice and three openings in a row
   (`storage/planning/openingPingPong.test.ts`); test an Akkoord with three openings after it.
 - A fix can already exist, or miss the cause. Replay it, compare dates.
 - A test on the kind of a tempo run or intervals outside a block proves nothing: the race block converts them.
-- A fixture without logs sees two silent weeks and gets the calmer return. To test catching up, set
+- A fixture without logs gets the calmer return. To test catching up, set
   `reentry: { choice: 'off' }`.
 - A boot step that runs along in a preview needs a state in which it does something: limited days, or a race on a day
   outside your days.
