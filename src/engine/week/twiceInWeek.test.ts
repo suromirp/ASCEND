@@ -101,7 +101,7 @@ describe('the same training twice in a week', () => {
     const { skipped, added } = catchUpRows(missed, '2026-10-10', YOURS, 'extra');
     const { concerns, fixes } = weekNotice(check([skipped, added, ...plan.slice(1)]), TODAY, true);
     expect(concerns.map((c) => c.rule)).toEqual(['TWICE']);
-    expect(concerns[0].fact).toContain('Hij staat twee keer op zaterdag 10.');
+    expect(concerns[0].fact).toBe('Hij staat twee keer op zaterdag 10.');
     expect(fixes[concerns[0].key].effect).toBe('Je doet Bovenlichaam B dan één keer op zaterdag 10.');
   });
 

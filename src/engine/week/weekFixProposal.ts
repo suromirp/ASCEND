@@ -457,11 +457,12 @@ export function adviceSessionIds(advice: Advice[]): Set<string> {
 
 // Two turns of one training can be too close together as well. Week then has one point: taking the extra one out solves
 // both. Only here, because the preview of a drag reads `weekConcerns` too and must name the short rest by itself.
-function withOneTwice(concerns: CheckConcern[]): CheckConcern[] {
+function withOneTwice(concerns: CheckConcern[], sessions: readonly PlannedSession[]): CheckConcern[] {
+  const sameDay = (c: CheckConcern) => new Set(sessions.filter((s) => c.finding.sessionIds.includes(s.id)).map((s) => s.scheduledDate)).size === 1;
   const isPair = (twice: CheckConcern, c: CheckConcern) => c.rule === 'LEG-SPACING' && c.finding.sessionIds.every((id) => twice.finding.sessionIds.includes(id));
   const twice = concerns.filter((c) => c.rule === 'TWICE');
   return concerns.filter((c) => !twice.some((t) => isPair(t, c)))
-    .map((c) => (c.rule === 'TWICE' && concerns.some((o) => isPair(c, o)) ? { ...c, fact: `${c.fact} ${weekText.twice.close}` } : c));
+    .map((c) => (c.rule === 'TWICE' && concerns.some((o) => isPair(c, o)) && !sameDay(c) ? { ...c, fact: `${c.fact} ${weekText.twice.close}` } : c));
 }
 
 // Legs for a test of next week stand in this week only when a training of this week can make them fresher and Vandaag has
@@ -472,7 +473,7 @@ function shownConcerns(input: CheckInput, weekStart: string, taken: ReadonlySet<
     const changes = planWeekFix(input, c, weekStart)?.proposal?.changes ?? [];
     return changes.length > 0 && changes.every((x) => !!x.fromDate && x.fromDate < next && !taken.has(x.plannedSessionId ?? ''));
   };
-  return withOneTwice(weekConcerns(input, weekStart)).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
+  return withOneTwice(weekConcerns(input, weekStart), input.sessions).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
 }
 
 /**
