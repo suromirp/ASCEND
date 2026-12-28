@@ -36,7 +36,7 @@ export function plannedRpeTop(template: SessionTemplate, date: string, program: 
 // more.
 export const EASY_RPE_TOP = 4;
 
-function feltHeavy(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined): boolean {
+export function feltHeavy(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined): boolean {
   if (log.subjectiveFeel === 'worse') return true;
   if (log.rpe === undefined || !template) return false;
   const top = plannedRpeTop(template, log.completedDate, program);
@@ -161,23 +161,29 @@ function painReaction(log: SessionLog, history: SessionLog[], injuries?: readonl
 export const UNDER_RANGE_TEXT = 'Opgeslagen. Een of meer sets bleven onder het bereik. Dat staat in het verloop van je training.';
 export const EXTRA_TRAINING_TEXT = 'Opgeslagen als extra training.';
 const HARD_PLANNED_TEXT = 'Dit telt zwaarder dan gepland. Houd je volgende training rustig.';
+const WORSE_TEXT = 'Slechter dan normaal, dat hoort erbij. Houd het morgen rustig; goed slapen en eten kan helpen.';
 const HARD_LOOSE_TEXT = 'Dit was geen rustige loop. Houd je volgende training rustig.';
 // A loose sport has no plan, run or short version, so it has sentences of its own. `template` is derived and only
 // exists while the sport counts.
 const SPORT_HEAVY_RPE = 7;
+const SPORT_HEAVY_TEXT = 'Zwaar geweest. Morgen liever geen zware beendag.';
+const SPORT_PLAYED_TEXT = 'Zwaar gespeeld. Morgen liever geen zware beendag.';
 function sportReaction(log: SessionLog, template: SessionTemplate | undefined, off = false): string | undefined {
   const { countedSport, customSport } = sportOfLog(log);
   if (!countedSport && !customSport) return undefined;
   const label = countedSport ? anySportDefinition(countedSport).label : customName(customSport!);
   const counts = !!template && (!!template.countedSport || !!template.customSport);
   if (!counts) return off ? `Opgeslagen. ${label} telt niet mee.` : `Opgeslagen. ${label} telt nog niet mee.`;
-  if (log.subjectiveFeel === 'worse') return 'Slechter dan normaal, dat hoort erbij. Houd het morgen rustig; goed slapen en eten kan helpen.';
-  if (log.rpe !== undefined && log.rpe >= SPORT_HEAVY_RPE) return countedSport === 'padel' || countedSport === 'football' ? 'Zwaar gespeeld. Morgen liever geen zware beendag.' : 'Zwaar geweest. Morgen liever geen zware beendag.';
+  if (log.subjectiveFeel === 'worse') return WORSE_TEXT;
+  if (log.rpe !== undefined && log.rpe >= SPORT_HEAVY_RPE) return countedSport === 'padel' || countedSport === 'football' ? SPORT_PLAYED_TEXT : SPORT_HEAVY_TEXT;
   if (log.plannedSessionId) return 'Gedaan zoals afgesproken.';
   const legs = template!.baseStressProfile?.lowerBodyLoad;
   if (legs === 'none' || legs === 'light') return `Opgeslagen. ${label} telt mee voor je week, nauwelijks voor je benen.`;
   return `Opgeslagen. ${label} telt mee voor je benen en je week.`;
 }
+
+/** Whether this reaction already asks for a calmer next day. A sentence about progress may stand behind it. */
+export const asksCalm = (note: string): boolean => [WORSE_TEXT, HARD_PLANNED_TEXT, HARD_LOOSE_TEXT, SPORT_HEAVY_TEXT, SPORT_PLAYED_TEXT].some((t) => note.startsWith(t));
 
 export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number | 'unknown'; sportOff?: boolean; injuries?: readonly InjuryNote[] } = {}): string {
   const pain = painReaction(log, history, fit.injuries);
@@ -190,7 +196,7 @@ export function coachReaction(log: SessionLog, template: SessionTemplate | undef
   if (log.rpe !== undefined && top !== undefined && log.rpe >= top + 2) {
     return `Zwaarder dan gepland (zwaarte ${log.rpe}, gepland tot ${top}). Volgende keer iets rustiger? Voelt het weer zo, neem dan de korte versie.`;
   }
-  if (log.subjectiveFeel === 'worse') return 'Slechter dan normaal, dat hoort erbij. Houd het morgen rustig; goed slapen en eten kan helpen.';
+  if (log.subjectiveFeel === 'worse') return WORSE_TEXT;
   // Measured by the watch, not filled in.
   const hard = hardLogOnEasy(log, template, program, fit);
   // The number already stands on the card "Van je horloge", so this says what it means.

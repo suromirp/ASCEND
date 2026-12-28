@@ -5,6 +5,7 @@ import escapeSrc from '../core/useOverlayA11y.ts?raw';
 import whySrc from './RunInsightSheet.tsx?raw';
 import logSrc from '../history/LogDetailSheet.tsx?raw';
 import momentSrc from '../history/CompletionMoment.tsx?raw';
+import doneSrc from '../history/done/DoneMoment.tsx?raw';
 import cardSrc from './MeaningCard.tsx?raw';
 
 const z = (src: string, from = 0) => Number(/fixed inset-0 z-\[?(\d+)\]?/.exec(src.slice(from))?.[1]);
@@ -14,6 +15,7 @@ describe('the sheet Waarom above the log sheet and the moment', () => {
     expect(z(whySrc)).toBe(70);
     expect(z(logSrc, logSrc.indexOf('<Portal>'))).toBe(50);
     expect(z(momentSrc, momentSrc.indexOf('<Portal>'))).toBe(60);
+    expect(z(doneSrc, doneSrc.indexOf('<Portal>'))).toBe(60);
   });
 
   it('is a layer of its own: Portal, useSheetClose, sheetRef and SheetGrip', () => {

@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { useLegFatigueInputs } from '../body/useLegFatigueInputs';
-import { insightRows, type RunInsight, type ShownInsight } from '../../engine/running/insight/insightModel';
+import type { RunInsight, ShownInsight } from '../../engine/running/insight/insightModel';
 import { runInsight } from '../../engine/running/insight/runInsight';
 import { getWatchState, onWatchChange } from '../../storage/integrations/externalActivities';
 import { getShownInsights, recordShownInsights } from '../../storage/running/runInsightShown';
 import { detailsWanted } from '../../engine/integrations/watchUse';
-import { INSIGHT_LIMIT_MS, insightPhase, type InsightPhase } from '../../engine/running/meaningCard';
+import { INSIGHT_LIMIT_MS, insightPhase, shownLinesOf, type InsightPhase } from '../../engine/running/meaningCard';
 import { useExcludedLogIds } from '../planning/influence/useExcludedLogIds';
 import { todayISO } from '../../utils/dates';
 import type { SessionLog } from '../../models/training';
@@ -42,7 +42,8 @@ function useShown(): ShownInsight[] | undefined {
   return shown;
 }
 
-export function useRunInsight(logId: string | undefined, options: { brake?: boolean } = {}): { log?: SessionLog; insight?: RunInsight; phase: InsightPhase } {
+/** `onlyBetter` is for a screen that shows only the line "Beter": the other lines then do not count as shown. */
+export function useRunInsight(logId: string | undefined, options: { brake?: boolean; onlyBetter?: boolean } = {}): { log?: SessionLog; insight?: RunInsight; phase: InsightPhase } {
   const { sessionLogs, templates, program, settings } = useAppData();
   const legs = useLegFatigueInputs();
   const detailsOn = useDetailsOn();
@@ -81,7 +82,7 @@ export function useRunInsight(logId: string | undefined, options: { brake?: bool
 
   // What the card showed is remembered, so the same line does not come back right after the next training. Only
   // the lines shown count: the pace line takes the place of "Let op".
-  const shownLines = insight ? insightRows(insight).flatMap((r) => (r.kind === 'line' ? [r.line] : [])) : [];
+  const shownLines = insight ? shownLinesOf(insight, !!options.onlyBetter) : [];
   const key = shownLines.map((l) => `${l.topic}:${l.tone}`).join(',');
   useEffect(() => {
     if (!brake || !log || !insight || !key) return;

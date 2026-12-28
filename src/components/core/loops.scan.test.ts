@@ -27,7 +27,7 @@ describe('loops in index.css', () => {
 
   it('only the known loops', () => {
     const looping = all.filter((r) => /\binfinite\b/.test(r.body)).flatMap((r) => r.selector.split(',').map((s) => s.trim()));
-    for (const s of looping) expect(LOOPS.map((l) => l.selector), `onbekende lus: ${s}`).toContain(s);
+    for (const s of looping) expect(LOOPS.map((l) => l.selector), `onbekende route: ${s}`).toContain(s);
   });
 
   it('every loop stands still in Rustig (only the loop), Uit and with reduced motion', () => {

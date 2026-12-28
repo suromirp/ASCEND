@@ -51,11 +51,37 @@ that waits for an answer comes first, then what the test means, what the run cou
 this log. Advice that changes the plan stays on Vandaag: the moment lies above the proposal sheet, which would open
 underneath it.
 
-`engine/running/meaningCard.ts#meaningCard` puts this in one card of at most five rows, on the moment and in the log sheet.
+One training has a screen of its own: `components/history/CompletionMoment.tsx` hands it to `components/history/done/DoneMoment.tsx`.
+Every block answers one of three questions: did it do its job, am I getting better, what do I do now.
+`engine/history/done/doneScreen.ts#doneScreen` builds the whole screen and the components only draw it:
+- `doneVerdict.ts` one line and one sentence, only what can be calculated; else what you did beside the plan. "Alles
+  gedaan" needs `doneAsked.ts`: the sets Forge opened with, held against the rows in the log. When those do not fit, it only
+  counts the sets
+- `doneChart.ts` heart rate, pace and height over the distance, from `runDetail.line`; `doneFigures.ts` the numbers, the time
+  per zone and the repeats; `doneSets.ts` the sets, beside the last time in the same gym; on an
+  assisted machine less help is heavier
+- `engine/running/nextTime.ts#nextTime` one thing to do differently, on two rules: the heart rate above the zone for the last
+  stretch at the same pace, or blocks begun too fast. Only when the heart rate is known almost to the end and the pace held in
+  every half; a last block that was broken off is no ending. The limits stand in `NEXT_TIME` and are own assumptions
+- `doneBetter.ts` the line "Beter" of the run insight; a tap opens the sheet "Waarom"
+- `doneRoad.ts` a bar per week to the goal, in km, hours or sets, and calendar weeks for a strength block;
+  `doneTomorrow.ts` the plan of tomorrow with one verdict, from the fatigue status for the purpose of that training and the
+  spacing rules of the planner. With pain, or when the coach note already asks for a calm day, only the plan
+
+When the series is not there yet, the hook `components/history/done/useDoneScreen.ts` asks for it once, with the limit
+`INSIGHT_LIMIT_MS`. Repeats under `MIN_REPEAT_M` have no pace worth comparing, so most hill repeats show the highest heart
+rate and its fall in the minute after. Hills and fartlek have no role `blocks`: `doneScreen.ts` knows them by the
+repeats in their plan. Until the series is there the chart, the zones and "Volgende ..." keep their place; after the limit
+the first two say so and the last one folds away. "Je wordt beter" is only there when a run went better, and only that line
+counts as shown for the brake of 14 days (`engine/running/meaningCard.ts#shownLinesOf`).
+
+A camp, a recovery session and "Alles opslaan" with several trainings keep the older moment with the card of
+`engine/running/meaningCard.ts#meaningCard`, at most five rows. The log sheet has that card too, with "Telt mee voor".
 The insight about the run has a time limit (`INSIGHT_LIMIT_MS`). The calm moment (`showCalmMoment` in `state/logActions.ts`)
 stands in its end state: no sound and no quote.
 
-Decision: `ascend-admin/docs/decisions/2026-11-29-one-moment-after-a-run.md`.
+Decisions: `ascend-admin/docs/decisions/2026-11-29-one-moment-after-a-run.md`,
+`ascend-admin/docs/decisions/2026-12-27-screen-after-a-training.md`.
 
 ## The test run and the paces
 A test counts with the fastest unbroken 5 km of the series (`SessionLog.bestEffort`), and with the whole log when there is

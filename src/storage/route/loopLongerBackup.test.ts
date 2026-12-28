@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanSettings } from '../integrations/backupClean/cleanSettings';
 import { resolveRunOver } from '../../engine/route/routeClimbPlan';
 
-describe('Lus mag langer zijn in a backup', () => {
+describe('Route mag langer zijn in a backup', () => {
   it('without the field: nothing skipped, the advice 3 percent', () => {
     const count = { n: 0 };
     const out = cleanSettings({ routeDriveMinutes: 30 }, count);

@@ -59,8 +59,8 @@ describe('the Route sheet: the order', () => {
 
 describe('the Route sheet: map cannot draw', () => {
   it('says so and points to the loops as text', () => {
-    expect(mapFallbackLine('unsupported', true)).toBe('Deze telefoon kan de kaart niet tekenen. De lussen staan hieronder.');
-    expect(mapFallbackLine('failed', true)).toBe('De kaart kon niet laden. De lussen staan hieronder.');
+    expect(mapFallbackLine('unsupported', true)).toBe('Deze telefoon kan de kaart niet tekenen. De routes staan hieronder.');
+    expect(mapFallbackLine('failed', true)).toBe('De kaart kon niet laden. De routes staan hieronder.');
     expect(mapFallbackLine('failed', false)).toBe('De kaart kon niet laden.');
   });
 });
@@ -80,9 +80,9 @@ describe('the Route sheet: notices in amber', () => {
     expect(info).toEqual([]);
   });
   it('too little elevation gain: the notice of the loop itself', () => {
-    const p = loop({ ascentM: 60, notice: 'Deze lus stijgt 60 m; de training vraagt 200 m.' });
+    const p = loop({ ascentM: 60, notice: 'Deze route stijgt 60 m; de training vraagt 200 m.' });
     const { warn } = loopLines(p, target, proposalNotes(p, target));
-    expect(warn).toEqual(['Deze lus stijgt 60 m; de training vraagt 200 m.']);
+    expect(warn).toEqual(['Deze route stijgt 60 m; de training vraagt 200 m.']);
   });
   it('double walking is no sentence any more with Rondje: a number beside the distance', () => {
     const p = loop({ repeatedShare: 0.3, distanceM: 9_600 });
@@ -194,8 +194,8 @@ describe('the Route sheet: under the main button only the outcome', () => {
     expect(routeOutcomeLine(false)).toBeUndefined();
   });
   it('after downloading or saving only where the file is', () => {
-    expect(routeOutcomeLine(false, { file: { ok: true, where: 'download', name: 'lus.gpx' } })).toEqual({ text: 'Gedownload als lus.gpx.', warn: false });
-    expect(routeOutcomeLine(false, { file: { ok: true, where: 'folder', name: 'lus.gpx', label: 'Downloads' } })?.text).toBe('Opgeslagen als lus.gpx in Downloads.');
+    expect(routeOutcomeLine(false, { file: { ok: true, where: 'download', name: 'route.gpx' } })).toEqual({ text: 'Gedownload als route.gpx.', warn: false });
+    expect(routeOutcomeLine(false, { file: { ok: true, where: 'folder', name: 'route.gpx', label: 'Downloads' } })?.text).toBe('Opgeslagen als route.gpx in Downloads.');
     for (const out of [routeOutcomeLine(false, { file: { ok: true, where: 'download', name: 'x.gpx' } }), routeOutcomeLine(true, { send: { kind: 'shared' } })]) {
       expect(out?.text).not.toContain(SAVE_HINT);
       expect(out?.text).not.toContain(SEND_HINT);

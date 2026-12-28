@@ -13,11 +13,11 @@ export const nl = {
   noLoop: (size: string) => `Hier ligt geen rondje van ${size}.`,
   // After asking a direction; `other` is "Een andere kant op".
   noGoodLoop: {
-    north: 'Naar het noorden ligt geen goede lus. De lus blijft zoals hij was.',
-    east: 'Naar het oosten ligt geen goede lus. De lus blijft zoals hij was.',
-    south: 'Naar het zuiden ligt geen goede lus. De lus blijft zoals hij was.',
-    west: 'Naar het westen ligt geen goede lus. De lus blijft zoals hij was.',
-    other: 'Aan een andere kant ligt geen goede lus. De lus blijft zoals hij was.',
+    north: 'Naar het noorden ligt geen goede route. De route blijft zoals hij was.',
+    east: 'Naar het oosten ligt geen goede route. De route blijft zoals hij was.',
+    south: 'Naar het zuiden ligt geen goede route. De route blijft zoals hij was.',
+    west: 'Naar het westen ligt geen goede route. De route blijft zoals hij was.',
+    other: 'Aan een andere kant ligt geen goede route. De route blijft zoals hij was.',
   },
   // On the map, beside the line of another loop: only what differs from yours.
   climbDifference: (metres: string) => `${metres} m klimmen`,

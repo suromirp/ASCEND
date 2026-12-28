@@ -12,7 +12,7 @@ describe('Je plekken', () => {
   it('the question at Wissen names the routes; for Thuis where the loop then begins', () => {
     expect(wipeQuestion(p('a', '2026-11-01'), [])).toBe('Plek a wissen? Je trainingen blijven staan.');
     expect(wipeQuestion(p('a', '2026-11-01'), [{ placeId: 'a' }, { placeId: 'b' }])).toBe('Plek a en de route erbij wissen? Je trainingen blijven staan.');
-    expect(wipeQuestion({ id: 'h', name: 'Thuis', home: true }, [{ placeId: 'h' }, { placeId: 'h' }])).toBe('Thuis en de 2 routes erbij wissen? Je trainingen blijven staan. Je lus begint daarna waar je nu bent, tot je een nieuw Thuis kiest.');
+    expect(wipeQuestion({ id: 'h', name: 'Thuis', home: true }, [{ placeId: 'h' }, { placeId: 'h' }])).toBe('Thuis en de 2 routes erbij wissen? Je trainingen blijven staan. Je route begint daarna waar je nu bent, tot je een nieuw Thuis kiest.');
   });
   it('a new name: empty does not count, at most 40 characters', () => {
     expect(cleanPlaceName('   ')).toBeUndefined();

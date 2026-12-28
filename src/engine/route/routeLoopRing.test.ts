@@ -102,7 +102,7 @@ describe('Rondje over the grid', () => {
   it('grid without dead-end roads, 5,5 km: the first call is clean and within 10 percent', async () => {
     const route = fakeRouter();
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(route.calls).toHaveLength(1);
     expect(isCleanLoop(out.proposal.points)).toBe(true);
     expect(off(out.proposal.distanceM, 5.5)).toBeLessThanOrEqual(LOOP_BAND);
@@ -111,7 +111,7 @@ describe('Rondje over the grid', () => {
   it('a dead-end path of 200 m at a circle point: cut, no point removed, three via points', async () => {
     const route = fakeRouter({ spur: { at: 2, m: 200 } });
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(deadEnds(out.proposal.points)).toHaveLength(0);
     expect(out.proposal.deadEnds).toBeUndefined();
     for (const call of route.calls) expect(call).toHaveLength(5);
@@ -121,7 +121,7 @@ describe('Rondje over the grid', () => {
   it('barrier in the north: a loop that doubles more than 10 percent never wins, not even when it is closest to the distance', async () => {
     const route = fakeRouter({ barrierNorth: true });
     const out = await proposeAdventure({ start: START, target: target(BARRIER_KM) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(route.calls.length).toBeGreaterThanOrEqual(2);
     expect(route.calls.length).toBeLessThanOrEqual(3);
     // The first try (north) is not clean but closer to the distance than the clean second.
@@ -141,12 +141,12 @@ describe('Rondje over the grid', () => {
   it('too short after pruning (minus 14 percent): a second call with a larger radius, then within 10 percent', async () => {
     const plain = fakeRouter();
     const once = await proposeAdventure({ start: START, target: target(5.5) }, plain);
-    if (!once.ok) throw new Error('geen lus');
+    if (!once.ok) throw new Error('geen route');
     // The grid puts points so close that the first loop is 14 percent short.
     const pull = 0.86 * (5500 / once.proposal.distanceM);
     const route = fakeRouter({ pull, spur: { at: 1, m: 150 } });
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(route.calls).toHaveLength(2);
     const r0 = metersBetween(START, route.calls[0][2]);
     const r1 = metersBetween(START, route.calls[1][2]);
@@ -165,7 +165,7 @@ describe('Rondje over the grid', () => {
     const fixed = [START, ...straight(START, a), ...straight(a, b), ...straight(b, c), ...straight(c, START)];
     const route = fakeRouter({ fixed });
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
     expect(isCleanLoop(out.proposal.points)).toBe(true);
     expect(out.proposal.distanceM / 5500).toBeGreaterThan(1.17);
@@ -209,7 +209,7 @@ describe('Rondje over the grid', () => {
     expect(off(lineLength(inBand), 5.5)).toBeLessThanOrEqual(LOOP_BAND);
     const route = scripted([clean, inBand, inBand]);
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(off(out.proposal.distanceM, 5.5)).toBeLessThanOrEqual(LOOP_BAND);
   });
 
@@ -219,7 +219,7 @@ describe('Rondje over the grid', () => {
     const dyke = [START, ...straight(START, a), ...straight(a, START)];
     const route = scripted([clean, dyke, dyke]);
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(isCleanLoop(out.proposal.points)).toBe(true);
     expect(out.proposal.distanceM / 5500).toBeGreaterThan(1.2);
   });
@@ -228,7 +228,7 @@ describe('Rondje over the grid', () => {
     const route = fakeRouter({ dyke: true });
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
     expect(route.calls).toHaveLength(MAX_ROUTE_CALLS);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(isCleanLoop(out.proposal.points)).toBe(false);
     expect(out.proposal.distanceM).toBeGreaterThan(5000);
   });
@@ -237,7 +237,7 @@ describe('Rondje over the grid', () => {
     const via = at(60, 1400);
     const route = fakeRouter({ spur: { at: 1, m: 200 } });
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route, { via });
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     const tip = at(bearing(START, via), 200, via);
     expect(out.proposal.points.some((p) => metersBetween(p, tip) < 15)).toBe(true);
     expect(route.calls.every((c) => c.some((p) => p.lat === via.lat && p.lon === via.lon))).toBe(true);
