@@ -220,4 +220,11 @@ describe('the panel under the finger', () => {
     expect(releasedSize('half', 'open', -200)).toBe('open');
     expect(releasedSize('half', 'half', 5)).toBe('half');
   });
+  it('a slow pull that stops short goes back, only a quick flick steps', () => {
+    expect(releasedSize('strip', 'strip', -40, 900)).toBe('strip');
+    expect(releasedSize('strip', 'strip', -40, 200)).toBe('half');
+    expect(releasedSize('half', 'half', 60, 301)).toBe('half');
+    // A slow pull past the middle rests at the size it shows.
+    expect(releasedSize('strip', 'half', -220, 2000)).toBe('half');
+  });
 });

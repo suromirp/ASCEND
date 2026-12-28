@@ -104,7 +104,10 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
       const to = cardScroll({ height: at.height, bottom: at.bottom - seen.top }, panel.clientHeight, panel.scrollTop, tile && tile.bottom - seen.top + 4);
       if (to !== panel.scrollTop) panel.scrollTop = to;
     };
-    if (news !== '|') steering.current?.scrollIntoView?.({ block: 'nearest' });
+    // On opening nothing moves: whoever opens the panel came for the choices above the card, and a scroll that
+    // fits the card would cut a row of them in half.
+    if (news === '|') return;
+    steering.current?.scrollIntoView?.({ block: 'nearest' });
     show();
     if (!card || typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(show);

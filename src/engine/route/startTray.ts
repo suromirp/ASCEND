@@ -30,6 +30,8 @@ export function swipedSize(size: TraySize, dyPx: number): TraySize {
 
 /** How far past the middle between two sizes the finger must go before the content switches: a trembling finger switches nothing. */
 const HOLD_SIZE_PX = 20;
+/** A short move steps a size only when it is this quick: a slow pull that stops short goes back to where it was. */
+const FLICK_MS = 300;
 /** From this many pixels a touch on the grip is a drag and no longer a tap. */
 export const DRAG_START_PX = 10;
 
@@ -48,10 +50,11 @@ export function sizeAtHeight(heightPx: number, rest: Record<TraySize, number>, n
 }
 
 /**
- * The size the panel rests at when the finger lets go: the one it shows, but a drag that did not reach another size
- * still steps one, the way a short swipe did.
+ * The size the panel rests at when the finger lets go: the one it shows. A quick flick that did not reach another
+ * size still steps one, the way a short swipe did; a slow pull that stops short goes back.
  */
-export const releasedSize = (from: TraySize, shown: TraySize, dyPx: number): TraySize => (shown === from ? swipedSize(from, dyPx) : shown);
+export const releasedSize = (from: TraySize, shown: TraySize, dyPx: number, ms = 0): TraySize =>
+  shown !== from ? shown : ms <= FLICK_MS ? swipedSize(from, dyPx) : from;
 
 /** The height the panel has under the finger: never below the strip, never above open. */
 export const heldHeight = (startPx: number, dyPx: number, rest: Record<TraySize, number>): number =>
