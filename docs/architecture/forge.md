@@ -214,6 +214,8 @@ After Akkoord one tap in the notice undoes the block, the choices that went alon
 (`engine/forge/program/strengthBlockUndo.ts`, decision `2026-12-23-undo-a-strength-block.md`).
 
 ## The end of a block
+- The trainings of a block stay planned after its end, so no week falls empty before you choose the next block. Nothing
+  removes them; the sheet Krachtblok and the road after a training say it (`strengthBlock.ts#goesOnAfterEnd`).
 - The review of a block counts from its `startDate`, not from the start of the program: a goal chosen halfway starts a new
   program, and the missed weeks before it would disappear. Its verdict comes from the smoothed estimate and its numbers
   from real sets; when those point in different directions the verdict is level.
