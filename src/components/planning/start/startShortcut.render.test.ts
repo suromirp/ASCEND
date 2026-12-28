@@ -277,6 +277,14 @@ describe('the days and the week you begin', () => {
     expect(text()).toContain('Je koos 3 dagen en traint er 2.');
   });
 
+  it('the shortcut asks for the missing days instead of dropping the ones you tapped', async () => {
+    await open({ goal: 'fit', daysPerWeek: 4, allowedDays: [1, 3, 5] });
+    await toDays();
+    await tap(SKIP);
+    expect(heading()).toBe('Op welke dagen wil je trainen?');
+    expect(text()).toContain('Kies er nog 1');
+  });
+
   it('keeps next week through the shortcut, and leaves the question out when the goal comes first', async () => {
     data.logs = logs(3);
     const monday = addDays(mondayOfWeek(todayISO()), 7);

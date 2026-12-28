@@ -42,9 +42,15 @@ export function needsFirstPlan(facts: Pick<StartFacts, 'programs' | 'plannedSess
   return facts.programs === 0 && facts.plannedSessions === 0;
 }
 
-/** The plan begins on a later Monday: what Today and Week say until then. */
-export function notStartedYet(program: { startDate: string } | null | undefined, today: string): { from: string; title: string; body: string; week: string } | undefined {
+/**
+ * The plan begins on a later Monday: what Today, Week and "Je week" say until then. Only for who has nothing before
+ * that day: a running plan that starts again next week keeps the trainings and the minutes of this one.
+ */
+export function notStartedYet(
+  program: { startDate: string } | null | undefined, today: string, planned: readonly { scheduledDate: string }[], logs: readonly { completedDate: string }[],
+): { from: string; title: string; body: string; week: string } | undefined {
   if (!program || program.startDate <= today) return undefined;
+  if (planned.some((s) => s.scheduledDate < program.startDate) || logs.some((l) => l.completedDate < program.startDate)) return undefined;
   const day = longDayNL(program.startDate);
   return { from: program.startDate, title: startText.begin.todayTitle, body: startText.begin.todayBody(day), week: startText.begin.nextNote(day) };
 }

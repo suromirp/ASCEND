@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEmptyStart, needsFirstPlan, restoreSafetyLines, shouldOfferRestore } from './freshStart';
+import { isEmptyStart, needsFirstPlan, notStartedYet, restoreSafetyLines, shouldOfferRestore } from './freshStart';
 
 const base = { seededAt: '2026-10-09T19:33:00.000Z', today: '2026-10-11', logCount: 0 };
 
@@ -55,5 +55,18 @@ describe('needsFirstPlan', () => {
     expect(needsFirstPlan({ programs: 1, plannedSessions: 0 })).toBe(false);
     expect(needsFirstPlan({ programs: 0, plannedSessions: 3 })).toBe(false);
     expect(needsFirstPlan({ programs: 1, plannedSessions: 120 })).toBe(false);
+  });
+});
+
+describe('notStartedYet', () => {
+  const program = { startDate: '2026-11-09' };
+  it('is said until the first Monday of a new plan', () => {
+    expect(notStartedYet(program, '2026-11-03', [{ scheduledDate: '2026-11-09' }], [])?.from).toBe('2026-11-09');
+    expect(notStartedYet(program, '2026-11-09', [], [])).toBeUndefined();
+    expect(notStartedYet(null, '2026-11-03', [], [])).toBeUndefined();
+  });
+  it('is not said when a running plan starts again next week', () => {
+    expect(notStartedYet(program, '2026-11-03', [{ scheduledDate: '2026-11-05' }], [])).toBeUndefined();
+    expect(notStartedYet(program, '2026-11-03', [], [{ completedDate: '2026-11-01' }])).toBeUndefined();
   });
 });

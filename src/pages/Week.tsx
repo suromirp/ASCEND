@@ -341,7 +341,7 @@ export function WeekPage() {
       ))}
     </Card>
   );
-  const later = notStartedYet(program, today);
+  const later = notStartedYet(program, today, plannedSessions, sessionLogs);
   const skyLine = later && weekStart < later.from ? later.week : weekSkyLine(heading.line, trainings);
 
   return (

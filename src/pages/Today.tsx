@@ -183,6 +183,7 @@ function TodayContent() {
   const isRestSession = (s: PlannedSession) => templateById.get(s.templateId)?.type === 'recovery';
   // What was done today counts on the day it was done, like the bar.
   const { allDone: allTodayDone, anyDone: anyDoneToday } = plan.day(today);
+  const notStarted = notStartedYet(program, today, plannedSessions, sessionLogs);
 
   // The look-back only at the week boundary, not on every day.
   const reviewWeek = reviewWeekToShow(today, isoWeekday(today), settings.overviews);
@@ -389,7 +390,7 @@ function TodayContent() {
     />
   ) : (
     <QuietDayCard
-      title={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : mainTiming?.state === 'past' ? 'Je hoofddoel ligt achter je' : onHoliday ? 'Vakantie' : allTodayDone ? 'Vandaag geen training' : notStartedYet(program, today)?.title ?? 'Rust of vrije dag'}
+      title={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : mainTiming?.state === 'past' ? 'Je hoofddoel ligt achter je' : onHoliday ? 'Vakantie' : allTodayDone ? 'Vandaag geen training' : notStarted?.title ?? 'Rust of vrije dag'}
       body={mainTiming?.state === 'underway'
         ? 'De tocht is je training. Tot het eind staat er niets anders gepland.'
         : mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today })
@@ -399,7 +400,7 @@ function TodayContent() {
           ? illness
             ? 'Je bent ziek gemeld. Rust uit. Wat je mist, hoef je niet in te halen.'
             : 'Je training van vandaag is van de planning gehaald. Rust is ook training.'
-          : notStartedYet(program, today)?.body ?? 'Vandaag staat er niets gepland.'}
+          : notStarted?.body ?? 'Vandaag staat er niets gepland.'}
       tomorrow={quietTomorrow}
     />
   );

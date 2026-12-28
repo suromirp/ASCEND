@@ -58,6 +58,8 @@ export function StartWizard({ answers, onAnswers, startAt, onStep, onStored, onC
     advanceSteps(next);
   };
   const skipRest = (close: () => void) => {
+    // Fewer days tapped than you now want to train: that question says how many are missing.
+    if (answers.allowedDays.length > 0 && answers.allowedDays.length < answers.daysPerWeek) return go(1);
     const next = shortcutAnswers({ ...answers, goal: existing?.kind ?? answers.goal });
     onAnswers(next);
     if (!skipToBeginner(next.beginner)) void makePlan(close, next);

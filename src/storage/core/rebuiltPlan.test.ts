@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  wipeAllData, seedIfEmpty, resetScheduleToDefault, rebuildPlanningFromWeekOne, syncTemplateAndScheduleDefinitions, MetaRepo, PlannedSessionsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, syncProgramHorizon,
+  wipeAllData, seedIfEmpty, resetScheduleToDefault, rebuildPlanningFromWeekOne, syncTemplateAndScheduleDefinitions, MetaRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, syncProgramHorizon,
 } from './database';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { openSlots } from './rebuiltSlots';
 import { buildDefaultStrengthProgramStrategy } from '../../engine/goals/goalMigration';
+import { notStartedYet } from '../../engine/planning/freshStart';
 import { addDays, mondayOfWeek } from '../../utils/dates';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
 
@@ -574,4 +575,11 @@ describe('openSlots', () => {
     const other = { ...moved(slot('tpl_lower_a', 2), addDays(WEEK_AFTER, 0)), id: 'a_other' };
     expect(await left(slots, [own, other])).toEqual([]);
   });
+});
+
+it('a plan that starts again next week is not a new one: the rest of this week still stands', async () => {
+  await rebuildPlanningFromWeekOne('next_week');
+  const program = (await ProgramsRepo.getAll())[0];
+  expect(program.startDate).toBe(NEXT_WEEK);
+  expect(notStartedYet(program, TODAY, await PlannedSessionsRepo.getAll(), [])).toBeUndefined();
 });

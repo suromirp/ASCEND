@@ -5,8 +5,8 @@ import { DIRECTIONS, GUIDELINE_MINUTES, type DirectionId } from '../../data/dire
 import type { TrainingGoal } from '../../models/goals';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { plannedByIdOf } from '../history/logDay';
-import { startText } from '../../text/start';
-import { addDays, longDayNL, mondayOfWeek } from '../../utils/dates';
+import { notStartedYet } from '../planning/freshStart';
+import { addDays, mondayOfWeek } from '../../utils/dates';
 import { activeDirection, parseDirectionStart } from '../goals/direction';
 import type { AnchorEntry } from '../../models/heartAnchor';
 import type { ZoneAnswer } from '../../models/zoneAnswer';
@@ -32,8 +32,8 @@ export interface YourWeekInputs {
   goals: readonly Pick<TrainingGoal, 'id' | 'status' | 'kind' | 'targetDate'>[];
   // The recovery after a closed goal (`closingRecoveries`): then there is no encouragement to do more.
   recoveries?: readonly { from: string; until: string }[];
-  /** The first Monday of the program: before it nothing is asked of the week. */
-  programStart?: string;
+  /** Before its first Monday nothing is asked of the week. */
+  program?: { startDate: string } | null;
   milestones: Ladder;
   logs: readonly SessionLog[];
   templates: readonly Pick<SessionTemplate, 'id' | 'type' | 'baseStressProfile'>[];
@@ -202,8 +202,8 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
         ? 'Deze week nog niets. Elke training telt.'
         : `Nog ${progress.remaining} ${progress.remaining === 1 ? 'minuut' : 'minuten'} te gaan.`;
   // Nothing is asked of the week before a plan that is still to begin.
-  const notYet = input.programStart && input.programStart > input.today ? longDayNL(input.programStart) : undefined;
-  const remainingShown = notYet ? startText.begin.nextNote(notYet) : recovering && progress.minutes < progress.target ? undefined : remainingLine;
+  const notYet = notStartedYet(input.program, input.today, input.plannedSessions ?? [], input.logs);
+  const remainingShown = notYet ? notYet.week : recovering && progress.minutes < progress.target ? undefined : remainingLine;
 
   const explain = choice.doubleHard
     ? `Matige minuten tellen 1, pittige tellen 2. ${GUIDELINE_MINUTES} is de beweegrichtlijn.`
@@ -219,7 +219,7 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
     progress,
     wave,
     bars,
-    minutesLine: notYet ? startText.begin.todayTitle : `${progress.minutes} van ${progress.target} minuten`,
+    minutesLine: notYet ? notYet.title : `${progress.minutes} van ${progress.target} minuten`,
     strengthLine: strengthOn && !notYet ? `Kracht: ${progress.strengthDone} van ${times(progress.strengthTarget)}` : undefined,
     strengthExplain: strengthOn ? 'Kracht telt apart, als keer. Een volledige krachttraining is een keer.' : undefined,
     waveLine,
