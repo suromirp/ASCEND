@@ -1,5 +1,6 @@
 // Quotes, sound and making today lighter or shorter.
 
+import { doneText } from '../../../../text/doneScreen';
 import { settingsText } from '../../../../text/settings';
 import { B, def } from '../parts';
 import type { SettingDef } from '../types';
@@ -59,6 +60,14 @@ export const TODAY_MISSION_CHOICES = {
 } as const;
 
 export const TODAY_MISSION: SettingDef[] = [
+  {
+    id: 'scherm-na-training',
+    page: 'laat-zien',
+    place: { row: true },
+    title: doneText.setting.title,
+    note: doneText.setting.note,
+    keywords: doneText.setting.keywords,
+  },
   {
     id: 'citaten',
     page: 'laat-zien',

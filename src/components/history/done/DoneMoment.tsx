@@ -2,6 +2,7 @@
 // shows comes from engine/history/done/; this file puts the blocks in their order.
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { formatShortDayNL } from '../../../utils/dates';
 import type { SessionLog } from '../../../models/training';
 import { doneBetter } from '../../../engine/history/done/doneBetter';
 import { isWalkOrTripLog } from '../../../engine/history/sports';
@@ -32,7 +33,7 @@ import { CompletionQuote } from '../CompletionQuote';
 import { LeftOutCard } from '../LeftOutCard';
 import { DoneChart } from './DoneChart';
 import { DoneRoadTile } from './DoneRoadTile';
-import { BetterTile, Figures, NextPlace, RepeatsTile, SetsTile, TestTile, TomorrowTile, VerdictRow, ZonesTile } from './DoneTiles';
+import { BetterTile, FeelTile, Figures, NextPlace, RepeatsTile, SetsTile, TestTile, TomorrowTile, VerdictRow, ZonesTile, type FeelAsk } from './DoneTiles';
 import { useDoneScreen } from './useDoneScreen';
 import '../completion.css';
 
@@ -56,7 +57,26 @@ function Coach({ note, pain }: { note: string; pain: boolean }) {
   );
 }
 
-export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent; log: SessionLog; onDismiss: () => void }) {
+/** Only for the screen that opened by itself: the question how it felt and the place in the queue. */
+export interface DoneAuto {
+  feel: FeelAsk;
+  /** Present with more than one training waiting. */
+  place?: { at: number; of: number };
+  /** The training after this one; then the main button goes there instead of closing. */
+  next?: { name: string; open: () => void };
+}
+
+function Dots({ at, of }: { at: number; of: number }) {
+  return (
+    <div aria-hidden="true" className="mx-auto flex w-full max-w-md shrink-0 justify-center gap-1.5 py-1">
+      {Array.from({ length: of }, (_, i) => (
+        <span key={i} className={`h-1.5 rounded-full ${i === at - 1 ? 'w-4' : 'w-1.5'}`} style={{ background: i === at - 1 ? 'var(--color-ink)' : 'var(--color-control-border)' }} />
+      ))}
+    </div>
+  );
+}
+
+export function DoneMoment({ event, log, onDismiss, auto }: { event: CelebrationEvent; log: SessionLog; onDismiss: () => void; auto?: DoneAuto }) {
   // In the shared row of sheets: the sheet with important advice waits until this moment is gone.
   useInSheetRow('completion');
   const { closing, requestClose } = useSheetClose(onDismiss, CLOSE_MS);
@@ -78,7 +98,9 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
     setGoingOn(true);
     const ok = await sweat.save();
     setGoingOn(false);
-    if (ok) requestClose();
+    if (!ok) return;
+    if (auto?.next) auto.next.open();
+    else requestClose();
   }
   const showDetail = runDetailAvailable(log, detailsOn, settings.runInsight);
 
@@ -98,10 +120,11 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
             <Icon name="sluiten" size={24} />
           </button>
           <div className="min-w-0 flex-1 pr-3">
-            <Eyebrow tone="var(--color-ink-dim)">{screen.eyebrow}</Eyebrow>
+            <Eyebrow tone="var(--color-ink-dim)">{auto?.place ? text.queueEyebrow(formatShortDayNL(log.completedDate), auto.place.at, auto.place.of) : screen.eyebrow}</Eyebrow>
             <h1 className="line-clamp-2 break-words font-display text-2xl leading-tight" style={ink}>{screen.title}</h1>
           </div>
         </header>
+        {auto?.place && <Dots at={auto.place.at} of={auto.place.of} />}
 
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           <div className="mx-auto w-full max-w-md px-4 pb-6 pt-2">
@@ -123,6 +146,7 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
               </Rise>
             )}
 
+            {auto && <Rise at={250}><FeelTile feel={auto.feel} /></Rise>}
             {event.coachNote && <Rise at={260}><Coach note={event.coachNote} pain={hasSignificantPain(log)} /></Rise>}
             {moment.testLogId && (
               <Rise at={280}>
@@ -181,7 +205,7 @@ export function DoneMoment({ event, log, onDismiss }: { event: CelebrationEvent;
 
         <div className="relative z-10 shrink-0 border-t" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
           <div className="mx-auto max-w-md px-4 pt-3" style={{ paddingBottom: 'calc(var(--edge-bottom) + 12px)' }}>
-            <PrimaryButton onClick={() => void goOn()} disabled={goingOn}>{text.go}</PrimaryButton>
+            <PrimaryButton onClick={() => void goOn()} disabled={goingOn}>{auto?.next ? text.nextUp(auto.next.name) : text.go}</PrimaryButton>
           </div>
         </div>
       </div>

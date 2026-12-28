@@ -72,10 +72,11 @@ export function withoutAskedTraining<T extends { id: string }>(sessions: T[], as
   return askedPlannedId ? sessions.filter((s) => s.id !== askedPlannedId) : sessions;
 }
 
-/** The newest open question. Without a connection, or with watch trainings off, there is none. */
+/** The newest open question. Without a connection, with watch trainings off, or when you answered on the screen after
+ * the training, there is none. */
 export function openAfterRunQuestion(state: { use: { activities: boolean }; autoLogged: AutoLogged[] } | null | undefined, logs: SessionLog[], now: Date = new Date()): AutoQuestion | undefined {
   if (!state?.use.activities) return undefined;
-  return pendingQuestions(state.autoLogged, logs, now)[0];
+  return pendingQuestions(state.autoLogged, logs, now).find((q) => !q.entry.felt);
 }
 
 // Time limit for "Opslaan" and "Klopt niet".
