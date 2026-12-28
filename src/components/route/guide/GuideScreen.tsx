@@ -24,7 +24,7 @@ import { CueLegend } from './CueLegend';
 import { metresText } from './guideLook';
 import { GuideMap } from './GuideMap';
 import type { GuideMapView } from './guideMapView';
-import { MapRound, RunButton } from './GuideParts';
+import { MapRound, MapSize, RunButton } from './GuideParts';
 import { GuideSheet } from './GuideSheet';
 import { GuideStart, type GuidePanel } from './GuideStart';
 import { ShareLastRun } from './RunLogs';
@@ -150,7 +150,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
   useEffect(() => {
     const measure = () => {
       const sheetTop = bottom.current?.getBoundingClientRect().top ?? 0;
-      const corners = [...(above.current?.children ?? [])].map((el) => el.getBoundingClientRect()).map((box) => ({ left: box.left, right: box.right, high: sheetTop - box.top }));
+      const corners = [...(above.current?.querySelectorAll('[data-corner]') ?? [])].map((el) => el.getBoundingClientRect()).map((box) => ({ left: box.left, right: box.right, high: sheetTop - box.top }));
       view?.insets(top.current?.offsetHeight ?? 0, bottom.current?.offsetHeight ?? 0, corners);
     };
     const observer = new ResizeObserver(() => {
@@ -204,9 +204,12 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0">
           <div ref={above} className="flex items-end justify-between px-3 pb-3">
-            <span className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>
+            <span className="flex flex-col items-start gap-2">
+              {found && !open && <MapSize onStep={(step) => view?.resize(step)} />}
+              <span data-corner className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>
+            </span>
             {going && !open && (
-              <span className="flex flex-col gap-2">
+              <span data-corner className="flex flex-col gap-2">
                 {found && free && <MapRound label={guideText.recentre} onClick={() => setFree(false)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" /></svg></MapRound>}
                 {run.can?.changeSound && <MapRound label={guideText.sound} on={sound.open} onClick={sound.toggle}><SoundSign sound={sound.now} /></MapRound>}
                 {found && <MapRound label={tilted ? guideText.flat : guideText.tilt} onClick={() => { setTilted(!tilted); setFree(false); }}>{tilted ? '2D' : '3D'}</MapRound>}
@@ -235,7 +238,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
                     onChange={choose}
                   />
                 ) : (
-                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} busy={run.busy} problem={run.problem} choice={choice} earbuds={run.earbuds} saver={run.saver} onSaver={() => void openSaver()} canTest={run.can?.testMode} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true)} onRetry={run.retry} onOpen={show} />
+                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} step={run.step} problem={run.problem} choice={choice} earbuds={run.earbuds} saver={run.saver} onSaver={() => void openSaver()} canTest={run.can?.testMode} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true)} onRetry={run.retry} onOpen={show} />
                 )}
               </div>
             )}

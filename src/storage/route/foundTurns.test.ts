@@ -16,8 +16,8 @@ describe('foundTurns', () => {
     keepFoundTurns([a, b], line(1));
     expect(foundTurns([b, a])).toBeUndefined();
   });
-  it('keeps the last five', () => {
-    for (let n = 1; n <= 6; n++) keepFoundTurns(route(n), line(n));
+  it('keeps the last eight', () => {
+    for (let n = 1; n <= 9; n++) keepFoundTurns(route(n), line(n));
     expect(foundTurns(route(1))).toBeUndefined();
     expect(foundTurns(route(2))).toEqual({ line: line(2), whole: true });
   });

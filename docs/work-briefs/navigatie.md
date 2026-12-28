@@ -9,10 +9,10 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - `engine/route/turns/terrain.ts#terrainOf` height, steepness and ground; `cueChoice.ts#resolveCueChoice` what you hear
 - `engine/route/turns/guideMap.ts#guideStyle` the look of the map; `guideCamera.ts#zoomFor` how close it stands
 - `components/route/guide/`: `GuideScreen.tsx`, `useGuidedRun.ts#useGuidedRun`, `guideMapView.ts`
-- `storage/route/foundTurns.ts` the turns kept per loop
+- `state/routeTurns.ts` one search, begun while you look; `storage/route/foundTurns.ts` keeps it
 - `state/guidedRun.ts` the kept line; `components/route/guide/GuidedRunHost.tsx` brings the map back
 - `integrations/routeCues.ts` the bridge; `cueSounds.ts`
-- `engine/route/turns/roundabouts.ts` one cue per roundabout; `paceBand.ts` your pace in the band; `PaceNow.tsx` it or your zones
+- `engine/route/turns/roundabouts.ts` one cue per roundabout; `paceBand.ts` your pace; `PaceNow.tsx` it or zones
 - `storage/route/testMode.ts`; `components/route/guide/CueLegend.tsx` the cues; `useRunSound.ts` another sound on the way
 - Android app: RouteFollower (your place on the loop), RouteCueService (screen off), CuePlayer, RunLog
 
@@ -21,16 +21,16 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   leaves only through the share sheet. Never a real one in the repository or a test. For roundabouts only the rounded
   corners of the area go out.
   The loop is kept until the run stops; wiping the start point also
-  wipes the last five loops with their turns, kept a month (`foundTurns.ts`).
+  wipes the last eight loops with their turns, kept a month (`foundTurns.ts`).
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
 - Raise the native level for this: installed apps would stop getting web updates.
 - Say unsure metres, let the log or the chest strap stop a cue, or let the ear alone tell left from right.
 - Speak for straight on (except over a roundabout) or for a bend without a choice.
-- Leave the run on the back button without asking.
+- Leave the run on back without asking.
 
 ## Traps
-- Begin and end of a loop are one place: finding it again may never jump to the end.
+- Begin and end of a loop are one place: finding it may never jump to the end.
 - A figure eight passes its start halfway: test the first match there, also hours of standing still with 12 m noise.
 - At walking pace the phone gives no direction: test each follower rule at 1.4 m/s too.
 - A point to pass that lies on a junction makes BRouter go there and back, and that sounds as "turn around": `viasAlong`

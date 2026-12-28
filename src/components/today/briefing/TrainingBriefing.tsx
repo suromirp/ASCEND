@@ -76,6 +76,7 @@ import { defaultPlace, placeIsOutdoor } from '../../../engine/route/trainingPlac
 import { startWays, switchWays } from '../../../engine/route/startWays';
 import { routeCues } from '../../../integrations/routeCues';
 import { openGuidedRun } from '../../../state/guidedRun';
+import { TurnsAhead } from '../../route/guide/TurnsAhead';
 import { guideText } from '../../../text/guide';
 import { routeStartText } from '../../../text/routeStart';
 import { routeWayText } from '../../../text/routeWay';
@@ -387,12 +388,11 @@ export function TrainingBriefing({
   const routeButton = away ? <AwayLink away={away} />
     : canRun && sendable ? <PrimaryButton fullWidth={false} onClick={runRoute}>{guideText.open}</PrimaryButton>
     : <PrimaryButton fullWidth={false} disabled={send.busy} onClick={shareRoute}>{shareLabel}</PrimaryButton>;
-  // As long as a route can still come, "Gedaan" is the quiet button, also with nothing beside it.
-  // While a search runs the button is there with its final word, so nothing jumps under the thumb.
+  // While a route can still come the button is there with its final word and "Gedaan" is quiet, so nothing jumps under the thumb.
   const searching = byRoute && searchOn && view.footer.kind === 'route' && model.stage === 'searching';
   // Without a loop "Gedaan" keeps its place too, so it never lands where your thumb aimed at the route.
   const noLoop = byRoute && searchOn && view.footer.kind === 'route' && !!byHand && model.stage !== 'first-question';
-  const footer: ReactNode = footerKind === 'route' && sendable ? <>{routeButton}{runIcon}{watchIcon}{doneBeside}</>
+  const footer: ReactNode = footerKind === 'route' && sendable ? <>{canRun && model.stage !== 'searching' && <TurnsAhead points={sendable.proposal.points} />}{routeButton}{runIcon}{watchIcon}{doneBeside}</>
     : searching || noLoop ? <><PrimaryButton fullWidth={false} disabled>{cues !== null && cues !== 'missing' ? guideText.open : shareLabel}</PrimaryButton>{doneBeside}</>
     : footerKind === 'manual' && manual ? byRoute ? <SecondaryButton tall tone="ink" onClick={manual}>{doneLabel}</SecondaryButton> : <PrimaryButton onClick={manual}>{doneLabel}</PrimaryButton>
     : null;

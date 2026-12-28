@@ -5,7 +5,7 @@ import type { RoutePoint } from '../../models/route';
 import type { TurnLine } from '../../models/turnCue';
 
 const KEY = 'ascend.foundTurns';
-const KEPT = 5;
+const KEPT = 8;
 
 // Goes up when the way the turns are found changes, so that an old line is not followed any longer.
 const VERSION = 4;
@@ -25,7 +25,7 @@ interface Found {
 const c5 = (v: number) => Math.round(v * 100_000);
 
 /** Short and the same for the same points in the same order. */
-function routeKey(loop: readonly RoutePoint[]): string {
+export function routeKey(loop: readonly RoutePoint[]): string {
   let a = 0;
   let b = 7;
   for (const p of loop) {

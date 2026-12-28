@@ -14,6 +14,16 @@ export function MapRound({ label, onClick, icon, on, children }: { label: string
   );
 }
 
+/** Closer and further, as one piece on the map. */
+export function MapSize({ onStep }: { onStep: (step: 1 | -1) => void }) {
+  return (
+    <div data-corner className="pointer-events-auto w-14 overflow-hidden rounded-full border" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }}>
+      <button type="button" aria-label={guideText.zoomIn} onClick={() => onStep(1)} className="grid h-14 w-full place-items-center border-b active:opacity-60" style={{ borderColor: 'var(--color-card-border)' }}><Icon name="plus" size={26} /></button>
+      <button type="button" aria-label={guideText.zoomOut} onClick={() => onStep(-1)} className="grid h-14 w-full place-items-center active:opacity-60"><Icon name="min" size={26} /></button>
+    </div>
+  );
+}
+
 /** The head of a view over the start of a run, with the way back. */
 export function ViewHead({ title, onBack }: { title: string; onBack: () => void }) {
   return (
@@ -34,6 +44,16 @@ export function Fact({ label, value, unit }: { label: string; value: string | nu
     <div className="min-w-0">
       <p className="whitespace-nowrap text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{label}</p>
       <p className="whitespace-nowrap text-2xl font-semibold leading-7 tabular-nums tracking-tight">{value}{unit && <span className="ml-[3px] text-sm font-medium tracking-normal" style={{ color: 'var(--color-ink-dim)' }}>{unit}</span>}</p>
+    </div>
+  );
+}
+
+/** The place of a number that is still being fetched, as high as the number itself. */
+export function FactToCome({ label }: { label: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="whitespace-nowrap text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{label}</p>
+      <div className="flex h-7 items-center"><span className="h-4 w-9 rounded" style={{ background: 'var(--color-track)' }} /></div>
     </div>
   );
 }

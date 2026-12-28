@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RoutePoint } from '../../../models/route';
 import { guideColors, type GuideColors } from '../../../engine/route/turns/guideMap';
 import { hasWebGL2, loadMapLibre } from '../../../integrations/mapLibre';
+import { guideZoom, keepGuideZoom } from '../../../storage/route/guideZoom';
 import { createGuideMapView, type GuideMapLib, type GuideMapView } from './guideMapView';
 
 const LOAD_MS = 20_000;
@@ -33,6 +34,8 @@ export function GuideMap({ points, night, still, onView, onFree, onFailed }: { p
       view = createGuideMapView(box.current, latest.current.points, lib as unknown as GuideMapLib, {
         colors: readColors(night),
         still: () => latest.current.still,
+        size: guideZoom(),
+        onSize: keepGuideZoom,
         onFree: () => latest.current.onFree(),
         onReady: () => {
           setReady(true);

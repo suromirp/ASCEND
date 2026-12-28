@@ -15,7 +15,7 @@ vi.mock('../../../integrations/brouter', () => ({ brouterTurns: phone.turns }));
 vi.mock('../../../integrations/overpass', () => ({ fetchRoundabouts: phone.rings }));
 vi.mock('../../../integrations/valhalla', () => ({ valhallaTurns: phone.traced, valhallaPaths: phone.paths }));
 // The gate itself, without the second between two requests.
-vi.mock('../../../integrations/routing', () => ({ routeGate: async (job: () => unknown, skip?: () => unknown) => { const skipped = skip?.(); return skipped === undefined ? job() : skipped; } }));
+vi.mock('../../../integrations/routing', () => ({ isOffline: () => navigator.onLine === false, routeGate: async (job: () => unknown, skip?: () => unknown) => { const skipped = skip?.(); return skipped === undefined ? job() : skipped; } }));
 vi.mock('../../../integrations/cueSounds', () => ({ cueSounds: phone.sounds, cueAudio: async () => ({ wav: 'x' }) }));
 vi.mock('../../../integrations/geolocation', () => ({ requestFineAppLocationPermission: async () => phone.place }));
 vi.mock('../../../integrations/notifications', () => ({ notificationPort: () => ({ requestNotifications: async () => 'granted' }) }));
@@ -96,7 +96,7 @@ it('starts with the turns of the loop and shows the next one', async () => {
   expect(text()).toContain('Keer om en volg de lijn');
 });
 
-it('starts with the turns kept without roundabouts when the planner fails or is slow', async () => {
+it('starts with the turns kept without roundabouts when the planner fails or the map service is slow', async () => {
   phone.rings.mockResolvedValue(undefined);
   await render();
   expect(text()).toContain('Afslagen1');
@@ -108,11 +108,13 @@ it('starts with the turns kept without roundabouts when the planner fails or is 
   expect(text()).toContain('Afslagen1');
   await act(async () => root.unmount());
   root = createRoot(document.body.appendChild(document.createElement('div')));
-  phone.turns.mockReturnValue(new Promise(() => undefined));
+  phone.rings.mockReturnValue(new Promise(() => undefined));
   vi.useFakeTimers();
   try {
     await render();
     expect(text()).not.toContain('Afslagen1');
+    expect(text()).toContain('Rotondes nakijken…');
+    expect(button('Start')).toBeUndefined();
     await act(async () => vi.advanceTimersByTimeAsync(6_500));
     expect(text()).toContain('Afslagen1');
   } finally {
@@ -232,6 +234,15 @@ it('without turns there is no start, only another try', async () => {
   expect(button('Start')).toBeUndefined();
   phone.turns.mockResolvedValue({ ok: true, line: { points: loop, hints } });
   await tap('Opnieuw proberen');
+  expect(button('Start')).toBeDefined();
+});
+
+it('goes on by itself when the network is back', async () => {
+  phone.turns.mockResolvedValue({ ok: false, reason: 'offline' });
+  await render();
+  expect(text()).toContain('Zonder netwerk');
+  phone.turns.mockResolvedValue({ ok: true, line: { points: loop, hints } });
+  await act(async () => window.dispatchEvent(new Event('online')));
   expect(button('Start')).toBeDefined();
 });
 
