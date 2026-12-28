@@ -92,7 +92,7 @@ describe('No elevation gain possible', () => {
     const plans = await proposeRoutes({ start: START, target, terrain: polder }, landRoute());
     expect(plans.adventure.ok).toBe(true);
     if (!plans.adventure.ok) return;
-    expect(plans.adventure.proposal.notice).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 120 m.');
+    expect(plans.adventure.proposal.notice).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze route stijgt 0 m; de training vraagt 120 m.');
     expect(proposalNotes(plans.adventure.proposal, target)).toContain(plans.adventure.proposal.notice);
     // On top only where else to get the height, not the same fact twice.
     expect(searchLines(plans, target)).toEqual([SUBSTITUTE_LINE]);
@@ -101,11 +101,11 @@ describe('No elevation gain possible', () => {
 
   it('a loop that reaches clearly less than asked gets the notice, one that almost reaches it does not', () => {
     const found = { hills: 2, unknown: 0, lower: 0, tallestM: 18, radiusM: 3000 };
-    expect(ascentNotice({ ascentM: 40 }, { distanceKm: 10, ascentM: 300 }, found)).toBe('De hoogste helling dichtbij ligt 18 m boven je plek. Deze lus stijgt 40 m; de training vraagt 300 m.');
+    expect(ascentNotice({ ascentM: 40 }, { distanceKm: 10, ascentM: 300 }, found)).toBe('De hoogste helling dichtbij ligt 18 m boven je plek. Deze route stijgt 40 m; de training vraagt 300 m.');
     expect(ascentNotice({ ascentM: 300 * SHORT_ASCENT - 1 }, { distanceKm: 10, ascentM: 300 }, found)).toBeDefined();
     expect(ascentNotice({ ascentM: 300 * SHORT_ASCENT }, { distanceKm: 10, ascentM: 300 }, found)).toBeUndefined();
     // Without a map answer no statement about the area, only about the loop.
-    expect(ascentNotice({ ascentM: 12 }, { distanceKm: 10, ascentM: 120 })).toBe('Deze lus stijgt 10 m; de training vraagt 120 m.');
+    expect(ascentNotice({ ascentM: 12 }, { distanceKm: 10, ascentM: 120 })).toBe('Deze route stijgt 10 m; de training vraagt 120 m.');
     // A smaller search area is stated as it is.
     expect(ascentNotice({ ascentM: 12 }, { distanceKm: 10, ascentM: 120 }, { hills: 0, unknown: 0, lower: 0, radiusM: 1500 })).toMatch(/^Geen heuvels op loopafstand, binnen 1,5 km\./);
   });
@@ -153,7 +153,7 @@ describe('Slopes without a known height', () => {
     const unknownOnly = terrain(feature('hill', 20, 700), feature('hill', 100, 800));
     const plans = await proposeRoutes({ start: START, target, terrain: unknownOnly }, landRoute());
     expect(plans.found).toEqual({ hills: 0, unknown: 2, lower: 0, radiusM: 3000 });
-    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen helling met een bekende hoogte op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 200 m.');
+    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen helling met een bekende hoogte op loopafstand, binnen 3 km. Deze route stijgt 0 m; de training vraagt 200 m.');
     expect(plans.adventure.ok && plans.adventure.proposal.hills).toBe(0);
   });
 });
@@ -320,7 +320,7 @@ describe('After the review', () => {
     const target = { distanceKm: 10, ascentM: 300 };
     // The loop goes down and climbs back: half of what the training asks.
     const notice = ascentNotice({ ascentM: 150 }, target, terrainFound(below));
-    expect(notice).toBe('Geen helling dichtbij die 10 m of meer boven je plek ligt. Deze lus stijgt 150 m; de training vraagt 300 m.');
+    expect(notice).toBe('Geen helling dichtbij die 10 m of meer boven je plek ligt. Deze route stijgt 150 m; de training vraagt 300 m.');
     expect(notice).not.toMatch(/Geen heuvels/);
     const plans = await proposeRoutes({ start: START, target, terrain: below }, landRoute());
     expect(plans.adventure.ok && plans.adventure.proposal.notice).toMatch(/^Geen helling dichtbij die 10 m of meer boven je plek ligt\./);
@@ -331,14 +331,14 @@ describe('After the review', () => {
 
   it('"de hoogste helling" says nearby, not within 3 km: only the nearest hills have a height', () => {
     const notice = ascentNotice({ ascentM: 69 }, { distanceKm: 10, ascentM: 300 }, { hills: 12, unknown: 0, lower: 0, tallestM: 45, radiusM: 3000 });
-    expect(notice).toBe('De hoogste helling dichtbij ligt 45 m boven je plek. Deze lus stijgt 70 m; de training vraagt 300 m.');
+    expect(notice).toBe('De hoogste helling dichtbij ligt 45 m boven je plek. Deze route stijgt 70 m; de training vraagt 300 m.');
     expect(notice).not.toMatch(/binnen/);
   });
 
   it('the notice rounds to ten, like the facts of the loop', () => {
     const p = { style: 'adventure' as const, source: 'brouter' as const, points: [], distanceM: 10000, ascentM: 69, repeatedShare: 0 };
     expect(proposalFacts(p)).toBe('10 km · 70 hoogtemeters');
-    expect(ascentNotice(p, { distanceKm: 10, ascentM: 295 })).toBe('Deze lus stijgt 70 m; de training vraagt 300 m.');
+    expect(ascentNotice(p, { distanceKm: 10, ascentM: 295 })).toBe('Deze route stijgt 70 m; de training vraagt 300 m.');
   });
 
   it('what goes out the door is in the explanation: with Precies also Open-Meteo for the elevation', () => {
@@ -351,12 +351,12 @@ describe('After the review', () => {
 
   it('without a path at the start point the blocks say nothing about slopes', () => {
     const atStart = { ok: false as const, reason: 'unmapped' as const, at: 'start' as const };
-    expect(failureLine('simple', atStart, false)).toBe('Geen lus zonder pad bij je startpunt.');
-    expect(failureLine('adventure', atStart, true)).toBe('Geen lus zonder pad bij je startpunt.');
+    expect(failureLine('simple', atStart, false)).toBe('Geen route zonder pad bij je startpunt.');
+    expect(failureLine('adventure', atStart, true)).toBe('Geen route zonder pad bij je startpunt.');
     // The other sentences stay as they were.
     expect(failureLine('simple', { ok: false, reason: 'nothing' }, false)).toBe('Geen helling op loopafstand gevonden die bij je training past.');
     expect(failureLine('simple', { ok: false, reason: 'nothing' }, true)).toBe('Geen pad gevonden vanaf je plek.');
-    expect(failureLine('adventure', { ok: false, reason: 'unmapped' }, false)).toBe('Geen lus gevonden vanaf je plek.');
+    expect(failureLine('adventure', { ok: false, reason: 'unmapped' }, false)).toBe('Geen route gevonden vanaf je plek.');
     expect(failureLine('adventure', { ok: false, reason: 'timeout' }, false)).toBe('De routeplanner antwoordde niet op tijd.');
     expect(failureLine('adventure', { ok: false, reason: 'error' }, false)).toBe('De routeplanner antwoordde niet.');
   });

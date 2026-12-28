@@ -1,4 +1,4 @@
-// "Andere lus", the pure part. Every choice except "Andersom" is one search through
+// "Andere route", the pure part. Every choice except "Andersom" is one search through
 // proposeAdventure, within MAX_ROUTE_CALLS. Deterministic; plans and stores nothing, the loop
 // lives while the sheet is open.
 

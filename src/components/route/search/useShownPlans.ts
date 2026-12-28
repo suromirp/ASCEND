@@ -47,7 +47,7 @@ interface ShownPlansInput {
   ascentLean: AscentLean;
 }
 
-// The loops as they are shown: priority, wind, reversal and "Andere lus" applied to one search.
+// The loops as they are shown: priority, wind, reversal and "Andere route" applied to one search.
 export function useShownPlans({ first, search, priority, target, template, sessionLogs, date, exactPoint, lat, lon, settings, weather, searchKeyNow: key, adjust, variant, chosen, ascentLean }: ShownPlansInput) {
   const searchedPlans = search !== 'busy' && search.kind === 'plans' ? search.plans : undefined;
   // A walk and a fixed distance keep your tap; for a run on time a later search only knows the kind you like.
@@ -81,7 +81,7 @@ export function useShownPlans({ first, search, priority, target, template, sessi
   const reversedPlans: typeof rawPlans = windPlans && adjust.reversed.length > 0
     ? { ...windPlans, ...Object.fromEntries(adjust.reversed.map((st) => { const o = windPlans[st]; return [st, o.ok && canReverse(o.proposal) ? { ok: true, proposal: renotedProposal(reverseProposal(o.proposal), target, rawPlans?.found) } : o]; })) }
     : windPlans;
-  // "Andere lus": the variant takes the place of its loop.
+  // "Andere route": the variant takes the place of its loop.
   const plans: typeof rawPlans = reversedPlans && variant?.key === key && reversedPlans[variant.style].ok
     ? { ...reversedPlans, [variant.style]: { ok: true, proposal: variant.proposal } }
     : reversedPlans;

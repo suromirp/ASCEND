@@ -10,9 +10,9 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - `engine/route/turns/guideMap.ts#guideStyle` the look of the map; `guideCamera.ts#zoomFor` how close it stands
 - `components/route/guide/`: `GuideScreen.tsx`, `useGuidedRun.ts#useGuidedRun`, `guideMapView.ts`
 - `storage/route/foundTurns.ts` the turns kept per loop
-- `state/guidedRun.ts` the line kept while you run; `components/route/guide/GuidedRunHost.tsx` brings the map back
-- `integrations/routeCues.ts` the bridge; `integrations/cueSounds.ts` the sounds
-- `engine/route/turns/roundabouts.ts` one cue per roundabout; `paceBand.ts` your pace in the band of the training
+- `state/guidedRun.ts` the kept line; `components/route/guide/GuidedRunHost.tsx` brings the map back
+- `integrations/routeCues.ts` the bridge; `cueSounds.ts`
+- `engine/route/turns/roundabouts.ts` one cue per roundabout; `paceBand.ts` your pace in the band; `PaceNow.tsx` it or your zones
 - `storage/route/testMode.ts`; `components/route/guide/CueLegend.tsx` the cues; `useRunSound.ts` another sound on the way
 - Android app: RouteFollower (your place on the loop), RouteCueService (screen off), CuePlayer, RunLog
 
@@ -25,7 +25,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
 - Raise the native level for this: installed apps would stop getting web updates.
-- Say unsure metres, let the log stop a cue, or let the ear alone tell left from right.
+- Say unsure metres, let the log or the chest strap stop a cue, or let the ear alone tell left from right.
 - Speak for straight on (except over a roundabout) or for a bend without a choice.
 - Leave the run on the back button without asking.
 

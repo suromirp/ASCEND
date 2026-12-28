@@ -34,15 +34,11 @@ import { shortenRecovery } from './recoveryShort';
 import { calmGoalDaysOn } from './calmGoalDays';
 import { easeGoalDays } from './easeGoalDays';
 import { restoreLegSwaps, swapLegsBeforeHardRuns } from './legSwaps';
-import { EASY_TEMPLATE_ID, HILLS_DESCENT_TEMPLATE_ID, HILLS_TEMPLATE_ID, INTERVALS_TEMPLATE_ID, QUIET_TEMPLATE_ID, SATURDAY_FAMILY, TEMPO_TEMPLATE_ID, TEST_TEMPLATE_ID } from './runKinds';
+import { EASY_TEMPLATE_ID, HILLS_DESCENT_TEMPLATE_ID, HILLS_TEMPLATE_ID, INTERVALS_TEMPLATE_ID, QUIET_TEMPLATE_ID, RACE_BLOCK_WEEKS, SATURDAY_FAMILY, TEMPO_TEMPLATE_ID, TEST_TEMPLATE_ID, TEST_WEEKS_BEFORE_RACE } from './runKinds';
 import { RACE_LEAD_IN_MIN_RUNS, currentRaceLeadIn, leadInKindOn, type LeadInKind } from './raceLeadIn';
 
-export { EASY_TEMPLATE_ID, goalPlanRole, isRaceGoal, RACE_TEMPLATE_ID, TEST_TEMPLATE_ID, type GoalPlanRole };
+export { EASY_TEMPLATE_ID, goalPlanRole, isRaceGoal, RACE_BLOCK_WEEKS, RACE_TEMPLATE_ID, TEST_TEMPLATE_ID, type GoalPlanRole };
 
-export const RACE_BLOCK_WEEKS = 8;
-/** Weeks before race week with a 5 km test: just before the block and halfway. A first test 20 weeks out,
- * so the pace is known long before the block. */
-export const TEST_WEEKS_BEFORE_RACE = [20, RACE_BLOCK_WEEKS + 1, 4];
 const DESCENT_PHASES = [PHASE_BASE, PHASE_BUILD, PHASE_MAINTENANCE];
 const DESCENT_BLOCK_WEEK = 3;
 // From this many runs in a week both quality sessions stay. With three, next to a long run and heavy leg

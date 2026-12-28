@@ -19,7 +19,7 @@ export const round10 = (m: number) => Math.round(m / 10) * 10;
 
 const countWord = (n: number) => routeWayText.proposal.counts[n] ?? String(n);
 
-// The name says the shape: "Eén lus" only without a dead end. `spurWarned`: the amber line about
+// The name says the shape: "zonder heen en terug" only without a dead end. `spurWarned`: the amber line about
 // there and back is already shown, so the title does not repeat it.
 export function proposalTitle(p: RouteProposal, spurWarned = false): string {
   const ends = p.deadEnds ?? 0;

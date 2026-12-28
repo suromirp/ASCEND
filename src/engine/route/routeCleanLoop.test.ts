@@ -111,7 +111,7 @@ describe('Rondje always cuts', () => {
       return { ok: true, line: { source: 'brouter', points: hilly() } };
     };
     const out = await proposeAdventure({ start: START, target: { distanceKm: 5.5, ascentM: 0 } }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(out.proposal.deadEnds).toBeUndefined();
     expect(deadEnds(out.proposal.points)).toHaveLength(0);
     expect(out.proposal.distanceM).toBeCloseTo(lineLength(out.proposal.points), 6);
@@ -127,7 +127,7 @@ describe('Rondje always cuts', () => {
     const body = JSON.stringify({ trip: { legs: [{ shape: encode(hilly()) }] } });
     const fetchImpl = (async () => new Response(body, { status: 200 })) as unknown as typeof fetch;
     const out = await proposeAdventure({ start: START, target: { distanceKm: 5.5, ascentM: 0 } }, valhallaRoute({ fetchImpl }));
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(out.proposal.source).toBe('valhalla');
     expect(out.proposal.deadEnds).toBeUndefined();
     expect(deadEnds(out.proposal.points)).toHaveLength(0);

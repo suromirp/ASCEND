@@ -62,6 +62,20 @@ export const en: RacePrepText = {
     after: 'After your race or trek you train shorter and lighter at first, and on the first two days for half an hour at most.',
     longest: (minutes) => `Your long run takes ${minutes} minutes at most, because a race of up to 10 km does not need more.`,
   },
+  steady: {
+    title: 'Your runs better spread until your race',
+    why: (rested) => `${rested ? 'Your legs get rest after your long run.' : 'You keep running until just before your race.'} That this makes you faster is not proven.`,
+    reason: 'Your runs better spread until your race.',
+    lastRun: (name, now, was) => `Your last run before ${name} is on ${now} instead of ${was}.`,
+    keepHard: (now, was) => `There are at most ${now} days between two hard runs instead of ${was}, not counting your test run.`,
+    spread: (weeks) => (weeks === 1 ? 'In one week you no longer run on the day after your long run.' : `In ${weeks} weeks you no longer run on the day after your long run.`),
+    blocks: {
+      one: (day, blocks) => `Your tempo run on ${day} has ${blocks} blocks.`,
+      same: (day, blocks) => `From ${day} your tempo runs have ${blocks} blocks every time.`,
+      more: (first, last) => `Your tempo runs start with ${first} blocks and go to ${last}, never fewer than the time before.`,
+      other: 'A few tempo runs get another number of blocks.',
+    },
+  },
   startCalmer: 'Run the first half at your expected pace, then speed up if it goes well.',
   setting: {
     title: 'Preparing for a race',

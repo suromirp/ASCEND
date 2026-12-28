@@ -121,7 +121,7 @@ describe('windLine', () => {
   });
   it('says with a crosswind that it blows across', () => {
     // A west wind is crosswise to a start south-south-east.
-    expect(windLine(loop(), { fromDeg: 255, kmh: 20 })).toBe('De wind (west, 20 km/u) staat dwars op deze lus.');
+    expect(windLine(loop(), { fromDeg: 255, kmh: 20 })).toBe('De wind (west, 20 km/u) staat dwars op deze route.');
   });
   it('is empty with weak or unknown wind and with Simpel', () => {
     expect(windLine(loop(), { fromDeg: 225, kmh: 8 })).toBe('');

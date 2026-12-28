@@ -1,3 +1,4 @@
+import { raceKmOn } from '../../engine/goals/goalLabels';
 import { useEffect, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { useEasyPace } from '../../state/useEasyPace';
@@ -77,7 +78,7 @@ function useEveningPlaceWeather(now: Date, enabled: boolean): EveningInput['plac
 // For the card `now` is the present, for the notice the moment it appears. Only with `placeOn` is the remembered
 // place read and its weather fetched.
 function useEveningInput(now: Date, placeOn = true): EveningInput {
-  const { plannedSessions, sessionLogs, templateById, program, leavePeriods, settings, weather } = useAppData();
+  const { plannedSessions, sessionLogs, templateById, program, leavePeriods, settings, weather, trainingGoals } = useAppData();
   const { statusOf, ready } = useWatchStatuses();
   const trainingPlaces = useTrainingPlaces();
   const easyPace = useEasyPace();
@@ -107,6 +108,7 @@ function useEveningInput(now: Date, placeOn = true): EveningInput {
     easyPace,
     bodyKg: loadBodyKg(settings),
     runOver: settings.routeRunOver,
+    raceKm: (date) => raceKmOn(trainingGoals, date),
     ...(asks ? { ascentAsks: asks } : {}),
     fuelOn: fuelOn(settings),
     trainingPlaces,

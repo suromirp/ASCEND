@@ -135,7 +135,7 @@ export interface RouteSearchModel {
   resetAdjust: () => void;
   // The chosen loop in pieces with distance and climb.
   pieces: LoopPiece[];
-  // "Andere lus": a one-off deviation from the current loop, without touching the loop kind
+  // "Andere route": a one-off deviation from the current loop, without touching the loop kind
   // setting.
   other: {
     // Only for a loop over paths; out and back on the same path has no other side.

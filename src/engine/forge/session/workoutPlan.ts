@@ -4,6 +4,8 @@
 
 import type { SessionTemplate } from '../../../models/training';
 import { askedClimb } from '../../running/ladderHikes';
+import { prepTempoBlocks } from '../../running/racePrep';
+import { TEMPO_TEMPLATE_ID } from '../../running/runKinds';
 import type { Program } from '../../../models/program';
 import { WORKOUTS, type Intensity, type StepKind, type StepSpec, type StructureSpec, type RepeatSpec } from '../../../data/workoutStructure';
 import { resolveEffectiveFullDuration, walkJogOn } from '../../planning/substitutions';
@@ -89,7 +91,7 @@ export function buildWorkoutPlan(template: SessionTemplate, dateIso: string | un
   let fixed = 0;
   for (const s of spec.structure) {
     if (isRepeat(s)) {
-      const base = s.repeatsByWeek[weekInPhase] ?? s.repeatsByWeek[1];
+      const base = (template.id === TEMPO_TEMPLATE_ID && dateIso ? prepTempoBlocks(dateIso) : undefined) ?? s.repeatsByWeek[weekInPhase] ?? s.repeatsByWeek[1];
       repeats = Math.max(1, Math.min(10, Math.round(base * scale)));
       fixed += repeats * s.steps.reduce((sum, st) => sum + fixedSeconds(st), 0);
     } else if (!s.rest) {

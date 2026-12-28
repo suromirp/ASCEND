@@ -61,6 +61,22 @@ export const en: BriefingScreenText = {
     line: 'Your place goes to map services outside ASCEND, without a name or address.',
     details: 'What goes where',
   },
+  aim: {
+    around: (pace) => `around ${pace}`,
+    measured: (runs) => `This is how fast you ran on the road at this heart rate, over your last ${runs} runs.`,
+    estimate: (pace) => `That is about ${pace} per km, estimated from your test run. Your heart rate comes first.`,
+    fromTest: 'This pace is estimated from your test run.',
+    source: (runs) => `Your pace in zone 2 comes from your last ${runs} runs on the road.`,
+  },
+  without: {
+    title: (today) => (today ? 'How are you going today?' : 'How are you doing this session?'),
+    name: 'Without a route',
+    line: 'you go your own way',
+    more: 'More places and the map',
+    search: 'Find a loop',
+    searchHill: 'Find a hill',
+    notKept: 'Your choice counts now, but saving it failed.',
+  },
   exercises: (n) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
   sentSince: (day) => `On your watch since ${day}`,
   words: {

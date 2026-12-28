@@ -260,7 +260,7 @@ describe('weatherAtPlace', () => {
 describe('startChoices', () => {
   const home = place(HOME_PLACE_ID, 'Thuis', START, true);
   const top = place('top', 'Heuveltop', north(14));
-  it('chips and the choice follow Startpunt van je lus', () => {
+  it('chips and the choice follow Startpunt van je route', () => {
     const c = startChoices('exact', [home, top], { place: top });
     expect(c.chips.map((x) => x.label)).toEqual(['Vanaf hier', 'Thuis', 'Heuveltop', 'Andere plek']);
     expect(c.chosen.kind).toBe('home');
@@ -314,6 +314,25 @@ describe('simplifyTrack and trackFacts', () => {
     let gap = 0;
     for (let i = 1; i < out.length; i++) gap = Math.max(gap, out[i].lat - out[i - 1].lat);
     expect(gap).toBeLessThan((big[19999].lat - big[0].lat) / 4);
+  });
+  it('up and down the same hill three times stays three times: the way back is not thinned away', () => {
+    // 100 points up a straight slope of about 550 m and the same points down, three times over.
+    const up: RoutePoint[] = Array.from({ length: 100 }, (_, i) => ({ lat: 50 + i * 0.00005, lon: 5, ele: 100 + i * 0.5 }));
+    const once = [...up, ...up.slice(0, -1).reverse()];
+    const track = [...once, ...once.slice(1), ...once.slice(1)];
+    const whole = trackFacts(track);
+    const kept = trackFacts(simplifyTrack(track));
+    expect(Math.abs(kept.distanceM - whole.distanceM)).toBeLessThanOrEqual(10);
+    expect(kept.ascentM).toBe(whole.ascentM);
+    // Top, bottom, top, bottom, top, bottom and the start: seven points say it all.
+    expect(simplifyTrack(track)).toHaveLength(7);
+  });
+  it('a loop with a stretch there and back keeps that stretch', () => {
+    const out: RoutePoint[] = Array.from({ length: 40 }, (_, i) => ({ lat: 50 + i * 0.0001, lon: 5 }));
+    const side: RoutePoint[] = Array.from({ length: 20 }, (_, i) => ({ lat: 50.0039, lon: 5 + (i + 1) * 0.0001 }));
+    const track = [...out, ...side, ...side.slice(0, -1).reverse(), ...out.slice().reverse()];
+    const whole = trackFacts(track);
+    expect(Math.abs(trackFacts(simplifyTrack(track)).distanceM - whole.distanceM)).toBeLessThanOrEqual(10);
   });
   it('an elevation that is not a number counts as no elevation', () => {
     const track: RoutePoint[] = Array.from({ length: 5000 }, (_, i) => ({ lat: 50 + i * 0.0001, lon: 5 + (i % 2) * 0.0003, ele: 100 }));

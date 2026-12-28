@@ -99,7 +99,7 @@ export function RouteProposalLine({ template, date, className = '', row = false,
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-base leading-snug" style={{ color: 'var(--color-ink)' }}>Route voorstellen</span>
-            <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Twee lussen op de kaart</span>
+            <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Twee routes op de kaart</span>
           </span>
           <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}>
             <Icon name="verder" size={18} />

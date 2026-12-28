@@ -7,6 +7,7 @@ import type { TurnLine } from '../../../models/turnCue';
 import { bearing, cumulative, metersBetween } from '../../../engine/route/routeGeometry';
 import { GUIDE_ATTRIBUTION, isDarkOutside } from '../../../engine/route/turns/guideMap';
 import { resolveCueChoice, type CueChoice } from '../../../engine/route/turns/cueChoice';
+import type { OtherWay } from '../../../engine/route/turns/otherWays';
 import { paceAim } from '../../../engine/route/turns/paceBand';
 import { pointAt, terrainOf } from '../../../engine/route/turns/terrain';
 import { judgmentOptions, pacesFromLogs } from '../../../engine/running/testJudgment';
@@ -33,6 +34,7 @@ import { stopRun } from './stopRun';
 import { TestRuns } from './TestRuns';
 import { TurnStrip } from './TurnStrip';
 import { useGuidedRun } from './useGuidedRun';
+import { useOtherWays } from './useOtherWays';
 import { useRunSound } from './useRunSound';
 
 export function GuideScreen({ loop, running, templateId, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; /** The training it is for. */ templateId?: string; onClose: () => void }) {
@@ -57,10 +59,12 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
   const [night, setNight] = useState(() => isDarkOutside(points[0], new Date()));
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const above = useRef<HTMLDivElement>(null);
   const aim = useMemo(() => paceAim(templateId, pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces), [templateId, sessionLogs, settings, templates]);
+  const going = stage === 'running';
+  const others = useOtherWays(run.line, terrain.totalM, state, going && run.can?.otherWay === true, settings.routeAvoidBigRoads !== false, takeWay);
   const sound = useRunSound(choice, state.silent === true, choose);
   const still = useMotionMode() !== 'full';
-  const going = stage === 'running';
   // During a run the back button asks first, as Stoppen does.
   const { closing, requestClose } = useSheetClose(onClose, 200, () => {
     if (!going && panels.length > 0) {
@@ -94,6 +98,10 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
     if (await stopRun()) return run.logged ? run.end() : onClose();
     setStopping('failed');
     setAsking(false);
+  }
+  // Another route asks for the code, as stopping does.
+  async function takeWay(way: OtherWay, inTime: () => boolean) {
+    return (await unlocked()) && inTime() ? run.goOn(way, choice) : undefined;
   }
   function choose(chosen: CueChoice) {
     setChoice(chosen);
@@ -131,9 +139,20 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
   useEffect(() => view?.tilt(tilted), [view, tilted]);
   useEffect(() => view?.mark(markM), [view, markM]);
 
+  const waysKey = others.ways.map((w) => `${Math.round(w.sameM)}:${w.minutes}`).join(' ');
+  useEffect(() => {
+    view?.ways(others.ways.map((w) => ({ way: w.way, text: guideText.wayMinutes(w.minutes), label: guideText.takeWay(w.minutes) })), (i) => others.choose(others.ways[i]));
+    // Only when there are other ones: the buttons stay the same under your finger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, waysKey, others.choose]);
+
   // The map keeps clear of what lies over it, once the sheet has come to rest.
   useEffect(() => {
-    const measure = () => view?.insets(top.current?.offsetHeight ?? 0, bottom.current?.offsetHeight ?? 0);
+    const measure = () => {
+      const sheetTop = bottom.current?.getBoundingClientRect().top ?? 0;
+      const corners = [...(above.current?.children ?? [])].map((el) => el.getBoundingClientRect()).map((box) => ({ left: box.left, right: box.right, high: sheetTop - box.top }));
+      view?.insets(top.current?.offsetHeight ?? 0, bottom.current?.offsetHeight ?? 0, corners);
+    };
     const observer = new ResizeObserver(() => {
       clearTimeout(timer);
       timer = setTimeout(measure, 120);
@@ -141,6 +160,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
     let timer = setTimeout(measure, 0);
     if (top.current) observer.observe(top.current);
     if (bottom.current) observer.observe(bottom.current);
+    if (above.current) observer.observe(above.current);
     return () => {
       clearTimeout(timer);
       observer.disconnect();
@@ -173,10 +193,11 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
           {going ? strip() : <MapRound label={guideText.close} icon="sluiten" onClick={requestClose} />}
           {going && !open && <RunPills state={state} onSaver={() => void openSaver()} />}
           {going && stopping === 'failed' && <p role="alert" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-warning)' }}>{guideText.stopFailed}</p>}
+          {going && others.refused && <p role="alert" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-warning)' }}>{others.refused === 'passed' ? guideText.wayPassed : guideText.wayRefused}</p>}
           {failed && <p role="status" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>{guideText.mapFailed}</p>}
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0">
-          <div className="flex items-end justify-between px-3 pb-3">
+          <div ref={above} className="flex items-end justify-between px-3 pb-3">
             <span className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>
             {going && !open && (
               <span className="flex flex-col gap-2">
@@ -189,7 +210,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
           {going && sound.open && !open && <SoundPanel now={sound.now} busy={sound.busy} problem={sound.problem} onPick={(next) => void sound.pick(next)} />}
           <div ref={bottom}>
             {going ? (
-              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} pace={run.can?.changeSound ? { speedMps: state.speedMps, aim } : undefined} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} />
+              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} pace={run.can?.changeSound ? { speedMps: state.speedMps, aim } : undefined} hr={settings.heartRate} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} />
             ) : (
               <div key={panel ?? 'start'} className="pointer-events-auto max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t px-5 pt-5" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
                 {stage === 'done' ? (

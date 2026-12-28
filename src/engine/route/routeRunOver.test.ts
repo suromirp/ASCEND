@@ -14,7 +14,7 @@ const loop = (distanceM: number) => ({ style: 'adventure' as const, source: 'bro
 const run = { distanceKm: 10, ascentM: 0, overLimit: RUN_OVER_ADVICE };
 const walk = { distanceKm: 10, ascentM: 0, minutes: 120 };
 
-describe('Lus mag langer zijn', () => {
+describe('Route mag langer zijn', () => {
   it('without a choice 3 percent applies, something strange too', () => {
     expect(resolveRunOver(undefined)).toBe(0.03);
     expect(resolveRunOver(0.5)).toBe(0.03);
@@ -68,7 +68,7 @@ describe('Lus mag langer zijn', () => {
 });
 
 // Every place that builds a running target gets the same limit.
-describe('Lus mag langer zijn in every place', () => {
+describe('Route mag langer zijn in every place', () => {
   const START = { lat: 50, lon: 5 };
   const saved = (id: string, distanceM: number): SavedRoute => ({ id, placeId: 'p', name: id, source: 'proposal', distanceM, ascentM: 0, points: [START, START], createdAt: '2026-01-05' });
   const easy = buildDefaultProgramData().templates.find((t) => t.id === 'tpl_easy_run') as SessionTemplate;

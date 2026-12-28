@@ -6,6 +6,7 @@ import type { Program } from '../../../models/program';
 import type { WeatherForecast } from '../../../models/weather';
 import type { SweatEntry } from '../../../models/sweat';
 import type { RouteTarget } from '../../../models/route';
+import type { EasyAim, MeasuredEasy } from '../../running/easyAim';
 import type { PaceRange, RacePaces } from '../../running/racePaces';
 import type { HeartRateSettings } from '../../body/heartRateZones';
 import type { ZoneGuide } from '../../body/zoneGuide';
@@ -73,6 +74,8 @@ export interface BriefingHeart {
   // Which test run the pace comes from and the distance that duration and pace give together. The pace itself is a
   // fact in `facts`. Without a test run only the distance, or nothing.
   paceNote?: string;
+  // Only for an easy run that is still to come: what leads on its card and where the pace comes from.
+  aim?: EasyAim;
   // The steps as the chosen place names them; the watch reads the plan itself.
   plan?: WorkoutPlan;
   // The sheet behind the zone bar, only with a zone. The pace is left out of the sentence because it is already a key
@@ -125,6 +128,8 @@ export interface BriefingInput {
   // The paces from the test run and the real pace of recent easy runs. Absent: no pace.
   paces?: RacePaces;
   recentPace?: { range: PaceRange; runs: number };
+  // Your pace at zone 2 on the road. Absent with too few runs.
+  measured?: MeasuredEasy;
   // Unparsed. Absent is the advice: search on opening.
   routeSearch?: unknown;
   easyPace?: PaceRange;
@@ -134,6 +139,8 @@ export interface BriefingInput {
   walkRoute?: unknown;
   // Unparsed; absent is the advice.
   runOver?: unknown;
+  // The distance of the race on this day, if a race goal knows it.
+  raceKm?: number;
   // The accepted reductions of the climb. Absent: none.
   ascentAsks?: AscentAsks;
   // No loop on a trek day. Absent: none.

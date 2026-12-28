@@ -22,7 +22,7 @@ export function placesInOrder(places: readonly Place[]): Place[] {
 export function wipeQuestion(place: Pick<Place, 'id' | 'name' | 'home'>, routes: readonly Pick<SavedRoute, 'placeId'>[]): string {
   const n = routes.filter((r) => r.placeId === place.id).length;
   const what = n === 0 ? `${place.name} wissen?` : `${place.name} en ${n === 1 ? 'de route' : `de ${n} routes`} erbij wissen?`;
-  const home = place.home ? ' Je lus begint daarna waar je nu bent, tot je een nieuw Thuis kiest.' : '';
+  const home = place.home ? ' Je route begint daarna waar je nu bent, tot je een nieuw Thuis kiest.' : '';
   return `${what} Je trainingen blijven staan.${home}`;
 }
 

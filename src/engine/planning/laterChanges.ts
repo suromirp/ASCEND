@@ -28,8 +28,9 @@ const dayText = (iso: string) => formatShortDayNL(iso).replaceAll(' ', '\u00a0')
  * list of its own (lengthChanges.ts), so they are left out here.
  */
 export function laterChanges(moves: readonly PreviewMove[], restName: string, lengthsTold = false): { named: LaterChange[]; counts: string } {
-  const text = weekText.later;
   return inDutch(() => {
+    // Read inside, because the catalogue follows the language at the moment you read it.
+    const text = weekText.later;
     const byName = new Map<string, Map<string, Group>>();
     let [moved, marked] = [0, 0];
     const put = (m: PreviewMove, action: LaterAction, what: string) => {

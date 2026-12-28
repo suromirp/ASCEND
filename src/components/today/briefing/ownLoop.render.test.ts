@@ -45,7 +45,7 @@ const render = (tapped?: RouteStyle, byHand = true) => {
   fake.tapped = tapped;
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session, date: TODAY, program, onClose: () => undefined, ...(byHand ? { onManual: () => undefined } : {}) })));
 };
-const MAP = 'Groter: de kaart met je lus';
+const MAP = 'Groter: de kaart met je route';
 
 describe('the Briefing with advice for home', () => {
   it('shows no loop as long as you did not choose one', () => {

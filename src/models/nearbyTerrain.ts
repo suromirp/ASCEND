@@ -2,7 +2,7 @@
 
 import type { WeatherPlace } from './weather';
 
-/** 'water' and 'wood' (forest, park or green) only serve the kind of scenery under "Andere lus". */
+/** 'water' and 'wood' (forest, park or green) only serve the kind of scenery under "Andere route". */
 export type TerrainKind = 'hill' | 'steps' | 'dirt_path' | 'sports_ground' | 'track' | 'water' | 'wood';
 
 export interface TerrainFeature {
