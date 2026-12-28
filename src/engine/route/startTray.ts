@@ -31,7 +31,7 @@ export function swipedSize(size: TraySize, dyPx: number): TraySize {
 /** How far past the middle between two sizes the finger must go before the content switches: a trembling finger switches nothing. */
 const HOLD_SIZE_PX = 20;
 /** A short move steps a size only when it is this quick: a slow pull that stops short goes back to where it was. */
-const FLICK_MS = 300;
+const FLICK_MS = 400;
 /** From this many pixels a touch on the grip is a drag and no longer a tap. */
 export const DRAG_START_PX = 10;
 
