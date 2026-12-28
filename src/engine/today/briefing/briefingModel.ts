@@ -139,6 +139,8 @@ export interface BriefingInput {
   walkRoute?: unknown;
   // Unparsed; absent is the advice.
   runOver?: unknown;
+  // The distance of the race on this day, if a race goal knows it.
+  raceKm?: number;
   // The accepted reductions of the climb. Absent: none.
   ascentAsks?: AscentAsks;
   // No loop on a trek day. Absent: none.
