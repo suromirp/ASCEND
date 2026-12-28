@@ -18,7 +18,7 @@ zo 1 nov · TRAP
 35
 minuten
 Stap een minuut stevig en daarna twee minuten rustig door.
-[button: Stopregels] (aria: Naar de stopregels)
+[button: Wanneer stoppen?]
 
 --- card 2 ---
 [button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)

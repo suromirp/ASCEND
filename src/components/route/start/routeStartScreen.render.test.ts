@@ -351,6 +351,12 @@ const spots = (...list: [string, number, number][]) => list.map(([id, km, climbM
 
 describe('the climb the loop cannot give', () => {
   const offer = { view: { kind: 'offer' as const, from: 200, to: 100, question: 'q', ways: ['Ernaartoe gaan.'] }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() };
+  it('says that no hill was found when the route climbs nothing', () => {
+    show(model(short({ ascent: offer, pickedOutcome: { ok: true as const, proposal: { ...flatLoop, ascentM: 0 } } })));
+    const card = document.querySelector('[data-route-card] [data-said]')!;
+    expect(card.textContent).toContain('Hier is geen helling gevonden voor de 200\u00a0m.');
+    expect(card.textContent).not.toContain('klimt 0 van');
+  });
   it('is one line and the tiles under the numbers, and nothing changes without a tap', () => {
     const m = model(short({ ascent: offer }));
     show(m);

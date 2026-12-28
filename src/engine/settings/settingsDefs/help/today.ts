@@ -120,6 +120,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     lead: 'Je hoort een alarm als een afteltimer afloopt, bijvoorbeeld bij rekken.',
     points: [
       { head: 'Na een training', text: 'een klank als je een training afrondt.' },
+      settingsText.openingSound,
       { head: 'Forge', text: 'het rustsignaal van Forge stel je in bij Forge.' },
     ],
   },

@@ -6,6 +6,7 @@ import { useAppData } from '../../state/AppDataContext';
 import { backupFailedLines, bootStepLine, bootStuckLines, bootWatchStage, type StorageProbe } from '../../engine/core/bootWatch';
 import { BACKUP_BUSY_TEXT, backupOutcomeText } from '../../engine/integrations/manualBackup';
 import { probeStorage } from '../../storage/core/storageProbe';
+import { playOpeningSound } from '../../utils/openingSound';
 import { AscendSplashLogo } from './AscendSplashLogo';
 import { PrimaryButton, SecondaryButton } from './ui';
 
@@ -21,6 +22,9 @@ export function BootScreen({ splash }: { splash: boolean }) {
     const timer = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (splash) void playOpeningSound();
+  }, [splash]);
   const stage = bootWatchStage(now - started);
 
   // Asked again every 15 s once stuck, so that the screen follows when the other ASCEND lets go of the storage.

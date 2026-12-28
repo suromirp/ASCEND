@@ -112,9 +112,9 @@ a pause and planning without a goal.
 - In the evening nothing new goes on today. Whoever places something starts at
   `engine/today/eveningBefore.ts#placementStartDate` (`placeFrom`), never a bare `todayISO()`. The field does nothing by
   itself: search your rule for `>= today`. Missed still turns at midnight.
-- Read the time budget through `engine/week/timeBudget.ts#effectiveTimeBudget` or `timeBudget.ts#planningAvailability`,
-  never from `availability.dailyTimeBudget`, or the setting that turns it off does nothing. Off means `MINUTES_OFF` per
-  day; code that treats a day without budget differently uses `timeBudget.ts#countedBudget`.
+- Read the time budget through `engine/week/timeBudget.ts#effectiveTimeBudget` or `#planningAvailability`, never from
+  `availability.dailyTimeBudget`, or off does nothing. A day without budget (`#countedBudget`) has room only when empty; a
+  long run moves first to a day with the time (`#tooLongFor`).
 - A clash on one day is reported from the side that is still open. With a logged strength session the open training
   carries LEG-SPACING.
 - `repairWeeks` moves nothing heavy or long to a day with a logged training and never moves strength without heavy legs next to
@@ -272,7 +272,7 @@ a pause and planning without a goal.
 - Made short stays (`madeShort.ts`); past goal: `planPassed`.
 - An addition is asked; Liever niet holds per kind (`plannerCard.ts`).
 - The time per training (`sessionCap.ts`) never stretches silently (`sessionCapLine`).
-- A swapped leg day keeps its quiet Saturday by its own mark (`raceBlock`): the test can go.
+- A swapped leg day keeps its quiet Saturday by its mark (`raceBlock`) and never takes your rest day.
 - The preparation of a race (`racePrep.ts`) lies over the race block; its text comes from a simulation. A changed row
   keeps its old kind in `raceEase` after its day: open every day (`raceLeadInDaily.test.ts`).
 - `steadyRuns.ts` moves the run after the long one, by Akkoord; `steady` equal to `from` is a new preparation.

@@ -92,6 +92,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
   const steering = useRef<HTMLDivElement>(null);
   const news = `${said?.line ?? ''}|${model.takeBetter ? 'better' : ''}`;
   const box = useRef<HTMLDivElement>(null);
+  const asks = message === 'climb' || climbWaits;
   useEffect(() => {
     const card = box.current;
     // After the answer, the card as a whole: its last row, Korter and Langer included, never ends under the button.
@@ -104,13 +105,16 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
       const to = cardScroll({ height: at.height, bottom: at.bottom - seen.top }, panel.clientHeight, panel.scrollTop, tile && tile.bottom - seen.top + 4);
       if (to !== panel.scrollTop) panel.scrollTop = to;
     };
-    if (news !== '|') steering.current?.scrollIntoView?.({ block: 'nearest' });
+    // On opening nothing moves: whoever opens the panel came for the choices above the card, and a scroll that
+    // fits the card would cut a row of them in half. A climb question is the exception: its tiles must be in sight.
+    if (news === '|' && !asks) return;
+    steering.current?.scrollIntoView?.({ block: 'nearest' });
     show();
     if (!card || typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(show);
     watch.observe(card);
     return () => watch.disconnect();
-  }, [news]);
+  }, [news, asks]);
   const { target, okStyles, order, other } = model;
   // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
   // warning about the road itself, and a miss without a number, stay as a sentence.

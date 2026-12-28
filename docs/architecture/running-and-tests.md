@@ -27,6 +27,13 @@ kilometre that is worked out from it.
 append-only: added once, tied to the totals it was read for. `runDetailTried` is the fingerprint of totals that gave
 nothing. The verdicts are pure functions in `engine/running/runDetailRules.ts`.
 
+The screen (`src/components/running/runDetail/`) is one page for a beginner and a professional, in layers. The run stays in
+view at the top and folds while you scroll: four numbers, heart rate with the zone the training asked for, pace, height and
+a block per kilometre or lap. A finger over it reads one spot (`runReadout.ts`), a tap picks a block. Below it stand the run
+in three stretches in words (`runStretches.ts`), tiles that open in place (`runTiles.ts`), the comparison with earlier runs
+and the list. What stood open is remembered on the phone only (`useRemembered.ts`). Patterns and advice stand in the tile
+they are about; without that tile they move to the first one, so nothing is lost.
+
 A run of the last 14 days fetches its details when its sheet opens. An older run without kilometres shows
 "Details ophalen", which fetches that one run within 15 seconds (`engine/integrations/detailFetch.ts#detailFetchMode`).
 

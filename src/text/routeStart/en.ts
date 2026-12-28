@@ -116,6 +116,7 @@ export const en: RouteStartText = {
   go: { walk: 'Way there', drive: 'Drive there' },
   backToProposal: 'Back to the proposal',
   climbGives: (got, asked) => `This loop climbs ${got} of ${asked}\u00a0m.`,
+  climbNone: (asked) => `No hill was found here for the ${asked}\u00a0m.`,
   climbHere: 'Here, with less climbing',
   climbInstead: (to) => `Then ${to}\u00a0m of climbing`,
   climbLowered: (to, from) => `For now the training asks ${to}\u00a0m instead of ${from}\u00a0m.`,

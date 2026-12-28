@@ -3,6 +3,7 @@ import { useAppData } from '../../state/AppDataContext';
 import { resolveMotion, type MotionMode } from '../../engine/settings/motionSettings';
 import { MOTION_KEY } from '../../utils/updateFlag';
 import { resolveHaptics } from '../../engine/settings/hapticsSettings';
+import { rememberOpeningSound } from '../../utils/openingSound';
 import { setHapticsEnabled } from '../../utils/haptics';
 
 // `prefers-reduced-motion: reduce` always counts as off. The CSS reads the same mode from `data-motion` on <html>;
@@ -40,6 +41,14 @@ export function useHapticsSetting(): void {
   useLayoutEffect(() => {
     setHapticsEnabled(on);
   }, [on]);
+}
+
+// Kept once the settings are loaded (`ready`), for the next opening screen.
+export function useOpeningSoundSetting(ready: boolean): void {
+  const on = useAppData().settings.introSoundEnabled !== false;
+  useLayoutEffect(() => {
+    if (ready) rememberOpeningSound(on);
+  }, [on, ready]);
 }
 
 // Only at the first appearance. It writes straight into the text through a ref, so there is no render per frame;

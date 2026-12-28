@@ -39,7 +39,7 @@ export function ClimbChoice({ tiles, open, onAccept, onUndo, onLater, onPlace }:
     <div className="flex flex-col gap-1" data-climb-ask="">
       <div className="flex items-center justify-between gap-2">
         <p role="status" className="min-w-0 text-sm leading-snug" style={ink}>
-          {line.kind === 'short' ? text.climbGives(formatNumberNL(line.got, 0), formatNumberNL(line.asked, 0)) : text.climbLowered(metres(line.to), metres(line.from))}
+          {line.kind === 'short' ? (Math.round(line.got) > 0 ? text.climbGives(formatNumberNL(line.got, 0), formatNumberNL(line.asked, 0)) : text.climbNone(formatNumberNL(line.asked, 0))) : text.climbLowered(metres(line.to), metres(line.from))}
         </p>
         {/* 44 px to tap, lower to the eye: the card keeps its buttons above the main button. */}
         {later && <span className="-my-2 flex shrink-0"><TextButton tone="dim" onClick={onLater}>{text.later}</TextButton></span>}

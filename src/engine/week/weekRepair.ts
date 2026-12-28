@@ -14,7 +14,7 @@ import { crowdsOwnNext } from './leaveSpacing';
 import { dayTakes } from './openDays';
 import { templateSport } from '../history/sports';
 import { hasRole } from '../planning/templateRoles';
-import { countedBudget } from './timeBudget';
+import { countedBudget, tooLongFor } from './timeBudget';
 import { lockLevel, freeDaysOfWeek, context, leaveContext, afterGoal, day, validateWeeks } from './weekValidator';
 import type { CheckRule, Finding, CheckInput } from './weekValidator';
 
@@ -209,6 +209,13 @@ export function repairWeeks(input: CheckInput): RepairResult {
     // Its own place in the week first. A test goes where the easy run is.
     const slotDay = input.slotDays?.get(patternSlotOf(subject.templateId));
     if (slotDay) candidates.sort((a, b) => Number(isoWeekday(b) === slotDay) - Number(isoWeekday(a) === slotDay));
+    // A long run or hike goes to a day with the time for it first; a day that is too short only when no other day helps.
+    // A day without a set time has room only when it is empty, as in `dayHasTime`.
+    if (hasRole(t, 'long') || isHike(t.id)) {
+      const long = plannedMinutes ?? subject.plannedMinutes ?? input.minutesOf?.(subject, t) ?? t.durationVariants.full;
+      const short = (d: string) => Number(tooLongFor(input.dailyTimeBudget, weekdayOf(d), long) || !hasRoom(d, subject));
+      candidates.sort((a, b) => short(a) - short(b));
+    }
     // Short for the test or race of `alsoCheck`, so it gets its own length back when that goes.
     const shorter = (s: PlannedSession) => (!plannedMinutes ? s : rule === 'TEST-FRESH' && alsoCheck[0] ? makeShort(s, plannedMinutes, alsoCheck[0], true) : { ...s, plannedMinutes });
     const better = judge([subject.scheduledDate, ...alsoCheck]);

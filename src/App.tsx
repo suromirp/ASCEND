@@ -22,7 +22,7 @@ import { ErrorBoundary } from './components/core/ErrorBoundary';
 import { Icon, type IconName } from './components/core/icons';
 import { useOverlayA11y } from './components/core/useOverlayA11y';
 import { useScrollRestoration } from './components/core/useScrollRestoration';
-import { useHapticsSetting, useMotionAttribute } from './components/core/motion';
+import { useHapticsSetting, useMotionAttribute, useOpeningSoundSetting } from './components/core/motion';
 import { useLanguageSetting } from './components/core/useLanguageSetting';
 import { useExerciseArtPrefetch } from './components/forge/exercises/useExerciseArtPrefetch';
 import { usePlaceTerrainPrefetch } from './components/route/usePlaceTerrainPrefetch';
@@ -186,6 +186,7 @@ function AppShell() {
   useOverlayA11y();
   useMotionAttribute(!loading);
   useHapticsSetting();
+  useOpeningSoundSetting(!loading);
   useExerciseArtPrefetch();
   usePlaceTerrainPrefetch();
   useSkyAttribute();

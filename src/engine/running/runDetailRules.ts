@@ -37,7 +37,7 @@ export const PACING = {
 export const ADVICE_MIN_SEC = 10;
 const ADVICE_STEP_SEC = 5;
 // A block this much slower than the first is a fact (percent).
-const BLOCK_FADE_PCT = 4;
+export const BLOCK_FADE_PCT = 4;
 /** A shorter repeat has no pace (GPS too coarse). */
 export const MIN_REPEAT_M = 400;
 /** Warm-up seen in the series (minutes of running before the test stretch). */

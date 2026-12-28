@@ -254,18 +254,20 @@ export const INVARIANTS = [
       const t = k('run-in-detail');
       if (!t) return [];
       const sec = (x) => x.split(':').map(Number).reduce((a, b) => a * 60 + b, 0);
-      const heading = t.match(/^\d{1,2} \w+ · ([\d,.]+) km · (\d+(?::\d{2}){1,2})$/m);
-      if (!heading) return ['the heading with distance and total time is missing'];
-      const km = Number(heading[1].replace(',', '.'));
+      const heading = t.match(/^\d{1,2} \w+ · (\d+(?::\d{2}){1,2})(?: · \w+)?$/im);
+      const total = t.match(/^([\d,.]+) ?km\n+totaal$/im);
+      if (!heading || !total) return ['the heading with the total time or the total distance is missing'];
+      const km = Number(total[1].replace(',', '.'));
       const out = [];
-      const pace = t.match(/^Tempo\n(\d+:\d{2})\/km$/m);
-      if (pace && km > 0) {
-        const expected = sec(heading[2]) / km;
-        // Pace counts without standing still; the distance in the heading is rounded to two digits.
-        if (Math.abs(sec(pace[1]) - expected) > Math.max(3, expected * 0.015)) out.push(`pace ${pace[1]} per km does not fit ${heading[1]} km in ${heading[2]} (${Math.round(expected)} s per km)`);
+      const pace = t.match(/^(\d+:\d{2}) ?\/km\n+tempo$/im);
+      if (!pace) out.push('the pace at the top is missing');
+      else if (km > 0) {
+        const expected = sec(heading[1]) / km;
+        // Pace counts without standing still; the distance is rounded to two digits.
+        if (Math.abs(sec(pace[1]) - expected) > Math.max(3, expected * 0.015)) out.push(`pace ${pace[1]} per km does not fit ${total[1]} km in ${heading[1]} (${Math.round(expected)} s per km)`);
       }
       const whole = t.match(/Hele run: ([\d,.]+) km in (\d+(?::\d{2}){1,2})/);
-      if (whole && (sec(whole[2]) !== sec(heading[2]) || Math.abs(Number(whole[1].replace(',', '.')) - km) > 0.011)) out.push(`heading says ${heading[1]} km in ${heading[2]}, "Hele run" says ${whole[1]} km in ${whole[2]}`);
+      if (whole && (sec(whole[2]) !== sec(heading[1]) || Math.abs(Number(whole[1].replace(',', '.')) - km) > 0.011)) out.push(`the top says ${total[1]} km in ${heading[1]}, "Hele run" says ${whole[1]} km in ${whole[2]}`);
       return out;
     },
   },

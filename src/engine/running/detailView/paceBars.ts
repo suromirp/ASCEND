@@ -7,96 +7,76 @@ import type { RunKind } from './runKind';
 
 // Pace per kilometre: the bars.
 
-interface PaceBar {
+export interface PaceBar {
   index: number;
-  paceSecKm: number;
-  distanceM: number;
-  // 0 to 1, a faster piece is higher.
+  startM: number;
+  endM: number;
+  /** What stands under it: the kilometre, or the number of the block. Absent for a warm-up, recovery or lap between. */
+  label?: string;
+  /** 0 to 1, a faster piece is higher. */
   height: number;
-  // 0 to 1, width against a whole km.
-  width: number;
-  // A full piece this far off the mean: the amber dot.
-  off?: 'fast' | 'slow';
-  // Part of the best 5 km of a test (mint); the rest is dimmed.
+  hr?: number;
+  /** Part of the best 5 km of a test, or a block; the rest is dimmed. */
   counts: boolean;
-  partial: boolean;
-  // A lap: work or recovery.
-  kind?: 'work' | 'recovery';
 }
 
 export interface PaceBars {
   bars: PaceBar[];
-  /** The pace the bars start at, and the mean as a dotted line. */
-  basePace: number;
-  meanPace: number;
-  /** The mean as a height, 0 to 1. */
-  meanHeight: number;
   by: 'km' | 'lap';
 }
 
+type Bare = Omit<PaceBar, 'height'> & { paceSecKm: number };
+
 const speed = (pace: number) => 1000 / pace;
 
-function barsOf(items: { index: number; paceSecKm: number; distanceM: number; partial: boolean; counts: boolean; kind?: 'work' | 'recovery' }[], by: 'km' | 'lap', meanPace: number): PaceBars | undefined {
+// Room under the slowest bar, rounded to 15 s, so differences show.
+function barsOf(items: Bare[], by: 'km' | 'lap'): PaceBars | undefined {
   if (items.length === 0) return undefined;
   const paces = items.map((i) => i.paceSecKm);
   const slowest = Math.max(...paces);
   const fastest = Math.min(...paces);
-  // Room under the slowest bar, rounded to 15 s, so differences show.
-  const basePace = Math.ceil((slowest + Math.max(15, (slowest - fastest) * 0.35)) / 15) * 15;
-  const lo = speed(basePace);
+  const lo = speed(Math.ceil((slowest + Math.max(15, (slowest - fastest) * 0.35)) / 15) * 15);
   const hi = speed(fastest);
-  const h = (pace: number) => Math.max(0.06, Math.min(1, (speed(pace) - lo) / Math.max(1e-6, hi - lo)));
-  const bars: PaceBar[] = items.map((it) => {
-    const off = it.counts && !it.partial && it.distanceM >= PACING.fullKmM && Math.abs(pct(it.paceSecKm, meanPace)) >= PACING.sagPct ? (it.paceSecKm < meanPace ? 'fast' : 'slow') : undefined;
-    return {
-      index: it.index,
-      paceSecKm: it.paceSecKm,
-      distanceM: it.distanceM,
-      height: h(it.paceSecKm),
-      width: by === 'km' ? Math.max(0.3, Math.min(1, it.distanceM / 1000)) : 1,
-      ...(off && by === 'km' ? { off } : {}),
-      counts: it.counts,
-      partial: it.partial,
-      ...(it.kind ? { kind: it.kind } : {}),
-    };
-  });
-  return { bars, basePace, meanPace, meanHeight: h(meanPace), by };
+  return { by, bars: items.map(({ paceSecKm, ...it }) => ({ ...it, height: Math.max(0.06, Math.min(1, (speed(paceSecKm) - lo) / Math.max(1e-6, hi - lo))) })) };
 }
 
-/** Per km; for repeats per lap. */
-export function paceBars(rd: RunDetail, kind: RunKind): PaceBars | undefined {
-  const meanPace = rd.totalM > 0 ? (rd.movingSec / rd.totalM) * 1000 : 0;
+/** Per km; per lap for blocks and hills. */
+export function paceBars(rd: RunDetail, kind: RunKind, hills = false): PaceBars | undefined {
   const laps = (rd.laps ?? []).filter((l) => isNum(l.paceSecKm));
-  if (kind === 'blocks' && laps.some((l) => l.kind === 'work') && laps.length >= 2) {
+  if ((kind === 'blocks' || hills) && laps.some((l) => l.kind === 'work') && laps.length >= 2) {
+    const work = (rd.laps ?? []).filter((l) => l.kind === 'work');
     return barsOf(
-      laps.map((l) => ({ index: l.index, paceSecKm: l.paceSecKm as number, distanceM: l.distanceM, partial: false, counts: l.kind !== 'recovery', kind: l.kind })),
+      laps.map((l) => ({
+        index: l.index,
+        startM: l.startM,
+        endM: l.endM,
+        ...(l.kind === 'work' ? { label: String(work.indexOf(l) + 1) } : {}),
+        ...(isNum(l.hrAvg) ? { hr: l.hrAvg } : {}),
+        counts: l.kind !== 'recovery',
+        paceSecKm: l.paceSecKm as number,
+      })),
       'lap',
-      meanPace,
     );
   }
   const best = kind === 'test' ? rd.bestFive : undefined;
   return barsOf(
     rd.kms.map((k) => {
       const mid = (k.startM + k.endM) / 2;
-      return { index: k.index, paceSecKm: k.paceSecKm, distanceM: k.distanceM, partial: !!k.partial, counts: best ? mid >= best.startM && mid <= best.endM : true };
+      return {
+        index: k.index,
+        startM: k.startM,
+        endM: k.endM,
+        ...(k.partial ? {} : { label: String(k.index) }),
+        ...(isNum(k.hrAvg) ? { hr: k.hrAvg } : {}),
+        counts: best ? mid >= best.startM && mid <= best.endM : true,
+        paceSecKm: k.paceSecKm,
+      };
     }),
     'km',
-    best ? best.sec / 5 : meanPace,
   );
 }
 
 // One kilometre in words.
-
-/** Pieces for the second line of a row: "klim 14 m", "cadans 172", "stilgestaan 12 s". */
-export function kmChips(km: Pick<RunKm, 'gainM' | 'lossM' | 'cadence' | 'pauseSec' | 'headwindKmh'>): string[] {
-  const out: string[] = [];
-  if ((km.gainM ?? 0) >= 3) out.push(`klim ${Math.round(km.gainM as number)} m`);
-  if ((km.lossM ?? 0) >= 3) out.push(`daling ${Math.round(km.lossM as number)} m`);
-  if (isNum(km.cadence)) out.push(`cadans ${Math.round(km.cadence)}`);
-  if ((km.pauseSec ?? 0) >= 1) out.push(`stilgestaan ${clock(km.pauseSec as number)}`);
-  if (isNum(km.headwindKmh) && Math.abs(km.headwindKmh) >= 5) out.push(`wind ${km.headwindKmh > 0 ? 'tegen' : 'mee'} ${Math.round(Math.abs(km.headwindKmh))} km/u`);
-  return out;
-}
 
 /** What a mean hides inside one km, at most three sentences. */
 export function kmBetween(rd: RunDetail, km: RunKm): string[] {

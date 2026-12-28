@@ -1,76 +1,56 @@
-// The screen "Run in detail", full screen above the log sheet. Everything comes from engine/running/detailView; this file
-// calculates nothing and changes nothing on the log.
+// The screen "Run in detail", full screen above the log sheet. The run itself stays in view at the top and folds while
+// you scroll; below it the run in words, tiles that open in place, and every number. The engine does the calculating.
 
-import { fromFile } from '../../../engine/history/logSource';
-import { activityFileText } from '../../../text/activityFile';
-import { runDetailViews } from '../../../engine/running/runClimb';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SessionLog } from '../../../models/training';
-import type { RunDetail, RunKm, RunLap } from '../../../models/runDetail';
-import { useAppData } from '../../../state/AppDataContext';
-import { useSheetClose } from '../../../utils/useSheetClose';
-import { formatDateNL } from '../../../utils/dates';
-import { formatNumberNL } from '../../../utils/number';
-import { formatPace } from '../../../engine/running/aerobicTrend';
+import { fromFile } from '../../../engine/history/logSource';
+import { minutesText } from '../../../engine/integrations/activityText';
 import { isIndoorLog } from '../../../engine/history/sports';
-import { isStaleRunDetail } from '../../../engine/running/detail/buildRunDetail';
-import { judgmentOptions, testBasisLine, testState } from '../../../engine/running/testJudgment';
-import { clock, distanceLabel } from '../../../engine/running/detailView/detailText';
-import { compareWithSimilar, testHalvesLine, testLayout } from '../../../engine/running/detailView/testCompare';
-import { formKeysOf } from '../../../engine/running/detailView/runFormFacts';
-import { recurringFastStart, runAdvice, runPatterns } from '../../../engine/running/detailView/runPatterns';
-import { headlineStats, runGainTotal } from '../../../engine/running/detailView/headline';
-import {
-  runTotalsOf,
-  heartNote,
-  lapsForList,
-  sourceLine,
-  edgePauseLine,
-  withoutEdgePauses,
-  withPausesHidden,
-} from '../../../engine/running/detailView/detailLines';
-import { kmBetween, kmChips, kmWord, paceBars } from '../../../engine/running/detailView/paceBars';
-import { runKindOf } from '../../../engine/running/detailView/runKind';
-import { runVerdict, testFocusLine } from '../../../engine/running/detailView/runVerdict';
-import { edgePausesFor, ensureOutcomeText, ensureRunDetail, type EnsureOutcome } from '../../../storage/history/activityDetail';
-import type { EdgePauses } from '../../../engine/running/detail/buildRunDetail';
-import { Portal } from '../../core/Portal';
-import { SheetClose } from '../../core/SheetHeader';
-import { TextButton } from '../../core/TextButton';
-import { TestVerdictCard } from '../TestVerdictCard';
-import { Card, Eyebrow, InfoButton, Num, SecondaryButton, Segmented, Stat } from '../../core/ui';
-import { DistanceCharts, PaceBarsChart } from './RunDetailCharts';
-import { profileMapLine } from '../../../engine/route/heightCalibration';
-import { resolveHeightCheckMode } from '../../../engine/route/routeClimbPlan';
-import { AdviceCard, CompareCard, FormCard, PatternsCard, RunDetailInsight } from './RunDetailExtras';
-import { useLegFatigueInputs } from '../../body/useLegFatigueInputs';
-import { useExcludedLogIds } from '../../planning/influence/useExcludedLogIds';
-import { resolveRunInsight } from '../../../engine/running/runInsightSettings';
-import { similarRuns } from '../../../engine/running/runComparison';
-import { mainReason } from '../../../engine/running/insight/insightTopics';
-import { reasonText } from '../../../engine/running/insight/runInsight';
-import { painReports } from '../../../engine/body/pain';
-import { ExplainSheet, PieceSheet } from './RunDetailSheets';
+import { clock } from '../../../engine/running/detailView/detailText';
+import { edgePauseLine, heartNote, sourceLine } from '../../../engine/running/detailView/detailLines';
+import { pieceOf, spotAt } from '../../../engine/running/detailView/runPieces';
+import { runReadout, type ReadSubject } from '../../../engine/running/detailView/runReadout';
 import { readsInsight } from '../../../engine/running/meaningCard';
+import { judgmentOptions, testState } from '../../../engine/running/testJudgment';
+import { useAppData } from '../../../state/AppDataContext';
+import { runDetailText } from '../../../text/runDetail';
+import { formatDateNL } from '../../../utils/dates';
+import { isNum } from '../../../utils/guards';
+import { useSheetClose } from '../../../utils/useSheetClose';
+import { Portal } from '../../core/Portal';
+import { Card } from '../../core/ui';
+import { TestVerdictCard } from '../TestVerdictCard';
 import { useDetailsOn } from '../useRunInsight';
+import { RunCompare } from './RunCompare';
+import { RunDetailInsight } from './RunDetailInsight';
+import { RunEmpty } from './RunEmpty';
+import { graphSize, type ExtraLine } from './graphSize';
+import { RunGraph } from './RunGraph';
+import { RunPieceList, type PieceKind } from './RunPieceList';
+import { RunStretchCards } from './RunStretchCards';
+import { RunTileGrid } from './RunTileGrid';
+import { LineChips, Readout, RunTop } from './RunTop';
+import { useElementSize } from './useElementSize';
+import { useRemembered } from './useRemembered';
+import { useRunDetailView, type RunDetailView } from './useRunDetailView';
 
 const dim = { color: 'var(--color-ink-dim)' };
-const ink = { color: 'var(--color-ink)' };
-// A long run shows its first kilometres and the rest on a tap.
-const LIST_FIRST = 12;
-const LIST_LONG_KM = 30;
+const text = runDetailText;
+// The graph folds slower than you scroll, so the page below never runs into it.
+const FOLD_PER_PX = 0.8;
+// The row with the extra lines, in pixels; it folds away too.
+const CHIPS = 56;
 
-interface Piece { kind: 'km' | 'lap'; index: number }
+interface Choice { kind: PieceKind | 'stretch'; index: number }
 
 export function RunDetailScreen({ logId, templateName, onClose }: { logId: string; templateName: string; onClose: () => void }) {
-  const { sessionLogs, templates, settings, refresh } = useAppData();
+  const { sessionLogs } = useAppData();
   const { closing, requestClose } = useSheetClose(onClose, 200);
   const log = sessionLogs.find((l) => l.id === logId);
   // A log deleted while this is open closes the screen.
   useEffect(() => {
     if (!log) onClose();
   }, [log, onClose]);
-  const [scrolled, setScrolled] = useState(false);
 
   return (
     <Portal>
@@ -78,407 +58,175 @@ export function RunDetailScreen({ logId, templateName, onClose }: { logId: strin
         className={`fixed inset-0 z-[70] overflow-y-auto ${closing ? 'animate-fade-out' : 'animate-fade-in'}`}
         style={{ background: 'var(--color-bg)' }}
         role="dialog"
-        aria-label="Run in detail"
+        aria-label={text.screen}
         // useOverlayA11y lets Escape click the top layer; without this backdrop click Escape did nothing here.
         onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
       >
-        <div className="mx-auto max-w-md px-4 pb-16">
-          <div
-            className="sticky top-0 z-10 -mx-4 border-b px-4 pb-2 pt-[max(4px,env(safe-area-inset-top))]"
-            style={{ background: 'var(--color-bg)', borderColor: scrolled ? 'var(--color-card-border)' : 'transparent' }}
-          >
-            <div className="flex h-11 items-center">
-              <div className="min-w-0 flex-1"><Eyebrow>Run in detail</Eyebrow></div>
-              <SheetClose onClose={requestClose} className="-mr-3" />
-            </div>
-            <h1 className="font-display text-2xl leading-tight" style={ink}>{templateName}</h1>
-            {log && <HeaderLine log={log} />}
-          </div>
-          {log && <Body log={log} templates={templates} settings={settings} refresh={refresh} onClose={requestClose} />}
+        <div className="mx-auto max-w-md pb-16">
+          {log && <Page log={log} title={templateName} onClose={requestClose} />}
         </div>
       </div>
     </Portal>
   );
 }
 
-function HeaderLine({ log }: { log: SessionLog }) {
-  const d = log.cardioData ?? log.outdoorData;
-  const rd = log.runDetail;
-  const totals = rd ? runTotalsOf(log, rd) : undefined;
-  const km = totals ? totals.km : d?.distanceKm;
-  const parts = [
-    formatDateNL(log.completedDate),
-    km !== undefined ? `${formatNumberNL(km, 2)} km` : undefined,
-    totals ? clock(totals.sec) : `${log.durationMinutes} min`,
-    isIndoorLog(log) ? 'Loopband' : undefined,
-  ].filter(Boolean);
-  return <p className="mt-0.5 font-sans text-sm tabular-nums" style={dim}>{parts.join(' · ')}</p>;
+function Page({ log, title, onClose }: { log: SessionLog; title: string; onClose: () => void }) {
+  const view = useRunDetailView(log);
+  const eyebrow = [formatDateNL(log.completedDate), view ? clock(view.totals.sec) : minutesText(log.durationMinutes), isIndoorLog(log) ? text.treadmill : undefined].filter(Boolean).join(' · ');
+  if (!view) return <RunEmpty log={log} eyebrow={eyebrow} title={title} onBack={onClose} />;
+  return <Filled log={log} view={view} eyebrow={eyebrow} title={title} onClose={onClose} />;
 }
 
-type AppSettings = ReturnType<typeof useAppData>['settings'];
-type Templates = ReturnType<typeof useAppData>['templates'];
+function Filled({ log, view, eyebrow, title, onClose }: { log: SessionLog; view: RunDetailView; eyebrow: string; title: string; onClose: () => void }) {
+  const { has, toggle } = useRemembered();
+  const [choice, setChoice] = useState<Choice | null>(null);
+  // Who has once chosen a block knows what the blocks are; the line about them stays until the next visit.
+  const [explain] = useState(() => !has('knows'));
+  const pick = useCallback((kind: Choice['kind'], index: number) => {
+    if (!has('knows')) toggle('knows');
+    setChoice((now) => (now?.kind === kind && now.index === index ? null : { kind, index }));
+  }, [has, toggle]);
+  return (
+    <>
+      <FoldingRun view={view} eyebrow={eyebrow} title={title} choice={choice} onPick={pick} has={has} toggle={toggle} onClose={onClose} />
+      <Below log={log} view={view} explain={explain} choice={choice} onPick={pick} has={has} toggle={toggle} />
+    </>
+  );
+}
 
-function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog; templates: Templates; settings: AppSettings; refresh: () => Promise<void> | void; onClose: () => void }) {
-  const { sessionLogs, program } = useAppData();
-  const legs = useLegFatigueInputs();
-  const excluded = useExcludedLogIds();
-  const screen = resolveRunInsight(settings.runInsight);
-  // The stored detail with a pause before the start or after the end set apart (a copy). Edges come from the
-  // series; until read every stop waits, so a long tail never flashes as standing still.
-  const logId = log.id;
-  const runDetail = log.runDetail;
-  const trimmed = !!log.trim;
-  const [edges, setEdges] = useState<{ for: RunDetail; value: EdgePauses | undefined } | undefined>();
+interface Shared {
+  view: RunDetailView;
+  choice: Choice | null;
+  onPick: (kind: Choice['kind'], index: number) => void;
+  has: (key: string) => boolean;
+  toggle: (key: string) => void;
+}
+
+// Scrolling and a finger over the graph change only this part, so the page below is not drawn again with every step.
+function FoldingRun({ view, eyebrow, title, choice, onPick, has, toggle, onClose }: Shared & { eyebrow: string; title: string; onClose: () => void }) {
+  const { settings } = useAppData();
+  const hr = settings.heartRate;
+  const { rd, bars, laps, stretches } = view;
+  const [spot, setSpot] = useState<number | null>(null);
+
+  const extras = (['cadence', 'powerW'] as const).filter((key) => (key !== 'cadence' || view.cadenceOn) && (rd.line[key] ?? []).some(isNum));
+  const lanes = extras.filter((key) => has(`line.${key}`));
+  const chips = extras.length > 0 && has('lines');
+
+  // The full height of the top keeps its place in the page, so nothing below jumps while it folds.
+  const [measure, , headHeight] = useElementSize();
+  const size = graphSize(lanes.length);
+  const chipsFull = chips ? CHIPS : 0;
+  const folds = size.fold + chipsFull;
+  const end = Math.ceil(folds / FOLD_PER_PX);
+  const place = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(0);
   useEffect(() => {
-    if (!runDetail) return;
-    let live = true;
-    void edgePausesFor({ id: logId, runDetail, trim: trimmed }).then((value) => { if (live) setEdges({ for: runDetail, value }); });
-    return () => { live = false; };
-  }, [logId, runDetail, trimmed]);
-  const edgesRead = !!runDetail && edges?.for === runDetail;
-  // Climb per km scaled to the one number of the run (runClimb.ts). Display only: `rd` for numbers on screen,
-  // `rules` (stored km) for every verdict with a limit on own climb.
-  const shown = useMemo(() => {
-    if (!runDetail) return undefined;
-    const s = edgesRead ? withoutEdgePauses(runDetail, edges?.value) : { rd: withPausesHidden(runDetail), edge: { headSec: 0, tailSec: 0 } };
-    const v = runDetailViews(log, s.rd);
-    return { ...s, rules: v.rules, rd: v.shown };
-  }, [runDetail, edgesRead, edges, log]);
-  const rd = shown?.rd;
-  const rules = shown?.rules;
-  const mapLine = useMemo(() => (rd ? profileMapLine(log, log.runDetail?.line.distM, rd.line, resolveHeightCheckMode(settings.routeHeightCheck)) : undefined), [rd, log, settings.routeHeightCheck]);
-  const d = log.cardioData ?? log.outdoorData;
-  const stale = !!rd && isStaleRunDetail(rd, d?.distanceKm ?? 0, d?.durationMinutes || log.durationMinutes);
-  const kind = runKindOf(log, templates);
-  const indoor = isIndoorLog(log);
-  const file = fromFile(log);
-  const coverage = log.detail?.quality.heartRateCoveragePct;
-  const isTest = kind === 'test';
-  const tstate = useMemo(() => (isTest ? testState(sessionLogs, judgmentOptions(settings, templates), log.id) : undefined), [isTest, sessionLogs, settings, templates, log.id]);
-  const detailsOn = useDetailsOn();
-  const askTop = tstate?.standing === 'pending' || tstate?.standing === 'held';
+    const page = place.current?.closest('[role=dialog]');
+    if (!page) return;
+    // Past the end nothing folds any more, so the value stays and nothing is drawn.
+    const read = () => setScrolled(Math.max(0, Math.min(end, page.scrollTop)));
+    read();
+    page.addEventListener('scroll', read, { passive: true });
+    return () => page.removeEventListener('scroll', read);
+  }, [end]);
+  const fold = Math.min(1, (scrolled * FOLD_PER_PX) / folds);
 
-  const verdict = useMemo(() => (rules ? runVerdict(rules, kind) : undefined), [rules, kind]);
-  const stats = useMemo(() => (rd ? headlineStats(rd, kind, runTotalsOf(log, rd)) : []), [rd, kind, log]);
-  const bars = useMemo(() => (rd ? paceBars(rd, kind) : undefined), [rd, kind]);
-  const layout = useMemo(() => (rd && isTest ? testLayout(rd) : undefined), [rd, isTest]);
-  const laps = rd ? lapsForList(rd) : [];
-  // Only what the run has and what is switched on.
-  const formKeys = useMemo(() => (rules ? formKeysOf(rules, screen.detail.form) : []), [rules, screen.detail.form]);
-  const patterns = useMemo(() => {
-    if (!rules || !screen.detail.patterns) return undefined;
-    const recurring = kind === 'test' || kind === 'race' || kind === 'blocks' ? recurringFastStart(sessionLogs, templates, log) : undefined;
-    return runPatterns(rules, { kind, indoor, recurring, played: { conditions: log.detail?.conditions } });
-  }, [rules, screen.detail.patterns, kind, indoor, sessionLogs, templates, log]);
-  const compare = useMemo(() => {
-    if (!rules) return undefined;
-    const c = similarRuns(log, { logs: sessionLogs, templates, program, hr: settings.heartRate, legs, chestStrap: screen.chestStrap, excludedLogIds: excluded });
-    const others = c.logs.flatMap((l) => (l.runDetail ? [l.runDetail] : []));
-    const result = c.enough ? compareWithSimilar(rules, others) : undefined;
-    const reason = mainReason(c.reasons);
-    return { result, reason: reason ? reasonText(reason, 'runs') : undefined };
-  }, [rules, log, sessionLogs, templates, program, settings.heartRate, legs, screen.chestStrap, excluded]);
-  const advice = useMemo(
-    () => (rules && screen.detail.advice ? runAdvice(rules, kind, { pain: painReports(log).length > 0, feltWorse: log.subjectiveFeel === 'worse', indoor }) : undefined),
-    [rules, screen.detail.advice, kind, log, indoor],
-  );
-  const meanPace = rd && rd.totalM > 0 ? (rd.movingSec / rd.totalM) * 1000 : 0;
-
-  const [selected, setSelected] = useState<number | null>(null);
-  const [cursor, setCursor] = useState<number | null>(null);
-  const [mode, setMode] = useState<'km' | 'lap'>(bars?.by === 'lap' ? 'lap' : 'km');
-  const [open, setOpen] = useState<Piece | null>(null);
-  const [info, setInfo] = useState<'bars' | null>(null);
-  const [showAll, setShowAll] = useState(false);
-
-  // Fetching kilometres for a run without them: time limit and visible outcome.
-  const [fetching, setFetching] = useState(false);
-  const [outcome, setOutcome] = useState<EnsureOutcome | undefined>();
-  async function fetchNow() {
-    if (fetching) return;
-    setFetching(true);
-    setOutcome(undefined);
-    const r = await ensureRunDetail(log.id, { timeoutMs: 15_000, manual: true });
-    setOutcome(r);
-    setFetching(false);
-    if (r === 'added') await refresh();
+  // The row of lines folds away while you scroll, so a tap down the page first goes back to where you can see it.
+  function openLines() {
+    const folded = fold > 0.5;
+    if (folded) place.current?.closest('[role=dialog]')?.scrollTo({ top: 0 });
+    if (!folded || !chips) toggle('lines');
   }
 
-  if (!rd || !rules) {
-    const pace = d?.distanceKm ? (log.durationMinutes * 60) / d.distanceKm : undefined;
-    const text = outcome ? ensureOutcomeText(outcome, true) : undefined;
-    return (
-      <div className="mt-3 flex flex-col gap-3">
-        <Card texture>
-          <Eyebrow tone="var(--color-ink-dim)">Hoe de loop liep</Eyebrow>
-          <div className="mt-3 grid grid-cols-3 gap-3">
-            <Stat label="Tijd" value={`${log.durationMinutes}`} unit="min" />
-            {d?.distanceKm !== undefined && <Stat label="Afstand" value={formatNumberNL(d.distanceKm, 2)} unit="km" />}
-            {pace !== undefined && <Stat label="Tempo" value={formatPace(pace)} unit="/km" />}
-          </div>
-          <p className="mt-3 text-sm leading-snug" style={dim}>
-            {fetching ? 'Details ophalen…' : file ? activityFileText.detail.again : text ?? 'Kilometer na kilometer komt van je horloge.'}
-          </p>
-          {log.externalId && !file && !fetching && outcome !== 'off' && outcome !== 'no-link' && (
-            <div className="mt-1"><TextButton onClick={() => void fetchNow()}>{outcome === 'failed' || outcome === 'timeout' ? 'Opnieuw proberen' : 'Details ophalen'}</TextButton></div>
-          )}
-          {!log.externalId && <p className="mt-1 text-xs" style={dim}>Koppel je horloge bij Instellingen, Lijf en horloge.</p>}
-        </Card>
-        <SecondaryButton onClick={onClose}>Begrepen</SecondaryButton>
-      </div>
-    );
-  }
-
-  const kmOf = (i: number): RunKm | undefined => rd.kms.find((k) => k.index === i);
-  const lapOf = (i: number): RunLap | undefined => laps.find((l) => l.index === i);
-  const barLabel = (i: number) => {
-    if (bars?.by === 'lap') {
-      const l = lapOf(i);
-      return l ? `Ronde ${i}: ${l.paceSecKm ? `${formatPace(l.paceSecKm)} per km` : clock(l.sec)}${l.hrAvg ? `, hartslag ${Math.round(l.hrAvg)}` : ''}` : '';
+  const subject = useMemo((): ReadSubject => {
+    if (spot !== null) return { kind: 'spot', spot: spotAt(rd.line, spot), sec: rd.line.timeSec[spot] };
+    if (choice?.kind === 'stretch' && stretches[choice.index]) return { kind: 'piece', piece: stretches[choice.index], label: text.read.piece, timed: stretches[choice.index].timed };
+    if (choice?.kind === 'km') {
+      const k = rd.kms.find((x) => x.index === choice.index);
+      if (k) return { kind: 'piece', piece: pieceOf(k), label: text.read.km, ...(k.partial ? {} : { name: `km ${k.index}` }) };
     }
-    const k = kmOf(i);
-    return k ? `Km ${i}${k.partial ? ` (${distanceLabel(k.distanceM)})` : ''}: ${formatPace(k.paceSecKm)} per km${k.hrAvg ? `, hartslag ${Math.round(k.hrAvg)}` : ''}` : '';
-  };
-  const selectedBand = (() => {
-    if (selected === null) return undefined;
-    const p = bars?.by === 'lap' ? lapOf(selected) : kmOf(selected);
-    return p ? { startM: p.startM, endM: p.endM } : undefined;
-  })();
-  const best = isTest && rd.bestFive ? { startM: rd.bestFive.startM, endM: rd.bestFive.endM } : undefined;
-  const hrNote = heartNote(rd, coverage);
-  const focusLine = testFocusLine(rules, kind);
-  const edgeLine = shown ? edgePauseLine(shown.edge) : undefined;
-  const listKms = rd.kms.length > LIST_LONG_KM && !showAll ? rd.kms.slice(0, LIST_FIRST) : rd.kms;
-  const testCard = isTest && tstate ? <Card><TestVerdictCard logId={log.id} /></Card> : null;
+    if (choice?.kind === 'lap') {
+      const l = laps.find((x) => x.index === choice.index);
+      const name = bars?.by === 'lap' ? bars.bars.find((b) => b.index === choice.index)?.label : undefined;
+      const word = l?.kind === 'work' ? (view.hills ? text.read.hill : text.read.work) : l?.kind === 'recovery' ? text.read.recovery : text.read.lap;
+      if (l) return { kind: 'piece', piece: pieceOf(l), label: word, ...(name ? { name } : {}) };
+    }
+    return { kind: 'whole', totals: view.totals };
+  }, [spot, choice, rd, stretches, laps, bars, view.hills, view.totals]);
+  const range = subject.kind === 'piece' ? { startM: subject.piece.startM, endM: subject.piece.endM } : undefined;
 
   return (
-    <div className="mt-3 flex flex-col gap-3">
-      {stale && <p className="text-sm leading-snug" style={dim}>De loop is gecorrigeerd bij intervals.icu. De kilometers hieronder horen bij de vorige getallen. Ze worden opnieuw gelezen.</p>}
-
-      <Card texture>
-        <Eyebrow tone="var(--color-ink-dim)">Hoe de loop liep</Eyebrow>
-        {verdict && (
-          <>
-            <p className="mt-2 font-display text-2xl leading-tight" style={ink}>{verdict.word}</p>
-            <p className="mt-1 text-sm leading-snug" style={ink}>{verdict.sentence}</p>
-          </>
-        )}
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          {stats.map((s) => (
-            <div key={s.key} className="min-w-0">
-              <Stat label={s.label} value={s.value} unit={s.unit} />
-              <p className="mt-1 text-xs leading-snug" style={dim}>{s.note}</p>
+    <>
+      <div ref={place} className="sticky top-0 z-10 h-0">
+        <div className="absolute inset-x-0 top-0">
+          <RunTop measure={measure} eyebrow={eyebrow} title={title} onBack={onClose} onLines={extras.length > 0 ? openLines : undefined} linesOpen={chips}>
+            <Readout cells={runReadout(rd, subject, hr)} chosen={subject.kind !== 'whole'} />
+          </RunTop>
+          {chips && (
+            <div className="overflow-hidden" style={{ height: CHIPS * (1 - fold), opacity: 1 - fold, background: 'var(--color-bg)' }} inert={fold > 0.5}>
+              <LineChips options={[...extras]} on={lanes} onToggle={(key: ExtraLine) => toggle(`line.${key}`)} />
             </div>
-          ))}
+          )}
+          <RunGraph rd={rd} bars={bars} band={view.band} best={view.best} range={range} spot={spot} lanes={lanes} fold={fold} hr={hr} onSpot={setSpot} onPick={(i) => onPick(bars?.by ?? 'km', i)} />
+          <div className="pointer-events-none h-3.5" style={{ background: 'linear-gradient(var(--color-bg), transparent)' }} aria-hidden="true" />
         </div>
-        {focusLine && <p className="mt-3 text-xs leading-snug" style={dim}>{focusLine}</p>}
-        {isTest && tstate && !askTop && <p className={`${focusLine ? 'mt-1' : 'mt-3'} text-xs`} style={dim}>{testBasisLine(tstate.result)}</p>}
-      </Card>
-
-      {/* The open question of a test. */}
-      {askTop && testCard}
-
-      {/* The insight of this run. */}
-      {readsInsight(log, detailsOn) && <RunDetailInsight logId={log.id} />}
-
-      {/* How the test was built up. */}
-      {layout && (
-        <Card>
-          <Eyebrow tone="var(--color-ink-dim)">Zo was je test opgebouwd</Eyebrow>
-          <div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
-            <span style={{ width: `${layout.warmFrac * 100}%`, background: 'var(--color-track)' }} />
-            <span style={{ width: `${layout.bestFrac * 100}%`, background: 'var(--color-action)' }} />
-            <span style={{ width: `${layout.coolFrac * 100}%`, background: 'var(--color-track)' }} />
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
-            <div className="min-w-0">
-              <p className="text-xs" style={dim}>Inlopen</p>
-              <p className="font-sans tabular-nums" style={ink}>{distanceLabel(layout.warm.m)}</p>
-              <p className="font-sans text-xs tabular-nums" style={dim}>in {clock(layout.warm.sec)}</p>
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs" style={{ color: 'var(--color-action)' }}>Beste 5 km</p>
-              <p className="font-sans tabular-nums" style={ink}>{clock(layout.best.sec)}</p>
-              <p className="font-sans text-xs tabular-nums" style={dim}>{formatPace(layout.best.sec / 5)} per km</p>
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs" style={dim}>Uitlopen</p>
-              <p className="font-sans tabular-nums" style={ink}>{distanceLabel(layout.cool.m)}</p>
-              <p className="font-sans text-xs tabular-nums" style={dim}>in {clock(layout.cool.sec)}</p>
-            </div>
-          </div>
-          <p className="mt-3 text-sm leading-snug" style={dim}>Je test telt met alleen het stuk in het midden. Inlopen en uitlopen tellen niet mee.</p>
-          {testHalvesLine(layout.halves) && <p className="mt-2 font-sans text-sm tabular-nums leading-snug" style={ink}>{testHalvesLine(layout.halves)}</p>}
-        </Card>
-      )}
-
-      {/* Pace per kilometre. */}
-      {bars && rd.kms.length >= 2 ? (
-        <Card>
-          <div className="flex items-center justify-between gap-2">
-            <Eyebrow tone="var(--color-ink-dim)">{bars.by === 'lap' ? 'Tempo per ronde' : 'Tempo per kilometer'}</Eyebrow>
-            <InfoButton onClick={() => setInfo('bars')} label="Over tempo per kilometer" />
-          </div>
-          <div className="mt-2">
-            <PaceBarsChart bars={bars} selected={selected} onSelect={(i) => { setSelected(i); if (bars.by === 'lap') setMode('lap'); }} label={barLabel} />
-          </div>
-        </Card>
-      ) : (
-        <Card>
-          <Eyebrow tone="var(--color-ink-dim)">Tempo per kilometer</Eyebrow>
-          <p className="mt-2 text-sm" style={dim}>Te kort voor een verdeling.</p>
-        </Card>
-      )}
-
-      {/* Over the distance. */}
-      <Card>
-        <Eyebrow tone="var(--color-ink-dim)">Over de afstand</Eyebrow>
-        <div className="mt-2">
-          <DistanceCharts line={rd.line} best={best} selectedKm={selectedBand} hr={settings.heartRate} gainM={runGainTotal(rd)} cursor={cursor} onCursor={setCursor} mapLine={mapLine} />
-        </div>
-        {hrNote && <p className="mt-2 text-xs leading-snug" style={dim}>{hrNote}</p>}
-        {rd.pauseSec > 0 && <p className="mt-1 font-sans text-xs tabular-nums" style={dim}>Je stond samen {clock(rd.pauseSec)} stil; dat telt niet mee in je tempo.</p>}
-        {edgeLine && <p className="mt-1 font-sans text-xs tabular-nums" style={dim}>{edgeLine}</p>}
-      </Card>
-
-      {/* Per kilometre and per lap. */}
-      <Card>
-        {laps.length > 0 ? (
-          <Segmented
-            tall
-            label="Lijst"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'km', label: 'Per kilometer' },
-              { value: 'lap', label: 'Per ronde' },
-            ]}
-          />
-        ) : (
-          <Eyebrow tone="var(--color-ink-dim)">Per kilometer</Eyebrow>
-        )}
-        <div className="mt-2 flex flex-col">
-          {mode === 'lap' && laps.length > 0
-            ? laps.map((l) => (
-                <PieceRow
-                  key={l.index}
-                  number={l.index}
-                  main={l.paceSecKm ? `${formatPace(l.paceSecKm)} /km` : clock(l.sec)}
-                  time={`${distanceLabel(l.distanceM)} · ${clock(l.sec)}`}
-                  hr={l.hrAvg}
-                  chips={[l.kind === 'work' ? 'werk' : l.kind === 'recovery' ? 'herstel' : undefined, l.label, ...kmChips(l)].filter((x): x is string => !!x)}
-                  barFrac={undefined}
-                  dimmed={l.kind === 'recovery'}
-                  selected={selected === l.index && bars?.by === 'lap'}
-                  onClick={() => { setSelected(l.index); setOpen({ kind: 'lap', index: l.index }); }}
-                />
-              ))
-            : listKms.map((k) => (
-                <PieceRow
-                  key={k.index}
-                  number={k.index}
-                  main={`${formatPace(k.paceSecKm)} /km`}
-                  time={k.partial ? `${distanceLabel(k.distanceM)} in ${clock(k.sec)}` : (k.pauseSec ?? 0) >= 1 ? `${clock(k.sec + (k.pauseSec ?? 0))} met stilstaan` : undefined}
-                  hr={k.hrAvg}
-                  chips={kmChips(k)}
-                  barFrac={Math.min(...rd.kms.map((x) => x.paceSecKm)) / k.paceSecKm}
-                  dimmed={!!best && !((k.startM + k.endM) / 2 >= best.startM && (k.startM + k.endM) / 2 <= best.endM)}
-                  selected={selected === k.index && bars?.by !== 'lap'}
-                  onClick={() => { setSelected(k.index); setOpen({ kind: 'km', index: k.index }); }}
-                />
-              ))}
-        </div>
-        {mode === 'km' && rd.kms.length > LIST_LONG_KM && !showAll && (
-          <div className="mt-1"><TextButton onClick={() => setShowAll(true)}>Alle {rd.kms.length} kilometer tonen</TextButton></div>
-        )}
-      </Card>
-
-      {/* Form, patterns, comparison and advice. */}
-      {formKeys.length > 0 && <FormCard rd={rules ?? rd} keys={formKeys} />}
-      {patterns && <PatternsCard patterns={patterns} />}
-      {compare && <CompareCard rd={rules ?? rd} comparison={compare.result} reason={compare.reason} />}
-      {advice && <AdviceCard advice={advice} />}
-
-      {/* Without an open question, at the bottom. */}
-      {!askTop && testCard}
-
-      {/* Footer. */}
-      <p className="text-xs leading-snug" style={dim}>{indoor ? `${sourceLine(undefined, file)} Op een loopband komen afstand en tempo van de band of je pols.` : sourceLine(coverage, file)}</p>
-      <SecondaryButton onClick={onClose}>Begrepen</SecondaryButton>
-
-      {open && (() => {
-        const list = open.kind === 'km' ? rd.kms : laps;
-        const at = list.findIndex((p) => p.index === open.index);
-        const piece = list[at];
-        if (!piece) return null;
-        const go = (step: number) => {
-          const next = list[at + step];
-          if (next) { setOpen({ kind: open.kind, index: next.index }); setSelected(next.index); }
-        };
-        return (
-          <PieceSheet
-            key={`${open.kind}-${open.index}`}
-            piece={piece}
-            kind={open.kind}
-            word={open.kind === 'km' ? kmWord(piece as RunKm, meanPace) : undefined}
-            between={open.kind === 'km' ? kmBetween(rd, piece as RunKm) : []}
-            onPrev={at > 0 ? () => go(-1) : undefined}
-            onNext={at < list.length - 1 ? () => go(1) : undefined}
-            onClose={() => setOpen(null)}
-          />
-        );
-      })()}
-      {info === 'bars' && (
-        <ExplainSheet
-          eyebrow="Tempo per kilometer"
-          title="Wat je ziet"
-          onClose={() => setInfo(null)}
-          points={[
-            { head: 'Een staaf', text: 'is een kilometer, of bij een training met blokken een ronde. Hoger is sneller.' },
-            { head: 'De basis', text: 'is niet nul maar iets onder je traagste kilometer. Zo zie je de verschillen.' },
-            { head: 'Uitgerekend', text: 'uit de gemeten afstand en tijd, zonder de tijd dat je stilstond.' },
-            { head: 'De laatste', text: 'is vaak korter dan een kilometer. Die staaf is smaller en het tempo staat er per kilometer bij.' },
-            { head: 'Een amber stip', text: 'staat bij een kilometer die meer dan 5 procent van je gemiddelde af lag. Eén kilometer schommelt door de gps al zo\'n 3 procent.' },
-          ]}
-        />
-      )}
-    </div>
+      </div>
+      <div style={{ height: headHeight + chipsFull + size.full }} aria-hidden="true" />
+    </>
   );
 }
 
-function PieceRow({ number, main, time, hr, chips, barFrac, dimmed, selected, onClick }: {
-  number: number;
-  main: string;
-  time?: string;
-  hr?: number;
-  chips: string[];
-  barFrac: number | undefined;
-  dimmed: boolean;
-  selected: boolean;
-  onClick: () => void;
-}) {
+function Below({ log, view, explain, choice, onPick, has, toggle }: Shared & { log: SessionLog; explain: boolean }) {
+  const { sessionLogs, settings, templates } = useAppData();
+  const hr = settings.heartRate;
+  const { rd, bars, kind } = view;
+  const isTest = kind === 'test';
+  const test = useMemo(() => (isTest ? testState(sessionLogs, judgmentOptions(settings, templates), log.id) : undefined), [isTest, sessionLogs, settings, templates, log.id]);
+  // The open question of a test comes first; once answered it moves to the end.
+  const asks = test?.standing === 'pending' || test?.standing === 'held';
+  const testCard = test ? <Card><TestVerdictCard logId={log.id} /></Card> : null;
+  const detailsOn = useDetailsOn();
+  const coverage = log.detail?.quality.heartRateCoveragePct;
+  const zoned = !!bars && bars.bars.some((b) => b.hr !== undefined) && !!(hr?.lthr || hr?.maxHr);
+  const notes = [
+    heartNote(rd, coverage),
+    rd.pauseSec > 0 ? text.note.stopped(clock(rd.pauseSec)) : undefined,
+    edgePauseLine(view.edge),
+    `${sourceLine(view.indoor ? undefined : coverage, fromFile(log))}${view.indoor ? ` ${text.note.indoor}` : ''}`,
+  ].filter((n): n is string => !!n);
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-sheet-from
-      aria-pressed={selected}
-      className="flex min-h-[56px] w-full flex-col justify-center gap-1 border-t py-2 text-left first:border-t-0 active:bg-black/20"
-      style={{ borderColor: 'var(--color-card-border)', opacity: dimmed ? 0.6 : 1 }}
-    >
-      <span className="flex w-full items-baseline gap-3 font-sans tabular-nums">
-        <span className="w-6 shrink-0 text-sm" style={{ color: selected ? 'var(--color-action)' : 'var(--color-ink-dim)' }}>{number}</span>
-        <span className="min-w-0 flex-1 text-base font-semibold" style={ink}>{main}</span>
-        {time && <span className="shrink-0 text-sm" style={dim}>{time}</span>}
-        {hr !== undefined && <span className="w-16 shrink-0 text-right text-sm" style={dim}><Num>{Math.round(hr)}</Num> <span className="text-xs">bpm</span></span>}
-      </span>
-      {barFrac !== undefined && (
-        <span className="ml-9 block h-1 rounded-full" style={{ background: 'var(--color-track)' }} aria-hidden="true">
-          <span className="block h-1 rounded-full" style={{ width: `${Math.round(barFrac * 100)}%`, background: 'var(--color-action)' }} />
-        </span>
+    <div className="flex flex-col gap-3 px-4 pt-3">
+      {view.stale && <p className="text-sm leading-snug" style={dim}>{text.note.corrected}</p>}
+      {view.verdict.tone === 'measure' && (
+        <Card>
+          <p className="text-base font-semibold" style={{ color: 'var(--color-warning)' }}>{view.verdict.word}</p>
+          <p className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{view.verdict.sentence}</p>
+        </Card>
       )}
-      {chips.length > 0 && <span className="ml-9 block text-xs leading-snug" style={dim}>{chips.join(' · ')}</span>}
-    </button>
+      {asks && testCard}
+      {explain && bars && <p className="text-xs leading-snug" style={dim}>{(zoned ? text.legend : text.legendNoZone)[bars.by]}</p>}
+      {view.stretches.length > 0
+        ? <RunStretchCards stretches={view.stretches} bars={bars?.bars ?? []} hr={hr} selected={choice?.kind === 'stretch' ? choice.index : undefined} onSelect={(i) => onPick('stretch', i)} />
+        : view.verdict.tone === 'short' && <p className="text-sm leading-snug" style={dim}>{text.note.short}</p>}
+      <RunTileGrid tiles={view.tiles} isOpen={(key) => has(`tile.${key}`)} onToggle={(key) => toggle(`tile.${key}`)} rd={view.rules} line={rd.line} formKeys={view.formKeys} mapLine={view.mapLine} advice={view.advice} />
+      <RunCompare rd={view.rules} comparison={view.compare.result} reason={view.compare.reason} test={isTest} open={has('compare')} onToggle={() => toggle('compare')} />
+      {readsInsight(log, detailsOn) && <RunDetailInsight logId={log.id} />}
+      <RunPieceList
+        rd={rd}
+        laps={view.laps}
+        first={bars?.by ?? 'km'}
+        hr={hr}
+        open={has('list')}
+        onToggle={() => toggle('list')}
+        selected={choice && choice.kind !== 'stretch' ? { kind: choice.kind, index: choice.index } : undefined}
+        onSelect={onPick}
+      />
+      {!asks && testCard}
+      <div className="flex flex-col gap-1 pt-1">
+        {notes.map((n) => <p key={n} className="font-sans text-xs leading-snug tabular-nums" style={dim}>{n}</p>)}
+      </div>
+    </div>
   );
 }

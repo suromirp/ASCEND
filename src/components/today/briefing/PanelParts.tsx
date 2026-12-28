@@ -242,11 +242,12 @@ export function OfferTile({ icon, title, children, decline, accept, onDecline, o
   );
 }
 
-/** The stop rules, always in full; the button above the panel scrolls to this block. */
+/** The stop rules, always in full. The button above the panel opens the same ones in a sheet: only scrolling here
+ * looked like nothing happened when this card was almost in view. */
 export function StopTile({ signals }: { signals: string[] }) {
   if (signals.length === 0) return null;
   return (
-    <div data-panel-block="stop" tabIndex={-1} className={`${CARD} outline-none`} style={cardLook}>
+    <div data-panel-block="stop" className={CARD} style={cardLook}>
       <span className="flex items-center gap-2">
         <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--color-warning)' }} />
         <Eyebrow tone="var(--color-ink-dim)">{BRIEFING_TEXT.stop}</Eyebrow>

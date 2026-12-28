@@ -20,7 +20,7 @@ import { BEFORE_TEST_DAYS, findingKey, repairWeeks } from './weekRepair';
 import { capitalize } from '../../utils/capitalize';
 import { planNoGymFix } from '../forge/exercises/noGymGuard';
 import { plannedMinutesOf, withFixedMinutesOf } from '../planning/substitutions';
-import { countedBudget } from './timeBudget';
+import { countedBudget, tooLongFor } from './timeBudget';
 import { ownLength } from './madeShort';
 import { dayTakes } from './openDays';
 import { inDutch } from '../../text/language';
@@ -137,6 +137,9 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
       .filter((d) => d !== s.scheduledDate && d >= (input.placeFrom ?? input.today) && (!input.goalDay || d < input.goalDay) && !(input.raceDays ?? []).includes(d) && isoWeekday(d) !== input.restDay && dayTakes(d, templateOf(s)) && !heavyBeforeFixedRace(templateOf(s), d, input.sessions))
       .sort((a, b) => Math.abs(Date.parse(a) - Date.parse(s.scheduledDate)) - Math.abs(Date.parse(b) - Date.parse(s.scheduledDate)) || a.localeCompare(b));
     if (far) days.reverse();
+    // As in the week check: a long run or hike to a day with the time for it first.
+    const t = templateOf(s);
+    if (t && (hasRole(t, 'long') || t.type === 'hiking')) days.sort((a, b) => Number(tooLongFor(input.dailyTimeBudget, weekdayOf(a), minutesOf(s))) - Number(tooLongFor(input.dailyTimeBudget, weekdayOf(b), minutesOf(s))));
     for (const d of days) {
       const change: Change = { id, from: s.scheduledDate, to: d };
       if (improves([change])) return [change];

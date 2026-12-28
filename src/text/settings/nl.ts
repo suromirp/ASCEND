@@ -29,6 +29,7 @@ export const nl = {
       { head: 'Uit', text: 'geen vraag. Zo een loop telt niet mee in je tempo bij zone 2.' },
     ],
   },
+  openingSound: { head: 'Bij het openen', text: 'in de Android-app klinkt één keer per dag zacht een hoorn bij het logo. Staat je telefoon op stil of niet storen, of speelt er muziek, dan hoor je niets.' },
   aboveMissionPlan: { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
   darkAfterSunset: 'Donker na zonsondergang',
   darkFrom: (from: string) => `Donker ${from}`,

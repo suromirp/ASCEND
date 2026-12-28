@@ -255,10 +255,12 @@ export function applyRaceBlocks(
   kept?: ReadonlyMap<string, string>,
   // The trainings you did.
   done?: ReadonlySet<string | undefined>,
+  // From 1 (Monday) to 7: a leg day that makes room for a test does not go there.
+  restDay?: number,
 ): RaceBlockChanges {
   const known = new Set(templates.map((t) => t.id));
   const plain = open.map((s) => withoutEase(s, known));
-  const changes = raceBlockChanges(plain, blocks, templates, newId, program, all ?? open, after, today, lapsed, kept, done);
+  const changes = raceBlockChanges(plain, blocks, templates, newId, program, all ?? open, after, today, lapsed, kept, done, restDay);
   const update = new Map(changes.update.map((u) => [u.id, u]));
   const gone = new Set(changes.remove.map((r) => r.id));
   open.forEach((s, i) => {
@@ -279,7 +281,7 @@ function raceBlockChanges(
   everything: PlannedSession[],
   after?: readonly AfterGoalWindow[],
   today?: string,
-  lapsed?: ReadonlySet<string>, kept?: ReadonlyMap<string, string>, done?: ReadonlySet<string | undefined>,
+  lapsed?: ReadonlySet<string>, kept?: ReadonlyMap<string, string>, done?: ReadonlySet<string | undefined>, restDay?: number,
 ): RaceBlockChanges {
   const byId = new Map(templates.map((t) => [t.id, t]));
   if (!byId.has(TEMPO_TEMPLATE_ID) || !byId.has(RACE_TEMPLATE_ID) || !byId.has(TEST_TEMPLATE_ID)) return { update: [], add: [], remove: [] };
@@ -444,6 +446,6 @@ function raceBlockChanges(
   const openIds = new Set(open.map((s) => s.id));
   const past = everything.filter((s) => !openIds.has(s.id));
   restoreLegSwaps(open, update, byId, gone, new Set(trainingBlocks(blocks).map((b) => b.raceWeek)), past, today, lapsed);
-  swapLegsBeforeHardRuns(open, update, byId, gone, past, today, done);
+  swapLegsBeforeHardRuns(open, update, byId, gone, past, today, done, restDay);
   return { update: [...update.values()], add, remove };
 }

@@ -238,7 +238,7 @@ function onePass(all: PlannedSession[], own: PlannedSession[], ctx: PlanPassCont
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const open = current.filter((s) => s.scheduledDate >= ctx.today && !logged.has(s.id) && s.status !== 'skipped');
     const kept = new Map(open.flatMap((s) => { const from = movedFrom(s, ctx.stoodOn); return from ? [[s.id, from] as const] : []; }));
-    const race = applyRaceBlocks(open, ctx.blocks, ctx.templates, ctx.newId, ctx.program, current, ctx.afterGoals, ctx.today, lapsed, kept, logged);
+    const race = applyRaceBlocks(open, ctx.blocks, ctx.templates, ctx.newId, ctx.program, current, ctx.afterGoals, ctx.today, lapsed, kept, logged, ctx.restDay);
     const updated = new Map(race.update.map((u) => [u.id, u]));
     const gone = new Set(race.remove.map((r) => r.id));
     const afterRace = [...current.filter((s) => !gone.has(s.id)).map((s) => updated.get(s.id) ?? s), ...race.add];

@@ -23,7 +23,7 @@ The look of ASCEND: colours, type, buttons, icons, voice and motion, and the tok
   tabs it is mint.
 - Contour lines (`topo-texture`, `.topo-mission`) are mint at very low opacity. Only the mission card has them, one per
   screen, and they are never a page background (`ascend-admin/docs/decisions/2026-11-29-rule-3-two-card-styles.md`).
-  Seven screens still break this rule through the `texture` option of `Card`: RunDetailScreen, Etappes, Knowledge,
+  Six screens still break this rule through the `texture` option of `Card`: Etappes, Knowledge,
   PackList, SoloOnTrail, Journey and TrainingSpots. Do not add another one.
 
 ## The sky
@@ -72,6 +72,11 @@ becomes the light card by itself. The setting "Lucht bovenaan" gives a dark sky 
   icon is in `public/`, the small sign is `AppMark` (ring and ridge only). The opening screen is `AscendSplashLogo` and
   `AscendAnimatedLogo`, with only the tokens `--color-logo-*`. It builds up from glow to word and then moves quietly while
   it is in view; Rustig draws it briefly, Uit shows the end state at once.
+- The opening screen sounds only in the Android app (`src/utils/openingSound.ts`): once a day, together with the logo, soft,
+  the last chord as the path reaches the summit. Never at a tap, never late, never in a browser, and silent when the phone
+  is silent, on do not disturb, in a call or already playing something. In Rustig and Uit the logo is done sooner and the
+  sound ends over Vandaag, because Beweging is about what moves. The setting Geluid turns it off. Source and licence of the
+  recording: `public/sounds/opening/SOURCE.md`. A new sound is made from recorded instruments, not computed tones.
 
 ## Voice
 

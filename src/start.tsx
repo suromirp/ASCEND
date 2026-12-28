@@ -8,6 +8,8 @@ import { installBackLayers } from './utils/backLayers'
 import { installSheetOrigin } from './utils/sheetGrowDom'
 import { installStorageLifecycle } from './storage/core/lifecycle'
 import { deviceShell } from './integrations/deviceShell'
+import { prepareOpeningSound } from './utils/openingSound'
+import { SHOW_SPLASH } from './utils/updateFlag'
 
 // Before anything touches IndexedDB: when out of view or frozen this window starts no transactions and finishes
 // open ones, so it never holds storage against another ASCEND window.
@@ -30,6 +32,9 @@ installSheetOrigin()
 // In the Android app: status bar in the colour of the sky and the native splash makes way for the app's own. Does
 // nothing in the browser.
 deviceShell().start?.()
+
+// Only when the opening screen comes, which is once a day.
+if (SHOW_SPLASH) prepareOpeningSound()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

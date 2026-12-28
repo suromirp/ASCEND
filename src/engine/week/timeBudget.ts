@@ -41,6 +41,12 @@ export function countedBudget(map: Partial<Record<Weekday, DailyTimeBudget>> | u
   return isMinutesOff(b) ? undefined : b;
 }
 
+/** Whether this many minutes is more than that day has. A day without a counted budget is never too short. */
+export function tooLongFor(map: Partial<Record<Weekday, DailyTimeBudget>> | undefined, weekday: Weekday, minutes: number): boolean {
+  const b = countedBudget(map, weekday);
+  return !!b && minutes > (b.hardMaximumMinutes ?? b.preferredMinutes + b.softFlexMinutes);
+}
+
 /** Whether any day has a real budget, for texts that ask you to set the time. */
 export function hasCountedBudget(map: Partial<Record<Weekday, DailyTimeBudget>> | undefined): boolean {
   return Object.values(map ?? {}).some((b) => !isMinutesOff(b));

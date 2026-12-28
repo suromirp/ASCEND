@@ -15,7 +15,7 @@ const HEIGHT: Record<TraySize, string> = { strip: '', half: 'h-[min(28rem,58vh)]
 
 export function StartTray({ size, onSize, children, footer, over = false }: { size: TraySize; onSize: (next: TraySize) => void; children?: ReactNode; footer?: ReactNode; over?: boolean }) {
   // Where the finger went down, how high the panel was then, and whether this touch already moved it: then lifting is no tap.
-  const drag = useRef<{ y: number; height: number; rest: Record<TraySize, number>; from: TraySize; y0: number; dy: number; moved: boolean } | undefined>(undefined);
+  const drag = useRef<{ y: number; height: number; rest: Record<TraySize, number>; from: TraySize; y0: number; dy: number; moved: boolean; at: number } | undefined>(undefined);
   const body = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   // How high the strip was when last seen: the lowest the panel goes under a finger.
@@ -33,7 +33,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
     const half = Math.min(28 * rem, 0.58 * vh);
     if (size === 'strip' && height > 0) stripHeight.current = height;
     const rest = { strip: stripHeight.current ?? Math.min(half, 5.5 * rem), half, open: Math.min(36 * rem, 0.72 * vh) };
-    drag.current = { y: e.clientY, height, rest, from: size, y0: e.clientY, dy: 0, moved: false };
+    drag.current = { y: e.clientY, height, rest, from: size, y0: e.clientY, dy: 0, moved: false, at: e.timeStamp };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLButtonElement>) => {
@@ -68,10 +68,10 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
     setHeld(undefined);
   };
   // Let go: the panel rests at the size it shows.
-  const up = () => {
+  const up = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (d?.moved) {
-      const next = releasedSize(d.from, size, d.dy);
+      const next = releasedSize(d.from, size, d.dy, e.timeStamp - d.at);
       if (next !== size) {
         haptics.tap();
         onSize(next);

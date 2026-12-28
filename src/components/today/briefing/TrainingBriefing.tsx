@@ -29,6 +29,7 @@ import { Eyebrow, InfoButton, PrimaryButton, SecondaryButton } from '../../core/
 import { SheetRow, SheetRows } from '../../core/SheetRows';
 import { TextButton } from '../../core/TextButton';
 import { Icon } from '../../core/icons';
+import { StopSignals } from '../SessionHeader';
 import { TodaySheet } from '../yourDay/TodaySheet';
 import { TrainingGuideSheet } from '../TrainingGuideSheet';
 import { spotsPageFor } from '../../../engine/route/trainingSpots';
@@ -172,7 +173,7 @@ export function TrainingBriefing({
   const [changing, setChanging] = useState(false);
   const [saveState, setSaveState] = useState<'busy' | 'failed' | undefined>();
   const showSaved = !!saved && !changing;
-  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'why' | 'how' | undefined>();
+  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'why' | 'how' | 'stop' | undefined>();
   // Your own way: no map and no search for this kind of training. A route you kept with this one training still stands.
   const ownWay = useWithoutRoute(template.id);
   // Not while you look for a route: looking leaves the stored choice alone, only taking a route ends it (`takeRoute`).
@@ -433,7 +434,7 @@ export function TrainingBriefing({
   const indoor = view.map.kind === 'place' && !resultMode;
   const weatherRow = rows.find((r) => r.id === 'weather');
   const weather = weatherRow && !indoor && <WeatherChips row={weatherRow} outside={view.outside} onOpen={() => openRow(weatherRow)} />;
-  const toStop = () => panel?.show('stop');
+  const toStop = () => setSheet('stop');
   const hasStop = view.stopSignals.length > 0;
   // The place where the route starts, once there is a search; before that the way to choose how you go.
   const startName = showSaved ? text.changeRoute : searchOn ? startCards.find((c) => c.chosen)?.name : undefined;
@@ -569,6 +570,9 @@ export function TrainingBriefing({
         <TodaySheet eyebrow={template.name} title="Zo doe je het" onClose={() => setSheet(undefined)}>
           <StepList plan={plan} />
         </TodaySheet>
+      )}
+      {sheet === 'stop' && (
+        <TodaySheet eyebrow={template.name} title={BRIEFING_TEXT.stop} onClose={() => setSheet(undefined)}><StopSignals signals={view.stopSignals} quiet /></TodaySheet>
       )}
       {sheet === 'zones' && heart.zones && (
         <ZonesSheet eyebrow={template.name} guide={heart.zones} {...(heart.paceNote ? { note: heart.paceNote } : {})} onSettings={() => { const r = jumpRoute('lichaam', { jumpTo: 'hartslag' }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />
