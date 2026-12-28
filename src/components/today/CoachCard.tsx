@@ -32,11 +32,6 @@ const KIND: Record<AdviceTrigger, { label: string; color: string; warn?: boolean
     color: 'var(--color-warning)',
     icon: <path d="M4 16a8 8 0 1 1 16 0M12 16l4-5M4 16h2M18 16h2" />,
   },
-  session_too_light: {
-    label: 'Kan meer',
-    color: 'var(--color-status)',
-    icon: <path d="M3 18l6-6 4 4 8-8M15 8h6v6" />,
-  },
   injury_active: {
     label: 'Blessure',
     warn: true,
