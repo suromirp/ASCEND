@@ -8,8 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../../data/defaultProgram';
 import { strengthBlockText } from '../../../text/strengthBlock';
 import type { StoredStrengthProgram } from '../../../engine/forge/program/strengthProgramStore';
-import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
-import type { PlannedSession, SessionTemplate } from '../../../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
 
 const { templates, program } = buildDefaultProgramData();
 const template: SessionTemplate = {
@@ -26,13 +25,13 @@ const guest: SessionTemplate = { ...template, id: 'tpl_kb_blok_1_2', name: 'Bove
 interface Model { quickRir: boolean; learnStands: boolean; program?: StoredStrengthProgram }
 let settings: { strengthModel: Model; forgeLayout: string };
 let plannedSessions: PlannedSession[] = [];
-let strategies: Partial<StrengthProgramStrategy>[] = [];
+let sessionLogs: Partial<SessionLog>[] = [];
 let show: () => void = () => undefined;
 const updateSettings = async (patch: Partial<typeof settings>) => { settings = { ...settings, ...patch }; show(); };
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({
-    settings, updateSettings, strengthExternal: false, program, templates: [template, guest], plannedSessions, sessionLogs: [], injuryNotes: [], trainingGoals: [], goalMilestones: [],
-    strengthProgramStrategies: strategies, templateById: new Map([[template.id, template], [guest.id, guest]]), refresh: async () => undefined,
+    settings, updateSettings, strengthExternal: false, program, templates: [template, guest], plannedSessions, sessionLogs, injuryNotes: [], trainingGoals: [], goalMilestones: [],
+    strengthProgramStrategies: [], templateById: new Map([[template.id, template], [guest.id, guest]]), refresh: async () => undefined,
     leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
   }),
 }));
@@ -54,7 +53,7 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'animate').mockReturnValue({ cancel: () => undefined } as Animation);
   localStorage.clear();
   plannedSessions = [];
-  strategies = [];
+  sessionLogs = [];
   settings = { strengthModel: { quickRir: false, learnStands: false }, forgeLayout: 'lijst' };
 });
 afterEach(() => {
@@ -96,7 +95,7 @@ describe('the order on the training screen', () => {
     expect(names()).toEqual([PRESS, BENCH, PULL]);
   });
   it('says once above the training that the order is new, also after a reload', async () => {
-    strategies = [{ id: 'blok', status: 'active', createdAt: '2026-10-01T10:00:00.000Z', startDate: '2026-10-05', sessionTemplateIds: [template.id], splitType: 'upper_lower' }];
+    sessionLogs = [{ id: 'l1', templateId: template.id, type: 'strength', completedDate: '2026-10-06', completedAt: '2026-10-06T18:00:00.000Z', variant: 'full', durationMinutes: 50 }];
     const view = open();
     expect(document.body.textContent).toContain(strengthBlockText.orderChanged);
     await tickFirst();

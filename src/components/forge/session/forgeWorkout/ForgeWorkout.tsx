@@ -310,7 +310,7 @@ function ForgeWorkoutInner({
   const calibration = calibrationProposal({ calSlot, calState, setCalState, setCalLater, setCalAccepted, workout, setWorkout, forgeLog, setForgeLog, begin, templateId: template.id, plannedSessionId, scheduledDate, initialVariant, onClose, navigate });
   // Only when the merge holds now.
   const mergeLine = mergeHostLine(plannedSessions.find((s) => s.id === plannedSessionId), plannedSessions, mergedGuests, (id) => templates.find((t) => t.id === id)?.name);
-  const orderLine = orderNotice({ given: capped.slots.map((s) => s.id), order, block: strategy, templateId: template.id, templates, logs: sessionLogs });
+  const orderLine = useMemo(() => orderNotice({ given: capped.slots.map((s) => s.id), order, templateId: template.id, templates, logs: sessionLogs }), [capped.slots, order, template.id, templates, sessionLogs]);
   const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={lightStop} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: rampFullLabel(rampFullSets) } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} mergeLine={mergeLine} orderLine={orderLine} />;
   // The advice is there once per kind, at the first exercise that needs it.
   const adviceSlots = new Set<string>();
