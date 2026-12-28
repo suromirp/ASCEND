@@ -209,6 +209,10 @@ Decisions: `ascend-admin/docs/decisions/2026-11-09-pace-stable-pieces.md`,
 `ascend-admin/docs/decisions/2026-11-30-flat-stretch-smoothed-pace.md`,
 `ascend-admin/docs/decisions/2026-12-21-one-short-hard-stretch.md`.
 
+`easyAim.ts` decides what leads on the zone card of the Briefing: heart rate as long as that line says nothing, then the
+measured pace. It is for zone 2 only, never for a recovery run (zone 1) or a done training. The watch, the length of a
+route and the pace of a guided run do not read it.
+
 ## Easy run verdict
 An easy run is too hard when more than 55 percent of it lies above the top of zone 2 plus the margin, or when it felt like
 RPE 7 or more. Above the top but within the margin is near the limit. The margin is 3 beats by advice and widens with a low
