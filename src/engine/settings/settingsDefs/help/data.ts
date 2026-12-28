@@ -45,7 +45,7 @@ export const DATA_HELP: Record<string, SettingsHelp> = {
       { head: 'Waarvoor', text: 'het weer op je plek, en op een tochtdag hoeveel kilometer je nog hebt tot het eind van je etappe.' },
       { head: 'Toestemming', text: 'je telefoon of browser vraagt die pas als je dit aanzet. Lukt het niet binnen tien seconden, dan blijft dit uit en zie je waarom.' },
       { head: 'Wat blijft', text: 'het weer bewaart je plek afgerond op ongeveer een kilometer. Je plek op een etappe verdwijnt als je de app sluit. Geen route, geen spoor. Uit: het weer blijft op de laatste plek.' },
-      { head: 'Een lus zoeken', text: 'staat hier los van en vraagt bij Waar je nu bent zelf om je plek. Wat daarbij de deur uit gaat, staat bij Route voorstellen.' },
+      { head: 'Een route zoeken', text: 'staat hier los van en vraagt bij Waar je nu bent zelf om je plek. Wat daarbij de deur uit gaat, staat bij Route voorstellen.' },
     ],
   },
   'ruimte-app': {

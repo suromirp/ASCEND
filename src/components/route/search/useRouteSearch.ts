@@ -87,7 +87,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const [here, setHere] = useState<{ attempt: number; found: StartLocation } | undefined>();
   // The map could not draw this search, so rows do not name the colours of the lines.
   const [noMapKey, setNoMapKey] = useState<string | undefined>();
-  // "Andere lus": the chosen variant (one search key), whether it is searching and the failure
+  // "Andere route": the chosen variant (one search key), whether it is searching and the failure
   // line.
   const [variant, setVariant] = useState<ShownVariant | undefined>();
   // Point picking belongs to one search key; a new search clears it.
@@ -248,7 +248,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   useEffect(() => {
     if (closing) locateStop.current.abort();
   }, [closing]);
-  // Closing also stops a running "Andere lus" search.
+  // Closing also stops a running "Andere route" search.
   useEffect(() => {
     if (closing) otherStop.current?.abort();
   }, [closing]);
@@ -337,7 +337,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   };
   const reverse = () => {
     if (!picked) return;
-    // With an "Andere lus" variant, "Andere kant op" reverses that one, so there is one loop on
+    // With an "Andere route" variant, "Andere kant op" reverses that one, so there is one loop on
     // the map.
     if (variant?.key === key && variant.style === picked) showOther({ ...variant, proposal: renotedProposal(reverseLoop(variant.proposal), target, rawPlans?.found) });
     else dispatch({ type: 'reverse', base: adjustBase, style: picked });

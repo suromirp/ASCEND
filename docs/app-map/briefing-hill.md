@@ -14,7 +14,7 @@ zo 1 nov · BERGOP
 
 --- card 1 ---
 [notice]
-Een lus begint bij je plaats. Die heb je nog niet gekozen.
+Een route begint bij je plaats. Die heb je nog niet gekozen.
 [button: Kies je plaats]
 [label: Wat je loopt]
 35

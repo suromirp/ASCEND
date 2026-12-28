@@ -29,7 +29,7 @@ const proposal = (points: RoutePoint[], over: Partial<RouteProposal> = {}): Rout
 
 describe('Langer and Korter', () => {
   it('a loop that drops below 1 km with Korter: do not search, one line why', () => {
-    expect(stepDistance(1.4, 0, 'shorter')).toEqual({ ok: false, line: `Korter kan niet: een lus is minstens ${MIN_LOOP_KM} km.` });
+    expect(stepDistance(1.4, 0, 'shorter')).toEqual({ ok: false, line: `Korter kan niet: een route is minstens ${MIN_LOOP_KM} km.` });
     // 1.5 km minus a half is exactly 1 km, which is allowed; once more is not.
     const once = stepDistance(1.5, 0, 'shorter');
     expect(once).toEqual({ ok: true, deltaKm: -0.5 });
@@ -136,7 +136,7 @@ describe('avoiding a stretch', () => {
     expect(simple.ok).toBe(false);
     // Without the avoided stretch there is a loop.
     expect((await proposeAdventure({ start: START, target, terrain }, onlyPath)).ok).toBe(true);
-    expect(adjustFailLine('avoid', 'failed')).toBe('Om dit stuk ligt geen andere weg. De lus blijft zoals hij was.');
+    expect(adjustFailLine('avoid', 'failed')).toBe('Om dit stuk ligt geen andere weg. De route blijft zoals hij was.');
   });
 
   it('the route planner gets the circles, and a loop around them does count', async () => {
@@ -164,10 +164,10 @@ describe('what was adjusted', () => {
   it('one line, empty without adjusting; offline says the reason', () => {
     expect(isAdjusted(NO_ADJUST)).toBe(false);
     expect(adjustSummary(NO_ADJUST, { distanceKm: 10, ascentM: 0 }, 'adventure')).toBe('');
-    expect(adjustSummary({ deltaKm: 1, avoid: [{ lat: 0, lon: 0, radiusM: 60 }], reversed: ['adventure'] }, { distanceKm: 10, ascentM: 0 }, 'adventure')).toBe('Bijgestuurd: langer, gezocht op 11 km, andere kant op. Deze lus gaat om het stuk heen dat je koos.');
+    expect(adjustSummary({ deltaKm: 1, avoid: [{ lat: 0, lon: 0, radiusM: 60 }], reversed: ['adventure'] }, { distanceKm: 10, ascentM: 0 }, 'adventure')).toBe('Bijgestuurd: langer, gezocht op 11 km, andere kant op. Deze route gaat om het stuk heen dat je koos.');
     // A run on time says the time, because longer than the loop you saw can be shorter than the training.
     expect(adjustSummary({ deltaKm: -0.5, avoid: [], reversed: [] }, { distanceKm: 6, ascentM: 0, run: { paceSecKm: 360, flatKm: 6, minutes: 36 } }, 'simple')).toBe('Bijgestuurd: gezocht op 33 minuten.');
-    expect(adjustFailLine('longer', 'offline')).toBe('Zonder netwerk kan de lus niet bijgestuurd worden. De lus blijft zoals hij was.');
+    expect(adjustFailLine('longer', 'offline')).toBe('Zonder netwerk kan de route niet bijgestuurd worden. De route blijft zoals hij was.');
   });
 });
 
@@ -184,8 +184,8 @@ describe('after searching an adjustment', () => {
     expect(settleAdjust('avoid', 'adventure', plans(false, true))).toEqual({ keep: true });
   });
   it('the adjusted loop did not arrive (the only path), or there was no network: back, with the reason', () => {
-    expect(settleAdjust('avoid', 'adventure', plans(true, false))).toEqual({ keep: false, line: 'Om dit stuk ligt geen andere weg. De lus blijft zoals hij was.' });
-    expect(settleAdjust('shorter', 'simple', { kind: 'offline' })).toEqual({ keep: false, line: 'Zonder netwerk kan de lus niet bijgestuurd worden. De lus blijft zoals hij was.' });
+    expect(settleAdjust('avoid', 'adventure', plans(true, false))).toEqual({ keep: false, line: 'Om dit stuk ligt geen andere weg. De route blijft zoals hij was.' });
+    expect(settleAdjust('shorter', 'simple', { kind: 'offline' })).toEqual({ keep: false, line: 'Zonder netwerk kan de route niet bijgestuurd worden. De route blijft zoals hij was.' });
     expect(settleAdjust('longer', 'simple', { kind: 'timeout' }).keep).toBe(false);
   });
 });

@@ -146,7 +146,7 @@ describe('before there is a loop', () => {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
   });
-  it('later than tomorrow: no search by itself, but Zoek een lus, also when the first question was never answered', () => {
+  it('later than tomorrow: no search by itself, but Zoek een route, also when the first question was never answered', () => {
     for (const stage of ['searching', 'first-question'] as const) {
       const html = render(model({ stage, ...NO_LOOP }), { date: addDays(TODAY, 4) });
       expect(html).toContain(`>${routeWayText.briefing.search}<`);
@@ -214,7 +214,7 @@ describe('the advice for a training with climb', () => {
   });
   it('do it here: the numbers in the line', () => {
     const html = render(model(), { advice: { kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 } as PlaceAdvice });
-    expect(html).toContain('Doe het hier: je lus haalt 280 m, je training vraagt 300.');
+    expect(html).toContain('Doe het hier: je route haalt 280 m, je training vraagt 300.');
     expect(html).toContain(LOOP_MAP);
   });
   it('while searching the advice line keeps its place, and the bar says what happens', () => {

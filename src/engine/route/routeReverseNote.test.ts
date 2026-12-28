@@ -21,7 +21,7 @@ describe('a reversed loop recalculates its amber line', () => {
   it('the notice in one direction disappears or changes in the other, with the climbing of the reversed loop', () => {
     const p = climbing();
     const notice = ascentNotice(p, target);
-    expect(notice).toBe('Deze lus stijgt 90 m; de training vraagt 200 m.');
+    expect(notice).toBe('Deze route stijgt 90 m; de training vraagt 200 m.');
     const back = reverseProposal({ ...p, notice });
     // Without recounting the old line with the old number stays.
     expect(back.notice).toBe(notice);
@@ -29,7 +29,7 @@ describe('a reversed loop recalculates its amber line', () => {
     expect(renoted.ascentM).toBeLessThan(90);
     expect(renoted.notice).toBe(ascentNotice(renoted, target));
     expect(renoted.notice).not.toBe(notice);
-    expect(renoted.notice).toContain(`Deze lus stijgt ${Math.round(renoted.ascentM / 10) * 10} m`);
+    expect(renoted.notice).toContain(`Deze route stijgt ${Math.round(renoted.ascentM / 10) * 10} m`);
   });
 
   it('a notice that no longer applies disappears, and the reversed reversed loop gets the old line back', () => {

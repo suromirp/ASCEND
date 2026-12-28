@@ -294,8 +294,8 @@ describe('one thing once', () => {
   it('after "Andere route" one line and one button', () => {
     const onStay = vi.fn();
     const kept = { route: { style: 'adventure', points: [{ lat: 1, lon: 1 }, { lat: 1.1, lon: 1 }], distanceM: 3000, ascentM: 0 }, changing: true, onOther: () => undefined, onStay, onRemove: async () => true };
-    show(model({ other: { available: false, busy: false, failLine: '', note: 'Een andere lus.', pick: vi.fn() } as never }), { kept });
-    expect(said()).not.toContain('Een andere lus.');
+    show(model({ other: { available: false, busy: false, failLine: '', note: 'Een andere route.', pick: vi.fn() } as never }), { kept });
+    expect(said()).not.toContain('Een andere route.');
     expect(said()).toContain('Je bewaarde route blijft staan');
     act(() => button('Annuleren')!.click());
     expect(onStay).toHaveBeenCalledOnce();
@@ -355,7 +355,7 @@ describe('the climb the loop cannot give', () => {
     const m = model(short({ ascent: offer }));
     show(m);
     const card = document.querySelector('[data-route-card] [data-said]')!;
-    expect(card.textContent).toContain('Deze lus klimt 100 van de 200\u00a0m.');
+    expect(card.textContent).toContain('Deze route klimt 100 van de 200\u00a0m.');
     expect(card.textContent).toContain('Hier, met minder klimmenDan 100\u00a0m klimmen');
     expect(said()).not.toContain('Ernaartoe gaan.');
     expect([offer.accept, offer.later, offer.undo, m.pickStart].every((f) => (f as ReturnType<typeof vi.fn>).mock.calls.length === 0)).toBe(true);
@@ -403,7 +403,7 @@ describe('the climb the loop cannot give', () => {
     guide.spots = [];
   });
   it('stays in the card after an answer to a tap, never loose under it', () => {
-    show(model(short({ adjustFail: 'Geen kortere lus gevonden. De lus blijft zoals hij was.', ascent: { view: { kind: 'offer', question: 'q', from: 200, to: 100 }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() } as never })));
+    show(model(short({ adjustFail: 'Geen kortere route gevonden. De route blijft zoals hij was.', ascent: { view: { kind: 'offer', question: 'q', from: 200, to: 100 }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() } as never })));
     openPanel();
     const asks = [...document.querySelectorAll('[data-climb-ask]')];
     expect(asks).toHaveLength(1);
@@ -527,7 +527,7 @@ describe('a tap on the map', () => {
     show(model({ other: other as never, avoidStretch, resetAdjust, adjust: { deltaKm: 0, avoid: [{ lat: 50.005, lon: 5, radiusM: 150 }], reversed: [] }, adjustLine: 'Bijgestuurd: 1 stuk vermeden.' }));
     expect(mapProps.last?.piece).toBeDefined();
     expect(mapProps.last?.pieceAvoided).toBe(true);
-    expect(document.querySelector('[data-route-card] [data-said]')!.textContent).toContain('Deze lus gaat om het stuk heen dat je koos.');
+    expect(document.querySelector('[data-route-card] [data-said]')!.textContent).toContain('Deze route gaat om het stuk heen dat je koos.');
     act(() => button('Terug naar het voorstel')!.click());
     expect(resetAdjust).toHaveBeenCalled();
   });
@@ -589,7 +589,7 @@ describe('no loop, or one kind of loop', () => {
     expect(document.querySelector('[data-route-card]')!.textContent).toContain('Heen en weer kan hier niet.');
   });
   it('says by the wishes why one kind is missing, when the card says something else', () => {
-    show(model({ plans, startLine: 'De lus begint bij de brug.' }));
+    show(model({ plans, startLine: 'De route begint bij de brug.' }));
     act(() => (document.querySelector('[data-tray-size] > button') as HTMLButtonElement).click());
     expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Heen en weer kan hier niet.');
   });

@@ -114,7 +114,7 @@ export interface EveningInput {
   easyPace?: PaceRange;
   // For the pack of a hike at your own climbing pace.
   bodyKg?: number;
-  // The setting "Lus mag langer zijn", unparsed; absent is the advice.
+  // The setting "Route mag langer zijn", unparsed; absent is the advice.
   runOver?: unknown;
   // The accepted reductions of the climb; absent means none.
   ascentAsks?: AscentAsks;
@@ -353,7 +353,7 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
       const ascentM = Math.round(askedAscent(target) / 10) * 10;
       part.route = { km: target.distanceKm, ...(ascentM >= SHOWN_ASCENT_M ? { ascentM } : {}) };
       // A walk reads as in the Briefing ("3 uur, ongeveer 8 km"); the pack already has its own line.
-      prep.rest.push(`Route ${walkShortText(target) ?? runSizeText(target)}: kies je lus in de Briefing.`);
+      prep.rest.push(`Route ${walkShortText(target) ?? runSizeText(target)}: kies hem in de Briefing.`);
     }
   }
 

@@ -44,7 +44,7 @@ describe('Bijsturen and Per stuk in the sheet Route', () => {
     expect(html).toContain('>Annuleren<');
   });
   it('adjusting failed: one line why, in ink', () => {
-    const html = render(model({ adjustFail: 'Om dit stuk ligt geen andere weg. De lus blijft zoals hij was.' }));
+    const html = render(model({ adjustFail: 'Om dit stuk ligt geen andere weg. De route blijft zoals hij was.' }));
     expect(html).toContain('role="status"');
     expect(html).toContain('Om dit stuk ligt geen andere weg.');
   });

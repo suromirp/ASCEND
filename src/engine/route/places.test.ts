@@ -260,7 +260,7 @@ describe('weatherAtPlace', () => {
 describe('startChoices', () => {
   const home = place(HOME_PLACE_ID, 'Thuis', START, true);
   const top = place('top', 'Heuveltop', north(14));
-  it('chips and the choice follow Startpunt van je lus', () => {
+  it('chips and the choice follow Startpunt van je route', () => {
     const c = startChoices('exact', [home, top], { place: top });
     expect(c.chips.map((x) => x.label)).toEqual(['Vanaf hier', 'Thuis', 'Heuveltop', 'Andere plek']);
     expect(c.chosen.kind).toBe('home');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SEARCH_BAR_CAP, searchBarShare, searchBarTimeShare, searchLimitLine, searchStepFloor, searchStepShare, searchSteps, searchStepText } from './routeSearchSteps';
 
-describe('Lussen zoeken: the steps', () => {
+describe('Routes zoeken: the steps', () => {
   it('with Waar je nu bent your place comes first', () => {
     expect(searchSteps(true)).toEqual(['locate', 'terrain', 'routes']);
     expect(searchSteps(false)).toEqual(['terrain', 'routes']);

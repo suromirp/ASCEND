@@ -85,12 +85,12 @@ describe('placeAdvice: no advice, with the cause', () => {
     expect(placeAdvice(input({ loop: { status: 'searching' } }))).toEqual({ kind: 'none', cause: 'searching' });
     expect(placeAdvice(input({ loop: { status: 'failed' } }))).toEqual({ kind: 'none', cause: 'terrain' });
     expect(placeAdvice(input({ loop: { status: 'found' } }))).toEqual({ kind: 'none', cause: 'height' });
-    expect(placeAdviceText(placeAdvice(input({ loop: { status: 'searching' } })))?.line).toBe('Een lus zoeken vanaf je plek.');
+    expect(placeAdviceText(placeAdvice(input({ loop: { status: 'searching' } })))?.line).toBe('Een route zoeken vanaf je plek.');
   });
   it('if the loop from your start already reaches it, there is nothing to drive to', () => {
     const a = placeAdvice(input({ loop: { status: 'found', ascentM: 380 } }));
     expect(a).toEqual({ kind: 'none', cause: 'fits', ascentM: 380, askedM: 500 });
-    expect(placeAdviceText(a)?.line).toBe('Doe het hier: je lus haalt 380 m, je training vraagt 500.');
+    expect(placeAdviceText(a)?.line).toBe('Doe het hier: je route haalt 380 m, je training vraagt 500.');
   });
 });
 
