@@ -23,7 +23,7 @@ min
 m omhoog als het kan
 
 --- card 2 ---
-[button: 6:55 tot 7:55per kmZone 2praten kanDit tempo is geschat uit je testloop.] (aria: Alle zones. Zone 2. Je moet nog hele zinnen kunnen praten.)
+[button: 6:55 tot 7:55per kmZone 2praten kanDit tempo is geschat uit een tijd die je eerder liep.] (aria: Alle zones. Zone 2. Je moet nog hele zinnen kunnen praten.)
 [label: Leg klaar]
 [button: HorlogeWorkout zelf instellen] (aria: Horloge, Workout zelf instellen)
 [button: Opwarmenen rekken] (aria: Opwarmen, en rekken)

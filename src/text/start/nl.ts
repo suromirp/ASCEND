@@ -60,7 +60,7 @@ export const nl = {
   },
   run: {
     title: 'Wat loop je nu?',
-    line: 'Je lange loop groeit vanaf wat je nu loopt. Loop je al veel, dan krijg je meer loopdagen.',
+    line: 'Loop je korter of juist langer dan een uur achter elkaar, dan past je lange loop zich daaraan aan. Loop je veel, dan krijg je meer loopdagen.',
     week: 'Kilometers in een gewone week',
     notYet: 'Ik loop nog niet',
     to10: 'tot 10', to20: '10 tot 20', to30: '20 tot 30', to45: '30 tot 45', more: 'meer',
@@ -116,7 +116,7 @@ export const nl = {
     stops: 'Laat hier eerst iemand naar kijken, zoals je huisarts of een fysiotherapeut. Belast een training in je eerste week deze plek, dan krijg je na je plan een voorstel zonder die training.',
     after: (spot: string) => `Je gaf aan dat je last hebt van je ${spot}. Hierna krijg je een voorstel dat die plek ontziet.`,
     later: (spot: string) => `Je gaf aan dat je last hebt van je ${spot}. Vlak voor je begint krijg je een voorstel dat die plek ontziet.`,
-    kept: (spot: string) => `Je gaf aan dat je last hebt van je ${spot}. Je trainingen blijven zoals ze zijn, dus stop met een oefening die daar pijn doet. Bij Lichaam houd je bij hoe het gaat.`,
+    kept: (spot: string) => `Je gaf aan dat je last hebt van je ${spot}. Je trainingen blijven zoals ze zijn, dus stop als iets daar pijn doet. Bij Lichaam houd je bij hoe het gaat.`,
     skip: 'Sla deze vraag over',
   },
   // This week or next.

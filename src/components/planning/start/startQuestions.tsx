@@ -152,7 +152,7 @@ export function RunQuestion({ answers, set }: Question) {
             : WEEK_KM.filter((w) => w.id === v).forEach((w) => runs(w.id, w.longest)))}
         />
       </div>
-      <Room rem={9}>
+      <Room rem={10.5}>
         {notYet && (
           <div>
             <Label>{text.sport}</Label>

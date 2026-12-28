@@ -56,7 +56,7 @@ export const en: StartText = {
   },
   run: {
     title: 'What do you run now?',
-    line: 'Your long run grows from what you run now. If you already run a lot, you get more running days.',
+    line: 'If you run shorter or longer than an hour in one go, your long run adapts to that. If you run a lot, you get more running days.',
     week: 'Kilometres in an ordinary week',
     notYet: 'I do not run yet',
     to10: 'up to 10', to20: '10 to 20', to30: '20 to 30', to45: '30 to 45', more: 'more',
@@ -109,7 +109,7 @@ export const en: StartText = {
     stops: 'Have someone look at this first, such as your doctor or a physiotherapist. If a training in your first week loads this spot, you get a proposal without that training after your plan.',
     after: (spot) => `You said that your ${spot} hurts. After this you get a proposal that spares that spot.`,
     later: (spot) => `You said that your ${spot} hurts. Just before you start you get a proposal that spares that spot.`,
-    kept: (spot) => `You said that your ${spot} hurts. Your trainings stay as they are, so stop an exercise that hurts there. On Body you keep track of how it goes.`,
+    kept: (spot) => `You said that your ${spot} hurts. Your trainings stay as they are, so stop when something hurts there. On Body you keep track of how it goes.`,
     skip: 'Skip this question',
   },
   begin: {
