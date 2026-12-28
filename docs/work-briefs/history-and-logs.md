@@ -49,7 +49,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   (`onLate`), so close or clear nothing.
 - Write a new log through `add`, never with `getAll` and then `put`: the lists in memory are not shared between two tabs.
   Wait inside that transaction only for IndexedDB, or it closes.
-- No read-only check before `add`: it guarantees nothing extra.
+- No read-only check before `add`: it adds nothing.
 - A loose training has a key only while an attempt runs (`looseInFlight`: same training, same day). Keep its button off
   until saving is done, and free the key only when the row is still its own, or a third attempt writes beside the second.
 - An activity of the watch that is on its way is held on `externalId`, also with a `plannedSessionId`; otherwise it lands
@@ -75,6 +75,7 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
   (`components/history/AdHocLogSheet.tsx#AdHocLogFlow`).
 
 ### Reading a log
+- A new function of the log sheet shows with `manage` too (`components/history/LogView.tsx`).
 - Reading `strengthData` or `gymProfileId` straight from a log misses the corrections. Use the selectors, or stand with a
   reason in `exerciseCorrection.scan.test.ts` or `gymCorrection.scan.test.ts`. Importing one proves nothing.
 - The sport that counts comes from `engine/history/sportOfLog.ts#sportOfLog`. `countedSport` or `customSport` alone misses
@@ -132,7 +133,6 @@ What a log is, the nine exceptions on request of the owner, how a log is saved, 
 - A start step runs again at every version. Turn one back with a new step that replaces it, and put the old one in
   `engine/core/bootWatch.ts#RETIRED_BOOT_MIGRATIONS`; two side by side undo each other.
 - A new state that does not count as missed must pass every total of past without a log: see the brief on Week.
-- Test data is made up: show the same fault, and name the test after the case.
 
 ## Testing
 - While working: `npx vitest run engine/history/ storage/history/ state/log logForm trimLog watchAlign sourceCorrection`

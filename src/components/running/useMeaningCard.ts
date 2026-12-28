@@ -18,7 +18,9 @@ import { useDetailsOn, useRunInsight } from './useRunInsight';
 
 export type MeaningPlace = 'moment' | 'sheet';
 
-export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle, onlyBetter }: { place: MeaningPlace; logIds: string[]; meaningLogId?: string; milestoneTitle?: string; onlyBetter?: boolean }) {
+/** `lookBack`: the screen after a training opened again later, so nothing counts as shown now, no advice of today stands
+ * under it and the short test has its own card there. */
+export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle, onlyBetter, lookBack = false }: { place: MeaningPlace; logIds: string[]; meaningLogId?: string; milestoneTitle?: string; onlyBetter?: boolean; lookBack?: boolean }) {
   const { sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress, advice, strengthExternal, settings } = useAppData();
   const legs = useLegFatigueInputs();
   const detailsOn = useDetailsOn();
@@ -32,18 +34,18 @@ export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle, on
   );
   const meaningLog = meaningLogId ? sessionLogs.find((l) => l.id === meaningLogId) : undefined;
   // Only on the moment: the log sheet has its own card for the short test.
-  const shortTest = useShortTestView(place === 'moment' ? meaningLogId : undefined);
+  const shortTest = useShortTestView(place === 'moment' && !lookBack ? meaningLogId : undefined);
   const moment = useMemo(
     () => afterRunMoment({ log: meaningLog, logs: sessionLogs, judgment: judgmentOptions(settings, templates), advice, strengthExternal, shortTest, gap: { goals: trainingGoals, today, mode: resolveGapMoments(settings.gapMoments), growth: resolveGrowthChoice(settings.goalGrowth), habit: (raceDate) => runHabit(sessionLogs, plannedSessions, templates, raceDate, today), afterShortNight } }),
     [meaningLog, sessionLogs, plannedSessions, settings, templates, advice, strengthExternal, shortTest, trainingGoals, today, afterShortNight],
   );
   // The insight belongs to one training, also when it did not come through "Hoe ging het?".
   const single = logIds.length === 1 ? logIds[0] : undefined;
-  const { log, insight, phase } = useRunInsight(single, { brake: place === 'moment', ...(onlyBetter ? { onlyBetter } : {}) });
+  const { log, insight, phase } = useRunInsight(single, { brake: place === 'moment' && !lookBack, ...(onlyBetter ? { onlyBetter } : {}) });
   const card = useMemo(
     () => meaningCard({ place, summary, moment, insight, phase, expectsInsight: readsInsight(log, detailsOn), log, today }),
     [place, summary, moment, insight, phase, log, detailsOn, today],
   );
-  const adviceItems = moment.adviceIds.map((id) => advice.find((a) => a.id === id)).filter((a): a is Advice => !!a);
+  const adviceItems = lookBack ? [] : moment.adviceIds.map((id) => advice.find((a) => a.id === id)).filter((a): a is Advice => !!a);
   return { summary, moment, card, adviceItems, insight, phase, notCompared: card.notCompared };
 }

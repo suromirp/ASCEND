@@ -127,3 +127,9 @@ export function meaningCard(input: MeaningCardInput): MeaningCard {
 
   return { facts: summary.facts, rows: capRows(rows), notCompared };
 }
+
+/** Beside the screen after a training, the log sheet keeps only what that screen does not say: the lines of the run
+ * insight other than "Beter", without the note about what could not be compared. */
+export function besideDoneScreen(card: MeaningCard): MeaningCard {
+  return { facts: card.facts, rows: card.rows.filter((r) => r.kind === 'insight' && !(r.row.kind === 'line' && r.row.line.tone === 'better')), notCompared: [] };
+}

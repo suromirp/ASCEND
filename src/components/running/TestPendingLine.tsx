@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { effortOfferLine, pendingTestLine } from '../../engine/running/testJudgment';
 import { Icon } from '../core/icons';
-import { LogDetailSheet } from '../history/LogDetailSheet';
+import { LogView } from '../history/LogView';
 
 export function TestPendingLine() {
   const { sessionLogs, settings, templateById, templates } = useAppData();
@@ -25,7 +25,7 @@ export function TestPendingLine() {
         <span className="min-w-0 flex-1">{line.text}</span>
         <span className="shrink-0"><Icon name="verder" size={16} /></span>
       </button>
-      {open && <LogDetailSheet log={log} templateName={templateById.get(log.templateId)?.name ?? log.templateId} onClose={() => setOpen(false)} />}
+      {open && <LogView log={log} templateName={templateById.get(log.templateId)?.name ?? log.templateId} onClose={() => setOpen(false)} />}
     </>
   );
 }

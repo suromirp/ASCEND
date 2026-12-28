@@ -143,10 +143,10 @@ async function tap(page, sel) {
   await page.waitForTimeout(1200);
 }
 
-// Logbook, the easy run (6 km, with watch detail), then "Run in detail".
+// Logbook, the easy run (6 km, with watch detail), then "Loop in detail" on the screen after that training.
 async function openRunInDetail(page) {
   await tap(page, 'button:has-text("Rustige duurloop"):has-text("23")');
-  await tap(page, 'button:has-text("Run in detail")');
+  await tap(page, 'button:has-text("Loop in detail")');
   await page.waitForTimeout(1500);
 }
 

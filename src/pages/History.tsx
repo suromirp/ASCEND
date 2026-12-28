@@ -13,7 +13,7 @@ import { logbookWeeks, weighingsInRange, weightCardOn, weightSourceLabel } from 
 import { weightsInUse } from '../engine/body/bodyWeight';
 import { DaySheet } from '../components/history/logbook/DaySheet';
 import { getModality } from '../data/modalities';
-import { LogDetailSheet } from '../components/history/LogDetailSheet';
+import { LogView } from '../components/history/LogView';
 import { Card, Eyebrow, LightCard, Num, Stat, StatusPill } from '../components/core/ui';
 import { MonthCalendar } from '../components/week/MonthCalendar';
 import { SPORT_LOOK, lookOfLog, sportKeyOfLog, type SportKey } from '../components/history/logbook/sportLook';
@@ -307,7 +307,7 @@ export function HistoryPage() {
       )}
 
       {selectedLog && (
-        <LogDetailSheet
+        <LogView
           log={selectedLog}
           templateName={templateById.get(selectedLog.templateId)?.name ?? selectedLog.templateId}
           onClose={() => setSelectedLog(null)}

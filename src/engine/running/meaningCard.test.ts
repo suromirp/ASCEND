@@ -3,7 +3,7 @@ import type { SessionLog } from '../../models/training';
 import type { CompletionSummary } from '../history/completionSummary';
 import type { AfterRunMoment } from './afterRunMoment';
 import type { InsightLine, RunInsight } from './insight/insightModel';
-import { capRows, insightPhase, meaningCard, readsInsight, runDetailAvailable, shownLinesOf, type MeaningCardInput, type MeaningRow } from './meaningCard';
+import { besideDoneScreen, capRows, insightPhase, meaningCard, readsInsight, runDetailAvailable, shownLinesOf, type MeaningCardInput, type MeaningRow } from './meaningCard';
 
 // Made up data.
 const run = (overrides: Partial<SessionLog> = {}): SessionLog =>
@@ -144,5 +144,16 @@ describe('readsInsight and runDetailAvailable', () => {
     expect(runDetailAvailable(watchRun, false, undefined)).toBe(false);
     expect(runDetailAvailable(run(), true, undefined)).toBe(false);
     expect(runDetailAvailable(run({ type: 'strength', externalId: 'x1' } as Partial<SessionLog>), true, undefined)).toBe(false);
+  });
+});
+
+describe('beside the screen after a training', () => {
+  it('keeps only the lines of the run insight that the screen does not say', () => {
+    const line = (tone: InsightLine['tone']) => ({ kind: 'insight' as const, row: { kind: 'line' as const, line: { tone, topic: 'climb' } as unknown as InsightLine } });
+    const rows: MeaningRow[] = [
+      { kind: 'line', id: 'goal', text: 'Dit bouwt aan iets.' }, line('better'), line('watch'),
+      { kind: 'insightNote', text: 'Niet te vergelijken.' }, { kind: 'counted', text: 'Algemene conditie' },
+    ];
+    expect(besideDoneScreen({ facts: { main: [], extra: [] } as never, rows, notCompared: ['Niet te vergelijken.'] })).toMatchObject({ rows: [line('watch')], notCompared: [] });
   });
 });

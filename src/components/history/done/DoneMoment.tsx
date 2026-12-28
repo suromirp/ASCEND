@@ -7,6 +7,9 @@ import type { SessionLog } from '../../../models/training';
 import { AUTO_TAP_GUARD_MS } from '../../../engine/history/done/doneAuto';
 import { doneBetter } from '../../../engine/history/done/doneBetter';
 import { isWalkOrTripLog } from '../../../engine/history/sports';
+import { idHasRole } from '../../../engine/planning/templateRoles';
+import { hasLeftoverDetail } from '../../../engine/running/runClimb';
+import { SHORT_TEST_RUN_ID } from '../../../engine/running/shortTest';
 import { hasSignificantPain } from '../../../engine/body/pain';
 import type { InsightLine } from '../../../engine/running/insight/insightModel';
 import { runDetailAvailable } from '../../../engine/running/meaningCard';
@@ -20,6 +23,10 @@ import { useSweatAfter } from '../../body/useSweatAfter';
 import { ZoneUpdateCard } from '../../body/ZoneUpdateCard';
 import { Icon } from '../../core/icons';
 import { Portal } from '../../core/Portal';
+import { SheetRow, SheetRows } from '../../core/SheetRows';
+import { LogInfluenceCard } from '../../planning/influence/LogInfluenceCard';
+import { useDeviation } from '../../planning/influence/useInfluence';
+import { ShortTestCard } from '../../running/ShortTestCard';
 import { TextButton } from '../../core/TextButton';
 import { Card, Eyebrow, PrimaryButton } from '../../core/ui';
 import { RunDetailScreen } from '../../running/runDetail/RunDetailScreen';
@@ -58,6 +65,14 @@ function Coach({ note, pain }: { note: string; pain: boolean }) {
   );
 }
 
+/** Only for a done training opened again (done/DoneLookBack.tsx): nothing celebrates and nothing counts as shown. */
+export interface DoneBack {
+  /** Absent: no tile and no way to the other questions. */
+  feel?: FeelAsk;
+  /** Opens what you can change about this training. */
+  manage: () => void;
+}
+
 /** Only for the screen that opened by itself: the question how it felt and the place in the queue. */
 export interface DoneAuto {
   /** It came up by itself this moment, so it takes no taps yet. */
@@ -79,14 +94,22 @@ function Dots({ at, of }: { at: number; of: number }) {
   );
 }
 
-export function DoneMoment({ event, log, onDismiss, auto }: { event: CelebrationEvent; log: SessionLog; onDismiss: () => void; auto?: DoneAuto }) {
+/** A heart rate that stands out: the same card as in the log sheet, only when you look back. */
+function Influence({ log }: { log: SessionLog }) {
+  const { settings } = useAppData();
+  const deviation = useDeviation(log);
+  return deviation && settings.influenceSign !== false ? <LogInfluenceCard log={log} deviation={deviation} /> : null;
+}
+
+export function DoneMoment({ event, log, onDismiss, auto, back }: { event: CelebrationEvent; log: SessionLog; onDismiss: () => void; auto?: DoneAuto; back?: DoneBack }) {
   // In the shared row of sheets: the sheet with important advice waits until this moment is gone.
   useInSheetRow('completion');
   const { closing, requestClose } = useSheetClose(onDismiss, CLOSE_MS);
-  const { settings } = useAppData();
+  const { settings, templates } = useAppData();
   const detailsOn = useDetailsOn();
-  const { summary, moment, adviceItems, insight, notCompared } = useMeaningCard({ place: 'moment', onlyBetter: true, logIds: [log.id], meaningLogId: event.meaningLogId });
-  const screen = useDoneScreen(log, summary.title, detailsOn, event.coachNote);
+  const { summary, moment, adviceItems, insight, notCompared } = useMeaningCard({ place: 'moment', onlyBetter: true, lookBack: !!back, logIds: [log.id], meaningLogId: event.meaningLogId });
+  const screen = useDoneScreen(log, summary.title, detailsOn, event.coachNote, !!back);
+  const feel = auto?.feel ?? back?.feel;
   const [why, setWhy] = useState<InsightLine | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -105,7 +128,8 @@ export function DoneMoment({ event, log, onDismiss, auto }: { event: Celebration
     if (auto?.next) auto.next.open();
     else requestClose();
   }
-  const showDetail = runDetailAvailable(log, detailsOn, settings.runInsight);
+  // A run back on its own numbers has no run detail left to show.
+  const showDetail = runDetailAvailable(log, detailsOn, settings.runInsight) && !(back && hasLeftoverDetail(log));
   const [guarded, setGuarded] = useState(!!auto?.justOpened);
   useEffect(() => {
     if (!guarded) return;
@@ -117,7 +141,9 @@ export function DoneMoment({ event, log, onDismiss, auto }: { event: Celebration
     <Portal>
       <div
         className={`fixed inset-0 z-[60] flex flex-col ${closing ? 'completion-out' : 'completion-in'}${event.calm ? ' completion-calm' : ''}`}
-        style={{ background: 'var(--color-bg)', paddingTop: 'var(--edge-top)' }}
+        // Looked back at, it lies on the layer of the sheets: what opens from it lies over it, and it lies over the sheet
+        // it was opened from.
+        style={{ background: 'var(--color-bg)', paddingTop: 'var(--edge-top)', ...(back ? { zIndex: 50 } : {}) }}
         data-bar-layer=""
         aria-label={text.screen}
         onClickCapture={(e) => {
@@ -160,7 +186,7 @@ export function DoneMoment({ event, log, onDismiss, auto }: { event: Celebration
               </Rise>
             )}
 
-            {auto && <Rise at={250}><FeelTile feel={auto.feel} /></Rise>}
+            {feel && <Rise at={250}><FeelTile feel={feel} /></Rise>}
             {event.coachNote && <Rise at={260}><Coach note={event.coachNote} pain={hasSignificantPain(log)} /></Rise>}
             {moment.testLogId && (
               <Rise at={280}>
@@ -170,6 +196,9 @@ export function DoneMoment({ event, log, onDismiss, auto }: { event: Celebration
                 </Card>
               </Rise>
             )}
+            {back && idHasRole(log.templateId, 'race', templates) && <Rise at={280}><div className="empty:hidden"><ZoneUpdateCard logId={log.id} /></div></Rise>}
+            {back && log.templateId === SHORT_TEST_RUN_ID && <Rise at={280}><div className="empty:hidden"><ShortTestCard logId={log.id} /></div></Rise>}
+            {back && <Rise at={280}><Influence log={log} /></Rise>}
             {moment.meaning && <Rise at={300}><TestTile meaning={moment.meaning} /></Rise>}
 
             {screen.sets && <Rise at={260}><SetsTile sets={screen.sets} /></Rise>}
@@ -214,12 +243,13 @@ export function DoneMoment({ event, log, onDismiss, auto }: { event: Celebration
             {!event.calm && <ClothingFeedback logId={log.id} />}
             {sweat.show && <Rise at={440}><Card><SweatAfterRow sweat={sweat} tone="var(--color-ink-dim)" /></Card></Rise>}
             {event.quote && <CompletionQuote quote={event.quote} dutchFirst={quoteFirstLanguage(settings) === 'nl'} at={460} />}
+            {back && <Rise at={460}><SheetRows><SheetRow title={text.manage} onClick={back.manage} sheetFrom /></SheetRows></Rise>}
           </div>
         </div>
 
         <div className="relative z-10 shrink-0 border-t" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
           <div className="mx-auto max-w-md px-4 pt-3" style={{ paddingBottom: 'calc(var(--edge-bottom) + 12px)' }}>
-            <PrimaryButton onClick={() => void goOn()} disabled={goingOn}>{auto?.next ? text.nextUp(auto.next.name) : text.go}</PrimaryButton>
+            <PrimaryButton onClick={() => void goOn()} disabled={goingOn}>{auto?.next ? text.nextUp(auto.next.name) : back ? text.close : text.go}</PrimaryButton>
           </div>
         </div>
       </div>

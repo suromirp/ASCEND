@@ -67,7 +67,7 @@ import { ExerciseLogger } from '../components/forge/exercises/ExerciseLogger';
 import { RescheduleDialog } from '../components/week/RescheduleDialog';
 import { Card, Eyebrow, Num } from '../components/core/ui';
 import { AdHocLogFlow } from '../components/history/AdHocLogSheet';
-import { LogDetailSheet } from '../components/history/LogDetailSheet';
+import { LogView } from '../components/history/LogView';
 import { WeekLoadRow } from '../components/week/WeekLoadCards';
 import { MuscleWeekEntry } from '../components/forge/muscles/MuscleWeekEntry';
 import type { ScheduleProposal } from '../engine/planning/scheduleProposals';
@@ -476,7 +476,7 @@ export function WeekPage() {
       {topUpOpen && <MergeProposalSheet advice={topUpOpen} eyebrow="Bijvullen" failed="Niet bijgevuld." onClose={() => setTopUpOpen(null)} />}
 
       {openLog && (
-        <LogDetailSheet log={openLog} templateName={templateById.get(openLog.templateId)?.name ?? openLog.templateId} onClose={() => setOpenLog(null)} />
+        <LogView log={openLog} templateName={templateById.get(openLog.templateId)?.name ?? openLog.templateId} onClose={() => setOpenLog(null)} />
       )}
 
       {selected && templateById.get(selected.templateId) && (

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { SessionLog } from '../../../models/training';
+import { mayAskSeries } from '../../../engine/history/done/doneLookBack';
 import { awaitsLine, doneScreen, type SeriesState } from '../../../engine/history/done/doneScreen';
 import { resolveEasyJudge } from '../../../engine/running/easyRunVerdict';
 import { INSIGHT_LIMIT_MS } from '../../../engine/running/meaningCard';
@@ -34,12 +35,14 @@ function useSeries(log: SessionLog, awaits: boolean): SeriesState {
   return state;
 }
 
-export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean, coachNote?: string) {
+export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean, coachNote?: string, lookBack = false) {
   const { sessionLogs, plannedSessions, templates, program, trainingGoals, goalMilestones, goalMilestoneProgress, strengthProgramStrategies, settings } = useAppData();
   const legs = useLegFatigueInputs();
   const easyPace = useEasyPace();
   const today = todayISO();
-  const series = useSeries(log, awaitsLine(log, detailsOn));
+  const mayAsk = !lookBack || mayAskSeries(log, today);
+  const asked = useSeries(log, mayAsk && awaitsLine(log, detailsOn));
+  const series: SeriesState = mayAsk ? asked : 'none';
   return useMemo(() => {
     const standing = testState(sessionLogs, judgmentOptions(settings, templates), log.id)?.standing;
     return doneScreen({

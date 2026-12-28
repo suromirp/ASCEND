@@ -90,6 +90,8 @@ export interface FeelAsk {
   /** Absent: nothing to ask, only the way to the other questions. */
   value?: SubjectiveFeel;
   ask: boolean;
+  /** Given earlier and nothing asks any more: it shows the answer and takes none. */
+  closed?: boolean;
   answer: (feel: SubjectiveFeel) => Promise<void>;
   /** Opens the other questions about this training. */
   more?: () => void;
@@ -110,6 +112,7 @@ export function FeelTile({ feel }: { feel: FeelAsk }) {
   }
   const more = feel.more && <TextButton tone="ink" icon="verder" onClick={feel.more}>{text.feel.more}</TextButton>;
   if (!feel.ask) return more ? <div className="flex justify-end">{more}</div> : null;
+  const Choice = feel.closed ? 'span' : 'button';
   return (
     <Card>
       <p id="done-feel" className="text-base font-semibold leading-snug" style={ink}>{text.feel.question}</p>
@@ -117,17 +120,14 @@ export function FeelTile({ feel }: { feel: FeelAsk }) {
         {FEELS.map((value) => {
           const on = feel.value === value;
           return (
-            <button
+            <Choice
               key={value}
-              type="button"
-              aria-pressed={on}
-              disabled={busy}
-              onClick={() => void pick(value)}
-              className={`min-h-[44px] rounded-xl border px-1 text-sm ${on ? 'font-semibold' : 'font-medium'}`}
-              style={{ borderColor: on ? 'var(--color-ink)' : 'var(--color-control-border)', background: on ? 'var(--color-track)' : 'transparent', color: feel.value && !on ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}
+              {...(feel.closed ? { 'aria-current': on } : { type: 'button' as const, 'aria-pressed': on, disabled: busy, onClick: () => void pick(value) })}
+              className={`flex min-h-[44px] items-center justify-center rounded-xl border px-1 text-sm ${on ? 'font-semibold' : 'font-medium'}`}
+              style={{ borderColor: on ? 'var(--color-ink)' : feel.closed ? 'transparent' : 'var(--color-control-border)', background: on ? 'var(--color-track)' : 'transparent', color: feel.value && !on ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}
             >
               {coreText.feel[value]}
-            </button>
+            </Choice>
           );
         })}
       </div>

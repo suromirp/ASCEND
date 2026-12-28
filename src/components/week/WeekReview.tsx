@@ -24,7 +24,7 @@ import { reviewShowsMuscleProposal } from '../../engine/forge/muscles/mountainMu
 import { useBackToClose } from '../../utils/useBackToClose';
 import { WeekStrip } from '../today/yourDay/WeekStrip';
 import { weekPlan } from '../../engine/week/dayPlan';
-import { LogDetailSheet } from '../history/LogDetailSheet';
+import { LogView } from '../history/LogView';
 import type { SessionLog } from '../../models/training';
 
 // The week in review states every fact once. A proposal is the first row and opens its own view in the same sheet, with
@@ -255,7 +255,7 @@ export function WeekReviewSheet({ review, onClose }: { review: WeekReview; onClo
           </Card>
         </div>
       </div>
-      {picked && <LogDetailSheet log={picked} templateName={templateById.get(picked.templateId)?.name ?? picked.templateId} onClose={() => setPicked(null)} />}
+      {picked && <LogView log={picked} templateName={templateById.get(picked.templateId)?.name ?? picked.templateId} onClose={() => setPicked(null)} />}
     </Portal>
   );
 }

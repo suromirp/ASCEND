@@ -13,6 +13,8 @@ export const nl = {
   eyebrow: (day: string) => `${day} · gedaan`,
   go: 'Verder',
   detail: 'Loop in detail',
+  // Looking back: the row to what you can still change about the training.
+  manage: 'Aanpassen en meer',
   // The screen that opens by itself for what your watch brought in.
   queueEyebrow: (day: string, at: number, of: number) => `${day} · ${at} van ${of}`,
   nextUp: (name: string) => `Volgende: ${name}`,

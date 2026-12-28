@@ -14,6 +14,7 @@ export const en: DoneScreenText = {
   eyebrow: (day) => `${day} · done`,
   go: 'Continue',
   detail: 'Run in detail',
+  manage: 'Change and more',
   queueEyebrow: (day, at, of) => `${day} · ${at} of ${of}`,
   nextUp: (name) => `Next: ${name}`,
   setting: {
