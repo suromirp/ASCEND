@@ -256,7 +256,7 @@ button.st-hit:not(:disabled):active { transform: none; }
 /* The sheet Hartslag: what the app knows first, the picture under it. */
 .st-heart-head { font: 400 24px/30px var(--font-display); color: var(--color-ink); margin: 0 0 var(--s1); }
 .st-heart-lead { font-size: 15px; line-height: 21px; color: var(--color-ink-dim); margin: 0 0 var(--s4); }
-.st-heart-value { display: inline-flex; align-items: baseline; gap: var(--s2); font-size: 13px; }
+.st-heart-value { display: inline-flex; flex-direction: column; align-items: flex-end; font-size: 13px; line-height: 18px; white-space: nowrap; }
 .st-row:has(.st-heart-value) .v { grid-row: 1 / 3; align-self: center; }
 .st-row.go:has(.st-heart-value) .s { grid-column: 1; }
 .st-heart-value b { font-size: 22px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
