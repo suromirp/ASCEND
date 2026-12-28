@@ -7,6 +7,8 @@ import { routeStartText } from '../../../text/routeStart';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
 import { isStaleHrTime, readHrTime, zoneResult, type ZoneResult } from '../../history/hrTime';
 import { testTotals } from '../../running/bestEffort';
+import { aroundPace, easyAim } from '../../running/easyAim';
+import { idHasRole } from '../../planning/templateRoles';
 import { paceRangeText, trainingPace } from '../missionFacts';
 import { zoneGuide } from '../../body/zoneGuide';
 import { mayAutoTick } from '../../core/autoTick';
@@ -189,25 +191,33 @@ function heartOf(input: BriefingInput, brief: SessionBrief, place: string | unde
   if (timelineMinutes && facts[0]?.label === 'totaal') facts = [{ value: durationLabel(timelineMinutes), label: 'totaal' }, ...facts.slice(1)];
   const sport = (place ? modalitySport(place) : undefined) ?? templateSport(input.template);
   const minutes = timelineMinutes ?? input.session?.plannedMinutes ?? resolveEffectiveFullDuration(input.template, input.date, input.program);
-  const pace = sport === 'running' ? trainingPace(input.template.id, input.paces, minutes, input.recentPace?.range, input.recentPace?.runs, askedRunClimb(input.template, input.date, input.program, loweredOf(input, place))) : {};
-  if (pace.range) {
-    const fact = { value: paceRangeText(pace.range), label: 'per km' };
+  // The measured pace belongs to zone 2: a recovery run asks for less, and a done training shows what it was.
+  const ownPace = zone === 2 && !done ? input.measured : undefined;
+  const pace = sport === 'running' ? trainingPace(input.template.id, input.paces, minutes, input.recentPace?.range, input.recentPace?.runs, askedRunClimb(input.template, input.date, input.program, loweredOf(input, place)), ownPace) : {};
+  // Only what runs at the easy pace; intervals and tempo keep the pace of the test.
+  const easy = sport === 'running' && !done && idHasRole(input.template.id, 'easy_pace') && (!pace.range || pace.range === input.paces?.easy);
+  const measured = easy ? ownPace : undefined;
+  const paceText = measured ? aroundPace(measured) : pace.range && paceRangeText(pace.range);
+  if (paceText) {
+    const fact = { value: paceText, label: 'per km' };
     const last = facts.length - 1;
     // A fact of the chosen place ("Geen afdaling") stays, and the pace is added.
     const own = !!placeBrief(input.template.id, place)?.third;
     facts = last >= 1 && !own && !/^[±\d]/.test(facts[last].value) ? [...facts.slice(0, last), fact] : [...facts, fact];
   }
+  const aim = easy && zone === 2 ? easyAim(pace.range, measured, input.heartRate) : undefined;
   const outcome = done ? resultOf(input) : undefined;
   const result = outcome?.result;
   return {
     label: sport === 'running' ? BRIEFING_TEXT.run : BRIEFING_TEXT.doing,
     facts: outcome ? doneFacts(outcome.log, sport === 'running') : facts,
     zone,
-    ...(zone || result ? { zones: zoneGuide(zone, input.heartRate, input.paces, sport === 'running') } : {}),
+    ...(zone || result ? { zones: zoneGuide(zone, input.heartRate, input.paces, sport === 'running', done ? undefined : input.measured) } : {}),
     ...(result ? { result } : {}),
     steps: conditioning.length > 1,
     ...(brief.tomorrow ? { tomorrow: brief.tomorrow } : {}),
     ...(pace.note && !outcome ? { paceNote: pace.note } : {}),
+    ...(aim ? { aim } : {}),
     ...(plan ? { plan } : {}),
   };
 }
