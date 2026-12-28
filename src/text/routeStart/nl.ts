@@ -121,6 +121,7 @@ export const nl = {
   backToProposal: 'Terug naar het voorstel',
   // The climb the loop cannot give: the question, what holds after Akkoord and its two answers.
   climbGives: (got: string, asked: string) => `Deze lus klimt ${got} van de ${asked}\u00a0m.`,
+  climbNone: (asked: string) => `Hier is geen helling gevonden voor de ${asked}\u00a0m.`,
   climbHere: 'Hier, met minder klimmen',
   climbInstead: (to: string) => `Dan ${to}\u00a0m klimmen`,
   climbLowered: (to: string, from: string) => `De training vraagt voor nu ${to}\u00a0m in plaats van ${from}\u00a0m.`,
