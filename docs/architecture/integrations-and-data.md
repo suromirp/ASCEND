@@ -293,6 +293,7 @@ the map you chose. With "Geen" no tile is fetched.
 `engine/route/gpx.ts#routeGpx` writes only the points and their height: no place name and no time. With an exact start the
 file holds that point. The name in the file is the kind of loop and the distance, never the name of the training.
 `storage/route/routeSend.ts#sendRouteGpx` offers the file through the chooser of Android or the share window of the browser.
+`storage/route/routeFile.ts#saveRouteGpx` saves it: the app folder on Android, the share sheet on an iPhone, else a download.
 
 ## Briefing
 

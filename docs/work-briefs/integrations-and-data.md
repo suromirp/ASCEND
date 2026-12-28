@@ -251,6 +251,10 @@ Android shell and updating it, and what ASCEND learns from that data.
 - The APK is built only for a native change (`scripts/android-needed.mjs`): try it on a pull request.
 - The Android web view cannot share from the browser and Chrome refuses an unknown type: ask `canShare` and keep the GPX
   download next to it. Closing the chooser is no error, and after the limit it does not open any more.
+- iPhone: a file you save goes through the share sheet first (`routeFile.ts`, `backupFileAdapter.ts`); a download link can
+  hang in a home screen app. Revoke the address of a download a minute later, never at once.
+- Ask for a permission only where it leads to something: `browserPort` says 'unavailable' for notifications in a browser
+  without Periodic Background Sync, such as on an iPhone, and the row, the count and the dot go with it.
 
 ## Testing
 

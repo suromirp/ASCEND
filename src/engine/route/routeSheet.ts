@@ -13,7 +13,7 @@ import { BIG_ROAD_LEAD, LONGER_WALK_LEAD, ascentOverLead, ascentOverLine, deadEn
 import { LOOP_FAR, LOOP_HALF, lengthOff, loopRepeatOf, withinLoopBand } from './planner/loopBand';
 import { tooShort } from './planner/loopScore';
 import type { WatchBrand } from '../integrations/watchBrand';
-import { routeActionLine, type RouteFileLine, type RouteSendOutcome, type SendLine } from './routeSend';
+import { routeActionLine, savedFileText, type RouteFileLine, type RouteSendOutcome, type SendLine } from './routeSend';
 
 // At most this many amber lines in one loop row.
 export const MAX_WARN_LINES = 2;
@@ -224,8 +224,9 @@ export const pickTransition = (motion: 'full' | 'calm' | 'off'): string =>
 // Under the main button only the outcome of a tap. The Garmin steps are behind the i.
 export function routeOutcomeLine(hasSender: boolean, done?: { send: RouteSendOutcome } | { file: RouteFileLine }, brand?: WatchBrand): SendLine | undefined {
   if (!done) return undefined;
-  if ('file' in done && done.file.ok) {
-    return { text: done.file.where === 'folder' ? routeWayText.sheet.savedAs(done.file.name, done.file.label ?? '') : routeWayText.sheet.downloaded(done.file.name), warn: false };
+  if ('file' in done) {
+    if (done.file.ok) return { text: savedFileText(done.file), warn: false };
+    if (done.file.sheet === 'open') return undefined;
   }
   return routeActionLine(hasSender, done, brand);
 }

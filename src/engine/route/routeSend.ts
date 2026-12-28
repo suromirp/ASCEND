@@ -1,6 +1,7 @@
 // Texts for the button that shares a proposed loop. Pure. ASCEND sends nothing itself: the phone
 // shows its list of apps and the user picks one, so the button names no app.
 
+import { phoneText } from '../../text/phone';
 import { routeWayText } from '../../text/routeWay';
 import { watchText } from '../../text/watch';
 import type { WatchBrand } from '../integrations/watchBrand';
@@ -63,17 +64,29 @@ export const WATCH_STEPS: string[] = [
   routeWayText.send.stepWatch,
 ];
 
-// What a saved file returns (storage/route/routeFile.ts): in a folder, downloaded, or not.
-export type RouteFileLine = { ok: true; where: 'download' | 'folder'; name: string; label?: string } | { ok: false };
+// What a saved file returns (storage/route/routeFile.ts): in a folder, downloaded, or not. On an iPhone 'shared'
+// through the share sheet, or 'files': downloaded, but only Bestanden can tell whether it arrived. `sheet`: you closed
+// the share sheet, or it is still open after the limit; neither is an error.
+export type RouteFileLine = { ok: true; where: 'download' | 'folder' | 'shared' | 'files'; name: string; label?: string } | { ok: false; sheet?: 'closed' | 'open' };
+
+type SavedFile = Extract<RouteFileLine, { ok: true }>;
+export function savedFileText(file: SavedFile): string {
+  if (file.where === 'folder') return routeWayText.send.inFolder(file.name, file.label ?? '');
+  if (file.where === 'shared') return routeWayText.send.fileShared;
+  const downloaded = routeWayText.send.downloaded(file.name);
+  return file.where === 'files' ? phoneText.backupInFiles(downloaded) : downloaded;
+}
 
 // The one line under the two buttons: before a tap what you do, after it the outcome in the same
 // place.
 export function routeActionLine(hasSender: boolean, done?: { send: RouteSendOutcome } | { file: RouteFileLine }, brand?: WatchBrand): SendLine {
   if (!done) return { text: hasSender ? SEND_HINT : SAVE_HINT, warn: false };
   if ('send' in done) return sendLine(done.send, brand);
-  if (!done.file.ok) return { text: routeWayText.send.saveLost, warn: true };
-  const saved = done.file.where === 'folder' ? routeWayText.send.inFolder(done.file.name, done.file.label ?? '') : routeWayText.send.downloaded(done.file.name);
-  return { text: `${saved} ${SAVE_HINT}`, warn: false };
+  if (!done.file.ok) {
+    if (done.file.sheet === 'closed') return { text: routeWayText.send.cancelled, warn: false };
+    return done.file.sheet === 'open' ? { text: SAVE_HINT, warn: false } : { text: routeWayText.send.saveLost, warn: true };
+  }
+  return { text: `${savedFileText(done.file)} ${SAVE_HINT}`, warn: false };
 }
 
 /**
