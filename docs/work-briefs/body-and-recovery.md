@@ -25,7 +25,7 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - `engine/goals/usualStrength.ts` outside the load still to come, or longer than `minutesOf` (return, light start).
 - Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, body check, proposal
   sheet): always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.
-- Changing a log for a note or a judgment: what was going on is a list beside it.
+- Changing a log for a note or a judgment: it is a list beside it.
 - Naming or deriving alcohol or cannabis yourself; a reason never appears in a list, a notification or the Strava text.
 - Changing numbers at Garmin or intervals.icu for "Niet goed gemeten".
 - Taking over the threshold heart rate of a source, or erasing a line of the history of these numbers.
