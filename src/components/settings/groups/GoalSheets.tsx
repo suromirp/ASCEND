@@ -4,6 +4,10 @@ import { mergeSameName } from '../../../engine/planning/phaseNames';
 import { phaseGoalAhead } from '../../../engine/planning/trekPhases';
 import { PHASE_BASE, PHASE_LENGTH_LIMITS, PHASE_BUILD, type AdjustablePhaseId, type PhaseLengthOverrides } from '../../../engine/planning/programLayout';
 import { formatDayMonthNL, addDays, mondayOfWeek, todayISO } from '../../../utils/dates';
+import { readSaidRaceTime } from '../../../engine/running/saidRaceTime';
+import { startText } from '../../../text/start';
+import { formatNumberNL } from '../../../utils/number';
+import { RaceTimeField } from '../../goals/ascend/RaceTimeField';
 import { goalTitle } from '../../../engine/settings/settingsStatus';
 import { Icon } from '../../core/icons';
 import { ChoiceList, Sheet } from '../Sheet';
@@ -25,6 +29,35 @@ const PHASE_COLOR_SOFT: Record<string, string> = {
 };
 
 const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weken'}`;
+
+/** The time you gave at the start: correct it or take it away. Only your paces and the expected time read it. */
+// The field shows its own message. Always the same function, or the field starts over at every change.
+const NOTHING = () => undefined;
+
+export function SaidTimeSheet({ onClose }: { onClose: () => void }) {
+  const { settings, updateSettings } = useAppData();
+  // What stood here when the sheet opened: the field keeps its place while you clear it.
+  const [said] = useState(() => readSaidRaceTime(settings.saidRaceTime));
+  // Empty while you type.
+  const [typed, setTyped] = useState(said?.minutes);
+  if (!said) return null;
+  const text = startText.time;
+  return (
+    <Sheet eyebrow={text.setting.group} title={text.setting.title} line={text.setting.note} onClose={onClose}>
+      {(close) => (
+        <>
+          <RaceTimeField
+            label={text.field(startText.run.km(formatNumberNL(said.km)))} km={said.km} value={typed} onProblem={NOTHING}
+            onChange={(minutes) => { setTyped(minutes); if (minutes !== undefined) void updateSettings({ saidRaceTime: { ...said, minutes } }); }}
+          />
+          <div className="st-btns">
+            <button type="button" className="st-btn" onClick={() => { haptics.tap(); void updateSettings({ saidRaceTime: undefined }); close(); }}>{text.setting.remove}</button>
+          </div>
+        </>
+      )}
+    </Sheet>
+  );
+}
 
 // The length per phase. The base fills what is left, and what you set yourself is fixed
 // (storage/core/database.ts#syncProgramHorizon lays the program out again). `extra` holds rows that belong in this

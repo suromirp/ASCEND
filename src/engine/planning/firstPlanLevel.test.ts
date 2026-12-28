@@ -12,34 +12,24 @@ const NOW = '2026-12-07T09:00:00.000Z';
 const fit = (more: Partial<StartAnswers> = {}): StartAnswers => ({ ...defaultAnswers('fit'), ...more });
 
 describe('startSteps: the strength questions', () => {
-  it('without the fourth parameter nothing changes', () => {
-    expect(startSteps('fit')).not.toContain('strengthExperience');
-    expect(startSteps('fit', true)).toEqual(['begin', 'days', 'which', 'time', 'strength']);
+  it('come right after strength, and only when it is chosen', () => {
+    expect(startSteps('fit')).not.toContain('strengthPlace');
+    expect(startSteps('fit', true)).toEqual(['begin', 'days', 'time', 'strength', 'pain']);
+    expect(startSteps('fit', true, false, { strength: true })).toEqual(['begin', 'days', 'time', 'strength', 'strengthPlace', 'strengthExperience', 'pain']);
+    expect(startSteps('fit', false, false, { strength: false, place: 'gym' })).toEqual(startSteps('fit'));
   });
 
-  it('the experience question is right after strength, only if strength is chosen', () => {
-    const steps = startSteps('fit', false, false, { strength: true });
-    expect(steps[steps.indexOf('strength') + 1]).toBe('strengthExperience');
-    expect(steps).not.toContain('figure');
-    expect(startSteps('fit', false, false, { strength: false, figureFallback: true })).not.toContain('strengthExperience');
-    expect(startSteps('fit', false, false, { strength: false, figureFallback: true })).not.toContain('figure');
+  it('at home nobody asks about experience: there are no weights to choose', () => {
+    expect(startSteps('fit', true, false, { strength: true, place: 'home' })).toEqual(['begin', 'days', 'time', 'strength', 'strengthPlace', 'pain']);
   });
 
-  it('man or woman only with strength and on the fallback, right after the experience question', () => {
-    const steps = startSteps('race', false, false, { strength: true, figureFallback: true });
-    const i = steps.indexOf('strengthExperience');
-    expect(steps.slice(i - 1, i + 2)).toEqual(['strength', 'strengthExperience', 'figure']);
-    expect(startSteps('fit', true, false, { strength: true, figureFallback: true })).toEqual(['begin', 'days', 'which', 'time', 'strength', 'strengthExperience', 'figure']);
-  });
-
-  it('the beginner question stays where it was', () => {
-    const before = startSteps('fit');
-    const after = startSteps('fit', false, false, { strength: true, figureFallback: true });
-    expect(after.filter((s) => s !== 'strengthExperience' && s !== 'figure')).toEqual(before);
+  it('the other questions stay where they were', () => {
+    const after = startSteps('fit', false, false, { strength: true });
+    expect(after.filter((s) => s !== 'strengthExperience' && s !== 'strengthPlace')).toEqual(startSteps('fit'));
   });
 });
 
-describe('buildFirstPlan: the level and the figure', () => {
+describe('buildFirstPlan: the level', () => {
   it('three choices, in the order of the level', () => {
     expect(STRENGTH_EXPERIENCE_CHOICES.map((c) => c.level)).toEqual([...STRENGTH_LEVELS]);
     expect(STRENGTH_EXPERIENCE_CHOICES.map((c) => c.label)).toEqual(['Nog weinig', 'Een tijd', 'Jaren']);
@@ -56,19 +46,6 @@ describe('buildFirstPlan: the level and the figure', () => {
     expect(buildFirstPlan(fit(), templates, TODAY, NOW).levelEntry).toBeUndefined();
     expect(buildFirstPlan(fit({ strength: false, strengthExperience: 'ervaren' }), templates, TODAY, NOW).levelEntry).toBeUndefined();
     expect(buildFirstPlan(fit({ strengthExperience: 'meester' as 'ervaren' }), templates, TODAY, NOW).levelEntry).toBeUndefined();
-  });
-
-  it('man or woman writes only figure; Niet nu nothing', () => {
-    const base = buildFirstPlan(fit(), templates, TODAY, NOW);
-    const woman = buildFirstPlan(fit({ figure: 'vrouw' }), templates, TODAY, NOW);
-    expect(woman.settings).toEqual({ ...base.settings, figure: 'vrouw' });
-    expect(woman.levelEntry).toBeUndefined();
-    expect('figure' in base.settings).toBe(false);
-    expect('figure' in buildFirstPlan(fit({ strength: false, figure: 'vrouw' }), templates, TODAY, NOW).settings).toBe(false);
-    // Only for the fallback: a choice of your own or a connected source is never overwritten.
-    expect('figure' in buildFirstPlan(fit({ figure: 'vrouw' }), templates, TODAY, NOW, undefined, { figureSource: 'chosen' }).settings).toBe(false);
-    expect('figure' in buildFirstPlan(fit({ figure: 'vrouw' }), templates, TODAY, NOW, undefined, { figureSource: 'linked' }).settings).toBe(false);
-    expect(buildFirstPlan(fit({ figure: 'vrouw' }), templates, TODAY, NOW, undefined, { figureSource: 'fallback' }).settings.figure).toBe('vrouw');
   });
 
   it('the strength question does not change the days, for every answer; only Nog weinig starts with light strength', () => {

@@ -5,6 +5,7 @@ import type { ZoneAnswer } from '../../models/zoneAnswer';
 import type { AnchorEntry } from '../../models/heartAnchor';
 import type { ShortTestSeries } from '../../models/shortTest';
 import type { RaceLeadIn, RaceLeadInMode } from '../../engine/running/raceLeadIn';
+import type { SaidRaceTime } from '../../engine/running/saidRaceTime';
 import type { TestJudgment } from '../../models/testJudgment';
 import type { RunInsightSettings } from '../../engine/running/runInsightSettings';
 
@@ -27,6 +28,9 @@ export interface RunningSettings {
   // A test run that came out clearly slower than the one before waits for your answer before it changes your paces.
   // Absent = on.
   askDoubtTest?: boolean;
+  // A time you gave at the start (engine/running/saidRaceTime.ts): your paces and the expected time read it until your
+  // first test run counts. Cleaned on import (cleanRunningSettings.ts).
+  saidRaceTime?: SaidRaceTime;
   // A test run with a lot of standing still, or one that waits for your answer, gets a proposal for a new attempt in
   // place of the next hard run. Absent = on.
   newTestOnStops?: boolean;

@@ -11,7 +11,7 @@ Basis, week 1 van 4
 Hardloopwedstrijd
 nog 18 weken
 ### 47:00 haal je nu niet
-Met je laatste testloop verwacht je op 6 mrt 51 tot 55 minuten. Je doel blijft staan tot jij het verandert.
+Met je laatste tijd verwacht je op 6 mrt 51 tot 55 minuten. Je doel blijft staan tot jij het verandert.
 
 --- card 2 ---
 [button: Trainingen deze week0 van 3 gedaan]

@@ -2,6 +2,7 @@
 // goal. The change over four weeks (`since`) exists only for a race, "Sterker worden", a day hike and a trail run,
 // and only once the goal itself is four weeks old.
 
+import { readSaidRaceTime } from '../running/saidRaceTime';
 import type { GoalKindId, TrainingGoal } from '../../models/goals';
 import type { SessionLog } from '../../models/training';
 import type { TestJudgment } from '../../models/testJudgment';
@@ -30,6 +31,7 @@ const GOAL_NAMING: Record<GoalKindId, string> = {
 /** The settings that touch the numbers of a goal. */
 export interface ReadinessSettings {
   testJudgments?: TestJudgment[];
+  saidRaceTime?: unknown;
   askDoubtTest?: boolean;
   readinessWeighting?: unknown;
   goalGrowth?: unknown;
@@ -65,7 +67,7 @@ export function goalReadinessFor(goal: TrainingGoal, logs: SessionLog[], today: 
   const growth = resolveGrowthChoice(settings.goalGrowth);
   const weighting = resolveReadinessWeighting(settings.readinessWeighting);
   if (input.kind === 'run_race') {
-    const race = computeRaceReadiness(goal, logs, today, { naming, judgments: settings.testJudgments, ask: settings.askDoubtTest !== false, weighting, growth, templates: options.templates, habit: options.habit });
+    const race = computeRaceReadiness(goal, logs, today, { naming, judgments: settings.testJudgments, ask: settings.askDoubtTest !== false, said: readSaidRaceTime(settings.saidRaceTime), weighting, growth, templates: options.templates, habit: options.habit });
     if (race) return race;
   }
   if (input.kind === 'stronger') {

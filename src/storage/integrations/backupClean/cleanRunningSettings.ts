@@ -2,6 +2,7 @@
 
 import { cleanRunInsight } from '../../../engine/running/runInsightSettings';
 import { migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateHeartRateHistory, migrateHeartRateValues } from '../../core/migrations';
+import { readSaidRaceTime } from '../../../engine/running/saidRaceTime';
 import type { Counter } from './cleanRecords';
 
 export function cleanRunningSettings(s: Record<string, unknown>, skipped: Counter): void {
@@ -10,6 +11,12 @@ export function cleanRunningSettings(s: Record<string, unknown>, skipped: Counte
     if (tests.list === undefined) delete s.testJudgments;
     else s.testJudgments = tests.list;
     skipped.n += tests.skipped;
+  }
+  if ('saidRaceTime' in s) {
+    const said = readSaidRaceTime(s.saidRaceTime);
+    delete s.saidRaceTime;
+    if (said) s.saidRaceTime = said;
+    else skipped.n++;
   }
   if ('zoneAnswers' in s) {
     const zones = migrateZoneAnswers(s.zoneAnswers);

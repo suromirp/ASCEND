@@ -3,9 +3,13 @@
 // below the field, and onProblem tells the parent.
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { RIEGEL_MAX_KM } from '../../../engine/running/racePrediction';
 import { parseRaceTime, raceTimeText, typedRaceTime } from '../../../engine/goals/raceTimeInput';
 
 const fieldStyle = { background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' };
+
+// An ordinary time for the distance, so the example has the right number of digits.
+const exampleTime = (km = 10): string => (km <= 5 ? '24:30' : km <= 10 ? '49:30' : km <= RIEGEL_MAX_KM ? '1:49:30' : '3:49:30');
 
 export function RaceTimeField({ label, value, km, onChange, onProblem, helper, gap }: {
   label: string;
@@ -75,7 +79,7 @@ export function RaceTimeField({ label, value, km, onChange, onProblem, helper, g
           type="text"
           inputMode="numeric"
           autoComplete="off"
-          placeholder="49:30"
+          placeholder={exampleTime(km)}
           value={text}
           onChange={(e) => handle(e.target.value, e.target.selectionStart)}
           onBlur={finish}

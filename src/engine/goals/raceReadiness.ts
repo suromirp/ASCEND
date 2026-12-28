@@ -16,7 +16,10 @@ import { fillFromWeeks, weeksOfWork } from './goalGap';
 import { OLD_TEST_WEEKS, raceForecast, testAgeWeeks, type RunHabit } from '../running/raceForecast';
 import { racePaces, type RacePaces } from '../running/racePaces';
 import { raceForecastText } from '../../text/raceForecast';
-import { countedTests, formatRaceTime, type TestResult } from '../running/racePrediction';
+import { countedTests, formatRaceTime, type TestJudgmentOptions, type TestResult } from '../running/racePrediction';
+import { inDutch } from '../../text/language';
+import { startText } from '../../text/start';
+import { testsOrSaid } from '../running/saidRaceTime';
 import { awaitsEffort } from '../running/testJudgment';
 
 /**
@@ -69,6 +72,7 @@ export interface RaceReadinessOptions {
   judgments?: TestJudgment[];
   ask?: boolean;
   templates?: Iterable<RoleCarrier>;
+  said?: TestJudgmentOptions['said'];
   weighting?: ReadinessWeighting;
   /** "Groei bij het rekenen": average (the advice) or careful. */
   growth?: GrowthChoice;
@@ -97,15 +101,17 @@ interface Speed {
  */
 export type ExpectedRaceTime = { status: 'none' | 'waiting' } | { status: 'ok'; paces: RacePaces; minutes: number };
 
-export function expectedRaceTime(logs: SessionLog[], date: string, km: number, options: { judgments?: TestJudgment[]; ask?: boolean; templates?: Iterable<RoleCarrier> } = {}): ExpectedRaceTime {
+export function expectedRaceTime(logs: SessionLog[], date: string, km: number, options: TestJudgmentOptions = {}): ExpectedRaceTime {
   const seen = logs.filter((l) => l.completedDate <= date);
   const counted = countedTests(seen, { judgments: options.judgments, ask: options.ask, templates: options.templates });
-  const latest = counted.tests.at(-1);
+  // A test that waits for you is newer than the time you gave.
+  const tests = counted.waiting.length > 0 ? counted.tests : testsOrSaid(counted.tests, options.said, date);
+  const latest = tests.at(-1);
   if (!latest || awaitsEffort(seen, latest.logId)) {
     const waiting = !!latest || counted.pending !== undefined || counted.waiting.length > 0;
     return { status: waiting ? 'waiting' : 'none' };
   }
-  const paces = racePaces(counted.tests, km);
+  const paces = racePaces(tests, km);
   const minutes = paces?.race?.minutes;
   if (!paces || minutes === undefined) return { status: 'none' };
   return { status: 'ok', paces, minutes };
@@ -133,15 +139,17 @@ function speedAt(goal: TrainingGoal, logs: SessionLog[], date: string, options: 
 
   // The fast end is the growth of the meter, counted from today, so the two never contradict.
   const forecast = goal.status === 'active' && !paces.doubtful
-    ? raceForecast({ expectedMinutes: expected, targetMinutes: target, km, raceDate: goal.targetDate, today: date, testDate: paces.test.date, growth: options.growth, habit: options.habit })
+    ? raceForecast({ expectedMinutes: expected, targetMinutes: target, km, raceDate: goal.targetDate, today: date, testDate: paces.test.date, said: paces.test.basis === 'said', growth: options.growth, habit: options.habit })
     : undefined;
 
   const kmText = formatNumberNL(paces.test.km, Number.isInteger(paces.test.km) ? 0 : 1);
   const age = testAgeWeeks(paces.test.date, date);
   const basis = paces.test.basis === 'effort'
     ? `Uit je snelste ${kmText} km van ${formatShortDateNL(paces.test.date)} (${clock(paces.test.minutes)}).`
+    : paces.test.basis === 'said'
+    ? inDutch(() => startText.time.source.line(kmText, clock(paces.test.minutes)))
     : `Uit je hele loop van ${kmText} km op ${formatShortDateNL(paces.test.date)} (${clock(paces.test.minutes)}).`;
-  const basisLine = age >= OLD_TEST_WEEKS ? `${basis} ${raceForecastText.testAge(age)}` : basis;
+  const basisLine = age >= OLD_TEST_WEEKS ? `${basis} ${paces.test.basis === 'said' ? inDutch(() => startText.time.age(age)) : raceForecastText.testAge(age)}` : basis;
 
   return {
     facts: { status: 'counted', targetMinutes: target, expectedMinutes: expected, nowLine, basisLine, weeksOfWork: work,

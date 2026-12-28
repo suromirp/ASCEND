@@ -11,7 +11,7 @@ Nieuw doel · over 11 weken
 Verwachte tijd
 54
 tot 56 min
-Uit je testloop: 5 km in 27:30. Zo 10 januari 2027.
+Uit je laatste tijd: 5 km in 27:30. Zo 10 januari 2027.
 
 --- card 2 ---
 #### Je langste loop per week

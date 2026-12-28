@@ -80,7 +80,7 @@ export const en: typeof nl = {
     ahead: (to) => `In your plan it grows to ${to}.`,
     jogChart: 'Jogging without a break per week', chart: 'Longest run per week', nowAt: (value) => `Now ${value}`,
     possible: (goal) => `${goal} is within reach`, tight: (goal) => `${goal} will be tight`, beyond: (goal) => `${goal} is out of reach now`,
-    expect: (day, lo, hi) => `Going by your last test run you can expect ${lo} to ${hi} on ${day}.`,
+    expect: (day, lo, hi) => `Going by your last time you can expect ${lo} to ${hi} on ${day}.`,
     keepRunning: 'You need all your runs for that.', stays: 'Your goal stays until you change it.',
     noTest: (goal) => `A test run tells you whether ${goal} is within reach.`, planned: (goal, day) => `Your test run ${day} tells you whether ${goal} is within reach.`,
     step: 'See your test run', hours: (n) => `${n} hours`, minutes: (n) => `${n} minutes`, goal: (time) => `Goal ${time}`, goalTime: 'Your goal time',

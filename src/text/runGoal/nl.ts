@@ -18,7 +18,7 @@ export const nl = {
     past: 'Voorbij',
     noDay: 'Nog geen dag',
     to: { hours: (to: string) => `tot ${to} uur`, minutes: (to: string) => `tot ${to} min`, clock: (to: string) => `tot ${to}` },
-    fromTest: (km: string, time: string) => `Uit je testloop: ${km}\u00a0km in\u00a0${time}.`,
+    fromTest: (km: string, time: string) => `Uit je laatste tijd: ${km}\u00a0km in\u00a0${time}.`,
     noTest: 'Na een testloop zie je hier je verwachte tijd.',
     waiting: 'Beoordeel eerst je testloop, dan zie je hier je verwachte tijd.',
     otherDistance: 'Voor deze afstand is er geen verwachte tijd.',

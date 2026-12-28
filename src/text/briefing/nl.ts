@@ -65,8 +65,8 @@ export const nl = {
   aim: {
     around: (pace: string) => `rond ${pace}`,
     measured: (runs: number) => `Zo snel liep je op de weg bij deze hartslag, in je laatste ${runs} lopen.`,
-    estimate: (pace: string) => `Dat is ongeveer ${pace} per km, geschat uit je testloop. Je hartslag gaat voor.`,
-    fromTest: 'Dit tempo is geschat uit je testloop.',
+    estimate: (pace: string) => `Dat is ongeveer ${pace} per km, geschat uit een tijd die je eerder liep. Je hartslag gaat voor.`,
+    fromTest: 'Dit tempo is geschat uit een tijd die je eerder liep.',
     // In the sheet with all zones: only zone 2 is measured, the others still come from the test.
     source: (runs: number) => `Je tempo in zone 2 komt uit je laatste ${runs} lopen op de weg.`,
   },

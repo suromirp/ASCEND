@@ -379,12 +379,12 @@ async function beginnerRace(page) {
   const sheet = () => page.locator('[role=dialog]').last();
   const tap = async (text) => { await sheet().getByText(text).first().tap(); await page.waitForTimeout(700); };
   // A tap on an answer goes to the next question; "Volgende" is only there where there is more than one thing to set.
-  for (const answer of ['Een tocht of wedstrijd', 'Een hardloopwedstrijd', '10 kilometer']) await tap(answer);
+  for (const answer of ['Een hardloopwedstrijd', '10 kilometer']) await tap(answer);
   await sheet().locator('input[type=date]').fill('2027-01-10');
-  // The date, the number of days (the advice) and the days you can.
-  for (let i = 0; i < 3; i++) await tap('Volgende');
-  for (const answer of ['Geen vaste grens', 'Ja, met krachttraining', 'Niet nu', 'Niet nu', 'Ik begin (weer) met sporten']) await tap(answer);
-  await tap('Bekijk je plan');
+  await tap('Volgende');
+  for (const answer of ['Deze week', 'Kies jij maar voor mij', 'Geen vaste grens', 'Ja, met krachttraining', 'In een sportschool', 'Niet nu', 'Ik loop nog niet', 'Nee, ik begin net of opnieuw']) await tap(answer);
+  await tap('Volgende');
+  await tap('Sla deze vraag over');
   await sheet().getByRole('button', { name: 'Akkoord' }).tap({ timeout: 60000 });
   await page.waitForTimeout(6000);
 }

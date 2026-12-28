@@ -74,7 +74,7 @@ describe('too little time in the start', () => {
     }
     clock.mockRestore();
     // It has not asked yet what you run, so it names no race that would fit.
-    expect(note()).toContain('5 weken is te kort om rustig op te bouwen naar een hele marathon. Straks vraag ik');
+    expect(note()).toContain('5 weken is te kort om rustig op te bouwen naar een hele marathon. Verderop vul je in');
     expect(note()).not.toContain('of nu eerst');
     expect(next().disabled).toBe(false);
   });

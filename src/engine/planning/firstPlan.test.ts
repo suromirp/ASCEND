@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
-import { buildFirstPlan, canStartNextWeek, defaultAnswers, firstPlanLines, FOLLOW_WEEKS_LINE, kindOfExistingGoals, startDateProblem, startMonday, startSteps, stepCounter, tapTooSoon, GOAL_OPTIONS, STEP_TAP_GUARD_MS } from './firstPlan';
+import { buildFirstPlan, canStartNextWeek, defaultAnswers, firstPlanLines, FOLLOW_WEEKS_LINE, kindOfExistingGoals, startDateProblem, startMonday, startSteps, stepCounter, tapTooSoon, START_GOALS, STEP_TAP_GUARD_MS } from './firstPlan';
 import { adviceDays } from '../week/weekShape';
 import { isBeginnerStart, WALK_JOG_LINE } from './beginnerStart';
 import type { SessionLog } from '../../models/training';
 import { addDays, longDayNL, mondayOfWeek } from '../../utils/dates';
+import { startText } from '../../text/start';
 
 const templates = buildDefaultProgramData().templates;
 const TODAY = '2026-11-02';
@@ -84,10 +85,9 @@ describe('buildFirstPlan', () => {
   });
 });
 
-describe('the five choices of the first question', () => {
-  it('has four directions and a trek or race, in fixed order', () => {
-    expect(GOAL_OPTIONS.map((o) => o.label)).toEqual(['Fit blijven', 'Fitter worden', 'Sterker worden', 'Rustig aan', 'Een tocht of wedstrijd']);
-    expect(GOAL_OPTIONS.map((o) => o.note).join(' ')).not.toMatch(/[\u2013\u2014!]/);
+describe('the choices of the first question', () => {
+  it('has a race, a trek and four directions, in fixed order', () => {
+    expect(START_GOALS.map((g) => startText.goal[g].label)).toEqual(['Een hardloopwedstrijd', 'Een tocht in de bergen', 'Sterker worden', 'Fitter worden', 'Fit blijven', 'Rustig aan']);
   });
 
   it('the advice for days per direction', () => {
@@ -165,15 +165,14 @@ describe('startDateProblem', () => {
 
 describe('goals that are already there', () => {
   it('makes no goal and asks only about the week', () => {
-    expect(startSteps('trek', true)).toEqual(['begin', 'days', 'which', 'time', 'strength']);
-    expect(startSteps('fit')).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
-    expect(startSteps('fit', false, true)).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength']);
-    // With strength comes the question about experience, and the one about the figure only while that is unknown.
-    expect(startSteps('fit', false, true, { strength: true, figureFallback: false })).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength', 'strengthExperience']);
-    expect(startSteps('fit', false, true, { strength: true, figureFallback: true })).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength', 'strengthExperience', 'figure']);
-    expect(startSteps('fit', false, true, { strength: false, figureFallback: true })).toEqual(['goal', 'begin', 'days', 'which', 'time', 'strength']);
-    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
-    expect(startSteps('race')).toEqual(['goal', 'target', 'race', 'date', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
+    expect(startSteps('trek', true)).toEqual(['begin', 'days', 'time', 'strength', 'pain']);
+    expect(startSteps('fit')).toEqual(['goal', 'begin', 'days', 'time', 'strength', 'beginner', 'pain']);
+    expect(startSteps('fit', false, true)).toEqual(['goal', 'begin', 'days', 'time', 'strength', 'pain']);
+    expect(startSteps('trek')).toEqual(['goal', 'shelter', 'trekDay', 'date', 'begin', 'days', 'time', 'strength', 'beginner', 'pain']);
+    // What you hike now only counts for a trek that is near.
+    expect(startSteps('trek', false, true, { hikes: true })).toContain('hikeNow');
+    expect(startSteps('trek', false, true, { hikes: true, walks: true })).not.toContain('hikeNow');
+    expect(startSteps('race')).toEqual(['goal', 'race', 'date', 'begin', 'days', 'time', 'strength', 'beginner', 'raceTime', 'pain']);
     const plan = buildFirstPlan(defaultAnswers('trek'), templates, TODAY, NOW, { kind: 'trek' });
     expect(plan.goals).toEqual([]);
     expect(plan.milestones).toEqual([]);
@@ -205,8 +204,8 @@ describe('the question number does not jump and a double tap skips nothing', () 
 describe('where you sleep on a trek', () => {
   const { templates } = buildDefaultProgramData();
 
-  it('a trek asks it after trek or race, a race and a direction do not', () => {
-    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'begin', 'days', 'which', 'time', 'strength', 'beginner']);
+  it('only a trek asks it', () => {
+    expect(startSteps('trek')).toContain('shelter');
     expect(startSteps('race')).not.toContain('shelter');
     expect(startSteps('fit')).not.toContain('shelter');
   });

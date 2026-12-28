@@ -10,15 +10,15 @@ import modeSheetRaw from '../../components/forge/program/LevelModeSheet.tsx?raw'
 const code = (raw: string) => raw.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
 
 describe('writing your level', () => {
-  it('the start passes figureSource from resolveFigure to buildFirstPlan', () => {
-    expect(code(wizardRaw)).toMatch(/buildFirstPlan\([^)]*figureSource: resolveFigure\(stored\)\.source/);
+  it('the start leaves man or woman to Forge, where it changes something you see', () => {
+    expect(code(wizardRaw)).not.toMatch(/figure/i);
   });
 
   it('the start does not put the strength model in the patch and writes the level after Akkoord with writeStartLevel', () => {
     const src = code(wizardRaw);
     expect(src).toContain('settings: startSettingsPatch(setup),');
     expect(src).not.toMatch(/strengthModel/);
-    expect(src).toMatch(/onStored: \(\) => \{ if \(level\) saveStartLevel\(level\); onStored\?\.\(\); close\(\); \}/);
+    expect(src).toMatch(/onStored: \(\) => \{ if \(level\) saveStartLevel\(level\); if \(complaint\) saveComplaint\(complaint\); onStored\?\.\(\); close\(\); \}/);
     expect(src).toContain('writeStartLevel(entry)');
   });
 

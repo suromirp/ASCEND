@@ -32,7 +32,7 @@ const VALUES: Record<string, unknown> = {
   routeCues: { kind: 'word', tone: 'marimba', vibrate: true, moment: 'early' },
   stageRoutes: { goal_own: { route: 'gr5', name: 'Tocht' } },
   raceLeadIn: { goalId: 'g1', raceDate: '2027-04-11', from: '2026-11-02', choice: 'drempel' }, shortTestSeries: { answer: 'declined', date: '2026-11-02' },
-  runInsight: { enabled: false }, cardOrder: { stand: ['kracht', 'benen', 'belasting', 'ritme', 'lopen', 'invloed'] }, strengthModel: { restAuto: false, showPlates: false },
+  saidRaceTime: { date: '2026-11-02', km: 5, minutes: 27 }, runInsight: { enabled: false }, cardOrder: { stand: ['kracht', 'benen', 'belasting', 'ritme', 'lopen', 'invloed'] }, strengthModel: { restAuto: false, showPlates: false },
 };
 
 // Never emptied, so not tried here. History and answers: the device keeps every row, whoever wrote it.

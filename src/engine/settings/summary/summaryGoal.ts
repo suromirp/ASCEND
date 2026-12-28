@@ -18,6 +18,10 @@ import { parseBeginnerStart, resolveBeginnerBuild } from '../../planning/beginne
 import { resolveWaveSettings } from '../../planning/waves';
 import { ADVICE_DIRECTION, DIRECTIONS } from '../../../data/directions';
 import { formatDayMonthNL } from '../../../utils/dates';
+import { formatNumberNL } from '../../../utils/number';
+import { startText } from '../../../text/start';
+import { raceTimeText } from '../../goals/raceTimeInput';
+import { readSaidRaceTime } from '../../running/saidRaceTime';
 import { capitalize } from '../../../utils/capitalize';
 import type { RowSummary, SettingsFacts } from './summaryTypes';
 import { lower, plural } from './summaryFormat';
@@ -121,6 +125,10 @@ export function goalRow(rowId: string, f: SettingsFacts): RowSummary | undefined
       // The value stays short, so it fits on 360 px with the InfoButton; the strength is on the line below.
       const strength = strengthTrainingOn(s) ? `${w.budget.strength}\u00d7 kracht` : 'Zonder kracht';
       return { value: w.id === 'improve' ? 'Eigen weken' : `${w.budget.minutes} min`, sub: `${strength}, ${w.chosen ? DIRECTIONS[w.id].label : 'advies Fit blijven'}` };
+    }
+    case 'tijd-bij-start': {
+      const said = readSaidRaceTime(s.saidRaceTime);
+      return said ? { value: startText.time.setting.value(formatNumberNL(said.km), raceTimeText(said.minutes)) } : {};
     }
     case 'klaar-weging':
       return { value: choiceShort('klaarWeging', resolveReadinessWeighting(s.readinessWeighting)) };

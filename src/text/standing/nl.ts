@@ -80,7 +80,7 @@ export const nl = {
     ahead: (to: string) => `In je plan groeit die naar ${to}.`,
     jogChart: 'Joggen zonder pauze per week', chart: 'Langste loop per week', nowAt: (value: string) => `Nu ${value}`,
     possible: (goal: string) => `${goal} is haalbaar`, tight: (goal: string) => `${goal} wordt krap`, beyond: (goal: string) => `${goal} haal je nu niet`,
-    expect: (day: string, lo: string, hi: string) => `Met je laatste testloop verwacht je op ${day} ${lo} tot ${hi}.`,
+    expect: (day: string, lo: string, hi: string) => `Met je laatste tijd verwacht je op ${day} ${lo} tot ${hi}.`,
     keepRunning: 'Daarvoor heb je al je loopjes nodig.', stays: 'Je doel blijft staan tot jij het verandert.',
     noTest: (goal: string) => `Of ${goal} haalbaar is, weet je na een testloop.`, planned: (goal: string, day: string) => `Of ${goal} haalbaar is, weet je na je testloop ${day}.`,
     step: 'Bekijk je testloop', hours: (n: string) => `${n} uur`, minutes: (n: string) => `${n} minuten`, goal: (time: string) => `Doel ${time}`, goalTime: 'Je doeltijd',

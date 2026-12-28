@@ -9,6 +9,7 @@ import { formatPaceRange, racePaces, type RacePaces } from './racePaces';
 import { MANY_STOPS_SENTENCE, EFFORT_VERSION, manyStops, stopsSentence, effortTried, isStaleEffort, isUsableBestEffort } from './bestEffort';
 import { countedTests, formatRaceTime, TEST_DISTANCE_KM, testTotals, type CountedTests, type TestJudgmentOptions, type TestResult } from './racePrediction';
 import { TEST_TEMPLATE_ID } from './raceBlock';
+import { readSaidRaceTime, testsOrSaid } from './saidRaceTime';
 import { daysBetween } from '../../utils/dates';
 import { idHasRole, type RoleCarrier } from '../planning/templateRoles';
 
@@ -17,11 +18,13 @@ export const MAX_TEST_JUDGMENTS = 60;
 export interface TestJudgmentSettings {
   testJudgments?: TestJudgment[];
   askDoubtTest?: boolean;
+  saidRaceTime?: unknown;
 }
 
 /** The options the paces, the prediction and the watch read. */
 export function judgmentOptions(settings: TestJudgmentSettings | undefined, templates?: Iterable<RoleCarrier>): TestJudgmentOptions {
-  return { judgments: settings?.testJudgments, ask: settings?.askDoubtTest !== false, ...(templates ? { templates } : {}) };
+  const said = readSaidRaceTime(settings?.saidRaceTime);
+  return { judgments: settings?.testJudgments, ask: settings?.askDoubtTest !== false, ...(templates ? { templates } : {}), ...(said ? { said } : {}) };
 }
 
 /** Oldest first; a "Telt niet mee" falls off last, since it is your choice. */
@@ -207,7 +210,7 @@ export function mayAcceptAtOnce(logs: SessionLog[], settings: TestJudgmentSettin
 
 export function pacesFromLogs(logs: SessionLog[], options: TestJudgmentOptions, raceKm = 10): { paces: RacePaces | undefined; counted: CountedTests } {
   const counted = countedTests(logs, options);
-  return { paces: racePaces(counted.tests, raceKm), counted };
+  return { paces: racePaces(testsOrSaid(counted.tests, options.said), raceKm), counted };
 }
 
 export interface PaceChangeRow {

@@ -14,7 +14,8 @@ import { BundleSheet } from './BundleSheet';
 import { ShownPointer } from '../ShownPointer';
 import { ChoiceFromDef } from './ChoiceFromDef';
 import { usePlanSettingChange } from '../usePlanSettingChange';
-import { ProgramSheet, RestartSheet } from './GoalSheets';
+import { ProgramSheet, RestartSheet, SaidTimeSheet } from './GoalSheets';
+import { startText } from '../../../text/start';
 import { WeekBudgetSheet } from './WeekBudgetSheet';
 import { WavesSheet } from './WavesSheet';
 import { DirectionSheet } from '../../goals/ascend/YourWeek';
@@ -80,6 +81,7 @@ export function GoalGroup({ facts, sheet, setSheet }: GroupProps) {
         <SummaryRow id="bundel-zonder-doel" title="Zonder doel" facts={facts} onClick={() => setSheet('bundel-zonder-doel')} />
         <SummaryRow id="lange-zondag" title="De lange zondag" facts={facts} onClick={() => setSheet('lange-zondag')} />
         <SummaryRow id="na-hoofddoel" title="Na je hoofddoel" facts={facts} onClick={() => setSheet('na-hoofddoel')} />
+        <SummaryRow id="tijd-bij-start" title={startText.time.setting.title} facts={facts} onClick={() => setSheet('tijd-bij-start')} />
         <SummaryRow id="klaar-weging" title="Weging bij een doeltijd" facts={facts} onClick={() => setSheet('klaar-weging')} />
         <SummaryRow id="klaar-groei" title="Groei bij het rekenen" facts={facts} onClick={() => setSheet('klaar-groei')} />
         <SummaryRow id="klaar-marge" title="Marge bij een tijdslimiet" facts={facts} onClick={() => setSheet('klaar-marge')} />
@@ -158,6 +160,7 @@ export function GoalGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'rustige-instap' && (
         <ChoiceFromDef def={CHOICES.rustigeInstap} value="aan" onPick={(v) => { if (v === 'uit') { setNote(null); void plan.changeSetting('Rustige instap: uit', { calmStart: undefined, calmLadder: undefined, calmStrength: undefined }, 'Je zet de rustige instap uit: meteen het gewone plan van je doel.'); } }} onClose={closeInner} />
       )}
+      {sheet === 'tijd-bij-start' && <SaidTimeSheet onClose={close} />}
       {sheet === 'lange-zondag' && (
         <ChoiceFromDef def={CHOICES.langeZondag} value={settings.longSundaySession ?? 'hike'} onPick={(v) => { if (v !== (settings.longSundaySession ?? 'hike')) { setNote(null); void plan.changeSetting(`De lange zondag: ${choiceShort('langeZondag', v)}`, { longSundaySession: v }, 'Volgt je keuze voor de lange zondag.'); } }} onClose={close} />
       )}

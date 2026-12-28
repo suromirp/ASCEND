@@ -72,7 +72,7 @@ describe('rowAvailability', () => {
       ...(PHASE4_SETTINGS_SHOWN ? [] : ['forge-niveau']),
     ];
     const all = facts({ noGoal: true });
-    all.settings = { ...all.settings, creatineReminder: 'daily' };
+    all.settings = { ...all.settings, creatineReminder: 'daily', saidRaceTime: { date: '2026-10-01', km: 10, minutes: 55 } };
     for (const id of CONDITIONAL_ROWS.filter((r) => !later.includes(r))) expect(rowAvailability(id, all), id).toEqual({ available: true });
   });
 

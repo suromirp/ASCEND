@@ -18,7 +18,7 @@ export const en: typeof nl = {
     past: 'Over',
     noDay: 'No day yet',
     to: { hours: (to) => `to ${to} hours`, minutes: (to) => `to ${to} min`, clock: (to) => `to ${to}` },
-    fromTest: (km, time) => `From your test run: ${km}\u00a0km in\u00a0${time}.`,
+    fromTest: (km, time) => `From your last time: ${km}\u00a0km in\u00a0${time}.`,
     noTest: 'After a test run you\'ll see your expected time here.',
     waiting: 'Judge your test run first, then you\'ll see your expected time here.',
     otherDistance: 'There is no expected time for this distance.',
