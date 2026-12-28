@@ -34,7 +34,7 @@ export function PanelCard({ children, className = '', ...rest }: { children: Rea
 const RANGE = /^(\S+) tot (\S+)$/;
 const NUMBER_UNIT = /^([±]?[\d.,:]+)\s*(min|uur|km|m|kg)$/;
 
-function Figure({ fact, big = false, climb = false }: { fact: BriefFact; big?: boolean; climb?: boolean }) {
+export function Figure({ fact, big = false, climb = false }: { fact: BriefFact; big?: boolean; climb?: boolean }) {
   const value = indoorWord(fact.value);
   const split = NUMBER_UNIT.exec(value);
   // "totaal" says nothing beside one number of minutes.
@@ -68,6 +68,31 @@ export function FiguresRow({ figures, route, label, onAsk, ownRow = false }: { f
   );
 }
 
+/** The pace in the language of the app. */
+export function PaceValue({ value }: { value: string }) {
+  return <>{value.replace(RANGE, (_, from: string, to: string) => text.range(from, to))}</>;
+}
+
+/** The heart rate and the talk test of a zone, under its bar. */
+export function ZoneFacts({ zone, bpm }: { zone: 1 | 2 | 3 | 4 | 5; bpm: string | undefined }) {
+  return (
+    <span className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm tabular-nums" style={dim}>
+      {bpm && <span className="flex items-center gap-1.5"><Icon name="hartslag" size={16} />{bpm}</span>}
+      <span className="flex items-center gap-1.5"><Icon name="praten" size={16} />{text.talk[zone]}</span>
+    </span>
+  );
+}
+
+/** Where the pace on the card comes from. */
+export function AimLine({ line }: { line: string }) {
+  return <span className="text-sm leading-snug" style={ink} data-aim="">{line}</span>;
+}
+
+/** Facts without a number. `zone`: a bar with this zone already says its name and the talk test. */
+export function FactWords({ words, zone }: { words: BriefFact[]; zone?: number }) {
+  return <Words words={zone ? words.filter((f) => f.value !== 'Praten kan' && f.value !== `Zone ${zone}`) : words} />;
+}
+
 function Words({ words }: { words: BriefFact[] }) {
   if (words.length === 0) return null;
   return (
@@ -87,7 +112,8 @@ const chevron = <span aria-hidden="true" className="shrink-0" style={dim}><Icon 
 export function EffortCard({ heart, figures, plan, extra, onZones, onSteps }: { heart: BriefingHeart; figures: PanelFigures; plan: WorkoutPlan | undefined; extra?: ReactNode; onZones: () => void; onSteps: () => void }) {
   const { pace, words } = figures;
   const steps = heart.steps && plan;
-  const paceLine = pace && <span className="flex items-baseline gap-1 tabular-nums"><span className="whitespace-nowrap text-xl font-semibold" style={ink}>{pace.value.replace(RANGE, (_, from: string, to: string) => text.range(from, to))}</span><span className="text-sm" style={dim}>{text.perKm}</span></span>;
+  const lead = heart.aim?.lead;
+  const paceLine = (lead || pace) && <span className="flex items-baseline gap-1 tabular-nums"><span className="whitespace-nowrap text-xl font-semibold" style={ink}>{lead ?? (pace && <PaceValue value={pace.value} />)}</span><span className="text-sm" style={dim}>{lead ? 'bpm' : text.perKm}</span></span>;
   const tomorrow = heart.tomorrow && <p className="text-xs leading-snug" style={dim}>{heart.tomorrow}</p>;
   if (heart.result) {
     return (
@@ -120,8 +146,6 @@ export function EffortCard({ heart, figures, plan, extra, onZones, onSteps }: { 
   const bpm = heart.zones?.rows.find((r) => r.today)?.bpm;
   if (!zone && !pace && words.length === 0 && !tomorrow) return null;
   const zoneName = zone ? `Zone ${zone}` : '';
-  // The zone and the talk test already stand at the bar.
-  const others = zone ? words.filter((f) => f.value !== 'Praten kan' && f.value !== zoneName) : words;
   return (
     <PanelCard className="flex flex-col gap-3">
       {zone ? (
@@ -131,13 +155,11 @@ export function EffortCard({ heart, figures, plan, extra, onZones, onSteps }: { 
             <span className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={ink}>{paceLine ? zoneName : ''}{chevron}</span>
           </span>
           <ZoneBar active={zone} label={zoneName} bare grow />
-          <span className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm tabular-nums" style={dim}>
-            {bpm && <span className="flex items-center gap-1.5"><Icon name="hartslag" size={16} />{bpm}</span>}
-            <span className="flex items-center gap-1.5"><Icon name="praten" size={16} />{text.talk[zone]}</span>
-          </span>
+          <ZoneFacts zone={zone} bpm={lead ? undefined : bpm} />
+          {heart.aim && <AimLine line={heart.aim.line} />}
         </button>
       ) : paceLine}
-      <Words words={others} />
+      <FactWords words={words} zone={zone} />
       {extra}
       {tomorrow}
     </PanelCard>

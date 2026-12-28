@@ -62,6 +62,25 @@ export const nl = {
     line: 'Je plek gaat naar kaartdiensten buiten ASCEND, zonder naam of adres.',
     details: 'Wat gaat waarheen',
   },
+  // What leads on the card of an easy run: your heart rate, or the pace you really ran at it.
+  aim: {
+    around: (pace: string) => `rond ${pace}`,
+    measured: (runs: number) => `Zo snel liep je op de weg bij deze hartslag, in je laatste ${runs} lopen.`,
+    estimate: (pace: string) => `Dat is ongeveer ${pace} per km, geschat uit je testloop. Je hartslag gaat voor.`,
+    fromTest: 'Dit tempo is geschat uit je testloop.',
+    // In the sheet with all zones: only zone 2 is measured, the others still come from the test.
+    source: (runs: number) => `Je tempo in zone 2 komt uit je laatste ${runs} lopen op de weg.`,
+  },
+  // Your own way, without a route of ASCEND.
+  without: {
+    title: (today: boolean): string => (today ? 'Hoe loop je vandaag?' : 'Hoe loop je deze training?'),
+    name: 'Zonder route',
+    line: 'je loopt je eigen rondje',
+    more: 'Meer plekken en de kaart',
+    search: 'Zoek een route',
+    searchHill: 'Zoek een helling',
+    notKept: 'Je keuze geldt nu, maar bewaren lukte niet.',
+  },
   exercises: (n: number) => `${n} ${n === 1 ? 'oefening' : 'oefeningen'}`,
   sentSince: (day: string) => `Staat erop sinds ${day}`,
   // The fixed words, also for Vandaag, Week and the sheets of the Briefing.

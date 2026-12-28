@@ -138,6 +138,9 @@ export interface RouteTargetInput {
   // Running: the ascent asked for this one training after accepting "Minder hoogtemeters"; only
   // counts when lower than the training's. Template and week step stay.
   loweredAscentM?: number;
+  // Running: the distance of the race this training is (the goal knows it, the template does not). Only read for a
+  // training with the role race.
+  raceKm?: number;
 }
 
 const clampKm = (km: number, min = MIN_ROUTE_KM) => Math.min(MAX_ROUTE_KM, Math.max(min, Math.round(km * 2) / 2));
@@ -176,7 +179,9 @@ export function routeTarget(input: RouteTargetInput): RouteTarget {
   // The flat version asks no climb: the same minutes, so more kilometres.
   const ascentM = isFlatWay(input.modalityKey) ? 0 : askedRunClimb(template, date, program, input.loweredAscentM);
   const shared = { ascentM, ...repeatsField(template, input.modalityKey, ascentM), overLimit: resolveRunOver(input.runOver) };
-  const fixedKm = template.cardioTarget?.targetDistanceKm ?? template.outdoorTarget?.targetDistanceKm;
+  // A race is its own distance, not what the minutes of the template would give at your easy pace.
+  const raceKm = carries(template, 'race') && input.raceKm !== undefined && input.raceKm > 0 ? input.raceKm : undefined;
+  const fixedKm = raceKm ?? template.cardioTarget?.targetDistanceKm ?? template.outdoorTarget?.targetDistanceKm;
   if (fixedKm !== undefined) return { distanceKm: clampKm(fixedKm), ...shared, run: { paceSecKm } };
   const flatKm = Math.min(MAX_ROUTE_KM, Math.max(MIN_TIMED_KM, (minutes * 60) / paceSecKm));
   return { distanceKm: clampKm(kmWithClimb(flatKm, ascentM), MIN_TIMED_KM), ...shared, run: { paceSecKm, flatKm, minutes } };

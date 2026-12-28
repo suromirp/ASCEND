@@ -113,8 +113,8 @@ export function useAdviceAccept(advice: Advice) {
       await horizon.propose(
         () => planHorizonChange({
           title: advice.title,
-          why: inDutch(() => racePrepText.short),
-          explanation: raceLeadInExplanation(),
+          why: inDutch(() => (advice.raceSpread ? racePrepText.steady.reason : racePrepText.short)),
+          explanation: advice.raceSpread ? advice.why : raceLeadInExplanation(),
           trigger: 'availability_changed',
           ...raceAdviceChange(advice, lead),
         }),
@@ -124,7 +124,8 @@ export function useAdviceAccept(advice: Advice) {
           ask: 'always',
           alwaysAsk: true,
           // What the build-up and the calm days around your goals change is only known in the proposal, so it always comes first.
-          direct: direct && !both && calmGoalDaysOn(settings),
+          // The same holds for what research says about other days.
+          direct: direct && !both && !advice.raceMoves && calmGoalDaysOn(settings),
           notesTitle: racePrepText.notesTitle,
           declined: racePrepText.declined,
           onStored: stored,

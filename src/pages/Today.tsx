@@ -235,7 +235,7 @@ function TodayContent() {
   const actionSheetTemplate = actionSheetSession ? templateById.get(actionSheetSession.templateId) : undefined;
   const actionSheetLog = actionSheetSession ? sessionLogs.find((l) => l.plannedSessionId === actionSheetSession.id) : undefined;
 
-  const { handleMove, handleSkip, isQuickComplete, startSession } = useTodayActions({ settings, sessionLogs, plannedSessions, templateById, program, strengthExternal, moveContext, moveSession, applyProposal: applyOrTell, proposeSkip, logSession, showFailure, tickNotice, setPendingProposal, setLoggingVariant, setLoggingAtForm, setLoggingSession });
+  const { handleMove, handleSuggestion, handleSkip, isQuickComplete, startSession } = useTodayActions({ settings, sessionLogs, plannedSessions, templateById, program, strengthExternal, moveContext, moveSession, applyProposal: applyOrTell, proposeSkip, logSession, showFailure, tickNotice, setPendingProposal, setLoggingVariant, setLoggingAtForm, setLoggingSession });
 
   // Shortcut "Training afvinken": read once, then remove from the address. Without a training to tick off today it
   // is just Vandaag.
@@ -365,7 +365,7 @@ function TodayContent() {
       onMove={(date) => handleMove(primary.id, date)}
       onSkip={() => handleSkip(primary.id)}
       suggestions={suggestMoves(primary.id)}
-      onPickSuggestion={(sug) => void applyOrTell(sug.proposal)}
+      onPickSuggestion={handleSuggestion}
       originalDate={primary.movedFromDate}
       onShorter={shorterSetting === 'off' ? undefined : (minutes) => proposeShorter(primary, primaryTemplate, minutes)}
     />
@@ -579,7 +579,7 @@ function TodayContent() {
 
       <BodyCheckCard />
 
-      <TodaySheets program={program} settings={settings} templateById={templateById} loggingSession={loggingSession} loggingTemplate={loggingTemplate} loggingVariant={loggingVariant} loggingAtForm={loggingAtForm} setLoggingSession={setLoggingSession} setLoggingVariant={setLoggingVariant} setLoggingAtForm={setLoggingAtForm} watchAskOpen={watchAskOpen} setWatchAskOpen={setWatchAskOpen} watchQuestion={watchQuestion} actionSheetSession={actionSheetSession} actionSheetTemplate={actionSheetTemplate} actionSheetLog={actionSheetLog} setActionSheetSession={setActionSheetSession} briefingFor={briefingFor} openLog={openLog} setOpenLog={setOpenLog} shorter={shorter} setShorter={setShorter} pendingProposal={pendingProposal} setPendingProposal={setPendingProposal} suggestMoves={suggestMoves} applyProposal={applyOrTell} proposeBackOnPlan={proposeBackOnPlan} showFailure={showFailure} undoLog={undoLog} isQuickComplete={isQuickComplete} startSession={startSession} handleMove={handleMove} handleSkip={handleSkip} />
+      <TodaySheets program={program} settings={settings} templateById={templateById} loggingSession={loggingSession} loggingTemplate={loggingTemplate} loggingVariant={loggingVariant} loggingAtForm={loggingAtForm} setLoggingSession={setLoggingSession} setLoggingVariant={setLoggingVariant} setLoggingAtForm={setLoggingAtForm} watchAskOpen={watchAskOpen} setWatchAskOpen={setWatchAskOpen} watchQuestion={watchQuestion} actionSheetSession={actionSheetSession} actionSheetTemplate={actionSheetTemplate} actionSheetLog={actionSheetLog} setActionSheetSession={setActionSheetSession} briefingFor={briefingFor} openLog={openLog} setOpenLog={setOpenLog} shorter={shorter} setShorter={setShorter} pendingProposal={pendingProposal} setPendingProposal={setPendingProposal} suggestMoves={suggestMoves} applyProposal={applyOrTell} proposeBackOnPlan={proposeBackOnPlan} showFailure={showFailure} undoLog={undoLog} isQuickComplete={isQuickComplete} startSession={startSession} handleMove={handleMove} handleSuggestion={handleSuggestion} handleSkip={handleSkip} />
 
     </div>
   );

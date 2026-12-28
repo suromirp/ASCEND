@@ -88,6 +88,9 @@ export interface Advice {
   raceLeadIn?: RaceLeadIn;
   // With `raceLeadIn`: the build-up around your races rides along, so that one race asks one question.
   raceBuildUpToo?: true;
+  // With `raceLeadIn`: the runs that go to another day (steadyRuns.ts), and whether that is all it asks.
+  raceMoves?: PlanChangeItem[];
+  raceSpread?: true;
   // Rule REENTRY: a calmer re-entry after a break, first with a proposal of the planning run.
   reentry?: ReentryWeek;
   // After a long break: the weeks right after it, and the hard runs of the first week that become easy, with the same consent.
@@ -203,6 +206,8 @@ export interface AdviceInputs {
   slotDays?: Map<string, number>;
   // "Rustdag terugzetten voorstellen". Absent means on.
   restDayBack?: boolean;
+  // "Voorstel bij een probleem in de week". Absent means on.
+  weekFixProposal?: boolean;
   // "Log op een andere dag koppelen" and the pairs the user declined. A missed training that a loose log may belong
   // to gets the link proposal first, never a catch-up. Absent means on with nothing declined.
   missedLink?: { on: boolean; declined: readonly string[]; declinedOn?: Readonly<Record<string, string>>; places?: Readonly<Record<string, string>>; easyPace?: PaceRange };
