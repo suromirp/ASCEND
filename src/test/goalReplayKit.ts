@@ -25,6 +25,7 @@ import { afterGoalWindows } from '../engine/running/afterGoalWindows';
 import { raceBlocks } from '../engine/running/raceBlock';
 import { acceptedLeadIn, resolveRaceLeadInMode } from '../engine/running/raceLeadIn';
 import { oneRaceQuestion, raceAdviceChange, raceLeadInAdvice } from '../engine/running/raceLeadInOffer';
+import { steadyDays } from '../engine/running/steadyRuns';
 import { RUN_NOW_MINUTES, shortStartFor } from '../engine/running/ownRunStart';
 import { ladderText } from '../text/ladder';
 import { hasOwnDay, raceLadderOf } from '../engine/running/ladderRaces';
@@ -33,7 +34,7 @@ import type { Advice } from '../engine/today/adviceShared';
 import { knownAtStart, startSettingsPatch } from '../engine/settings/startPlanSettings';
 import { primePlanningRegisters } from '../state/planningSync';
 import { runBootMigrations } from '../storage/core/bootMigrations';
-import { SessionLogsRepo, TrainingGoalsRepo, syncProgramHorizon, wipeAllData } from '../storage/core/database';
+import { GoalEngineConfigRepo, SessionLogsRepo, TrainingGoalsRepo, syncProgramHorizon, wipeAllData } from '../storage/core/database';
 import { getDB } from '../storage/core/databaseSchema';
 import { snapshotWritten, undoPlanChangeNow } from '../storage/history/undoPlanChange';
 import { applyHorizonPlanNow, computeHorizonPlan, withAcceptedConflicts, withResolvedConflicts, type HorizonChangeInput, type HorizonPlan } from '../storage/planning/horizonPlan';
@@ -102,6 +103,7 @@ async function questions(today: string): Promise<Advice[]> {
   const leadIn = updates.some((a) => a.planUpdate === 'run') ? [] : raceLeadInAdvice({
     blocks: raceBlocks(goals, mainId, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
     register: acceptedLeadIn(settings.raceLeadIn, goals, today), planned, templates, after: afterGoalWindows(goals, mainId, anchor, today, settings),
+    days: steadyDays({ settings, logs: f.logs, program: f.program, config: await GoalEngineConfigRepo.get() }),
   });
   const one = oneRaceQuestion({ updates, leadIn, ill: false, races: racesAhead(all as never).length, buildUp: () => raceCard(all as never)[0] });
   return [...one.updates, ...one.leadIn];
