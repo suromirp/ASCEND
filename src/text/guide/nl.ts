@@ -83,7 +83,7 @@ export const nl = {
   reading: 'Je afslagen komen eraan.',
   waitingTurns: 'De routeplanner is druk. Je hoeft niets te doen, hij probeert het zo nog eens.',
   busy: 'De routeplanner is te druk voor je afslagen. Wacht een paar minuten en probeer het dan opnieuw.',
-  noTurns: 'Voor deze lus krijg je geen afslagen. Kies een andere lus.',
+  noTurns: 'Voor deze route krijg je geen afslagen. Kies een andere route.',
   offline: 'Zonder netwerk krijg je geen afslagen.',
   silence: 'Stil is rechtdoor.',
   privacy: 'Je plek is alleen voor de seintjes en blijft op je telefoon. Je horloge neemt je loop op.',

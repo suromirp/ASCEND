@@ -121,11 +121,11 @@ describe('the name says the shape', () => {
     expect(proposalTitle({ ...base, repeats: 6, deadEnds: 1 })).toBe('6 × de helling op en af');
   });
 
-  it('Avontuurlijk: Eén lus only without a dead-end stretch', () => {
+  it('Avontuurlijk: "zonder stukken heen en terug" only without a dead-end stretch', () => {
     const adv: RouteProposal = { ...base, style: 'adventure', repeatedShare: 0 };
-    expect(proposalTitle(adv)).toBe('Eén lus');
-    expect(proposalTitle({ ...adv, deadEnds: 1 })).toBe('Lus met een stuk heen en terug');
-    expect(proposalTitle({ ...adv, deadEnds: 2, hills: 3 })).toBe('Lus langs 3 hellingen met twee stukken heen en terug');
+    expect(proposalTitle(adv)).toBe('Route zonder stukken heen en terug');
+    expect(proposalTitle({ ...adv, deadEnds: 1 })).toBe('Route met een stuk heen en terug');
+    expect(proposalTitle({ ...adv, deadEnds: 2, hills: 3 })).toBe('Route langs 3 hellingen met twee stukken heen en terug');
   });
 });
 
@@ -168,12 +168,12 @@ describe('the choice: a Y drops out when there is a better one', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].some((p) => p.lat === spurAt.lat && p.lon === spurAt.lon)).toBe(true);
     expect(calls[0]).toHaveLength(vias.length + 2);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     expect(out.proposal.deadEnds).toBeUndefined();
     expect(deadEnds(out.proposal.points)).toHaveLength(0);
     expect(out.proposal.distanceM).toBeCloseTo(lineLength(out.proposal.points), 6);
     expect(out.proposal.distanceM).toBeLessThan(lineLength(withSpur) - 250);
-    expect(proposalTitle(out.proposal)).toBe('Eén lus');
+    expect(proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('Simpel does not stop at a fitting Y: the next candidate without a branch wins', async () => {
@@ -197,7 +197,7 @@ describe('edge cases of the whole search', () => {
   it('no slope nearby: Simpel finds nothing, Avontuurlijk is one loop without a branch', async () => {
     const plans = await proposeRoutes({ start: START, target: { distanceKm: 6, ascentM: 150 } }, straight);
     expect(plans.simple.ok).toBe(false);
-    expect(plans.adventure.ok && proposalTitle(plans.adventure.proposal)).toBe('Eén lus');
+    expect(plans.adventure.ok && proposalTitle(plans.adventure.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('flat: out and back without branches is called that and has one dead-end stretch', async () => {
@@ -276,7 +276,7 @@ describe('big roads', () => {
 
   it('the line and the amber recognition share their beginning; at most two amber lines per row', () => {
     // Out and back says too short in a sentence.
-    const p: RouteProposal = { style: 'simple', source: 'brouter', points: [START], distanceM: 4000, ascentM: 0, repeatedShare: 0, bigRoadM: 800, notice: 'Deze lus stijgt 0 m; de training vraagt 100 m.' };
+    const p: RouteProposal = { style: 'simple', source: 'brouter', points: [START], distanceM: 4000, ascentM: 0, repeatedShare: 0, bigRoadM: 800, notice: 'Deze route stijgt 0 m; de training vraagt 100 m.' };
     const target = { distanceKm: 6, ascentM: 100 };
     const { warn, info } = loopLines(p, target, proposalNotes(p, target));
     expect(warn).toHaveLength(MAX_WARN_LINES);

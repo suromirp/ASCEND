@@ -54,7 +54,7 @@ export const nl = {
   flat: { title: 'Geen heuvel in de buurt?', hillToo: 'Wil je niet naar de heuvel?', line: (minutes: string) => `Je kunt deze ${minutes} ook vlak lopen.` },
   longer: 'Langer voor de rit',
   start: {
-    title: 'Waar begint je lus?',
+    title: 'Waar begint je route?',
     walkTitle: 'Waar begint je wandeling?',
     here: 'waar je nu bent',
     home: 'je bewaarde punt',
@@ -127,8 +127,8 @@ export const nl = {
     stop: 'Stop of schakel terug als',
   },
   bail: (distance: string) => `Wil je eerder stoppen, dan ben je bij het rondje op de kaart hemelsbreed ${distance} van je start.`,
-  better: 'Er wordt nog een betere lus gezocht.',
-  search: { title: 'Nog geen lus gezocht' },
+  better: 'Er wordt nog een betere route gezocht.',
+  search: { title: 'Nog geen route gezocht' },
 };
 
 export type BriefingScreenText = typeof nl;

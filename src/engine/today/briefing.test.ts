@@ -308,7 +308,7 @@ describe('a backpack training', () => {
     const at = (bodyKg?: number) => briefing(input({ template: heavy, session: plan('tpl_mountain_hike'), logs, bodyKg }))?.map;
     const withBody = at(75);
     const without = at(undefined);
-    if (withBody?.kind !== 'route' || without?.kind !== 'route') throw new Error('geen lus');
+    if (withBody?.kind !== 'route' || without?.kind !== 'route') throw new Error('geen route');
     expect(withBody.target).toStrictEqual(routeTarget({ template: heavy, date: TODAY, program: null, logs, bodyKg: 75 }));
     expect(withBody.target.distanceKm).toBeLessThan(without.target.distanceKm);
     expect(withBody.line).toBe('3 uur, ongeveer 8 km');
@@ -400,7 +400,7 @@ describe('Route voorstellen off', () => {
   });
 });
 
-describe('Lus zoeken (track 5)', () => {
+describe('Route zoeken (track 5)', () => {
   it('the advice is searching on opening, also for an old backup without the setting or a broken value', () => {
     expect(resolveRouteSearch(undefined)).toBe('open');
     expect(resolveRouteSearch('open')).toBe('open');

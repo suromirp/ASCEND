@@ -71,7 +71,7 @@ describe('the shape of the loop follows the type of training (point 4)', () => {
     for (const o of Object.values(plans.choices?.simple ?? {})) if (o.ok) expect(o.proposal.repeats).toBeUndefined();
     // The round loop misses the height and says so.
     expect(plans.adventure.ok).toBe(true);
-    if (plans.adventure.ok) expect(plans.adventure.proposal.notice).toMatch(/Deze lus stijgt \d+ m; de training vraagt 300 m\./);
+    if (plans.adventure.ok) expect(plans.adventure.proposal.notice).toMatch(/Deze route stijgt \d+ m; de training vraagt 300 m\./);
     // Also without the choice (the old sum).
     const plain = await proposeRoutes({ start: START, target, terrain: bridgeAndLake }, fakeRoute(12, 300));
     if (plain.simple.ok) expect(plain.simple.proposal.repeats).toBeUndefined();

@@ -78,7 +78,7 @@ describe('the map fails during the search', () => {
     expect(found.kind).toBe('plans');
     if (found.kind !== 'plans') return;
     expect(found.plans.mapFailure).toEqual(failure);
-    expect(mapRetryLine('idle', 1, found.plans.mapFailure)).toBe('Er is geen actuele kaart van de omgeving, dus de lussen zijn zonder heuvels gezocht. De kaartserver weigerde de vraag (status 504, te druk), de reserveserver was niet te bereiken. Probeer het opnieuw voor je een route kiest.');
+    expect(mapRetryLine('idle', 1, found.plans.mapFailure)).toBe('Er is geen actuele kaart van de omgeving, dus de routes zijn zonder heuvels gezocht. De kaartserver weigerde de vraag (status 504, te druk), de reserveserver was niet te bereiken. Probeer het opnieuw voor je een route kiest.');
   });
 
   it('an old reason from an earlier attempt does not come along', async () => {

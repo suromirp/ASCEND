@@ -183,7 +183,7 @@ describe('an error halfway through the migration: all or nothing', () => {
     expect(state.writes).toBe(0);
   });
 
-  it('as long as the migration has not succeeded, Startpunt van je lus still reads the old point', async () => {
+  it('as long as the migration has not succeeded, Startpunt van je route still reads the old point', async () => {
     await MetaRepo.set(OLD_START_POINT_KEY, OLD_POINT);
     expect(await getRouteStartPoint()).toEqual(OLD_POINT);
     // Setting a new point makes "Thuis" and removes the old key; clearing removes both.

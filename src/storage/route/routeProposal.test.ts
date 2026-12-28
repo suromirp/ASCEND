@@ -242,7 +242,7 @@ describe('a walking training: the whole goal goes along to the sentence', () => 
       for (const o of made) {
         if (!o.ok) continue;
         expect(o.proposal.targetAscentM).toBe(500);
-        expect(o.proposal.notice).toBe('Deze lus stijgt 0 m; de training vraagt 500 m.');
+        expect(o.proposal.notice).toBe('Deze route stijgt 0 m; de training vraagt 500 m.');
       }
     }
   });
@@ -292,7 +292,7 @@ describe('findOtherLoop', () => {
     };
     const out = await findOtherLoop(place, target, 'otherSide', previous, { route: slow, terrain: async () => undefined, cachedTerrain: async () => undefined, offline: () => false, limitMs: 20 });
     release();
-    expect(out).toEqual({ ok: false, line: 'De routeplanner antwoordde niet op tijd. De lus blijft zoals hij was.' });
+    expect(out).toEqual({ ok: false, line: 'De routeplanner antwoordde niet op tijd. De route blijft zoals hij was.' });
   });
 
   it('after closing the sheet no call goes out anymore', async () => {
@@ -308,7 +308,7 @@ describe('findOtherLoop', () => {
     const terrain = vi.fn(async () => undefined);
     const route = vi.fn(straight);
     const out = await findOtherLoop(place, target, 'east', previous, { route, terrain, cachedTerrain: async () => undefined, offline: () => true });
-    expect(out).toEqual({ ok: false, line: 'Zonder netwerk kan er geen andere route komen. De lus blijft zoals hij was.' });
+    expect(out).toEqual({ ok: false, line: 'Zonder netwerk kan er geen andere route komen. De route blijft zoals hij was.' });
     expect(terrain).not.toHaveBeenCalled();
     expect(route).not.toHaveBeenCalled();
   });

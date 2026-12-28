@@ -62,7 +62,7 @@ export function adviceLoopState(i: { stage: RouteSheetStage; okCount: number; as
 
 // Why for "Doe het hier": the loop has enough, with the numbers.
 function fitsReason(advice: Extract<PlaceAdvice, { kind: 'none'; cause: 'fits' }>): string {
-  return `De lus vanaf je start haalt ${formatNumberNL(advice.ascentM, 0)} van de ${formatNumberNL(advice.askedM, 0)} hoogtemeters die de training vraagt. Vanaf ${Math.round(SHORT_ASCENT * 100)} procent is dat genoeg om hier te blijven.`;
+  return `De route vanaf je start haalt ${formatNumberNL(advice.ascentM, 0)} van de ${formatNumberNL(advice.askedM, 0)} hoogtemeters die de training vraagt. Vanaf ${Math.round(SHORT_ASCENT * 100)} procent is dat genoeg om hier te blijven.`;
 }
 
 export interface AdviceLineView {

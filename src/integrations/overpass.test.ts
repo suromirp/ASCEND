@@ -52,7 +52,7 @@ describe('mapOverpass', () => {
     expect(f.every((x) => x.distanceM <= DEFAULT_RADIUS_M * 1.1)).toBe(true);
   });
 
-  it('knows water and forest, from the same query, for Andere lus Soort', () => {
+  it('knows water and forest, from the same query, for Andere route Soort', () => {
     const f = mapOverpass({ elements: [
       { type: 'way', id: 11, center: { lat: 52.121, lon: 5.651 }, tags: { natural: 'water' } },
       { type: 'way', id: 12, center: { lat: 52.122, lon: 5.652 }, tags: { waterway: 'canal' } },

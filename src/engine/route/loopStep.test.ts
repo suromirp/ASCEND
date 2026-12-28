@@ -38,7 +38,7 @@ describe('the length to search for', () => {
   it('hill repeats stay within the shortest and longest loop, whatever one repeat takes', () => {
     const hills: RouteTarget = { distanceKm: 5, ascentM: 110, hillRepeats: true, run: { paceSecKm: 360, flatKm: 5.6, minutes: 34 } };
     const one = loop(12, 'simple', { repeats: 1, climbLengthM: 900, climbM: 0 });
-    expect(stepFromShown(hills, 0, 'shorter', one)).toMatchObject({ ok: false, line: 'Korter kan niet: een lus is minstens 1 km.' });
+    expect(stepFromShown(hills, 0, 'shorter', one)).toMatchObject({ ok: false, line: 'Korter kan niet: een route is minstens 1 km.' });
     expect(stepFromShown(hills, 0, 'longer', loop(34, 'simple', { repeats: 1, climbLengthM: 2500, climbM: 0 }))).toMatchObject({ ok: false });
   });
   it('a walk and a fixed distance keep their own steps', () => {

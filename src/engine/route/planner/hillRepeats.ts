@@ -80,8 +80,8 @@ function ascentRepeatsCap(target: RouteTarget, base: number, perRepeat: number, 
 }
 export const ascentCappedLine = (target: RouteTarget, factor = MAX_LOOP_DISTANCE_FACTOR): string =>
   factor <= 1
-    ? `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de lus langer dan je training.`
-    : `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de lus meer dan ${formatNumberNL(factor, 1)} keer zo lang als je training.`;
+    ? `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de route langer dan je training.`
+    : `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de route meer dan ${formatNumberNL(factor, 1)} keer zo lang als je training.`;
 export const ascentRepeatsLine = (target: RouteTarget): string =>
   `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: vaker dan ${MAX_REPEATS} keer dezelfde helling op plant de app niet.`;
 // Number of repeats for the ascent, leaning as chosen: 'more' rounds up within ASCENT_LEAN_MAX

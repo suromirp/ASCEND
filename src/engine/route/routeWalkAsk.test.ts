@@ -71,7 +71,7 @@ describe('dead-end stretches of a loop: the approach does not count', () => {
     const line = walk(START, J, at(270, 300, J), J, ...loopPart, J, START);
     const route: RouteFn = async () => ({ ok: true, line: { source: 'brouter', points: line } });
     const out = await proposeAdventure({ start: START, target: { distanceKm: 5, ascentM: 0 } }, route);
-    expect(out.ok && proposalTitle(out.proposal)).toBe('Eén lus');
+    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
     expect(out.ok && out.proposal.deadEnds).toBeUndefined();
   });
 });
@@ -129,7 +129,7 @@ describe('Avontuurlijk: first a loop without a branch, even when the distance de
     const out = await proposeAdventure({ start: START, target: { distanceKm: f.km, ascentM: 0 }, terrain }, route);
     expect(calls.length).toBeGreaterThanOrEqual(2);
     expect(out.ok && out.proposal.deadEnds).toBeUndefined();
-    expect(out.ok && proposalTitle(out.proposal)).toBe('Eén lus');
+    expect(out.ok && proposalTitle(out.proposal)).toBe('Route zonder stukken heen en terug');
   });
 
   it('a branch that stays (made up here) gets the amber line; the Rondje itself cuts it away', async () => {
@@ -137,22 +137,22 @@ describe('Avontuurlijk: first a loop without a branch, even when the distance de
     const km = lineLength(line) / 1000;
     const route: RouteFn = async () => ({ ok: true, line: { source: 'brouter', points: line } });
     const out = await proposeAdventure({ start: START, target: { distanceKm: km, ascentM: 0 }, terrain }, route);
-    if (!out.ok) throw new Error('geen lus');
+    if (!out.ok) throw new Error('geen route');
     // Always pruned: no branch, and the distance is that of the cut line.
     expect(out.proposal.deadEnds).toBeUndefined();
     expect(out.proposal.distanceM).toBeLessThan(lineLength(line) - 500);
     const target: RouteTarget = { distanceKm: km, ascentM: 0 };
     const spurred: RouteProposal = { ...out.proposal, points: line, distanceM: lineLength(line), deadEnds: 1 };
     const notes = proposalNotes(spurred, target);
-    expect(notes).toContain('Deze lus heeft een stuk heen en terug.');
-    expect(loopLines(spurred, target, notes).warn).toContain('Deze lus heeft een stuk heen en terug.');
+    expect(notes).toContain('Deze route heeft een stuk heen en terug.');
+    expect(loopLines(spurred, target, notes).warn).toContain('Deze route heeft een stuk heen en terug.');
   });
 
   it('the sentence names the count; Simpel already has its out and back in the name', () => {
     const p: RouteProposal = { style: 'adventure', source: 'brouter', points: [], distanceM: 5000, ascentM: 0, repeatedShare: 0 };
     expect(deadEndLine(p)).toBeUndefined();
-    expect(deadEndLine({ ...p, deadEnds: 1 })).toBe('Deze lus heeft een stuk heen en terug.');
-    expect(deadEndLine({ ...p, deadEnds: 2 })).toBe('Deze lus heeft twee stukken heen en terug.');
+    expect(deadEndLine({ ...p, deadEnds: 1 })).toBe('Deze route heeft een stuk heen en terug.');
+    expect(deadEndLine({ ...p, deadEnds: 2 })).toBe('Deze route heeft twee stukken heen en terug.');
     expect(deadEndLine({ ...p, style: 'simple', deadEnds: 1 })).toBeUndefined();
   });
 });
@@ -164,7 +164,7 @@ describe('a stretch out and back is said once', () => {
   const twice = 'Een deel loop je twee keer.';
 
   it('without a stretch (0): title, no amber line, and walking twice is no sentence any more (a number, routeSheet#loopMark)', () => {
-    expect(proposalTitle(base)).toBe('Eén lus');
+    expect(proposalTitle(base)).toBe('Route zonder stukken heen en terug');
     expect(deadEndLine(base)).toBeUndefined();
     expect(proposalNotes(base, target)).not.toContain(twice);
   });
@@ -172,18 +172,18 @@ describe('a stretch out and back is said once', () => {
   it.each([[1, 'een stuk'], [2, 'twee stukken']])('Avontuurlijk with %i: amber line yes, title and walking twice no', (n, words) => {
     const p = { ...base, deadEnds: n };
     const notes = proposalNotes(p, target);
-    const line = `Deze lus heeft ${words} heen en terug.`;
+    const line = `Deze route heeft ${words} heen en terug.`;
     expect(loopLines(p, target, notes).warn).toContain(line);
     expect(notes).not.toContain(twice);
-    expect(loopTitle(p, target, notes)).toBe('Lus');
-    expect(loopTitle({ ...p, hills: 1 }, target, notes)).toBe('Lus langs een helling');
-    expect(loopTitle({ ...p, hills: 2 }, target, notes)).toBe('Lus langs 2 hellingen');
+    expect(loopTitle(p, target, notes)).toBe('Route');
+    expect(loopTitle({ ...p, hills: 1 }, target, notes)).toBe('Route langs een helling');
+    expect(loopTitle({ ...p, hills: 2 }, target, notes)).toBe('Route langs 2 hellingen');
   });
 
   it('without an amber line in view the title keeps naming the stretch', () => {
     const p = { ...base, deadEnds: 2 };
-    expect(proposalTitle(p)).toBe('Lus met twee stukken heen en terug');
-    expect(proposalTitle({ ...p, deadEnds: 1 })).toBe('Lus met een stuk heen en terug');
+    expect(proposalTitle(p)).toBe('Route met twee stukken heen en terug');
+    expect(proposalTitle({ ...p, deadEnds: 1 })).toBe('Route met een stuk heen en terug');
   });
 
   it('Simpel keeps its title, without an amber line', () => {

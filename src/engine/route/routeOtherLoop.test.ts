@@ -63,7 +63,7 @@ const ring = terrain(
   feature('hill', 200, 2300, 35), feature('dirt_path', 250, 2100), feature('hill', 300, 2500, 45), feature('dirt_path', 350, 1800), feature('hill', 20, 2000, 25),
 );
 
-describe('Andere lus: Andersom', () => {
+describe('Andere route: Andersom', () => {
   it('reverses the points, keeps the distance and counts the climbing again', () => {
     // 60 m up in two steps, 50 m down to 10 m and 10 m more to 0.
     const points: RoutePoint[] = [0, 30, 60, 60, 10, 0].map((ele, i) => ({ ...offsetPoint(START, 90, i * 100), ele }));
@@ -83,7 +83,7 @@ describe('Andere lus: Andersom', () => {
   });
 });
 
-describe('Andere lus: Een andere kant op', () => {
+describe('Andere route: Een andere kant op', () => {
   it('skips the side where the previous loop went', async () => {
     const first = await proposeAdventure({ start: START, target: TARGET, terrain: ring }, fakeRoute());
     expect(first.ok).toBe(true);
@@ -112,7 +112,7 @@ describe('Andere lus: Een andere kant op', () => {
   });
 });
 
-describe('Andere lus: a direction', () => {
+describe('Andere route: a direction', () => {
   it.each([['north', 0], ['east', 90], ['south', 180], ['west', 270]] as const)('%s keeps only points in that direction', async (choice, deg) => {
     const route = fakeRoute();
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, choice, loopOf());
@@ -145,7 +145,7 @@ describe('Andere lus: a direction', () => {
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: westOnly }, route, 'east', previous);
     expect(out.ok).toBe(true);
     if (!out.ok) return;
-    expect(out.note).toBe('Naar het oosten liggen binnen 3 km geen paden of hellingen. De lus die er is gaat naar het westen.');
+    expect(out.note).toBe('Naar het oosten liggen binnen 3 km geen paden of hellingen. De route die er is gaat naar het westen.');
     expect(out.proposal.points).toEqual(previous.points);
     expect(route.calls).toHaveLength(0);
   });
@@ -153,11 +153,11 @@ describe('Andere lus: a direction', () => {
   it('a failed route planner gives a line and leaves the loop', async () => {
     const fail: RouteFn = async () => ({ ok: false, reason: 'timeout' });
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fail, 'north', loopOf());
-    expect(out).toEqual({ ok: false, line: 'De routeplanner antwoordde niet op tijd. De lus blijft zoals hij was.' });
+    expect(out).toEqual({ ok: false, line: 'De routeplanner antwoordde niet op tijd. De route blijft zoals hij was.' });
   });
 });
 
-describe('Andere lus: without out and back is the default (decision 2026-12-01-real-loop.md)', () => {
+describe('Andere route: without out and back is the default (decision 2026-12-01-real-loop.md)', () => {
   it('a branch is cut, the point at the branch stays and the loop doubles at most the advice', async () => {
     const t = terrain(feature('hill', 40, 2400, 40), feature('hill', 130, 2300, 35), feature('hill', 220, 2400, 30), feature('hill', 310, 2300, 30));
     // The circle is the backbone: the middle point of the first direction gets a spur.
@@ -173,7 +173,7 @@ describe('Andere lus: without out and back is the default (decision 2026-12-01-r
   });
 });
 
-describe('Andere lus: the choices', () => {
+describe('Andere route: the choices', () => {
   it('has ten choices with their own label in sentence case, without Simpel or Avontuurlijk', () => {
     expect(OTHER_LOOP_CHOICES.map((c) => c.label)).toEqual(['Andersom', 'Een andere kant op', 'Noord', 'Oost', 'Zuid', 'West', 'Langs water', 'Door bos of groen', 'Meer onverhard', 'Via een punt']);
     for (const c of OTHER_LOOP_CHOICES) {
@@ -183,7 +183,7 @@ describe('Andere lus: the choices', () => {
   });
 });
 
-describe('Andere lus: Soort', () => {
+describe('Andere route: Soort', () => {
   const kinds = terrain(
     feature('water', 80, 1800), feature('water', 100, 2200), feature('wood', 250, 2000), feature('wood', 270, 2300),
     feature('dirt_path', 340, 1900), feature('hill', 160, 2000, 40),
@@ -216,7 +216,7 @@ describe('Andere lus: Soort', () => {
     const route = fakeRoute();
     const nothing = { ...terrain(feature('water', 80, 5000), feature('hill', 160, 2000, 40)), scenery: true as const };
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: nothing }, route, 'water', loopOf());
-    expect(out).toEqual({ ok: false, line: 'Binnen 3 km ligt geen water. De lus blijft zoals hij was.' });
+    expect(out).toEqual({ ok: false, line: 'Binnen 3 km ligt geen water. De route blijft zoals hij was.' });
     expect(route.calls).toHaveLength(0);
   });
 
@@ -228,7 +228,7 @@ describe('Andere lus: Soort', () => {
   });
 });
 
-describe('Andere lus: Via een punt', () => {
+describe('Andere route: Via een punt', () => {
   const VIA = offsetPoint(START, 45, 2500);
 
   it('goes past the point and comes back to the start, within MAX_ROUTE_CALLS', async () => {
@@ -242,7 +242,7 @@ describe('Andere lus: Via een punt', () => {
     const pts = out.proposal.points;
     expect(metersBetween(pts[0], START)).toBeLessThan(10);
     expect(metersBetween(pts[pts.length - 1], START)).toBeLessThan(10);
-    expect(out.note).toBe('Deze lus gaat langs het punt dat je koos.');
+    expect(out.note).toBe('Deze route gaat langs het punt dat je koos.');
   });
 
   it('refuses a point in a stretch you avoid, without a call', async () => {
@@ -255,7 +255,7 @@ describe('Andere lus: Via een punt', () => {
   it('says there is no path at the point when the planner does not know it, and does not drop the point', async () => {
     const route = (async (): Promise<RouteAnswer> => ({ ok: false, reason: 'unmapped', waypoint: 1 })) as RouteFn;
     const out = await proposeOtherLoop({ start: START, target: TARGET }, route, 'via', loopOf(), VIA);
-    expect(out).toEqual({ ok: false, line: 'Bij dat punt ligt geen pad dat de routeplanner kent. De lus blijft zoals hij was.' });
+    expect(out).toEqual({ ok: false, line: 'Bij dat punt ligt geen pad dat de routeplanner kent. De route blijft zoals hij was.' });
   });
 });
 
@@ -301,8 +301,8 @@ describe('what a new loop sends', () => {
 describe('a direction without a good loop', () => {
   it('says so and leaves the loop when the way there is the way back', async () => {
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fakeRoute(undefined, true), 'south', loopOf());
-    expect(out).toEqual({ ok: false, line: 'Naar het zuiden ligt geen goede lus. De lus blijft zoals hij was.', final: true });
+    expect(out).toEqual({ ok: false, line: 'Naar het zuiden ligt geen goede route. De route blijft zoals hij was.', final: true });
     const other = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fakeRoute(undefined, true), 'otherSide', loopOf({ points: [START, offsetPoint(START, 90, 2400), START] }));
-    expect(other).toEqual({ ok: false, line: 'Aan een andere kant ligt geen goede lus. De lus blijft zoals hij was.', final: true });
+    expect(other).toEqual({ ok: false, line: 'Aan een andere kant ligt geen goede route. De route blijft zoals hij was.', final: true });
   });
 });

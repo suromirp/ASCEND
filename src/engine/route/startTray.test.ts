@@ -123,7 +123,7 @@ describe('the climb of a kept route', () => {
 });
 
 describe('the one quiet line of the route card', () => {
-  const none = { startLine: '', usual: ['De lus begint bij Thuis.'], found: [], mapLine: '' };
+  const none = { startLine: '', usual: ['De route begint bij Thuis.'], found: [], mapLine: '' };
   it('is the missing kind first, then a start that deviates, then what was found, then an old map', () => {
     expect(cardStatus({ ...none, failed: 'Heen en weer: niets.', startLine: 'Thuis kon niet gelezen worden.', found: ['a'] })).toBe('Heen en weer: niets.');
     expect(cardStatus({ ...none, startLine: 'Thuis kon niet gelezen worden.', found: ['a'] })).toBe('Thuis kon niet gelezen worden.');
@@ -131,7 +131,7 @@ describe('the one quiet line of the route card', () => {
     expect(cardStatus({ ...none, mapLine: 'oud' })).toBe('oud');
   });
   it('says nothing about a start the chosen card already says', () => {
-    expect(cardStatus({ ...none, startLine: 'De lus begint bij Thuis.' })).toBeUndefined();
+    expect(cardStatus({ ...none, startLine: 'De route begint bij Thuis.' })).toBeUndefined();
     expect(cardStatus(none)).toBeUndefined();
   });
 });
@@ -179,7 +179,7 @@ describe('the first climb tiles on a short screen', () => {
 });
 
 describe('what the open panel keeps saying', () => {
-  const i = { why: 'Heen en weer kan hier niet.', startLine: 'Je plek is nog niet scherp genoeg.', usual: ['De lus begint bij Thuis.'] };
+  const i = { why: 'Heen en weer kan hier niet.', startLine: 'Je plek is nog niet scherp genoeg.', usual: ['De route begint bij Thuis.'] };
   it('keeps both when the card says something else, such as an answer', () => {
     expect(panelLines({ ...i, inCard: undefined })).toEqual([i.why, i.startLine]);
   });

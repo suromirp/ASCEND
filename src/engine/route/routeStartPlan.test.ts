@@ -103,7 +103,7 @@ describe('Thuis not read (slow or broken storage)', () => {
   it('do not guess that there is no Thuis: an own line, with the Thuis setting too', () => {
     expect(planStart({ mode: 'exact', home: null, homeUnread: true })).toEqual({ kind: 'locate', chip: 'here', line: START_LINE_HOME_UNREAD });
     expect(planStart({ mode: 'here', home: null, homeUnread: true, found: { ok: true, point: here } })).toEqual({ kind: 'here', chip: 'here', point: here, line: START_LINE_HOME_UNREAD });
-    expect(START_LINE_HOME_UNREAD).toBe('Thuis kon niet gelezen worden. De lus begint waar je nu bent.');
+    expect(START_LINE_HOME_UNREAD).toBe('Thuis kon niet gelezen worden. De route begint waar je nu bent.');
   });
   it('and your place fails too: ask without Thuis to choose, the line names both', () => {
     const p = planStart({ mode: 'exact', home: null, homeUnread: true, found: fail('timeout') });

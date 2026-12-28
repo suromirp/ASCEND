@@ -98,7 +98,7 @@ describe('Langer and Korter in the route sheet', () => {
     expect(shown()).toBeLessThan(1);
   });
 
-  it('coming back to a length does not bring the old "Andere lus" with it', async () => {
+  it('coming back to a length does not bring the old "Andere route" with it', async () => {
     planner.other = 1.09;
     await open((a) => ({ adventure: a === 1 ? 1 : a, simple: undefined }));
     await tap(() => model.other.pick('north'));
@@ -119,14 +119,14 @@ describe('Langer and Korter in the route sheet', () => {
     await open((a) => ({ adventure: 1, simple: a === 1 ? 1.09 : undefined }));
     await tap(() => model.other.pick('north'));
     await shorter();
-    expect(model.adjustFail).toContain('Geen kortere lus gevonden');
+    expect(model.adjustFail).toContain('Geen kortere route gevonden');
     expect(shown()).toBe(1.03);
     planner.other = 1.04;
     await tap(() => model.other.pick('west'));
     expect(model.adjustFail).toBe('');
     expect(shown()).toBe(1.04);
     await shorter();
-    expect(model.adjustFail).toContain('Geen kortere lus gevonden');
+    expect(model.adjustFail).toContain('Geen kortere route gevonden');
     await tap(() => model.setChosen('simple'));
     expect(model.adjustFail).toBe('');
     expect(shown()).toBe(1.09);
@@ -147,7 +147,7 @@ describe('Langer and Korter in the route sheet', () => {
     await open((a) => ({ adventure: a === 1 ? 1 : 0.97, simple: undefined }));
     await shorter();
     expect(shown()).toBe(1);
-    expect(model.adjustFail).toContain('Geen kortere lus gevonden');
+    expect(model.adjustFail).toContain('Geen kortere route gevonden');
   });
 
   it('a walk steps as it always did: Korter keeps what is found, also when it is further from the length asked', async () => {
