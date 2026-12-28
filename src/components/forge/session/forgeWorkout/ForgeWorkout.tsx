@@ -89,6 +89,7 @@ import { useForgeHints } from './useForgeHints';
 import { useReplan } from './useReplan';
 import { useSessionContent } from './useSessionContent';
 import { useWorkoutPlan } from './useWorkoutPlan';
+import { orderNotice } from '../../../../engine/forge/program/orderNotice';
 
 // A reason older than this no longer belongs to the next change of the rows.
 const CAUSE_MAX_AGE_MS = 2000;
@@ -161,7 +162,7 @@ function ForgeWorkoutInner({
   // The key of the draft: the training, the planned session and the day.
   const key = `${draftKey(template.id, plannedSessionId, scheduledDate)}:forge`;
   const session = useSessionContent({ key, template, plannedSessionId, program, initialVariant, preview, strengthExternal, date, today, strategyId, block, strength, settings, templates, plannedSessions, sessionLogs, trainingGoals, goalMilestones });
-  const { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, sessionExtras, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, slots } = session;
+  const { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, sessionExtras, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, order, slots } = session;
 
   const planned = useWorkoutPlan({ key, session, template, plannedSessionId, program, preview, readOnly, date, strategyId, bodyKg, strength, settings, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals });
   const { baseCtx, rampWeekNo, legEase, easeHow, easeOn, effSlots, sessionSlots, calBlocked, opening } = planned;
@@ -220,7 +221,7 @@ function ForgeWorkoutInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSlot]);
 
-  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, exerciseSwaps: blockSwaps, added: sessionAdded, calAccepted, extra: sessionExtras });
+  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, exerciseSwaps: blockSwaps, added: sessionAdded, calAccepted, extra: sessionExtras, order });
   // Your actions move the last moment of acting: ticking a set, typing, swapping an exercise.
   const firstWorkout = useRef(workout);
   useEffect(() => {
@@ -309,7 +310,8 @@ function ForgeWorkoutInner({
   const calibration = calibrationProposal({ calSlot, calState, setCalState, setCalLater, setCalAccepted, workout, setWorkout, forgeLog, setForgeLog, begin, templateId: template.id, plannedSessionId, scheduledDate, initialVariant, onClose, navigate });
   // Only when the merge holds now.
   const mergeLine = mergeHostLine(plannedSessions.find((s) => s.id === plannedSessionId), plannedSessions, mergedGuests, (id) => templates.find((t) => t.id === id)?.name);
-  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={lightStop} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: rampFullLabel(rampFullSets) } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} mergeLine={mergeLine} />;
+  const orderLine = useMemo(() => orderNotice({ given: capped.slots.map((s) => s.id), order, templateId: template.id, templates, logs: sessionLogs }), [capped.slots, order, template.id, templates, sessionLogs]);
+  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={lightStop} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: rampFullLabel(rampFullSets) } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} mergeLine={mergeLine} orderLine={orderLine} />;
   // The advice is there once per kind, at the first exercise that needs it.
   const adviceSlots = new Set<string>();
   const adviceSeen = new Set<string>();

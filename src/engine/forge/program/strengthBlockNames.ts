@@ -3,7 +3,7 @@
 // the id or a log. The built-in templates (Bovenlichaam A) stay Dutch.
 
 import type { SessionTemplate } from '../../../models/training';
-import { isGeneratedTemplateId } from './strengthBlockDraft';
+import { isGeneratedTemplateId } from './generatedTemplate';
 
 const NAME_FAMILY: Readonly<Record<string, string>> = { Bovenlichaam: 'Upper', Benen: 'Lower', 'Hele lichaam': 'Full body' };
 

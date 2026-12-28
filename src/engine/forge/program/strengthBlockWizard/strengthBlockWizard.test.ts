@@ -1,3 +1,4 @@
+import { inDoingOrder } from '../exerciseOrder';
 import { describe, expect, it } from 'vitest';
 import type { StrengthProgramStrategy } from '../../../../models/strengthProgram';
 import type { SessionLog, SessionTemplate } from '../../../../models/training';
@@ -493,7 +494,7 @@ describe('the overview shows the whole block, with one count', () => {
       const v = overviewView({ templates, kinds });
       expect(v.trainings).toHaveLength(preview.week.days.length);
       v.trainings.forEach((t, i) => {
-        expect(t.exercises.map((e) => e.name)).toEqual(templates[i].exercises?.map((e) => e.exerciseName));
+        expect(t.exercises.map((e) => e.name)).toEqual(inDoingOrder(templates[i].id, templates[i].exercises ?? []).map((e) => e.exerciseName));
         expect(t.sets).toBe(t.exercises.reduce((n, e) => n + e.sets, 0));
         expect(t.totalLine).toBe(`${t.sets} ${t.sets === 1 ? 'set' : 'sets'}, ${templates[i].durationVariants.full} min`);
       });
