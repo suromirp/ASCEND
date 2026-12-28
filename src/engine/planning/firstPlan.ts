@@ -12,6 +12,7 @@ import type { Weekday } from '../../models/goalEngineConfig';
 import { buildObjective, buildProgram } from '../../data/defaultProgram';
 import { WEEKS_BEFORE_HIKES } from '../../data/trekLadder';
 import { addDays, formatDateNL, mondayOfWeek } from '../../utils/dates';
+import { joinNL } from '../../utils/joinNL';
 import { makeId } from '../../utils/id';
 import { goalDateProblem } from '../goals/goalDate';
 import { buildDefaultStrengthProgramStrategy, buildMarathonGoal, migrateGr5ObjectiveData } from '../goals/goalMigration';
@@ -37,6 +38,7 @@ import { longestBeforeRace } from './longestBeforeRace';
 import { parseStrengthStart, programFills, strengthStartFor, withStrengthStart, type StrengthStart } from './strengthStart';
 import { inDutch } from '../../text/language';
 import { strengthStartText } from '../../text/strengthStart';
+import { weekText } from '../../text/week';
 import { ladderText } from '../../text/ladder';
 import { parseSessionCap, SESSION_CAP_OPTIONS, type SessionCap } from './sessionCap';
 import { beginnerStartLine, beginnerWeekOneLine, isBeginnerStart, LADDER_CONSENT, walkJogLineFor } from './beginnerStart';
@@ -383,6 +385,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
     head: [existing ? 'Je doel blijft zoals het is.' : goalLine(answers), ...warnings, ...tooSoon],
     ...(warnings.length + tooSoon.length > 0 ? { saysTooSoon: true as const } : {}),
     ...(direction ? { direction, strengthOn: answers.strength, days: week.count, runs: holdsRun(week.kept, byId), ...(fitsWith !== undefined ? { fitsWith } : {}) } : {}),
+    restDay: week.restDay,
     tail: [
       // Each fact once: a note about the week can already say that it is without strength.
       strategy ? 'Met krachttraining.' : week.notes.some((n) => n.startsWith('Zonder krachttraining')) ? '' : 'Zonder krachttraining.',
@@ -492,16 +495,19 @@ export interface FirstPlanText {
   runs?: boolean;
   days?: number;
   fitsWith?: number;
+  // The fixed rest day: Week calls it "Rustdag" when it holds nothing and no other day has a recovery row.
+  restDay?: number;
   // Strength, the beginner start, and what turned out differently from what you asked.
   tail: string[];
 }
 
-/** A row of the week as Week shows it. `rest` is a recovery row, which Week calls "Rustdag". */
+/** A row of the week as Week shows it. `rest` is a recovery row, which Week calls "Rustdag"; `walk` a plain walk. */
 export interface FirstWeekRow {
   weekday: number;
   name: string;
   strength: boolean;
   rest: boolean;
+  walk?: boolean;
 }
 
 /**
@@ -511,7 +517,14 @@ export interface FirstWeekRow {
  */
 export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstWeekOnly = false, restMode: RestDayMode = 'rest'): string[] {
   const trainings = rows.filter((r) => !r.rest).sort((a, b) => a.weekday - b.weekday);
-  const restDays = [...new Set(rows.filter((r) => r.rest).map((r) => r.weekday))].sort((a, b) => a - b).map((d) => WEEKDAY_NAMES[d - 1]);
+  const daysOf = (of: FirstWeekRow[]) => [...new Set(of.map((r) => r.weekday))].sort((a, b) => a - b).map((d) => WEEKDAY_NAMES[d - 1]);
+  // A plain walk has the type of a recovery row, but Week shows it as a walk and not as the rest day.
+  const walkDays = daysOf(rows.filter((r) => r.walk));
+  const recovery = daysOf(rows.filter((r) => r.rest && !r.walk));
+  const fixedRest = text.restDay !== undefined && !rows.some((r) => r.weekday === text.restDay) ? [WEEKDAY_NAMES[text.restDay - 1]] : [];
+  const restDays = recovery.length > 0 ? recovery : fixedRest;
+  // An empty fixed rest day is "Rustdag" in Week, whatever you do on a recovery row.
+  const restTitle = recovery.length > 0 ? REST_DAY_COPY[restMode].title : REST_DAY_COPY.rest.title;
   const strength = trainings.filter((r) => r.strength).length;
   const dayLine = trainings.map((r) => `${WEEKDAY_NAMES[r.weekday - 1]}: ${r.name}`).join(', ');
   const count = trainings.length;
@@ -525,10 +538,11 @@ export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstW
     firstWeekOnly
       ? `Je eerste volle week: ${count} ${count === 1 ? 'training' : 'trainingen'}${count > 0 ? ` (${dayLine})` : ''}.`
       : `${count} ${count === 1 ? 'training' : 'trainingen'} per week${count > 0 ? ` (${dayLine})` : ''}.`,
-    // Only when the week has a recovery row, on the days of those rows.
+    walkDays.length > 0 ? inDutch(() => weekText.alsoWalk(joinNL(walkDays))) : '',
+    // The recovery rows, or else the fixed rest day that Week shows on an empty day.
     restDays.length === 0 ? ''
-      : restDays.length === 1 ? `${REST_DAY_COPY[restMode].title}: ${restDays[0]}.`
-      : `${REST_DAY_COPY[restMode].title}en: ${restDays.slice(0, -1).join(', ')} en ${restDays[restDays.length - 1]}.`,
+      : restDays.length === 1 ? `${restTitle}: ${restDays[0]}.`
+      : `${restTitle}en: ${restDays.slice(0, -1).join(', ')} en ${restDays[restDays.length - 1]}.`,
     ...text.tail,
   ].filter(Boolean);
 }

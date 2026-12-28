@@ -4,7 +4,7 @@ import { KIND_STALE } from '../storage/history/kindChange';
 import { useMergedGuests, useToppedUp } from '../components/history/useMergedGuests';
 import { hiddenFromDay, weekPlan } from '../engine/week/dayPlan';
 import { useKeyFocus } from '../components/core/useKeyFocus';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { WeekdayPatternLine } from '../components/week/WeekdayPatternLine';
 import { usePageState } from '../components/core/usePageState';
@@ -49,8 +49,8 @@ import { usePublicHolidays } from '../state/usePublicHolidays';
 import { quietHolidays } from '../engine/week/publicHolidays';
 import { returnShortens } from '../engine/history/durationScope';
 import { adjustedIdsOf, weekAdjustments } from '../engine/history/changeLog';
-import { placeReason } from '../engine/route/placeReason';
-import { patternDays } from '../engine/planning/planPass';
+import type { WeekAsk } from '../components/today/yourDay/useDayTaps';
+import { usePlaceReason } from '../components/today/usePlaceReason';
 import { SeasonOverview } from '../components/planning/SeasonOverview';
 import { useSeasonHeader } from '../components/planning/useSeasonHeader';
 import { useRaceRoad } from '../components/planning/useRaceRoad';
@@ -101,16 +101,20 @@ export function WeekPage() {
   const holidayNames = useMemo(() => quietHolidays({ holidays: holidays.holidays, country: holidays.country, periods: leavePeriods, enabled: holidays.enabled }), [holidays.holidays, holidays.country, holidays.enabled, leavePeriods]);
   const keyFocus = useKeyFocus();
   // Week and year view belong to this history step: back from a training the page is as you left it.
-  const [weekStart, setWeekStart] = usePageState('weekStart', mondayOfWeek(todayISO()), (v) => validWeekStart(v, todayISO()));
+  const ask = useLocation().state as ({ road?: boolean } & Partial<WeekAsk>) | null;
+  const [weekStart, setWeekStart] = usePageState('weekStart', ask?.week && validWeekStart(ask.week, todayISO()) ? ask.week : mondayOfWeek(todayISO()), (v) => validWeekStart(v, todayISO()));
   // The goal sheet on Ascend asks for the year view, where the road to the race stands on top.
-  const asked = (useLocation().state as { road?: boolean } | null)?.road === true;
+  const asked = ask?.road === true;
   const [monthView, setMonthView] = usePageState('monthView', asked);
   const seasonHeader = useSeasonHeader();
   const road = useRaceRoad();
   const openYear = () => { setMonthView(true); scrollMainToTop(); };
   // The back button leaves the year view first, then the page.
   useBackToClose(monthView, () => { setMonthView(false); scrollMainToTop(); });
-  const [selected, setSelected] = useState<PlannedSession | null>(null);
+  // A day tapped on Vandaag opens its training here, once: back on this page the sheet stays closed.
+  const [askUsed, setAskUsed] = usePageState('askUsed', false);
+  const [selected, setSelected] = useState<PlannedSession | null>(() => (ask?.open && !askUsed ? plannedSessions.find((s) => s.id === ask.open) ?? null : null));
+  useEffect(() => { if (ask?.open) setAskUsed(true); }, [ask?.open, setAskUsed]);
   // Merge: the proposal the row in the sheet opened.
   const [mergeOpen, setMergeOpen] = useState<Advice | null>(null);
   const mergeOfferFor = useMergeOffer();
@@ -158,12 +162,8 @@ export function WeekPage() {
   const position = program ? resolveProgramWeek(program, weekStart) : null;
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
   const selectedLog = selected ? sessionLogs.find((l) => l.plannedSessionId === selected.id) : undefined;
-  // "Waarom staat dit hier?": only from what is already stored.
-  const slotDays = useMemo(() => patternDays(templates, settings, settings.restDay ?? 1), [templates, settings]);
-  const selectedPlace = useMemo(
-    () => (selected ? placeReason({ session: selected, proposals: planChangeLog, patternDay: slotDays.get(selected.templateId), leavePeriods }) : undefined),
-    [selected, planChangeLog, slotDays, leavePeriods],
-  );
+  // "Waarom staat dit hier?"
+  const selectedPlace = usePlaceReason(selected);
 
   // Time done this week, the same sum as the week review (a loose training counts, a rest day does not).
   const plannedById = useMemo(() => plannedByIdOf(plannedSessions), [plannedSessions]);

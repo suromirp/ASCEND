@@ -13,7 +13,11 @@ export const en: WeekText = {
   answerNotSaved: 'Your answer was not saved. Try again in a moment.',
   stayed: 'Both trainings are still on their own day.',
   walk: (minutes) => `Walk at your own pace, ${minutes} min.`,
+  alsoWalk: (days) => `You also walk on ${days}.`,
+  tomorrow: (what) => `Tomorrow: ${what}`,
   walkName: 'Walk',
+  openDay: (name, weekday, done) => `Open ${name} on ${weekday}${done ? ', done' : ''}`,
+  openWeek: (weekday) => `${weekday}, open your week`,
   gone: 'Training not found.',
   planStored: 'Your change is saved. Refreshing after it did not work; open ASCEND again if you do not see it.',
   lengths: {

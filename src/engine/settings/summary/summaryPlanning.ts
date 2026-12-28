@@ -10,9 +10,7 @@ import { resolveTestRest } from '../../running/testRest';
 import { choiceShort } from '../../../data/settingsChoices';
 import { resolveLthrFactor, resolveNoStrapTest } from '../../body/thresholdEstimate';
 import { strengthTrainingOn } from '../../forge/program/strengthTraining';
-import { isStrengthTemplateId } from '../../week/weekShape';
 import { resolveStrengthSettings } from '../../forge/program/strengthSettings/strengthSettings';
-import { parseWeekShape } from '../../history/sports';
 import { resolveLongRunGrowth } from '../../running/runGrowth';
 import { parseSessionCap } from '../../planning/sessionCap';
 import { resolveSportCounting } from '../../history/sportRole';
@@ -25,7 +23,7 @@ import { resolveDropOnTraining } from '../../week/dropOnTraining';
 import { resolveWeekAfterChoice } from '../../week/weekKept';
 import { resolveWeekFloor } from '../../week/weekFloor';
 import type { RowSummary, SettingsFacts } from './summaryTypes';
-import { WEEKDAYS_SHORT, lower, plural, restDayIndex, trainingDays } from './summaryFormat';
+import { WEEKDAYS_SHORT, lower, plural, restDayIndex, trainingDays, weekShapeDays, weekWithoutStrength } from './summaryFormat';
 
 const WEEKDAYS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
 
@@ -35,7 +33,8 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
   switch (rowId) {
     // Rows with a sheet: the summary of what is in it.
     case 'bundel-dagen': {
-      const n = trainingDays(f);
+      // The same number as on the overview: the days of your own week go before the days with minutes.
+      const n = weekShapeDays(f)?.length ?? trainingDays(f);
       if (n > 0) return { value: plural(n, 'dag', 'dagen'), dim: false, sub: `Rust op ${lower(WEEKDAYS[restDayIndex(f)])}` };
       // No times per day, but a rest day: say what there is.
       return { value: `Rust ${lower(WEEKDAYS_SHORT[restDayIndex(f)])}`, dim: false };
@@ -50,10 +49,7 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
       return { value: choiceShort('tijdPerTraining', parseSessionCap(s.sessionCap) ?? 0) };
     case 'rustdag': {
       // A week you chose at the first questions: say so, with its days.
-      const shape = parseWeekShape(s.weekShape);
-      const days = shape
-        ? [...new Set(Object.entries(shape.days).filter(([id]) => id !== 'tpl_herstel').map(([, d]) => d))].sort((a, b) => a - b)
-        : [];
+      const days = weekShapeDays(f) ?? [];
       return { value: WEEKDAYS[restDayIndex(f)], ...(days.length > 0 ? { sub: `Eigen week: ${days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ')}` } : {}) };
     }
     case 'rustdag-doen':
@@ -104,10 +100,7 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
       if (!strengthTrainingOn(s)) return { checked: false, sub: 'Alleen lopen en rust' };
       // Someone who chose no strength training at the start has a week without a strength day: turning it on brings
       // nothing back, and the row says so.
-      {
-        const shape = parseWeekShape(s.weekShape);
-        if (shape && !Object.keys(shape.days).some(isStrengthTemplateId)) return { checked: true, sub: 'Je week heeft geen krachtdag' };
-      }
+      if (weekWithoutStrength(s)) return { checked: true, sub: 'Je week heeft geen krachtdag' };
       return { checked: true };
     // The row only names the rest; the other choices about a test are in the sheet.
     case 'bundel-testloop':

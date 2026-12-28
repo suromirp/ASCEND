@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { buildFirstPlan, defaultAnswers, firstPlanLines, FOLLOW_WEEKS_LINE, kindOfExistingGoals, startDateProblem, startSteps, stepCounter, tapTooSoon, GOAL_OPTIONS, STEP_TAP_GUARD_MS } from './firstPlan';
 import { adviceDays } from '../week/weekShape';
@@ -261,6 +261,37 @@ describe('firstPlanLines: the text follows the week of the plan', () => {
     const text = { head: [], tail: [] };
     expect(firstPlanLines(text, [row(2, 'Bovenlichaam A', true), row(7, 'Lange duurloop')]).some((l) => l.startsWith('Rustdag'))).toBe(false);
     expect(firstPlanLines(text, [row(2, 'Bovenlichaam A', true), row(3, 'Herstelwandeling', false, true)])).toContain('Rustdag: woensdag.');
+  });
+
+  it('a plain walk is a walk and never the rest day; the rest day is then the fixed one, which Week leaves empty', () => {
+    const text = { head: [], tail: [], restDay: 1 };
+    const walk = { ...row(4, 'Wandeling', false, true), walk: true };
+    const lines = firstPlanLines(text, [row(2, 'Wandelen en joggen'), walk, row(6, 'Lange duurloop')]);
+    expect(lines).toContain('Daarnaast wandel je op donderdag.');
+    expect(lines).toContain('Rustdag: maandag.');
+    expect(lines.join(' ')).not.toContain('Rustdag: donderdag');
+    // The empty fixed rest day is "Rustdag" in Week, also when a recovery row would be a "Hersteldag".
+    expect(firstPlanLines(text, [walk], false, 'active')).toContain('Rustdag: maandag.');
+    expect(lines).toContain('2 trainingen per week (dinsdag: Wandelen en joggen, zaterdag: Lange duurloop).');
+  });
+
+  it('stays Dutch as a whole when the app is in English, because the proposal is stored', async () => {
+    // The texts are picked when a file loads, so the language comes first.
+    vi.resetModules();
+    const { setTexts } = await import('../../text/language');
+    setTexts('en', (await import('../../text/all.en')).texts);
+    try {
+      const inEnglish = await import('./firstPlan');
+      expect((await import('../../text/week')).weekText.walkName).toBe('Walk');
+      expect(inEnglish.firstPlanLines({ head: [], tail: [] }, [{ ...row(4, 'Wandeling', false, true), walk: true }])).toContain('Daarnaast wandel je op donderdag.');
+    } finally {
+      vi.resetModules();
+    }
+  });
+
+  it('no fixed rest day in the text when something stands on it', () => {
+    const lines = firstPlanLines({ head: [], tail: [], restDay: 1 }, [row(1, 'Bovenlichaam A', true)]);
+    expect(lines.some((l) => l.startsWith('Rustdag'))).toBe(false);
   });
 
   it('not every week is like that: the sentence names the first full week', () => {

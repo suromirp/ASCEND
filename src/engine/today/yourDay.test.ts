@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { looseTrainingDone, standingLines, tomorrowEntry, tomorrowText, trainingRowState } from './yourDay';
+import { dayOpens, looseTrainingDone, standingLines, tomorrowEntry, tomorrowText, trainingRowState } from './yourDay';
 import { deriveSessionStatus } from '../history/sessionStatus';
+import { weekPlan } from '../week/dayPlan';
 import { todayISO } from '../../utils/dates';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { PlannedSession, SessionLog } from '../../models/training';
@@ -9,6 +10,18 @@ const { templates, program } = buildDefaultProgramData();
 const byId = new Map(templates.map((t) => [t.id, t]));
 const ps = (id: string, templateId: string, date: string, status: PlannedSession['status'] = 'planned', order = 0): PlannedSession => ({
   id, templateId, scheduledDate: date, weekStartDate: '2026-11-02', status, order,
+});
+
+describe('dayOpens', () => {
+  const day = (sessions: PlannedSession[]) => weekPlan({ weekStart: '2026-11-02', sessions, logs: [], templateById: byId, today: '2026-11-04' }).day('2026-11-05');
+
+  it('one training or only a walk opens itself; two trainings, a rest day and an empty day go to Week', () => {
+    expect(dayOpens(day([ps('a', 'tpl_upper_b', '2026-11-05')]))).toMatchObject({ name: 'Bovenlichaam B', session: { id: 'a' } });
+    expect(dayOpens(day([ps('w', 'tpl_walk', '2026-11-05')]))).toMatchObject({ session: { id: 'w' } });
+    expect(dayOpens(day([ps('a', 'tpl_easy_run', '2026-11-05'), ps('b', 'tpl_upper_b', '2026-11-05', 'planned', 1)]))).toBe('week');
+    expect(dayOpens(day([ps('r', 'tpl_herstel', '2026-11-05')]))).toBe('week');
+    expect(dayOpens(day([]))).toBe('week');
+  });
 });
 
 describe('tomorrowEntry', () => {

@@ -7,6 +7,7 @@ import { goalPageCautionKind } from '../../../engine/goals/goalCaution';
 import { GoalCaution } from './GoalCaution';
 import { getGR5MilestoneDetail, GR5_TRACK_DESCRIPTION } from '../../../data/gr5Details';
 import { changeLabel } from '../../../engine/goals/goalReadiness';
+import { goalsText } from '../../../text/goals';
 import { raceWeightSentence } from '../../../engine/goals/raceReadiness';
 import { computeGoalProgress } from '../../../engine/forge/program/progression';
 import { goalDetailsOf } from '../../../engine/goals/goalLabels';
@@ -105,7 +106,7 @@ export function GoalSheet({
                   {readiness?.race?.weighted
                     ? raceWeightSentence()
                     : readiness && percent !== undefined
-                    ? `Het gemiddelde van ${readiness.meters.length === 1 ? 'deze meter' : `deze ${readiness.meters.length} meters`}. Elke meter stopt bij 100%, dus een zware rugzak redt een korte dag niet.`
+                    ? goalsText.readyAverage(readiness.meters.length, !!kind && isTrekGoal(kind))
                     : 'Nog niets te meten. Dat komt met trainingen die meetellen.'}
                 </p>
               </div>

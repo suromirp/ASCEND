@@ -281,6 +281,18 @@ export function SessionActionSheet({
     );
   }
 
+  const placeRow = placeReason && (
+    <div className="mt-1">
+      <TextButton tone="dim" icon="omlaag" flipped={whyOpen} aria-expanded={whyOpen} onClick={() => setWhyOpen((v) => !v)}>Waarom staat dit hier?</TextButton>
+      {whyOpen && (
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
+          {placeReason.text}
+          {placeReason.extra && <span className="mt-1 block" style={{ color: 'var(--color-ink-dim)' }}>{placeReason.extra}</span>}
+        </p>
+      )}
+    </div>
+  );
+
   // A rest day has nothing to start, move or skip.
   if (template.type === 'recovery') {
     const walk = isPlainWalk(template);
@@ -289,6 +301,7 @@ export function SessionActionSheet({
     return (
       <SheetFrame closing={closing} sheetRef={sheetRef} onClose={requestClose} label={restTitle} head={<SheetHeader eyebrow={eyebrow} title={restTitle} onClose={requestClose} />}>
         <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{walk ? weekText.walk(fullDuration) : REST_DAY_COPY[restMode].detail}</p>
+        {walk && placeRow}
         <div className="mt-6 flex flex-col gap-4">
           {canFill && onDoneAsPlanned && <PrimaryButton onClick={onDoneAsPlanned}>Gedaan</PrimaryButton>}
           <SheetRows>
@@ -507,17 +520,7 @@ export function SessionActionSheet({
       {bikeOption && !skipped && (
         <p className="mt-1 text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>Kan ook op de fiets, buiten of binnen.</p>
       )}
-      {placeReason && (
-        <div className="mt-1">
-          <TextButton tone="dim" icon="omlaag" flipped={whyOpen} aria-expanded={whyOpen} onClick={() => setWhyOpen((v) => !v)}>Waarom staat dit hier?</TextButton>
-          {whyOpen && (
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
-              {placeReason.text}
-              {placeReason.extra && <span className="mt-1 block" style={{ color: 'var(--color-ink-dim)' }}>{placeReason.extra}</span>}
-            </p>
-          )}
-        </div>
-      )}
+      {placeRow}
       {!skipped && <ComesBackRows session={session} />}
       <div className="mt-6 flex flex-col gap-4">
         {!skipped && <WatchStatusRow session={session} template={template} offer={false} onLeave={requestClose} />}

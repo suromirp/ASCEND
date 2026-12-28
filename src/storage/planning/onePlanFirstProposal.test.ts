@@ -1,5 +1,8 @@
 // What the first proposal names must stand in Week afterwards, for every direction and a goal, with 2 to 6 days.
 // Made-up data with a fixed date.
+import { isPlainWalk } from '../../engine/history/sports';
+import { emptyDayText } from '../../engine/week/restDayBack';
+import { joinNL } from '../../utils/joinNL';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { runBootMigrations } from '../core/bootMigrations';
 import { wipeAllData, syncProgramHorizon, GoalEngineConfigRepo, PlannedSessionsRepo, SessionTemplatesRepo, TrainingGoalsRepo } from '../core/database';
@@ -110,7 +113,7 @@ async function startWith(answers: StartAnswers, today = TODAY) {
   await syncProgramHorizon();
   await runWeeklyPrescriptionStep(today);
   const all = (await PlannedSessionsRepo.getAll()).filter((s) => s.status !== 'skipped');
-  return { plan: p, tpls, shown, all, stored, beforeOpening };
+  return { plan: p, tpls, shown, all, stored, beforeOpening, restDay: setup.settings.restDay ?? 1 };
 }
 
 function expectSameAsWeek(r: Awaited<ReturnType<typeof startWith>>, today: string) {
@@ -128,11 +131,18 @@ function expectSameAsWeek(r: Awaited<ReturnType<typeof startWith>>, today: strin
   expect(named).toHaveLength(inWeek.filter((s) => type(s.templateId) !== 'recovery').length);
   const said = p.notes.map((n) => /(\d+) keer kracht/.exec(n)?.[1]).find(Boolean);
   if (said !== undefined) expect(inWeek.filter((s) => type(s.templateId) === 'strength')).toHaveLength(Number(said));
-  // The rest day is named only when Week has one, and on that day.
-  const rest = inWeek.filter((s) => type(s.templateId) === 'recovery');
+  // The rest day in the text is the one Week shows: the recovery row, or else the fixed rest day when nothing stands
+  // on it. A walk is named as a walk.
+  const days = (ids: PlannedSession[]) => ids.map((s) => WEEKDAY_NAMES[isoWeekday(s.scheduledDate) - 1]);
+  const isWalk = (s: PlannedSession) => tpls.some((t) => t.id === s.templateId && isPlainWalk(t));
+  const rest = inWeek.filter((s) => type(s.templateId) === 'recovery' && !isWalk(s));
   const restLine = p.notes.find((n) => n.startsWith('Rustdag: '));
-  if (rest.length === 0) expect(restLine).toBeUndefined();
-  else expect(restLine).toBe(`Rustdag: ${WEEKDAY_NAMES[isoWeekday(rest[0].scheduledDate) - 1]}.`);
+  const fixedFree = emptyDayText(addDays(week, r.restDay - 1), r.restDay, inWeek, new Map(tpls.map((t) => [t.id, t]))).rest && !inWeek.some((s) => isoWeekday(s.scheduledDate) === r.restDay);
+  if (rest.length > 0) expect(restLine).toBe(`Rustdag: ${days(rest)[0]}.`);
+  else expect(restLine).toBe(fixedFree ? `Rustdag: ${WEEKDAY_NAMES[r.restDay - 1]}.` : undefined);
+  const walks = inWeek.filter(isWalk).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+  const walkLine = p.notes.find((n) => n.startsWith('Daarnaast wandel je op '));
+  expect(walkLine).toBe(walks.length === 0 ? undefined : `Daarnaast wandel je op ${joinNL(days(walks))}.`);
   // The first two weeks of the preview are what stands there after "Akkoord" and one opening.
   const until = addDays(today, 13);
   const after = all.filter((s) => s.scheduledDate >= today && s.scheduledDate <= until).map((s) => `${s.scheduledDate} ${s.templateId}`).sort();

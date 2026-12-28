@@ -70,14 +70,14 @@ export function WeekStrip({
   plain?: boolean;
   // Trainings without a plan, on a day without a planned training: they show as done as well.
   loose?: SessionLog[];
-  // Per day what a tap opens, with the sentence for the screen reader. A day without an entry is not a button. On
-  // Vandaag the strip has no tap on purpose: there it is only a glimpse of the week.
+  // Per day what a tap opens, with the sentence for the screen reader. A day without an entry is not a button.
   tap?: ReadonlyMap<string, { hint: string; open: () => void }>;
 }) {
   const Wrap = plain ? 'div' : LightCard;
   return (
     <Wrap>
-      <ol className={`grid grid-cols-7 ${tap ? 'gap-0' : 'gap-1'}`} aria-label="Je week">
+      {/* Seven columns of 44 px do not fit inside the card at 360 px, so with taps the row uses part of its padding. */}
+      <ol className={`grid grid-cols-7 ${tap ? 'gap-0' : 'gap-1'} ${tap && !plain ? '-mx-2.5' : ''}`} aria-label="Je week">
         {plan.days.map(({ date, strip, stripRest: rest, walk }) => {
           // A walk shows as itself on a day without a training.
           const training = strip.length === 0 && walk ? [walk] : strip;

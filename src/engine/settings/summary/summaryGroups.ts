@@ -4,6 +4,7 @@ import { kgLabel } from '../../../utils/kg';
 import { choiceShort } from '../../../data/settingsChoices';
 import { type SettingsPageId } from '../../../data/settingsLayout';
 import { resolveStrengthSettings } from '../../forge/program/strengthSettings/strengthSettings';
+import { strengthTrainingOn } from '../../forge/program/strengthTraining';
 import { DEFAULT_ENABLED_SPORTS, SPORT_LABEL, type Sport } from '../../history/sports';
 import { backupAge } from '../settingsAttention';
 import { goalTitle } from '../settingsStatus';
@@ -11,7 +12,7 @@ import { settingsText } from '../../../text/settings';
 import { shownOff } from './summaryShown';
 import { isRowPending, isRowUnknown } from '../settingsPending';
 import type { SettingsFacts } from './summaryTypes';
-import { SPORTS, WEEKDAYS_SHORT, listNL, lower, plural, restDayIndex, trainingDays } from './summaryFormat';
+import { SPORTS, WEEKDAYS_SHORT, listNL, lower, plural, restDayIndex, trainingDays, weekShapeDays, weekWithoutStrength } from './summaryFormat';
 
 const LONG_MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
@@ -37,7 +38,7 @@ function groupSummaryNow(page: SettingsPageId, f: SettingsFacts): GroupSummary {
   const s = f.settings;
   switch (page) {
     case 'planning': {
-      const n = trainingDays(f) || 6;
+      const n = weekShapeDays(f)?.length ?? (trainingDays(f) || 6);
       const fixed = SPORTS.flatMap((sp) => {
         const st = sportState(f, sp);
         return st.on && st.perWeek ? [`${SPORT_LABEL[sp]} ${st.perWeek}× per week`] : [];
@@ -62,8 +63,11 @@ function groupSummaryNow(page: SettingsPageId, f: SettingsFacts): GroupSummary {
     }
     case 'forge': {
       const forge = resolveStrengthSettings(s.strengthModel);
+      const sub = `Eerst ${lower(choiceShort('volgorde', forge.progression))}, opwarmen ${lower(choiceShort('opwarmen', forge.warmup))}`;
+      // Without strength in your week "Aan" would say that you do it; what you can set stays on the page.
+      if (forge.enabled && (!strengthTrainingOn(s) || weekWithoutStrength(s))) return { value: settingsText.notInWeek, dim: true, sub };
       return forge.enabled
-        ? { value: 'Aan', sub: `Eerst ${lower(choiceShort('volgorde', forge.progression))}, opwarmen ${lower(choiceShort('opwarmen', forge.warmup))}` }
+        ? { value: 'Aan', sub }
         : { value: 'Uit', dim: true, sub: `Sportschool: ${plural(forge.profile.barsKg.length, 'stang', 'stangen')}, ${plural(forge.profile.platesKg.length, 'schijf', 'schijven')}` };
     }
     case 'lichaam': {

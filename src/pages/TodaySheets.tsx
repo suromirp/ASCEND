@@ -5,11 +5,14 @@ import type { PlannedSession, SessionLog, SessionTemplate, SessionVariant } from
 import { ExerciseLogger } from '../components/forge/exercises/ExerciseLogger';
 import { RescheduleDialog } from '../components/week/RescheduleDialog';
 import { WatchAskSheet } from '../components/integrations/WatchAskSheet';
+import { usePlaceReason } from '../components/today/usePlaceReason';
 import { resolveAfterRunQuestions } from '../engine/running/afterRun';
 import { SessionActionSheet } from '../components/today/SessionActionSheet';
 import { LogView } from '../components/history/LogView';
 import type { ScheduleProposal } from '../engine/planning/scheduleProposals';
 import type { Advice } from '../engine/today/adviceEngine';
+import { isPlainWalk } from '../engine/history/sports';
+import { todayISO } from '../utils/dates';
 import { ProposalSheet } from '../components/planning/ProposalSheet';
 import type { useAppData } from '../state/AppDataContext';
 import type { useTodayActions } from '../components/today/useTodayActions';
@@ -52,10 +55,12 @@ interface TodaySheetsProps {
   handleMove: ReturnType<typeof useTodayActions>['handleMove'];
   handleSuggestion: ReturnType<typeof useTodayActions>['handleSuggestion'];
   handleSkip: ReturnType<typeof useTodayActions>['handleSkip'];
+  onWalkDone: (session: PlannedSession, template: SessionTemplate) => void;
 }
 
 // Every layer Vandaag can open above its cards.
-export function TodaySheets({ program, settings, templateById, loggingSession, loggingTemplate, loggingVariant, loggingAtForm, setLoggingSession, setLoggingVariant, setLoggingAtForm, watchAskOpen, setWatchAskOpen, watchQuestion, actionSheetSession, actionSheetTemplate, actionSheetLog, setActionSheetSession, briefingFor, openLog, setOpenLog, shorter, setShorter, pendingProposal, setPendingProposal, suggestMoves, applyProposal, showFailure, proposeBackOnPlan, undoLog, isQuickComplete, startSession, handleMove, handleSuggestion, handleSkip }: TodaySheetsProps) {
+export function TodaySheets({ program, settings, templateById, loggingSession, loggingTemplate, loggingVariant, loggingAtForm, setLoggingSession, setLoggingVariant, setLoggingAtForm, watchAskOpen, setWatchAskOpen, watchQuestion, actionSheetSession, actionSheetTemplate, actionSheetLog, setActionSheetSession, briefingFor, openLog, setOpenLog, shorter, setShorter, pendingProposal, setPendingProposal, suggestMoves, applyProposal, showFailure, proposeBackOnPlan, undoLog, isQuickComplete, startSession, handleMove, handleSuggestion, handleSkip, onWalkDone }: TodaySheetsProps) {
+  const place = usePlaceReason(actionSheetSession);
   return (
     <>
       {loggingSession && loggingTemplate && (
@@ -91,8 +96,15 @@ export function TodaySheets({ program, settings, templateById, loggingSession, l
           template={actionSheetTemplate}
           program={program}
           quickComplete={isQuickComplete(actionSheetTemplate)}
+          placeReason={place}
           completedLog={actionSheetLog}
           onOpenLog={actionSheetLog ? () => setOpenLog(actionSheetLog) : undefined}
+          onDoneAsPlanned={!actionSheetLog && actionSheetSession.scheduledDate <= todayISO() && isPlainWalk(actionSheetTemplate)
+            ? () => {
+                onWalkDone(actionSheetSession, actionSheetTemplate);
+                setActionSheetSession(null);
+              }
+            : undefined}
           onStart={(variant, feel, durationMinutes, extra) => {
             startSession(actionSheetSession, actionSheetTemplate, variant, feel, durationMinutes, extra);
             setActionSheetSession(null);
