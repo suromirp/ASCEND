@@ -333,7 +333,7 @@ export const GOAL: SettingDef[] = [
     place: { row: true },
     title: startText.time.setting.title,
     note: startText.time.setting.note,
-    keywords: ['tijd', 'start', 'tempo'],
+    keywords: startText.time.setting.keywords,
     showWhen: [B.saidTime],
   },
   {

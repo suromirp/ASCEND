@@ -99,6 +99,7 @@ export const nl = {
       group: 'Mijn doel',
       title: 'Je tijd van de start',
       note: 'De tijd die je bij de start gaf. Je tempo volgt die tijd tot je eerste testloop.',
+      keywords: ['tijd', 'recente tijd', 'start', 'tempo', 'hardlopen', '5 km', '10 km', 'halve marathon'],
       visible: 'Zichtbaar zodra je bij de start een tijd gaf',
       value: (km: string, time: string) => `${km} km in ${time}`,
       remove: 'Haal de tijd weg',

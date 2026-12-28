@@ -85,6 +85,7 @@ export const en: StartText = {
       group: 'My goal',
       title: 'Your time from the start',
       note: 'The time you gave at the start. Your pace follows it until your first test run.',
+      keywords: ['time', 'recent time', 'begin', 'pace', 'running', '5k', '10k', 'half marathon'],
       visible: 'Shown once you gave a time at the start',
       value: (km, time) => `${km} km in ${time}`,
       remove: 'Remove the time',
