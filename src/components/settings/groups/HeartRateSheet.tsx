@@ -68,7 +68,7 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
   const margin = useMemo(() => thresholdMargin({ settings, logs: sessionLogs, options, today }), [settings, sessionLogs, options, today]);
   const picture = useMemo(() => heartPicture({ settings, logs: sessionLogs, options, today, streams }), [settings, sessionLogs, options, today, streams]);
   const basis = thresholdBasis(args);
-  const head = heartHead(settings, margin, basis);
+  const head = heartHead(settings, margin);
   const hr = settings.heartRate ?? {};
 
   // The heart rates on your watch follow the numbers: one round as the sheet closes, after a save that is still going.
@@ -92,7 +92,7 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
   const row = (field: AutoField) => ({
     title: text.field[field],
     sub: heartRowLine(settings, field, basis),
-    value: hr[field] === undefined ? '--' : <span className="st-heart-value"><b>{hr[field]}</b>{field === 'lthr' && margin?.sound && (margin.lab || heartIsAuto(settings, 'lthr')) && <span>± {margin.margin}</span>}</span>,
+    value: hr[field] === undefined ? '--' : <span className="st-heart-value"><b>{hr[field]}</b>{field === 'lthr' && margin?.sound && (margin.lab || heartIsAuto(settings, 'lthr')) && <span>{text.rowRange(margin.low, margin.high)}</span>}</span>,
     onClick: () => setOpen(field),
   });
 
@@ -127,7 +127,7 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
       <HeartNumberSheet
         field={open}
         rest={rest}
-        margin={margin?.sound ? margin.margin : undefined}
+        margin={margin?.sound ? margin : undefined}
         basis={basis}
         fits={noLongerFits(args, open, rest)}
         keep={keep}
@@ -145,7 +145,7 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
 interface NumberProps {
   field: AutoField;
   rest: MorningRest;
-  margin?: number;
+  margin?: { low: number; high: number };
   basis: ReturnType<typeof thresholdBasis>;
   fits?: string;
   keep: (saved: Promise<unknown>) => Promise<void>;
@@ -205,7 +205,7 @@ function HeartNumberSheet({ field, rest, margin, basis, fits, keep, save, onClos
             </SettingsList>
           </>
         )}
-        {field === 'lthr' && hr.lthr !== undefined && (auto || margin !== undefined) && <p className="st-hint">{margin === undefined ? text.rough : text.margin(margin)}</p>}
+        {field === 'lthr' && hr.lthr !== undefined && (auto || margin !== undefined) && <p className="st-hint">{margin === undefined ? text.rough : text.margin(margin.low, margin.high)}</p>}
         {field === 'maxHr' && <p className="st-hint">{measured ? text.maxRuns(measured.runs, measured.value, formatDateNL(measured.day)) : text.maxNone}</p>}
         {field === 'restingHr' && !fits && <p className="st-hint">{rest.value === undefined ? text.morningsFew(rest.days, SOURCE_ANCHOR_RULES.restMinDays) : text.mornings(rest.days, rest.value)}</p>}
         <p className="st-lab" style={{ marginTop: 24 }}>{text.mode}</p>
