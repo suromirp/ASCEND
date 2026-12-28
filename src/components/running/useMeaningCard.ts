@@ -13,6 +13,7 @@ import { runHabit } from '../../engine/running/raceForecast';
 import { useAppData } from '../../state/AppDataContext';
 import { todayISO } from '../../utils/dates';
 import { useLegFatigueInputs } from '../body/useLegFatigueInputs';
+import { useWeekCounting } from '../history/useWeekCounting';
 import { useShortTestView } from './useShortTestView';
 import { useDetailsOn, useRunInsight } from './useRunInsight';
 
@@ -23,14 +24,15 @@ export type MeaningPlace = 'moment' | 'sheet';
 export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle, onlyBetter, lookBack = false }: { place: MeaningPlace; logIds: string[]; meaningLogId?: string; milestoneTitle?: string; onlyBetter?: boolean; lookBack?: boolean }) {
   const { sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress, advice, strengthExternal, settings } = useAppData();
   const legs = useLegFatigueInputs();
+  const counting = useWeekCounting();
   const detailsOn = useDetailsOn();
   const today = todayISO();
   const afterShortNight = useShortSleepNow();
   const summary = useMemo(
-    () => completionSummary({ logs: sessionLogs, logIds, templates, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, milestoneTitle }),
+    () => completionSummary({ logs: sessionLogs, logIds, templates, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, counting, milestoneTitle }),
     // logIds is a new list each render; the content counts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sessionLogs, logIds.join(','), templates, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, milestoneTitle],
+    [sessionLogs, logIds.join(','), templates, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, counting, milestoneTitle],
   );
   const meaningLog = meaningLogId ? sessionLogs.find((l) => l.id === meaningLogId) : undefined;
   // Only on the moment: the log sheet has its own card for the short test.

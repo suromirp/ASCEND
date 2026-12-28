@@ -86,6 +86,7 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - Missed has one derivation, `engine/history/sessionStatus.ts#deriveSessionStatus`, and one word, "gemist". Totals go
   through `engine/week/weekLogs.ts#leftOutOfCount`, and a card counts the rows that say it
   (`engine/week/weekList.ts#missedInWeek`).
+- "x van y" of a planned week comes from `engine/week/plannedWeek.ts`: skipped counts as not done, on every screen.
 - Every caller passes `leave`, `illness`, `races`, `openDraft` and `programStart`; the one that forgets a field calls
   missed what Week does not. `engine/week/draftStillRunning.test.ts` counts the callers for the open draft.
 - A training with an open draft in Forge says "loopt nog", also inside a pause: check `isDraftOpen` before `isPausedFor`.

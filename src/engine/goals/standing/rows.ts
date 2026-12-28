@@ -9,6 +9,7 @@ import { spotForComplaint } from '../../body/bodyMap';
 import { openPain, spotWord } from './openPain';
 import type { InjuryNote } from '../../../models/injury';
 import { LAST_DESCENT, type MeterPart } from '../goalReadiness';
+import { plannedWeekCount } from '../../week/plannedWeek';
 import { goalDetailsOf } from '../goalLabels';
 import { raceKm } from '../runGoalView';
 import { mostMissed, runVolume, type WeekLine } from './weekLines';
@@ -123,11 +124,8 @@ export function stuckRow(i: StandingInputs): AnswerRow | undefined {
 /** This week for who has only just begun: what is done of what is planned up to Sunday. */
 export function thisWeekRow(i: StandingInputs): AnswerRow | undefined {
   const monday = mondayOfWeek(i.today);
-  const rest = new Set(i.templates.filter((t) => t.type === 'recovery').map((t) => t.id));
-  const week = i.plannedSessions.filter((s) => mondayOfWeek(s.scheduledDate) === monday && s.status !== 'skipped' && !s.leave && !s.fixed && !rest.has(s.templateId));
+  const { week, done } = plannedWeekCount({ plannedSessions: i.plannedSessions.filter((s) => !s.fixed), logs: i.logs, templates: i.templates, program: i.program, planChangeLog: i.planChangeLog, illnessEpisodes: i.illness, leavePeriods: i.leave, openDraft: i.openDraft, asOf: i.today }, monday);
   if (week.length === 0) return undefined;
-  const logged = new Set(i.logs.map((l) => l.plannedSessionId));
-  const done = week.filter((s) => logged.has(s.id)).length;
   return { id: 'week', question: standingText.begin.week, answer: standingText.begin.weekOf(done, week.length), picture: { kind: 'part', share: done / week.length, color: 'progress' }, target: { to: '/week' } };
 }
 

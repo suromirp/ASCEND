@@ -7,14 +7,16 @@ import type { Exercise } from '../../../models/exercise';
 import type { Program } from '../../../models/program';
 import type { ExercisePrescription, SessionLog, SessionTemplate } from '../../../models/training';
 import { addDays, daysBetween, formatDateNL } from '../../../utils/dates';
+import { legsTiredText as text } from '../../../text/legsTired';
 import { cleanExerciseName, matchExercise, normalizeExerciseName } from '../exercises/exerciseMatch';
-import { FATIGUE_THRESHOLDS, clampFactor, fatigueEvents, legFatigueOn, type FatigueEvent, type LegFatigueInputs } from '../../body/legFatigue';
+import { FATIGUE_THRESHOLDS, clampFactor, fatigueEvents, fatigueWord, legFatigueOn, type FatigueEvent, type LegFatigueInputs } from '../../body/legFatigue';
 import { logSport } from '../../history/sports';
-import { soreFromNotes, type SoreSource } from '../../body/legSoreness';
+import { legSorenessList, soreFromNotes, type SoreSource } from '../../body/legSoreness';
 import { checkDone, checkProposal, checkRow, isNear, logOrigin, summariseChecks, targetIndexOf, targetOfSlot, type CheckOrigin, type CheckSummary, type RepTarget, type RowCheck } from './prescriptionCheck';
 import { analyseSessions, deriveRange, referenceWeight, topSetOf, type RepRange, type SessionInput, type SessionPoint } from './strengthModel/sessionAnalysis';
 import { dumbbellTotalFor, onDumbbellBasis, onReadBasis, lastDateBefore } from './strengthModel/readBasis';
 import { describePlannedSet, type Prescription } from './strengthModel/prescription';
+import type { LegsTired } from './legsTired';
 import { ownFatigue } from './strengthModel/setFatigue';
 import { lastWeightMismatch, prescribe } from './strengthModel/prescribe';
 import { estimateSet, setLoad } from './strengthModel/setEstimate';
@@ -25,11 +27,6 @@ import { tiredByPartner } from '../session/supersetFatigue';
 import { isWorkSet } from '../session/workSets';
 import { correctionKey, effectiveStrengthData } from '../exercises/exerciseCorrection';
 import { gymField } from '../exercises/gymCorrection';
-
-export interface LegsTired {
-  /** What the legs are tired from, in words: "een bergtocht gisteren". */
-  because: string;
-}
 
 // The thresholds of a mountain hike, a long run or a hard run in the 48 hours before a leg exercise. The numbers are
 // choices of this file.
@@ -44,17 +41,15 @@ function hardLegLabel(log: SessionLog): string | undefined {
   const data = log.outdoorData ?? log.cardioData;
   const climb = Math.max(log.outdoorData?.elevationGainM ?? 0, log.outdoorData?.elevationLossM ?? 0, data?.elevationGainM ?? 0);
   if (sport === 'hiking') {
-    if (climb >= HIKE_CLIMB_M) return 'een bergtocht';
-    if (log.durationMinutes >= LONG_HIKE_MINUTES) return 'een lange tocht';
+    if (climb >= HIKE_CLIMB_M) return text.mountainHike;
+    if (log.durationMinutes >= LONG_HIKE_MINUTES) return text.longHike;
   }
   if (sport === 'running') {
-    if (log.durationMinutes >= LONG_RUN_MINUTES) return 'een lange duurloop';
-    if ((log.rpe ?? 0) >= HARD_RUN_RPE && log.durationMinutes >= HARD_RUN_MINUTES) return 'een harde loop';
+    if (log.durationMinutes >= LONG_RUN_MINUTES) return text.longRun;
+    if ((log.rpe ?? 0) >= HARD_RUN_RPE && log.durationMinutes >= HARD_RUN_MINUTES) return text.hardRun;
   }
   return undefined;
 }
-
-const dayWord = (ago: number) => (ago <= 0 ? 'eerder vandaag' : ago === 1 ? 'gisteren' : 'eergisteren');
 
 export interface LegsDeps {
   logs: SessionLog[];
@@ -68,26 +63,38 @@ export interface LegsDeps {
   factor?: number;
 }
 
+const indexInputs = (date: string, deps: LegsDeps): LegFatigueInputs => ({ logs: deps.logs, plannedSessions: [], templates: deps.templates, today: date, bodyKg: deps.bodyKg, program: deps.program, factor: Math.max(1, clampFactor(deps.factor)) });
+
+function indexSaysFresh(date: string, deps: LegsDeps): boolean {
+  const inputs = { ...indexInputs(date, deps), ...(deps.sore ? { soreness: legSorenessList(deps.sore.checkIns, deps.sore.injuries) } : {}) };
+  return fatigueWord(legFatigueOn(date, inputs, deps.events ?? fatigueEvents(inputs)).index).level === 0;
+}
+
 /**
  * Whether the legs are tired on this day, from the 48 hours before (a mountain hike, a long or hard run) or by the
  * leg index. `before` is the moment of the training itself: on the same day only what came earlier counts.
  */
 export function legsTiredAt(date: string, before: string | undefined, deps: LegsDeps): LegsTired | undefined {
+  // The index leaves out the day itself, so after a hard run or hike of today it says nothing about these legs.
+  const withIndex = (because: string): LegsTired => {
+    const loadedToday = deps.logs.some((l) => l.completedDate === date && l.type !== 'strength' && hardLegLabel(l));
+    return !before && !loadedToday && indexSaysFresh(date, deps) ? { because, fresh: true } : { because };
+  };
   for (const log of deps.logs) {
     if (log.type === 'strength') continue;
     const ago = daysBetween(log.completedDate, date);
     if (ago < 0 || ago > 2) continue;
     if (ago === 0 && before && log.completedAt >= before) continue;
     const label = hardLegLabel(log);
-    if (label) return { because: `${label} ${dayWord(ago)}` };
+    if (label) return withIndex(text.when(label, ago));
   }
   // For a training that is already logged, a report of soreness on that day itself does not count: it has no time and
   // can be from after the training.
-  if (deps.sore && soreFromNotes(deps.sore.injuries, deps.sore.checkIns, date, !before)) return { because: 'spierpijn' };
-  const inputs: LegFatigueInputs = { logs: deps.logs, plannedSessions: [], templates: deps.templates, today: date, bodyKg: deps.bodyKg, program: deps.program, factor: Math.max(1, clampFactor(deps.factor)) };
+  if (deps.sore && soreFromNotes(deps.sore.injuries, deps.sore.checkIns, date, !before)) return { ...withIndex(text.soreness), sore: true };
+  const inputs = indexInputs(date, deps);
   const events = deps.events ?? fatigueEvents(inputs);
   const result = legFatigueOn(date, inputs, events);
-  if (result.index > FATIGUE_THRESHOLDS.hard.fresh) return { because: 'de zware dagen ervoor' };
+  if (result.index > FATIGUE_THRESHOLDS.hard.fresh) return { because: text.heavyDays };
   return undefined;
 }
 

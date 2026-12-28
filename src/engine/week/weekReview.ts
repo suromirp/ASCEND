@@ -23,7 +23,7 @@ import { logSport, SPORT_LABEL, type Sport } from '../history/sports';
 import { weekNameAt, weekPositionLabel } from './weekLabel';
 import { durationLabel } from '../today/sessionBrief';
 import type { PlannedById } from '../history/logDay';
-import { countDayOf, countsAsTraining as countsAsTrainingShared, leftOutOfCount, weekDoneMinutes, weekExecutionShift, weekLogsOf } from './weekLogs';
+import { countDayOf, weekDoneMinutes, weekExecutionShift, weekLogsOf } from './weekLogs';
 import { EASY_RPE_TOP } from '../today/coach';
 import type { IllnessEpisode } from '../../models/illness';
 import type { LeavePeriod } from '../../models/leave';
@@ -33,6 +33,7 @@ import type { HeartRateSettings } from '../body/heartRateZones';
 import type { IntensityCounting } from '../settings/intensitySettings';
 import { effortMinutes, type EffortMinutes } from './weekEffort';
 import { caughtUpMap } from './catchUp';
+import { trainingCounter } from './plannedWeek';
 import { raceDatesOf } from '../goals/raceWindow';
 import { isDraftOpen, isPausedFor } from '../history/sessionStatus';
 import { floorLapsed, lapsedByFloor } from './floorWeeks';
@@ -175,19 +176,15 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
   const isRest = (s: PlannedSession) => byId.get(s.templateId)?.type === 'recovery';
   const loggedIds = new Set(logs.map((l) => l.plannedSessionId));
 
-  // A training you skipped, or let go after missing it, counts as planned and not done, or it would say "4 van 4" while
-  // two were skipped. Not counted: what ASCEND took out while rearranging the plan, days you were ill, days before the
-  // program started, and a training of the taper that was not done after the race.
-  const leftOut = leftOutOfCount(plannedSessions, planChangeLog, illnessEpisodes, asOf, program?.startDate, { periods: inputs.leavePeriods, templates: byId, loggedIds, races: raceDatesOf(plannedSessions, byId), openDraft: inputs.openDraft });
-  const countsAsTraining = (s: PlannedSession) => countsAsTrainingShared(s, byId.get(s.templateId), leftOut);
+  const counts = trainingCounter({ plannedSessions, logs, templates, program, planChangeLog, illnessEpisodes, leavePeriods: inputs.leavePeriods, openDraft: inputs.openDraft, asOf });
   // The old row of a missed training that you moved to later does not count, because the new row does.
   const movedOn = caughtUpMap(plannedSessions);
-  const trainings = plannedSessions.filter((s) => s.scheduledDate >= weekStart && s.scheduledDate <= weekEnd && countsAsTraining(s) && !(s.status === 'skipped' && movedOn.has(s.id)));
+  const trainings = plannedSessions.filter((s) => s.scheduledDate >= weekStart && s.scheduledDate <= weekEnd && counts(s));
   // By the day it was done, with or without a plan: the same logs and minutes as above Week.
   const weekLogs = weekLogsOf(logs, byId, weekStart, inputs.plannedById);
   // A done training counts on the day of doing: `shift.out` leaves the count of this week and `shift.in` enters it.
   // Missed, the key training and the advice stay with the planned week, because they are about what was planned.
-  const shift = weekExecutionShift(plannedSessions, logs, weekStart, (s) => countsAsTraining(s) && !(s.status === 'skipped' && movedOn.has(s.id)), inputs.plannedById);
+  const shift = weekExecutionShift(plannedSessions, logs, weekStart, counts, inputs.plannedById);
   const inIds = new Set(shift.in.map((s) => s.id));
   const doneOwn = trainings.filter((s) => loggedIds.has(s.id)).length;
   const done = doneOwn - shift.out.length + shift.in.length;
@@ -320,7 +317,7 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
   // The same training missing two weeks in a row is a pattern and not bad luck.
   const prevStart = addDays(weekStart, -7);
   const prevMissed = new Set(plannedSessions
-    .filter((s) => s.scheduledDate >= prevStart && s.scheduledDate < weekStart && countsAsTraining(s) && !loggedIds.has(s.id) && (!program || s.scheduledDate >= mondayOfWeek(program.startDate)))
+    .filter((s) => s.scheduledDate >= prevStart && s.scheduledDate < weekStart && counts(s) && !loggedIds.has(s.id) && (!program || s.scheduledDate >= mondayOfWeek(program.startDate)))
     .map((s) => s.templateId));
   const repeated = [...new Set(missedSessions.map((s) => s.templateId))].find((id) => prevMissed.has(id));
   if (repeated) {

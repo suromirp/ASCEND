@@ -6,7 +6,7 @@ import type { PlannedSession, SessionLog, SessionTemplate } from '../../../model
 import { coreText } from '../../../text/core';
 import { doneText as text } from '../../../text/doneScreen';
 import { addDays, mondayOfWeek, weekdayLongNL } from '../../../utils/dates';
-import { fatigueStatus, legFatigueOn, type FatiguePurpose, type LegFatigueInputs } from '../../body/legFatigue';
+import { fatigueStatus, fatigueWord, legFatigueOn, type FatiguePurpose, type LegFatigueInputs } from '../../body/legFatigue';
 import { painReports } from '../../body/pain';
 import { resolveEffectiveStressProfile } from '../../body/stressProfile';
 import { comesBackIn } from '../../forge/session/leftOutFacts';
@@ -108,7 +108,8 @@ function verdictOf(input: TomorrowInput, date: string, day: readonly Planned[]):
   const clashes = day.map((d) => ({ t: d.t, clash: clashOf(date, d, before) }));
   const asks = day.map(({ s, t }) => ({ t, purpose: purposeOf(t, legs.places?.[s.id]) }));
   const tired = asks.find((a) => a.purpose && fatigueStatus(state, a.purpose) !== 'fris') ?? clashes.find((c) => c.clash === 'legs');
-  if (tired) return { kind: 'notFresh', title: w.notFresh, text: w.standsThen(tired.t.name) };
+  // Je stand calls these same legs fresh as long as the index does. Then the reason is the short time between the two.
+  if (tired) return { kind: 'notFresh', title: fatigueWord(state.index).level > 0 ? w.notFresh : w.shortRest, text: w.standsThen(tired.t.name) };
   if (coachNote && asksCalm(coachNote)) return undefined;
   if (feltHeavy(log, templates.find((t) => t.id === log.templateId), program)) return { kind: 'easy', title: w.easy };
   // The limit of a hard training: under it the legs are fresh enough for an easy one too.

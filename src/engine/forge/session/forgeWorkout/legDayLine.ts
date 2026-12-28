@@ -4,6 +4,7 @@ import { formatNumberNL } from '../../../../utils/number';
 import { clampFactor, fatigueEvents, fatigueWord, legFatigueOn } from '../../../body/legFatigue';
 import { earlierTodayPoints } from '../../../body/legDayEase';
 import { legSorenessList, type SoreSource } from '../../../body/legSoreness';
+import { legsTiredLine } from '../../program/legsTired';
 import { legsTiredAt } from '../../program/strengthHistory';
 
 /**
@@ -34,7 +35,7 @@ export function legDayLine(date: string, deps: LegDayLineDeps): string | undefin
     return `${what} ${when} telt nog mee. Beenindex ${formatNumberNL(index, 0)}, ${fatigueWord(index).word.toLowerCase()}.`;
   }
   const tired = legsTiredAt(date, undefined, deps);
-  if (tired) return `Je benen zijn nog moe van ${tired.because}. Zelfde gewicht, een herhaling minder is normaal.`;
+  if (tired) return legsTiredLine(tired);
   if (deps.noIndex) return undefined;
   const index = legFatigueOn(date, inputs, fatigueEvents(inputs)).index;
   return `Beenindex ${formatNumberNL(index, 0)}, ${fatigueWord(index).word.toLowerCase()}.`;

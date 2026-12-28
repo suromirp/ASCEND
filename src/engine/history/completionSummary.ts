@@ -21,6 +21,7 @@ import { kgLabel } from '../../utils/kg';
 import { joinNL } from '../../utils/joinNL';
 import { leftOutText } from '../../text/leftOut';
 import { weekText } from '../../text/week';
+import { plannedWeekCount, type WeekCountContext } from '../week/plannedWeek';
 
 export interface CompletionLine {
   id: 'goal' | 'week' | 'legs';
@@ -73,6 +74,7 @@ export interface CompletionInputs {
   goalMilestoneProgress: GoalMilestoneProgress[];
   legs: LegFatigueInputs;
   today: string;
+  counting: WeekCountContext;
   // The milestone this moment reached, if any.
   milestoneTitle?: string;
 }
@@ -210,12 +212,9 @@ export function looseSportName(log: SessionLog): string | undefined {
   return countedSport ? anySportDefinition(countedSport).label : undefined;
 }
 
-/** The planned trainings of the week of `date` without rest, and how many of them are done. */
-export function weekCount({ plannedSessions, templates, logs }: Pick<CompletionInputs, 'plannedSessions' | 'templates' | 'logs'>, date: string): { week: PlannedSession[]; done: number } {
-  const monday = mondayOfWeek(date);
-  const isRecovery = (s: PlannedSession) => templates.find((t) => t.id === s.templateId)?.type === 'recovery';
-  const week = plannedSessions.filter((s) => mondayOfWeek(s.scheduledDate) === monday && s.status !== 'skipped' && !isRecovery(s));
-  return { week, done: week.filter((s) => deriveSessionStatus(s, logs).status === 'completed').length };
+/** The planned trainings of the week of `date` that count, and how many of them are done: the count of the weekly review. */
+export function weekCount({ plannedSessions, templates, logs, today, counting }: Pick<CompletionInputs, 'plannedSessions' | 'templates' | 'logs' | 'today' | 'counting'>, date: string): { week: PlannedSession[]; done: number } {
+  return plannedWeekCount({ plannedSessions, templates, logs, asOf: today, ...counting }, mondayOfWeek(date));
 }
 
 function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLine | undefined {
@@ -238,7 +237,7 @@ function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLi
   if (done >= week.length) return { id: 'week', text: weekText.allDone(week.length) };
 
   const next = week
-    .filter((s) => deriveSessionStatus(s, logs).status !== 'completed' && s.scheduledDate >= today)
+    .filter((s) => deriveSessionStatus(s, logs).status !== 'completed' && s.status !== 'skipped' && s.scheduledDate >= today)
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order)[0];
   const nextName = next ? templates.find((t) => t.id === next.templateId)?.name : undefined;
   const note = unlinked ? 'Deze training stond niet in je planning.' : next && nextName ? `Daarna ${nextName}, ${dayWord(next.scheduledDate, today)}.` : undefined;

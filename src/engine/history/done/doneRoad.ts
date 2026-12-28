@@ -41,7 +41,7 @@ export interface DoneRoad {
   notes: string[];
 }
 
-export interface RoadInput extends Pick<CompletionInputs, 'logs' | 'templates' | 'plannedSessions' | 'goals' | 'goalMilestones' | 'goalMilestoneProgress' | 'today'> {
+export interface RoadInput extends Pick<CompletionInputs, 'logs' | 'templates' | 'plannedSessions' | 'goals' | 'goalMilestones' | 'goalMilestoneProgress' | 'today' | 'counting'> {
   log: SessionLog;
   program: Program | null | undefined;
   strategies: readonly StrengthProgramStrategy[];
@@ -149,13 +149,17 @@ function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: strin
   return { list, unit: text.road.unit[unit], hasTests: list.some((b) => b.test), axis, ...(flag ? { flag: { at: 1, text: flag } } : {}), label: text.road.label(count) };
 }
 
-function countOf(input: RoadInput): Pick<DoneRoad, 'count' | 'notes'> {
-  const { log, today } = input;
-  const { week, done } = weekCount(input, log.completedDate);
+// A strength block counts its own trainings: a run of that week is no part of it.
+function countOf(input: RoadInput, only?: 'strength'): Pick<DoneRoad, 'count' | 'notes'> {
+  const { log, today, templates } = input;
+  const all = weekCount(input, log.completedDate).week;
+  const week = only ? all.filter((s) => templates.find((t) => t.id === s.templateId)?.type === only) : all;
+  const logged = new Set(input.logs.map((l) => l.plannedSessionId));
+  const done = week.filter((s) => logged.has(s.id)).length;
   const thisWeek = mondayOfWeek(log.completedDate) === mondayOfWeek(today);
   const whose = thisWeek ? text.road.inThisWeek : text.road.inThatWeek;
   const loose = log.plannedSessionId ? undefined : looseSportName(log);
-  const note = loose ? text.road.looseSport(loose) : week.length === 0 ? text.road.extra(whose) : log.plannedSessionId ? undefined : text.road.notInPlan;
+  const note = loose ? text.road.looseSport(loose) : all.length === 0 ? text.road.extra(whose) : log.plannedSessionId ? undefined : text.road.notInPlan;
   return { ...(week.length > 0 ? { count: { value: text.road.ofWeek(done, week.length), unit: whose, done, total: week.length } } : {}), notes: note ? [note] : [] };
 }
 
@@ -172,7 +176,7 @@ function blockRoad(input: RoadInput): DoneRoad | undefined {
   if (weeks > MAX_BARS) return undefined;
   const measure = measureOf('sets', false, input);
   const bars = measure && barsOf(input, 'sets', measure, first, weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), true);
-  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...countOf(input), ...(bars ? { bars } : {}) };
+  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...countOf(input, 'strength'), ...(bars ? { bars } : {}) };
 }
 
 function goalRoad(input: RoadInput, goal: TrainingGoal): DoneRoad {

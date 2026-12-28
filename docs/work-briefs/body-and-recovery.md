@@ -22,6 +22,8 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - The urgent text of a spot (`direct` in `data/bodyCare.ts`) or the list "Naar een fysio of je huisarts bij" inside
   something that folds: they are always visible (`components/body/complaints/careWarning.scan.test.ts`).
 - Changing `legFatigueOn` or the planner from a card.
+- A sentence that calls the legs tired while `fatigueWord` calls them fresh. A long run of the last 48 hours is then only the
+  reason for a rep less (`engine/forge/program/legsTired.ts`).
 - `engine/goals/usualStrength.ts` outside the load still to come, or longer than `minutesOf` (return, light start).
 - Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, body check, proposal
   sheet): always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.

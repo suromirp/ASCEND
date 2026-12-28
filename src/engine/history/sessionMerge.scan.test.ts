@@ -15,6 +15,7 @@ const NEUTRAL: Record<string, string> = {
   'src/components/planning/SeasonOverview.tsx': 'telt via leftOutOfCount, dat de samengevoegde gast weglaat',
   'src/components/goals/standing/useStandingData.ts': 'de reeks via leftOutOfCount, dat de samengevoegde gast weglaat',
   'src/engine/history/streak.ts': 'een samengevoegde gast is neutraal via leftOut (engine/week/weekLogs.ts#leftOutOfCount)',
+  'src/engine/week/plannedWeek.ts': 'the count itself, through leftOutOfCount, which leaves the merged guest out',
   'src/engine/week/weekReview.ts': 'telt via leftOutOfCount: de gast zit niet in de trainingen, dus niet gepland, niet gedaan en niet gemist',
   'src/components/forge/program/useRampProposal.ts': 'Opbouw starten en Vastzetten tellen uitval via leftOutOfCount, dat de samengevoegde gast weglaat',
   'src/components/forge/program/useBlockReview.ts': 'planned and silent weeks count through leftOutOfCount, which leaves the merged guest out',
