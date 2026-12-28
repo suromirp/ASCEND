@@ -1,5 +1,6 @@
 package app.ascend.training;
 
+import android.app.NotificationManager;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -7,6 +8,7 @@ import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -29,6 +31,18 @@ public class AudioFocusPlugin extends Plugin {
         int ms = Math.max(200, Math.min(8000, call.getInt("ms", 2000)));
         handler.post(() -> request(ms));
         call.resolve();
+    }
+
+    // For the sound of the opening screen (src/utils/openingSound.ts), which nobody asked for: only when the phone rings
+    // aloud, is not on do not disturb, is not in a call and plays nothing else. Reading this needs no permission.
+    @PluginMethod
+    public void room(PluginCall call) {
+        AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        NotificationManager notices = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        boolean free = audio != null && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL && audio.getMode() == AudioManager.MODE_NORMAL
+            && !audio.isMusicActive()
+            && notices != null && notices.getCurrentInterruptionFilter() == NotificationManager.INTERRUPTION_FILTER_ALL;
+        call.resolve(new JSObject().put("free", free));
     }
 
     private void request(int ms) {
