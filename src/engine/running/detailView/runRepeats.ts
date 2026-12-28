@@ -5,7 +5,7 @@ import { sum, pct } from './detailText';
 
 // Blocks and hills: how alike they were and how fast the heart came down after each.
 
-export const workLaps = (rd: RunDetail): RunLap[] => (rd.laps ?? []).filter((l) => l.kind === 'work');
+const workLaps = (rd: RunDetail): RunLap[] => (rd.laps ?? []).filter((l) => l.kind === 'work');
 
 export interface RunRepeats {
   work: RunLap[];
