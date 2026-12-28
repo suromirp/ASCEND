@@ -77,52 +77,69 @@ export interface CompletionInputs {
   milestoneTitle?: string;
 }
 
-function paceText(secondsPerKm: number): string {
+export function paceText(secondsPerKm: number): string {
   const total = Math.round(secondsPerKm);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
 // Not MacroFactor and not a backup.
-const isWatchLog = (log: SessionLog) => log.source === 'garmin' || log.source === 'health-connect';
+export const isWatchLog = (log: SessionLog) => log.source === 'garmin' || log.source === 'health-connect';
 
-export function logFacts(log: SessionLog): CompletionFacts {
+/** The numbers of a log as every line about it shows them. A field is absent when there is nothing to show. */
+export interface LogNumbers {
+  minutes: number;
+  /** Exercises with at least one work set, and those sets. */
+  exercises?: number;
+  sets?: number;
+  leftOut: number;
+  km?: number;
+  /** Seconds per km, only for a run of a kilometre or more. */
+  paceSecKm?: number;
+  gainM?: number;
+  gainEstimated: boolean;
+  lossM?: number;
+  packKg?: number;
+  avgHr?: number;
+  maxHr?: number;
+}
+
+export function logNumbers(log: SessionLog): LogNumbers {
   const data = log.cardioData ?? log.outdoorData;
-  const main: string[] = [];
-  const extra: string[] = [];
-
-  if (log.durationMinutes > 0) main.push(formatHoursMinutesNL(log.durationMinutes));
-
-  if (log.strengthData && log.strengthData.length > 0) {
-    const worked = log.strengthData.filter((e) => e.sets.some((s) => isWorkSet(s) && s.reps > 0));
-    const sets = worked.reduce((n, e) => n + e.sets.filter((s) => isWorkSet(s) && s.reps > 0).length, 0);
-    const left = log.leftOut?.length ?? 0;
-    if (worked.length > 0 && left > 0) main.push(leftOutText.doneOf(worked.length, worked.length + left));
-    else if (worked.length > 0) main.push(`${worked.length} ${worked.length === 1 ? 'oefening' : 'oefeningen'}`);
-    if (sets > 0) main.push(`${sets} ${sets === 1 ? 'set' : 'sets'}`);
-  }
-
-  const km = data?.distanceKm;
-  if (km !== undefined && km > 0) main.push(`${formatNumberNL(km, 1)} km`);
-
-  const running = logSport(log) === 'running';
-  if (running && km !== undefined && km >= 1 && log.durationMinutes > 0) {
-    const pace = (log.durationMinutes * 60) / km;
-    main.push(`gemiddeld ${paceText(pace)} per km`);
-  }
-
   // One number for the climb, the same as the log sheet and the run detail show.
   const climb = runClimb(log);
-  const gain = climb?.gainM;
-  if (gain !== undefined && gain >= 1) {
-    const text = `${formatNumberNL(gain, 0)} m omhoog${climb?.from === 'log' && data?.estimatedElevation ? ' (geschat)' : ''}`;
-    (running ? extra : main).push(text);
+  const out: LogNumbers = { minutes: Math.max(0, log.durationMinutes), leftOut: log.leftOut?.length ?? 0, gainEstimated: climb?.from === 'log' && !!data?.estimatedElevation };
+  if (log.strengthData && log.strengthData.length > 0) {
+    const worked = log.strengthData.filter((e) => e.sets.some((s) => isWorkSet(s) && s.reps > 0));
+    out.exercises = worked.length;
+    out.sets = worked.reduce((n, e) => n + e.sets.filter((s) => isWorkSet(s) && s.reps > 0).length, 0);
   }
+  const km = data?.distanceKm;
+  if (km !== undefined && km > 0) out.km = km;
+  if (logSport(log) === 'running' && km !== undefined && km >= 1 && log.durationMinutes > 0) out.paceSecKm = (log.durationMinutes * 60) / km;
+  if (climb?.gainM !== undefined && climb.gainM >= 1) out.gainM = climb.gainM;
   const loss = log.outdoorData?.elevationLossM ?? log.cardioData?.elevationLossM;
-  if (loss !== undefined && loss >= 1) extra.push(`${formatNumberNL(loss, 0)} m omlaag`);
+  if (loss !== undefined && loss >= 1) out.lossM = loss;
   const pack = log.outdoorData?.backpackWeightKg;
-  if (pack !== undefined && pack > 0) extra.push(`rugzak ${kgLabel(pack)}`);
-  if (data?.avgHeartRate !== undefined) extra.push(`hartslag ${data.avgHeartRate} gemiddeld${data.maxHeartRate !== undefined ? `, ${data.maxHeartRate} hoogst` : ''}`);
+  if (pack !== undefined && pack > 0) out.packKg = pack;
+  out.avgHr = data?.avgHeartRate;
+  out.maxHr = data?.maxHeartRate;
+  return out;
+}
 
+export function logFacts(log: SessionLog): CompletionFacts {
+  const n = logNumbers(log);
+  const main: string[] = [];
+  const extra: string[] = [];
+  if (n.minutes > 0) main.push(formatHoursMinutesNL(n.minutes));
+  if (n.exercises && n.leftOut > 0) main.push(leftOutText.doneOf(n.exercises, n.exercises + n.leftOut));
+  else if (n.exercises) main.push(`${n.exercises} ${n.exercises === 1 ? 'oefening' : 'oefeningen'}`);
+  if (n.sets) main.push(`${n.sets} ${n.sets === 1 ? 'set' : 'sets'}`);
+  if (n.km !== undefined) main.push(`${formatNumberNL(n.km, 1)} km`);
+  if (n.paceSecKm !== undefined) main.push(`gemiddeld ${paceText(n.paceSecKm)} per km`);
+  if (n.gainM !== undefined) (logSport(log) === 'running' ? extra : main).push(`${formatNumberNL(n.gainM, 0)} m omhoog${n.gainEstimated ? ' (geschat)' : ''}`);
+  if (n.lossM !== undefined) extra.push(`${formatNumberNL(n.lossM, 0)} m omlaag`);
+  if (n.packKg !== undefined) extra.push(`rugzak ${kgLabel(n.packKg)}`);
+  if (n.avgHr !== undefined) extra.push(`hartslag ${n.avgHr} gemiddeld${n.maxHr !== undefined ? `, ${n.maxHr} hoogst` : ''}`);
   return { main, extra, fromWatch: isWatchLog(log) };
 }
 
@@ -136,34 +153,44 @@ function weeksText(today: string, goal: TrainingGoal): string | undefined {
   return w === 0 ? `${goal.name} is deze week.` : `Nog ${w} ${w === 1 ? 'week' : 'weken'} tot ${goal.name}.`;
 }
 
+type GoalInputs = Pick<CompletionInputs, 'goals' | 'goalMilestones' | 'goalMilestoneProgress' | 'logs' | 'templates'>;
+
+/** The goal whose demands this training works on: the main goal when it is one of them. */
+export function servedGoal({ goals, goalMilestones, templates }: GoalInputs, log: SessionLog | undefined): TrainingGoal | undefined {
+  if (!log) return undefined;
+  const withLadder = mainGoal(goals, goalMilestones, 'live');
+  const template = templates.find((t) => t.id === log.templateId);
+  if (!template || template.type === 'recovery') return undefined;
+  const active = goals.filter((g) => g.status === 'active');
+  const synthetic: PlannedSession = { id: 'completion', templateId: template.id, scheduledDate: log.completedDate, weekStartDate: mondayOfWeek(log.completedDate), status: 'planned', order: 0 };
+  const served = new Set(resolveSessionContributions([synthetic], templates, active.map((g) => ({ goalId: g.id, demands: computeDemand(g.requirements) }))).map((c) => c.goalId));
+  return active.find((g) => g.id === withLadder?.id && served.has(g.id)) ?? active.find((g) => served.has(g.id));
+}
+
+/** The title of the milestone that comes next on the ladder of this goal. */
+export function nextCamp({ goalMilestones, goalMilestoneProgress, logs }: GoalInputs, goal: TrainingGoal): string | undefined {
+  const ladder = goalMilestones.filter((m) => m.goalId === goal.id);
+  if (ladder.length === 0) return undefined;
+  return computeGoalProgress(goal.id, goal.name, ladder, goalMilestoneProgress, logs).currentMilestone?.definition.title;
+}
+
 // A reached milestone is named; otherwise the goal whose demands this training works on. No line when it serves no
 // goal.
 function goalLine(inputs: CompletionInputs, latest: SessionLog | undefined): CompletionLine | undefined {
-  const { goals, goalMilestones, goalMilestoneProgress, logs, today } = inputs;
-  const withLadder = mainGoal(goals, goalMilestones, 'live');
+  const { goals, goalMilestones, today } = inputs;
 
   if (inputs.milestoneTitle) {
     const milestone = goalMilestones.find((m) => m.title === inputs.milestoneTitle);
-    const goal = goals.find((g) => g.id === milestone?.goalId) ?? withLadder;
+    const goal = goals.find((g) => g.id === milestone?.goalId) ?? mainGoal(goals, goalMilestones, 'live');
     if (!milestone) return { id: 'goal', text: `Kamp behaald: ${inputs.milestoneTitle}.`, note: goal ? weeksText(today, goal) : undefined };
     return { id: 'goal', text: `Kamp ${milestone.order} behaald: ${milestone.title}.`, note: goal ? weeksText(today, goal) : undefined };
   }
-  if (!latest) return undefined;
-
-  const template = inputs.templates.find((t) => t.id === latest.templateId);
-  if (!template || template.type === 'recovery') return undefined;
-  const active = goals.filter((g) => g.status === 'active');
-  const synthetic: PlannedSession = { id: 'completion', templateId: template.id, scheduledDate: latest.completedDate, weekStartDate: mondayOfWeek(latest.completedDate), status: 'planned', order: 0 };
-  const served = new Set(resolveSessionContributions([synthetic], inputs.templates, active.map((g) => ({ goalId: g.id, demands: computeDemand(g.requirements) }))).map((c) => c.goalId));
-  const goal = active.find((g) => g.id === withLadder?.id && served.has(g.id)) ?? active.find((g) => served.has(g.id));
+  const goal = servedGoal(inputs, latest);
   if (!goal) return undefined;
 
   const notes: string[] = [];
-  const ladder = goalMilestones.filter((m) => m.goalId === goal.id);
-  if (ladder.length > 0) {
-    const current = computeGoalProgress(goal.id, goal.name, ladder, goalMilestoneProgress, logs).currentMilestone;
-    if (current) notes.push(`Volgend kamp: ${current.definition.title}.`);
-  }
+  const camp = nextCamp(inputs, goal);
+  if (camp) notes.push(`Volgend kamp: ${camp}.`);
   const weeks = weeksText(today, goal);
   if (weeks) notes.push(weeks);
   return { id: 'goal', text: `Dit bouwt aan ${goal.name}.`, note: notes.join(' ') || undefined };
@@ -177,19 +204,25 @@ function dayWord(date: string, today: string): string {
 }
 
 // The name of a loose sport, or undefined for a regular training.
-function looseSportName(log: SessionLog): string | undefined {
+export function looseSportName(log: SessionLog): string | undefined {
   const { countedSport, customSport } = sportOfLog(log);
   if (customSport) return customName(customSport);
   return countedSport ? anySportDefinition(countedSport).label : undefined;
 }
 
-function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLine | undefined {
-  const { plannedSessions, templates, logs, today } = inputs;
-  const ref = newLogs.reduce((d, l) => (l.completedDate > d ? l.completedDate : d), newLogs[0].completedDate);
-  const monday = mondayOfWeek(ref);
+/** The planned trainings of the week of `date` without rest, and how many of them are done. */
+export function weekCount({ plannedSessions, templates, logs }: Pick<CompletionInputs, 'plannedSessions' | 'templates' | 'logs'>, date: string): { week: PlannedSession[]; done: number } {
+  const monday = mondayOfWeek(date);
   const isRecovery = (s: PlannedSession) => templates.find((t) => t.id === s.templateId)?.type === 'recovery';
   const week = plannedSessions.filter((s) => mondayOfWeek(s.scheduledDate) === monday && s.status !== 'skipped' && !isRecovery(s));
-  const done = week.filter((s) => deriveSessionStatus(s, logs).status === 'completed').length;
+  return { week, done: week.filter((s) => deriveSessionStatus(s, logs).status === 'completed').length };
+}
+
+function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLine | undefined {
+  const { templates, logs, today } = inputs;
+  const ref = newLogs.reduce((d, l) => (l.completedDate > d ? l.completedDate : d), newLogs[0].completedDate);
+  const monday = mondayOfWeek(ref);
+  const { week, done } = weekCount(inputs, ref);
   const whose = monday === mondayOfWeek(today) ? 'deze week' : 'die week';
   const unlinked = newLogs.every((l) => !l.plannedSessionId);
 
