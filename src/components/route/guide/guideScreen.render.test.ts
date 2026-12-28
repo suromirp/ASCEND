@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-import { act, createElement, StrictMode } from 'react';
+import { act, createElement, StrictMode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GuidedState } from '../../../integrations/routeCues';
 
-const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
+const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), goOn: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
 const strap = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, follow: vi.fn(), stop: vi.fn(), there: false }));
 const updateSettings = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../../../integrations/heartStrap', () => ({ heartStrap: () => (strap.there ? { follow: strap.follow } : null) }));
@@ -510,4 +510,29 @@ it('a strap that fails leaves the run alone', async () => {
   await send({ ...HERE, speedMps: 2.5 });
   expect(text()).toContain('Tempo nu6:40/km');
   expect(text()).toContain('120m');
+});
+
+it('goes on on another line only when the phone does', async () => {
+  const { useGuidedRun } = await import('./useGuidedRun');
+  const line = { points: loop, hints } as never;
+  const way = { line: { points: [...loop, { lat: 52, lon: 5.01 }], hints: [] }, sameM: 400, way: [], own: [], extraM: 0 } as never as Parameters<ReturnType<typeof useGuidedRun>['goOn']>[0];
+  let run!: ReturnType<typeof useGuidedRun>;
+  const Probe = () => {
+    const now = useGuidedRun(loop, line, true, 'easy');
+    useEffect(() => {
+      run = now;
+    });
+    return null;
+  };
+  await act(async () => root.render(createElement(Probe)));
+  const choice = { kind: 'tone', tone: 'marimba', vibrate: true, moment: 'normal' } as const;
+  phone.goOn.mockResolvedValue(false);
+  await act(async () => void (await run.goOn(way, choice)));
+  expect(run.line).toBe(line);
+  expect(runningLine()).toBeUndefined();
+  phone.goOn.mockResolvedValue(true);
+  await act(async () => void (await run.goOn(way, choice)));
+  expect(phone.goOn).toHaveBeenLastCalledWith({ points: way.line.points, cues: [], leadSec: 8, sameM: 400 });
+  expect(run.line).toBe(way.line);
+  expect(runningLine()).toMatchObject({ templateId: 'easy', points: way.line.points });
 });

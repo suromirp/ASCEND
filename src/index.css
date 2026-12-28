@@ -73,6 +73,7 @@
   --color-nav-path-edge: #9fb091;
   --color-nav-name: #2c3d5c;
   --color-nav-done: #74859f;
+  --color-nav-way: #b7c3d6;
   --color-nav-line: #12c7ab;
   --color-nav-me: #1b5aa6;
   --color-nav-night-ground: #101f42;
@@ -85,6 +86,7 @@
   --color-nav-night-path: #5676a8;
   --color-nav-night-name: #c9d6ef;
   --color-nav-night-done: #7387ad;
+  --color-nav-night-way: #b7c3d6;
   /* What you run on, under the height graph. Always with its word. */
   --color-ground-paved: #8fa9d6;
   --color-ground-gravel: #d8cdb8;
