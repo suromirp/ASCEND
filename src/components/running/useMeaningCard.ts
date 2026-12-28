@@ -18,7 +18,7 @@ import { useDetailsOn, useRunInsight } from './useRunInsight';
 
 export type MeaningPlace = 'moment' | 'sheet';
 
-export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle }: { place: MeaningPlace; logIds: string[]; meaningLogId?: string; milestoneTitle?: string }) {
+export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle, onlyBetter }: { place: MeaningPlace; logIds: string[]; meaningLogId?: string; milestoneTitle?: string; onlyBetter?: boolean }) {
   const { sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress, advice, strengthExternal, settings } = useAppData();
   const legs = useLegFatigueInputs();
   const detailsOn = useDetailsOn();
@@ -39,7 +39,7 @@ export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle }: 
   );
   // The insight belongs to one training, also when it did not come through "Hoe ging het?".
   const single = logIds.length === 1 ? logIds[0] : undefined;
-  const { log, insight, phase } = useRunInsight(single, { brake: place === 'moment' });
+  const { log, insight, phase } = useRunInsight(single, { brake: place === 'moment', ...(onlyBetter ? { onlyBetter } : {}) });
   const card = useMemo(
     () => meaningCard({ place, summary, moment, insight, phase, expectsInsight: readsInsight(log, detailsOn), log, today }),
     [place, summary, moment, insight, phase, log, detailsOn, today],
