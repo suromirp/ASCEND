@@ -33,6 +33,20 @@ The change over four weeks ("+x in 4 weken") shows only when the goal already ha
 moments use the same meters. `engine/goals/readiness.ts#computeReadiness` holds separate, simple formulas over the last
 28 days; only the weekly prescription reads them, and they are never shown as progress towards a goal.
 
+## Je stand
+
+`pages/Standing.tsx` gives one answer to "are you going to make it", with one picture or one next step and at most three
+rows. The choice is `engine/goals/standing/goalStanding.ts#goalStanding`, pure, and the first that holds wins: ill, the day
+itself, pain of the last fourteen days, a plan that has yet to begin, a pause, a goal that waits for closing, and only
+then how you are doing. After that the kind of goal decides: a race (`raceAnswer.ts`: how long you jog without a walk, else the
+goal time against the forecast, else the longest run), a trek (`trekAnswer.ts`: your longest hike beside a day of it), strength
+(`liftsAnswer.ts`: the exercises you do most against six weeks ago) or a week without a goal (`directionAnswer.ts`).
+A spot that hurts comes in the order and with the day of the proposal PAIN-SPOT (`openPain.ts`), and "nu" reaches as far back as the
+meters on Ascend (`weekLines.ts`), so no two screens name another spot or another training.
+It works nothing out twice: the forecast, the meters, the adherence and the proposals come from the engine that already
+has them. A button is there only when something can be done, and it opens a proposal or a setting. Every other number is on
+`/stand/alles` (`components/goals/standing/AllNumbers.tsx`), and the lines of the coach are on `/stand/ritme`.
+
 ## The trek
 
 The percentage is the average of four meters over 56 days: "Rugzak", "Langste dag", "Stijging en daling" and "Dagen

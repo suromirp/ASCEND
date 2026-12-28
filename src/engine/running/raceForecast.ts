@@ -59,6 +59,7 @@ export interface RaceForecast {
   short: string;
   /** What the two ends stand for. */
   restsOn: string;
+  habit?: RunHabit;
   /** What helps most now; absent while the app does not know how often you run, and in the last weeks. */
   help?: string;
 }
@@ -109,7 +110,7 @@ export function raceForecast(i: ForecastInput): RaceForecast | undefined {
   const done = i.habit && formatNumberNL(i.habit.done, 1);
   const often = i.habit && share < ENOUGH_RUNS ? i.habit : undefined;
   return {
-    fast, slow, verdict, ends: parts,
+    fast, slow, verdict, ends: parts, ...(i.habit ? { habit: i.habit } : {}),
     range: raceForecastText.onDay(day, ends),
     goal: verdict === 'beyond' ? raceForecastText.verdict.beyond(goal, said.need, said.left)
       : verdict === 'solid' && !i.habit ? raceForecastText.short.solid(goal) : raceForecastText.verdict[verdict](goal),

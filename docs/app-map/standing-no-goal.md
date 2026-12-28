@@ -8,16 +8,25 @@ Basisfase, week 1 van 4
 ## Je stand
 
 --- card 1 ---
-[button: BenenFris1 training werkt nog door] (aria: Benen: Fris, 1 training werkt nog door. Open Benen.)
-[button: BelastingIn lijnwordt 424, gewoonlijk 541] (aria: Belasting: In lijn, wordt 424, gewoonlijk 541. Open Belasting.)
-[button: RitmeNog nietsna twee weken] (aria: Ritme: Nog niets, na twee weken. Open Ritme.)
+Fit blijven
+150 minuten per week
+### Je zit onder je minuten
+In geen van 6 weken haalde je 150 minuten. Kies gerust een aantal dat in een gewone week lukt.
+[label: Minuten per week, deze week 56]
+150 min
+0
+0
+20
+112
+95
+85
+nu 56
+[button: Pas je minuten aan]
 
 --- card 2 ---
-Tempo bij zone 2
-[button: Wat tempo bij zone 2 zegt]
-Je lopen hebben geen hartslag, daarom staat hier nog geen tempo.
+[button: Deze week56 van 150 minuten]
+[button: Wat je deed, laatste 4 weken7 keer duur, 2 keer kracht]
+[button: Je lichaamFris, geen pijn gemeld]
 
 --- card 3 ---
-[button: Je week56 van 150 minuten] (aria: Je week: 56 van 150 minuten)
-[button: Kracht1 oefening ging omhoog in 8 weken] (aria: Kracht: 1 oefening ging omhoog in 8 weken)
-[button: LopenTempo naast je test] (aria: Lopen: Tempo naast je test)
+[button: Al je cijfersBenen, belasting, ritme, tempo en meer]

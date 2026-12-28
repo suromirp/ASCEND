@@ -73,7 +73,7 @@ export const painNoteIdOf = (adviceId: string): string | undefined =>
 
 // The newest log up to today with pain of that severity on that spot. A complaint that became more severe keeps its
 // old date, but the pain is from that log. Without a log it is the date of the complaint.
-function painDateOf(note: InjuryNote, logs: AdviceInputs['logs'], asOf: string): string {
+export function painDateOf(note: InjuryNote, logs: AdviceInputs['logs'], asOf: string): string {
   let date = note.date;
   for (const l of logs) {
     if (l.completedDate <= date || l.completedDate > asOf) continue;

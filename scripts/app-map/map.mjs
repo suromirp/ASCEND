@@ -201,13 +201,17 @@ const SCREENS = {
   week: { title: 'Week', path: '#/week' },
   standing: { title: 'Stand', path: '#/stand' },
   // The screens behind "Je stand".
+  'standing-numbers': { title: 'Stand: Al je cijfers', path: '#/stand/alles' },
+  'standing-numbers-no-goal': { title: 'Stand: Al je cijfers without a goal', path: '#/stand/alles', state: 'no-goal' },
+  'standing-trek': { title: 'Stand toward a trek', path: '#/stand', state: 'trek' },
+  'standing-beginner': { title: 'Stand of a beginner before the first training', path: '#/stand', state: 'beginner-race' },
   'standing-legs': { title: 'Stand: Benen', path: '#/stand/benen' },
   'standing-load': { title: 'Stand: Belasting', path: '#/stand/belasting' },
   'standing-rhythm': { title: 'Stand: Ritme', path: '#/stand/ritme' },
   'standing-running': { title: 'Stand: Lopen', path: '#/stand/lopen' },
   'standing-influence': { title: 'Stand: Wat speelde er', path: '#/stand/invloed' },
   // "Slaap": row and screen show something only with watch sleep, so in the state with watch data.
-  'standing-watch': { title: 'Stand with watch data (row Slaap)', path: '#/stand', state: 'watch' },
+  'standing-watch': { title: 'Stand: Al je cijfers with watch data (row Slaap)', path: '#/stand/alles', state: 'watch' },
   'standing-sleep': { title: 'Stand: Slaap', path: '#/stand/slaap', state: 'watch' },
   ascend: { title: 'Ascend', path: '#/ascend' },
   logbook: { title: 'Logboek', path: '#/history' },

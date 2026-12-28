@@ -10,6 +10,7 @@ vi.mock('../components/goals/standing/useStandingData', () => ({ useStandingData
   calendar: [{ level: 0 }, { level: 3 }, { level: 1 }, { level: 0 }, { level: 0 }, { level: 0 }, { level: 0 }], checks: [],
   descent: [{ metres: 0 }], routeDescent: undefined, goalDay: undefined, goalPack: undefined, inputs: { bodyKg: 80 },
 }) }));
+vi.mock('../state/AppDataContext', () => ({ useAppData: () => ({ trainingGoals: [], goalMilestones: [], settings: {} }) }));
 // The cards have their own tests; here they are markers.
 vi.mock('../components/body/LegFatigueCard', () => ({ LegFatigueCard: () => createElement('p', null, 'HART-BENEN') }));
 vi.mock('../components/goals/standing/FreshnessChart', () => ({ FreshnessChart: () => createElement('p', null, 'GRAFIEK-FRISHEID') }));
