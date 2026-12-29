@@ -43,6 +43,7 @@ export const nl = {
   setShort: (n: number) => `set ${n}`,
   sets: (n: number, what: string) => `${n} ${n === 1 ? 'set' : 'sets'} van ${what}`,
   code: 'Afronden en wisselen vragen je code',
+  lookBack: 'Tik om je hele training terug te zien.',
   allDone: 'Al je sets zijn gedaan',
   finish: 'Afronden',
   notice: {
@@ -53,7 +54,6 @@ export const nl = {
   setting: {
     title: 'Training op je vergrendelscherm',
     note: 'Tijdens Forge zie je je set en je rust op je vergrendelscherm en in een melding.',
-    on: 'Aan',
     keywords: ['forge', 'vergrendelscherm', 'slot', 'melding', 'live', 'set', 'rust', 'kracht', 'code'],
     freeHead: 'Zonder code',
     free: 'een set afvinken, kilo en herhalingen aanpassen, je rust en een andere oefening kiezen.',

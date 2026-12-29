@@ -39,6 +39,8 @@ public class ForgeLockPlugin extends Plugin {
     private final Runnable restOver = this::post;
     private boolean above;
     private JSObject notice;
+    private long goneAt;
+    private boolean resting;
 
     private final BroadcastReceiver phone = new BroadcastReceiver() {
         @Override
@@ -46,8 +48,8 @@ public class ForgeLockPlugin extends Plugin {
             // Many phones only lock a few seconds after the screen goes dark. Covering at once keeps the rest of Forge
             // out of sight; when it did not lock after all, the screen going on says so.
             tell(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()) || locked());
-            // The timer below stands still while the phone sleeps.
-            if (notice != null && Intent.ACTION_SCREEN_ON.equals(intent.getAction())) post();
+            // The timer below stands still while the phone sleeps. Only then: a notification you swiped away stays away.
+            if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) && resting && restLeft() <= 0) post();
         }
     };
 
@@ -87,7 +89,7 @@ public class ForgeLockPlugin extends Plugin {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
             // Also when it already was on: a fresh page starts behind the lock (MainActivity).
-            if ((on || above) && getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(on);
+            if ((on || above) && getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(MainActivity.FORGE, on);
             above = on;
             call.resolve(state(locked()));
         });
@@ -100,6 +102,7 @@ public class ForgeLockPlugin extends Plugin {
     public void show(PluginCall call) {
         main.post(() -> {
             notice = call.getData();
+            goneAt = System.currentTimeMillis() + GONE_MS;
             post();
             call.resolve();
         });
@@ -113,8 +116,20 @@ public class ForgeLockPlugin extends Plugin {
         });
     }
 
+    /** A fresh page starts without a training on the screen. */
+    void pageStarted() {
+        above = false;
+        clear();
+    }
+
+    private long restLeft() {
+        JSONObject rest = notice == null ? null : notice.optJSONObject("rest");
+        return rest == null ? 0 : rest.optLong("endsAt") - System.currentTimeMillis();
+    }
+
     private void clear() {
         notice = null;
+        resting = false;
         main.removeCallbacks(restOver);
         manager().cancel(NOTIFICATION);
     }
@@ -122,12 +137,16 @@ public class ForgeLockPlugin extends Plugin {
     private void post() {
         main.removeCallbacks(restOver);
         if (notice == null) return;
-        JSONObject rest = notice.optJSONObject("rest");
-        long left = rest == null ? 0 : rest.optLong("endsAt") - System.currentTimeMillis();
+        if (System.currentTimeMillis() >= goneAt) {
+            clear();
+            return;
+        }
+        long left = restLeft();
+        resting = left > 0;
         if (left > 0) main.postDelayed(restOver, left);
         try {
             manager().createNotificationChannel(channel());
-            manager().notify(NOTIFICATION, notification(left > 0 ? rest : null));
+            manager().notify(NOTIFICATION, notification(resting ? notice.optJSONObject("rest") : null));
         } catch (RuntimeException e) {
             // Without the notification the training goes on.
         }
@@ -157,7 +176,7 @@ public class ForgeLockPlugin extends Plugin {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setTimeoutAfter(GONE_MS)
+            .setTimeoutAfter(Math.max(1, goneAt - System.currentTimeMillis()))
             // Android 16 and newer: stays on top, also on the lock screen, with the clock or the set in the status bar.
             .setRequestPromotedOngoing(true);
         if (rest != null) made.setShowWhen(true).setWhen(rest.optLong("endsAt")).setUsesChronometer(true).setChronometerCountDown(true);

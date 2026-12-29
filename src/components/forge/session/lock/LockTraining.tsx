@@ -22,8 +22,9 @@ export function LockTraining({ workout, now, open, onOpen, above, onChoose, onUn
   onChoose: (slot: string) => void;
   onUnlock: () => void;
 }) {
-  const [size, setSize] = useState({ closed: 0, full: ROW });
-  const { sheet, pull } = usePullSheet({ open, travel: size.full - ROW, onToggle: onOpen });
+  const next = exerciseAfter(workout, now?.ex.slot) ?? now?.ex;
+  const [size, setSize] = useState({ closed: 0, row: ROW, full: ROW });
+  const { sheet, pull } = usePullSheet({ open, travel: size.full - size.row, onToggle: onOpen });
   useLayoutEffect(() => {
     const measure = () => {
       const el = sheet.current;
@@ -31,14 +32,15 @@ export function LockTraining({ workout, now, open, onOpen, above, onChoose, onUn
       const body = el?.querySelector<HTMLElement>('[data-lock-body]');
       if (!el || !head || !body) return;
       const frame = el.offsetHeight - body.offsetHeight;
-      setSize({ closed: frame + ROW, full: Math.max(ROW, window.innerHeight - head.getBoundingClientRect().bottom - above - frame) });
+      // Large letters of the phone need more than the row of the design.
+      const row = Math.max(ROW, body.querySelector<HTMLElement>('[data-lock-next]')?.offsetHeight ?? 0);
+      setSize({ closed: frame + row, row, full: Math.max(row, window.innerHeight - head.getBoundingClientRect().bottom - above - frame) });
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [sheet, above]);
+  }, [sheet, above, next]);
 
-  const next = exerciseAfter(workout, now?.ex.slot) ?? now?.ex;
   return (
     <div className="shrink-0" style={{ height: size.closed || undefined }}>
       <div ref={sheet} {...pull} className="pull-sheet absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-3xl border-t px-5" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)', touchAction: 'none', paddingBottom: 'max(var(--edge-bottom), 8px)' }}>
@@ -46,12 +48,10 @@ export function LockTraining({ workout, now, open, onOpen, above, onChoose, onUn
           <span className="h-1 w-10 rounded-full" style={{ background: 'var(--color-control-border)' }} />
           <span className="mt-1.5 self-start text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.training}</span>
         </button>
-        <div data-lock-body className="pull-size relative overflow-hidden" style={{ height: `calc(${ROW}px + var(--p) * ${size.full - ROW}px)` }}>
-          {next && (
-            <div className="absolute inset-x-0 top-0" style={{ opacity: 'calc(1 - var(--p) * 3)' }} aria-hidden={open} onClick={() => onOpen(true)}>
-              <Line ex={next} line={next === now?.ex ? exerciseLine(next, now) : `${forgeLockText.next} · ${exerciseLine(next, now)}`} />
-            </div>
-          )}
+        <div data-lock-body className="pull-size relative overflow-hidden" style={{ height: `calc(${size.row}px + var(--p) * ${size.full - size.row}px)` }}>
+          <div data-lock-next className="absolute inset-x-0 top-0" style={{ opacity: 'calc(1 - var(--p) * 3)' }} aria-hidden={open} onClick={() => onOpen(true)}>
+            {next ? <Line ex={next} line={next === now?.ex ? exerciseLine(next, now) : `${forgeLockText.next} · ${exerciseLine(next, now)}`} /> : <p className="py-1 text-[15px] leading-snug">{forgeLockText.lookBack}</p>}
+          </div>
           <div className={`absolute inset-0 overflow-y-auto overscroll-contain ${open ? '' : 'pointer-events-none'}`} style={{ opacity: 'var(--p)', touchAction: 'pan-y' }} inert={!open} data-still={open || undefined}>
             {workout.map((ex) => (
               <button key={ex.slot} type="button" disabled={exerciseComplete(ex)} onClick={() => onChoose(ex.slot)} aria-current={ex.slot === now?.ex.slot ? 'true' : undefined} className="block w-full border-t text-left" style={{ borderColor: 'var(--color-card-border)' }}>

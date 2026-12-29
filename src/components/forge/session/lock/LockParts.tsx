@@ -68,7 +68,7 @@ export function RestRing({ left, share, total }: { left: number; share: number; 
 }
 
 export function RestButtons({ small, onAdd, onSkip }: { small: boolean; onAdd: (seconds: number) => void; onSkip: () => void }) {
-  const look = `rounded-2xl border font-semibold tabular-nums active:opacity-70 ${small ? 'min-h-[44px] px-2.5 text-sm' : 'min-h-[48px] text-base'}`;
+  const look = `rounded-2xl border font-semibold tabular-nums active:opacity-70 ${small ? 'min-h-[44px] min-w-[44px] whitespace-nowrap px-1.5 text-sm' : 'min-h-[48px] text-base'}`;
   return (
     <div className={small ? 'flex gap-1.5' : 'mt-3 grid grid-cols-[1fr_1fr_1.6fr] gap-2.5'}>
       <button type="button" onClick={() => onAdd(-15)} aria-label={forgeLockText.shorter} className={look} style={EDGE}>−15</button>

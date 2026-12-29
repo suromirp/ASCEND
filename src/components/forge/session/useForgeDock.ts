@@ -112,19 +112,22 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
     );
   }
 
-  /** One step less or more, from the pad and from the lock screen (`lock/ForgeLock.tsx`). */
-  function stepField(d: FieldRef, direction: 1 | -1): number {
+  /**
+   * One step less or more, from the pad and from the lock screen (`lock/ForgeLock.tsx`). `shown` is the number that
+   * screen shows for an empty field; the pad starts an empty field at 0.
+   */
+  function stepField(d: FieldRef, direction: 1 | -1, shown = 0): number {
     const ex = workout.find((e) => e.slot === d.slot);
     const row = ex?.rows.find((r) => r.id === d.rowId);
     if (!ex || !row) return 0;
     // For a hold less and more go in fixed steps of seconds.
     if (d.field === 'seconds') {
-      const next = stepNumber(row.seconds ?? 0, direction, SECONDS_STEP, secondsBounds.min, secondsBounds.max);
+      const next = stepNumber(row.seconds ?? shown, direction, SECONDS_STEP, secondsBounds.min, secondsBounds.max);
       changeField(d, next);
       return next;
     }
     const isWeight = d.field === 'weightKg';
-    const current = isWeight ? (row.weightKg ?? row.target.weightKg) : (row.reps ?? 0);
+    const current = isWeight ? (row.weightKg ?? row.target.weightKg) : (row.reps ?? shown);
     const step = isWeight ? weightStepFor(exerciseOf(ex), profileFor(strength.profile, ex.dumbbellTotal), current) : REPS_STEP;
     // A machine with stops: less and more jump to the stop before and after.
     if (isWeight && !isAssisted(ex)) {

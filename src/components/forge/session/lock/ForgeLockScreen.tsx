@@ -1,8 +1,8 @@
 // The screen above the lock: your set with large numbers, then your rest with "Hoeveel had je over?", and at the
 // bottom the edge of your whole training. Without the code of the phone you can do your sets; everything else asks.
 
-import { useState, type Dispatch, type SetStateAction } from 'react';
-import { exerciseShares, justDone, lockSet, openRowOf, setTitle, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
+import { useEffect, useRef, useState, type Dispatch, type MouseEvent, type SetStateAction } from 'react';
+import { exerciseShares, justDone, lockSet, openRowOf, setTitle, shownNumber, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
 import type { FieldRef, RowRef } from '../../../../engine/forge/session/forgeInput';
 import type { Pause } from '../../../../engine/forge/session/forgeSession';
 import { formatClock } from '../../../../engine/forge/session/forgeWorkout/workoutRest';
@@ -21,6 +21,8 @@ import { useNow } from '../useNow';
 import { ArtBox, LeftAsk, LockTiles, RestButtons, RestRing } from './LockParts';
 import { LockTraining } from './LockTraining';
 
+const DOUBLE_TAP_MS = 600;
+
 export interface ForgeLockScreenProps {
   title: string;
   workout: WorkoutExercise[];
@@ -34,7 +36,7 @@ export interface ForgeLockScreenProps {
   /** The rest starts by itself after a set. */
   restAuto: boolean;
   onTick: (slot: string, rowId: string) => void;
-  onStep: (at: FieldRef, direction: 1 | -1) => void;
+  onStep: (at: FieldRef, direction: 1 | -1, shown: number | undefined) => void;
   onLeft: (slot: string, rowId: string, left: number) => void;
   onChoose: (at: RowRef) => void;
   onFinish: () => void;
@@ -44,12 +46,33 @@ export interface ForgeLockScreenProps {
 
 export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, onStep, onLeft, onChoose, onFinish, unlock }: ForgeLockScreenProps) {
   const [open, setOpen] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const tickedAt = useRef(-Infinity);
   const now = useNow(500);
   // Back never leaves the training here: behind it stands the rest of the app, and that asks for the code.
   useBackToClose(true, () => undefined, () => {
     setOpen(false);
     return false;
   });
+
+  // What stands behind this screen asks for the code, so a screen reader may not reach it either.
+  useEffect(() => {
+    const own = frame.current;
+    const behind = [...document.body.children].filter((el) => el !== own && !el.hasAttribute('inert'));
+    behind.forEach((el) => el.setAttribute('inert', ''));
+    own?.focus();
+    return () => behind.forEach((el) => el.removeAttribute('inert'));
+  }, []);
+
+  // After a tick another button stands under your finger, so a double tap would do a second set or answer the
+  // question. Undoing that asks for the code.
+  const tick = (at: LockSet) => {
+    tickedAt.current = performance.now();
+    onTick(at.ex.slot, at.row.id);
+  };
+  const stopDouble = (e: MouseEvent) => {
+    if (performance.now() - tickedAt.current < DOUBLE_TAP_MS) e.stopPropagation();
+  };
 
   const { done, total } = progress(workout);
   const set = lockSet(workout, activeRef);
@@ -72,7 +95,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
   const ask = askNow && <LeftAsk row={askNow.row} onPick={(n) => onLeft(askNow.ex.slot, askNow.row.id, n)} />;
   return (
     <Portal>
-      <div role="dialog" aria-modal="true" aria-label={forgeLockText.screen} data-testid="forge-lock" className="fixed inset-0 z-[95] select-none overflow-hidden" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>
+      <div ref={frame} tabIndex={-1} role="dialog" aria-modal="true" aria-label={forgeLockText.screen} data-testid="forge-lock" className="fixed inset-0 z-[95] select-none overflow-hidden outline-none" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>
         <div className="mx-auto flex h-full max-w-md flex-col" style={{ paddingTop: 'calc(var(--edge-top) + 8px)' }}>
           <header className="px-5" data-lock-head>
             <div className="flex items-center justify-between gap-3">
@@ -94,7 +117,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
           </header>
 
           {open && resting ? (
-            <div className="mx-5 mt-3 flex min-h-[68px] items-center justify-between gap-2 rounded-2xl border px-3" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
+            <div className="mx-5 mt-3 flex min-h-[68px] items-center justify-between gap-2 rounded-2xl border px-2.5" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
               <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.rest}<span className="block text-2xl font-semibold leading-tight tabular-nums" style={{ color: 'var(--color-status)' }}>{formatClock(left)}</span></p>
               {buttons}
             </div>
@@ -104,7 +127,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             </div>
           )}
 
-          <main className="min-h-0 flex-1 overflow-y-auto px-5" inert={open}>
+          <main key={resting ? 'rest' : 'set'} className="min-h-0 flex-1 overflow-y-auto px-5" inert={open} onClickCapture={stopDouble}>
             {resting ? (
               <>
                 <RestRing left={left} share={(resting.endsAt - now) / (resting.total * 1000)} total={resting.total} />
@@ -115,8 +138,8 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             ) : set ? (
               <>
                 <Hero set={set} title={set.ex.name} sub={setTitle(set)} />
-                <LockTiles set={set} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction); }} />
-                <PrimaryButton className="mt-3 min-h-[68px] rounded-3xl text-xl" onClick={() => onTick(set.ex.slot, set.row.id)}>{forgeLockText.done}</PrimaryButton>
+                <LockTiles set={set} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction, shownNumber(set, field)); }} />
+                <PrimaryButton className="mt-3 min-h-[68px] rounded-3xl text-xl" onClick={() => tick(set)}>{forgeLockText.done}</PrimaryButton>
                 {ask}
               </>
             ) : (

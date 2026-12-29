@@ -43,6 +43,7 @@ export const en: ForgeLockText = {
   setShort: (n) => `set ${n}`,
   sets: (n, what) => `${n} ${n === 1 ? 'set' : 'sets'} of ${what}`,
   code: 'Finishing and swapping ask for your code',
+  lookBack: 'Tap to look back at your whole training.',
   allDone: 'All your sets are done',
   finish: 'Finish',
   notice: {
@@ -53,7 +54,6 @@ export const en: ForgeLockText = {
   setting: {
     title: 'Training on your lock screen',
     note: 'During Forge you see your set and your rest on your lock screen and in a notification.',
-    on: 'On',
     keywords: ['forge', 'lock screen', 'lock', 'notification', 'live', 'set', 'rest', 'strength', 'code'],
     freeHead: 'Without your code',
     free: 'ticking a set, changing weight and reps, your rest and choosing another exercise.',

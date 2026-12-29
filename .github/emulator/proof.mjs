@@ -19,6 +19,8 @@ const [device] = await android.devices();
 device.setDefaultTimeout(60000);
 let p;
 const ev = (f, a) => Promise.race([p.evaluate(f, a), sleep(15000).then(() => 'NO ANSWER')]).catch((e) => `ERR ${e.message.slice(0, 160)}`);
+// Playwright stores what is not plain JSON in an encoded form.
+const plain = (v) => v === null || typeof v !== 'object' ? v : 'v' in v ? (v.v === 'null' ? null : undefined) : 'd' in v ? new Date(v.d) : 'a' in v ? v.a.map(plain) : 'o' in v ? Object.fromEntries(v.o.map(({ k, v: x }) => [k, plain(x)])) : v;
 const attach = async () => { const w = await device.webView({ pkg: PKG }); p = await w.page(); p.setDefaultTimeout(12000); p.on('pageerror', (e) => log('PAGEERROR', e.message.slice(0, 200))); };
 const text = () => ev(() => document.body.innerText.replace(/\n+/g, ' | '));
 const lockText = () => ev(() => document.querySelector('[data-testid=forge-lock]')?.innerText.replace(/\n+/g, ' | ') ?? 'none');
@@ -36,6 +38,7 @@ try {
   sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh('settings put system screen_off_timeout 1800000');
   sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(9000); await attach(); await sleep(3000);
   const state = JSON.parse(fs.readFileSync('state-strength.json', 'utf8')).origins[0];
+  for (const s of state.indexedDB[0].stores) for (const r of s.records) { if (r.value === undefined) r.value = plain(r.valueEncoded); if (r.key === undefined) r.key = plain(r.keyEncoded); }
   log('state', JSON.stringify(await ev(async (s) => {
     for (const { name, value } of s.localStorage) localStorage.setItem(name, value);
     const db = await new Promise((ok, no) => { const r = indexedDB.open('ascend-db'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -89,6 +92,12 @@ try {
   await off(); await on(); png('14-lock-from-home');
   check('locked from another app: the ordinary lock screen with the notification', locked() && notice() !== undefined, front());
   sh('wm dismiss-keyguard'); await sleep(1500); await code(); sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3000);
+  // All sets, then Afronden with the code: the app must stay in front.
+  await off(); await on();
+  for (let i = 0; i < 60; i++) { const t = String(await lockText()); if (/Al je sets|none/.test(t)) break; await finger(/Overslaan/.test(t) ? 'Overslaan' : 'Set gedaan'); }
+  png('17-all-done'); await finger('Afronden'); await sleep(1500); await code(); await sleep(1500); png('18-finish');
+  check('Afronden after the code: the app stays in front', !locked() && /MainActivity/.test(front()) && /Afronden/.test(String(await text())), `${front()} ${String(await text()).slice(-200)}`);
+  sh('input keyevent KEYCODE_BACK'); await sleep(1500);
   sh('input keyevent KEYCODE_BACK'); await sleep(3000); png('15-left');
   check('leaving Forge takes the notification away', notice() === undefined, JSON.stringify(notice()));
   await off(); await on(); png('16-behind'); check('and the app is behind the lock again', locked() && !/none/.test('x') && !/occluded=true/i.test(keyguard()), `${front()} ${keyguard()}`);

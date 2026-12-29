@@ -6,7 +6,7 @@ import { haptics } from '../../../utils/haptics';
 import { lastActionOfDraft, type WorkoutDraft } from './forgeDraft';
 import type { useAppData } from '../../../state/AppDataContext';
 
-export function useForgeClock(restored: WorkoutDraft | undefined, readOnly: boolean, settings: ReturnType<typeof useAppData>['settings']) {
+export function useForgeClock(restored: WorkoutDraft | undefined, readOnly: boolean, settings: ReturnType<typeof useAppData>['settings'], locked: boolean) {
   // The session starts at the first real action (ticking, typing, adding or removing a set, pausing) and keeps that
   // moment, also after closing, reloading and on a next day. Only opening is no session yet: no draft, no pointer, no
   // pill.
@@ -28,6 +28,10 @@ export function useForgeClock(restored: WorkoutDraft | undefined, readOnly: bool
   const breakAfter = resolveBreakAsk(settings);
   // Asked once per return, only when the clock was running.
   const [awayMs, setAwayMs] = useState<number | undefined>(() => (restored && !readOnly ? longBreakMs({ startedAt: restored.startedAt as number, pauses: cleanPauses(restored.pauses), lastActionAt: firstAction }, Date.now(), breakAfter) : undefined));
+
+  // The silence the question is about. On a locked phone the question waits, because nobody sees it there, while you
+  // may already go on with your sets; so it keeps its own start and end instead of the last action of now.
+  const silence = useRef<{ from: number; to: number; gap: number } | undefined>(awayMs === undefined ? undefined : { from: firstAction, to: Date.now(), gap: awayMs });
 
   // Pausing and going on go into the draft at once.
   const togglePause = useCallback(() => {
@@ -53,9 +57,20 @@ export function useForgeClock(restored: WorkoutDraft | undefined, readOnly: bool
       if (!clockNow.current) return;
       const gap = longBreakMs({ ...clockNow.current, lastActionAt: lastAction.current }, Date.now(), breakAfter);
       if (!askBreakNow({ gapMs: gap, source, lastActionAt: lastAction.current, ...(dismissedFor.current !== undefined ? { dismissedFor: dismissedFor.current } : {}) })) return;
-      asking.current = true;
-      setAwayMs(gap);
+      if (gap === undefined) return;
+      const now = { from: lastAction.current, to: Date.now(), gap };
+      // Two long silences behind one lock: the longest is asked.
+      if (!silence.current || silence.current.from === now.from || now.gap > silence.current.gap) silence.current = now;
+      if (locked) return;
+      open();
     };
+    const open = () => {
+      if (!silence.current) return;
+      asking.current = true;
+      setAwayMs(silence.current.gap);
+    };
+    // Unlocked: what waited behind the lock is asked now.
+    if (!locked) open();
     const onVisible = () => check('terug');
     document.addEventListener('visibilitychange', onVisible);
     // The screen can stay open for a night, because it keeps itself awake. Then there is no return, so a check every
@@ -65,12 +80,15 @@ export function useForgeClock(restored: WorkoutDraft | undefined, readOnly: bool
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(id);
     };
-  }, [readOnly, breakAfter]);
+  }, [readOnly, breakAfter, locked]);
   const answerBreak = (counts: boolean) => {
     if (startedAt === null) return;
     const now = Date.now();
-    const before = { startedAt, pauses, lastActionAt: lastAction.current };
-    const next = counts ? breakCounts(before, now) : breakAsPause(before, now);
+    const { from, to } = silence.current ?? { from: lastAction.current, to: now };
+    const before = { startedAt, pauses, lastActionAt: from };
+    // Went on behind the lock already: the pause ends when you came back, not at the answer.
+    const next = counts ? breakCounts(before, now) : breakAsPause(before, lastAction.current > from ? to : now);
+    silence.current = undefined;
     lastAction.current = now;
     // Always a new list, also for "Ja", because the draft must get the new moment of acting.
     setPauses([...(next.pauses ?? [])]);
@@ -80,6 +98,7 @@ export function useForgeClock(restored: WorkoutDraft | undefined, readOnly: bool
   // Closed without an answer: remembers for which silence, so that the check every minute does not bring it back.
   const dismissBreak = () => {
     dismissedFor.current = rememberDismiss({ asking: asking.current, lastActionAt: lastAction.current, ...(dismissedFor.current !== undefined ? { dismissedFor: dismissedFor.current } : {}) });
+    silence.current = undefined;
     asking.current = false;
     setAwayMs(undefined);
   };

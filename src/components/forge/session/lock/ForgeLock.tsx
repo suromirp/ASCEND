@@ -1,7 +1,7 @@
 // Forge on a locked phone: decides when its own screen covers everything and keeps the live notification right. Both
 // only exist in the Android app.
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { exerciseArt } from '../../../../data/exerciseArt';
 import { thumbFrame } from '../../../../engine/forge/exercises/exerciseArtThumb';
 import { lockNotice, lockSet } from '../../../../engine/forge/session/lockScreen';
@@ -12,17 +12,16 @@ import { ForgeLockScreen, type ForgeLockScreenProps } from './ForgeLockScreen';
 
 const PICTURE_PX = 192;
 
-export function ForgeLock({ on, ...props }: { on: boolean } & Omit<ForgeLockScreenProps, 'unlock'>) {
+export function ForgeLock({ on, locked, onLocked, ...props }: { on: boolean; locked: boolean; onLocked: (locked: boolean) => void } & Omit<ForgeLockScreenProps, 'unlock'>) {
   const { workout, activeRef, rest, startedAt } = props;
-  const [locked, setLocked] = useState(false);
   useEffect(() => {
     if (!on) return;
-    const stop = forgeLock()?.above(setLocked);
+    const stop = forgeLock()?.above(onLocked);
     return () => {
       stop?.();
-      setLocked(false);
+      onLocked(false);
     };
-  }, [on]);
+  }, [on, onLocked]);
 
   // Only once you train, so that looking at a training puts nothing on your lock screen.
   const live = on && startedAt !== null && workout.length > 0;

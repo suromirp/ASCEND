@@ -12,7 +12,7 @@ import { haptics } from '../../../../utils/haptics';
 import { reducedMotion } from '../../../../utils/motion';
 import { primeAudio } from '../../../../utils/sound';
 import { asksReserve, undoRaise, type ReckonContext } from '../../../../engine/forge/session/forgeReckon';
-import { applyHeavier, settleAfterRir, settleAfterTick, suggestHeavier, undoRaised } from '../../../../engine/forge/session/forgeHeavier';
+import { applyHeavier, settleAfterRir, settleAfterTick, suggestHeavier, undoRaised, type Raised } from '../../../../engine/forge/session/forgeHeavier';
 import { applyLighter, suggestLighter, suggestOwnWeights, tooHeavy, type AdjustContext } from '../../../../engine/forge/session/forgeAdjust';
 import { appendEvents, noFitEvent, underRangeEvent, type ForgeCause } from '../../../../engine/forge/session/forgeLog/forgeLogEvents';
 import type { ForgeEvent } from '../../../../models/forgeLog';
@@ -57,7 +57,7 @@ interface TickDeps {
 }
 
 export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setFolded, setForgeLog, rest, setRest, alerted, dock, closeDock, baseRef, hints, learned, strength, bodyKg, reckonCtx, adjustCtx, readOnly, cleanOn, begin, markCause, setExercise, later, pageToOpen, scrollToRow, goToRow }: TickDeps) {
-  const { quickRir, setQuickRir, cleanAsk, setCleanAsk, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, setFellBack, setWhyOpen, setNoFit, setHeavyTip, clearHints } = hints;
+  const { quickRir, setQuickRir, leftFrom, cleanAsk, setCleanAsk, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, setFellBack, setWhyOpen, setNoFit, setHeavyTip, clearHints } = hints;
 
   // Looks again after every ticked set and after a chosen RIR; another tap replaces the old proposal.
   function proposeHeavier(ex: WorkoutExercise | undefined, slot: string, rowId: string) {
@@ -281,18 +281,34 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
   // The RIR is now yours and no longer assumed, and Forge reckons again with that set.
   function chooseQuickRir(slot: string, rowId: string, rir: number) {
     const ex = workout.find((e) => e.slot === slot);
-    setQuickRir(null);
+    if (ex) settleLeft(ex, rowId, rir, raised[slot]);
+    else setQuickRir(null);
+  }
+
+  // On the lock screen the question stays, so an answer can change. Another answer reckons from before the first one,
+  // or the steps would add up; not when you changed something in the exercise since, because that stays yours.
+  function answerLeft(slot: string, rowId: string, rir: number) {
+    const ex = workout.find((e) => e.slot === slot);
     if (!ex) return;
+    const first = leftFrom.current?.rowId === rowId && leftFrom.current.after === ex ? leftFrom.current : { before: ex, raised: raised[slot] };
+    leftFrom.current = { rowId, before: first.before, raised: first.raised, after: settleLeft(first.before, rowId, rir, first.raised) };
+  }
+
+  function settleLeft(ex: WorkoutExercise, rowId: string, rir: number, from: Raised | undefined): WorkoutExercise {
+    const slot = ex.slot;
+    setQuickRir(null);
     haptics.tap();
     // The order is fixed in `settleAfterRir`: after a failed heavier set Forge does not reckon again; else first a
     // step on the assumed RIR goes back, and then it reckons. When the rest is over, the set that is next stays.
-    const settled = settleAfterRir(ex, rowId, rir, { reckon: reckonCtx, adjust: adjustCtx, raised: raised[slot], self: selfRaise(slot), busy: busyRows(slot, true) });
+    const settled = settleAfterRir(ex, rowId, rir, { reckon: reckonCtx, adjust: adjustCtx, raised: from, self: selfRaise(slot), busy: busyRows(slot, true) });
     markCause(settled.reckoned || settled.raisedNow || settled.undone ? { kind: 'meegerekend', via: { slot, rowId } } : { kind: 'eigen', edited: { slot, rowId } });
-    if (settled.raisedChanged) setRaised((l) => (settled.raised ? { ...l, [slot]: settled.raised } : dropSlot(l, slot)));
+    const steps = settled.raisedChanged ? settled.raised : from;
+    if (steps !== raised[slot]) setRaised((l) => (steps ? { ...l, [slot]: steps } : dropSlot(l, slot)));
     setExercise(slot, () => settled.exercise);
     const after = settled.exercise;
     proposeHeavier(after, slot, rowId);
     onAfterAnswer(slot, cleanAsk?.slot === slot);
+    return after;
   }
 
   // Changes only the row; the log comes with "Afronden".
@@ -310,5 +326,5 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
     setExercise(slot, (e) => withBand(e, band));
   }
 
-  return { tick, tickAll, take, takeLighter, takeHeavier, undoHeavier, takeBack, chooseQuickRir, chooseClean, chooseBand };
+  return { tick, tickAll, take, takeLighter, takeHeavier, undoHeavier, takeBack, chooseQuickRir, answerLeft, chooseClean, chooseBand };
 }

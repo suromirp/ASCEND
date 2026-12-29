@@ -32,13 +32,14 @@ vi.mock('../../../../state/AppDataContext', () => ({
     leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
   }),
 }));
-vi.mock('../useWakeLock', () => ({ useWakeLock: () => undefined }));
+const awake = vi.fn();
+vi.mock('../useWakeLock', () => ({ useWakeLock: (on: boolean) => awake(on) }));
 
 const { ForgeWorkout } = await import('../forgeWorkout/ForgeWorkout');
 const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const open = (preview = false) => render(createElement(MemoryRouter, null, createElement(ForgeWorkout, { template, program, preview, onClose: () => undefined })));
 const above = () => within(screen.getByTestId('forge-lock'));
-const press = async (name: string | RegExp) => { fireEvent.click(above().getByRole('button', { name })); await wait(20); };
+const press = async (name: string | RegExp, ms = 700) => { fireEvent.click(above().getByRole('button', { name })); await wait(ms); };
 // Past the warm-up sets, to the first work set.
 const toWork = async () => { for (let i = 0; i < 6 && !above().queryByText(/^Set 1 van/); i++) await press(above().queryByText('Overslaan') ? 'Overslaan' : 'Set gedaan'); };
 
@@ -144,6 +145,71 @@ describe('Forge above the lock screen', () => {
     await press('Afronden');
     expect(screen.queryByTestId('forge-lock')).toBeNull();
     expect(stopped).toBe(1);
+  });
+  it('takes a double tap as one set, and never as an answer', async () => {
+    settings = { ...settings, strengthModel: { learnStands: false, restAuto: false } };
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const count = () => above().getByText(/van 4/).textContent;
+    await press('Set gedaan', 100);
+    expect(count()).toMatch(/1 van 4/);
+    fireEvent.click(above().getByRole('button', { name: 'Set gedaan' }));
+    fireEvent.click(above().getByRole('button', { name: /^5\+ over/ }));
+    await wait(700);
+    expect(count()).toMatch(/1 van 4/);
+    expect(above().queryByRole('button', { name: /zelf ingevuld/ })).toBeNull();
+    await press('Set gedaan');
+    expect(count()).toMatch(/2 van 4/);
+  });
+  it('reckons another answer from before the first one', async () => {
+    const next = async (...answers: string[]) => {
+      localStorage.clear();
+      open();
+      await wait();
+      lock(true);
+      await toWork();
+      for (let i = 0; i < 12; i++) await press('Meer kg', 20);
+      await press('Set gedaan');
+      for (const a of answers) await press(new RegExp(`^${a}\\+? over`));
+      const line = above().getByText(/^Straks set 2/).parentElement!.textContent;
+      cleanup();
+      return line;
+    };
+    const straight = await next('2');
+    expect(await next('5', '0')).not.toBe(straight);
+    expect(await next('5', '0', '2')).toBe(straight);
+  });
+  it('asks about a long break only after the code, and takes off all of it', async () => {
+    const pauses = () => Object.keys(localStorage).flatMap((k) => { try { return JSON.parse(localStorage.getItem(k)!).pauses ?? []; } catch { return []; } }) as { from: number; to: number }[];
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    await wait(50 * 60 * 1000);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(screen.queryByText(/minuten weg/)).toBeNull();
+    await press('Set gedaan');
+    await wait(3 * 60 * 1000);
+    lock(false);
+    await wait(20);
+    expect(screen.getByText(/50 minuten weg/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /als pauze/ }));
+    await wait(2000);
+    const [pause] = pauses();
+    expect(Math.round((pause.to - pause.from) / 60_000)).toBe(50);
+  });
+  it('keeps the rest of Forge out of reach and lets the screen go dark while locked', async () => {
+    const view = open();
+    await wait();
+    lock(true);
+    expect(view.container.hasAttribute('inert')).toBe(true);
+    expect(awake).toHaveBeenLastCalledWith(false);
+    lock(false);
+    expect(view.container.hasAttribute('inert')).toBe(false);
+    expect(awake).toHaveBeenLastCalledWith(true);
   });
   it('shows the notification once you train, with the end of the rest, and takes it away with Forge', async () => {
     const view = open();

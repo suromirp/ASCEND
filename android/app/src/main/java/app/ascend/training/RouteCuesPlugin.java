@@ -187,7 +187,7 @@ public class RouteCuesPlugin extends Plugin {
     }
 
     private void overLock(boolean on) {
-        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(on);
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(MainActivity.RUN, on);
     }
 
     /** Asks for the code of the phone when it is locked; `unlocked` is false when you do not give it. */

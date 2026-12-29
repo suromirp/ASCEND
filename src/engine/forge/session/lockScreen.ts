@@ -72,6 +72,9 @@ const kgOf = (row: WorkoutRow) => row.weightKg ?? row.target.weightKg;
 const secondsOf = (row: WorkoutRow) => row.target.timedSec ?? row.seconds ?? row.target.holdSec;
 const repsOf = (row: WorkoutRow) => row.reps ?? midReps(row.target);
 
+/** The reps or seconds on the screen, also when the field is still empty: less and more go on from there. */
+export const shownNumber = ({ row }: LockSet, field: FieldName): number | undefined => (field === 'reps' ? repsOf(row) : field === 'seconds' ? secondsOf(row) : undefined);
+
 /** The large numbers of a set. Your own weight without anything added has no kilos. */
 export function lockFields({ ex, row }: LockSet): LockField[] {
   const exercise = exerciseOf(ex);
