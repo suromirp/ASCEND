@@ -23,6 +23,7 @@ import {
   plateChange,
   plateGroups,
   plateHeight,
+  plateRowText,
   plateSentence,
   plateSideText,
   plateTone,
@@ -319,6 +320,15 @@ describe('telling plates', () => {
     expect(plateSideText({ perSide: [] })).toBe('alleen de stang');
     expect(plateSentence({ barKg: 20, perSide: [5, 2.5] })).toBe('7,5 kg per kant + stang 20 kg = 35 kg');
     expect(plateSentence({ barKg: 0, perSide: [10] })).toBe('10 kg per kant = 20 kg');
+  });
+  it('one total never speaks of sides', () => {
+    const one = { barKg: 0, perSide: [25, 25, 20, 2.5], oneTotal: { baseKg: 0 } };
+    expect(plateSentence(one)).toBe('72,5 kg in totaal');
+    expect(plateRowText(one)).toBe('25 + 25 + 20 + 2,5');
+    expect(plateRowText({ ...one, perSide: [] })).toBe('Nog geen schijven');
+    expect(plateShortText(one)).toBe('kan niet precies, dichtstbij 72,5');
+    expect(plateSentence({ ...one, oneTotal: { baseKg: 20 } })).toBe('72,5 kg schijven + toestel 20 kg = 92,5 kg in totaal');
+    expect(plateRowText({ barKg: 20, perSide: [15] })).toBe('per kant 15');
   });
   it('what has to go on or off', () => {
     expect(plateChange({ add: [2.5], remove: [] })).toBe('Erbij 1 × 2,5.');

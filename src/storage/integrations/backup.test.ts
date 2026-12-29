@@ -186,7 +186,7 @@ describe('backup envelope round-trip', () => {
   });
 
   it('the margin for another gym and the own weight and loading per machine travel in a backup (I-396)', async () => {
-    const setups = { 'machine-chest-press-plates': [{ since: '2026-11-01', baseKg: 12.5, loading: 'per_side' as const }, { since: '2026-12-01' }] };
+    const setups = { 'machine-chest-press-plates': [{ since: '2026-11-01', baseKg: 12.5, loading: 'per_side' as const }, { since: '2026-12-01' }, { since: '2026-12-10', baseKg: 25, loading: 'one_total' as const, twoSides: 'per_side' as const }] };
     await SettingsRepo.set({ strengthModel: { activeProfileId: 'a', gymMarginPct: 15, profiles: [{ id: 'a', name: 'Sportschool A', barsKg: [20], platesKg: [5], dumbbells: { startKg: 2, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 50 }, stackStepKg: 5, exerciseMachine: setups }] } });
     const envelope = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
     await importEnvelope(envelope);

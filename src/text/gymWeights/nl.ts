@@ -21,6 +21,33 @@ export const nl = {
     lighterSet: (kg: string) => `Een lichtere set van vorige keer (${kg}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`,
     nearest: 'Dit gewicht ligt het dichtst bij dat van vorige keer.',
   },
+  // How a machine with plates is loaded: the switch in the number pad and the sheet behind the three dots.
+  loading: {
+    label: 'Laden',
+    twoSides: '2 kanten',
+    oneTotal: 'Totaal',
+    failed: 'Opslaan lukte niet. Probeer het nog eens.',
+    // One total: never a word about sides.
+    total: (kg: string) => `${kg} in totaal`,
+    totalWithMachine: (plates: string, machine: string, total: string) => `${plates} schijven + toestel ${machine} = ${total} in totaal`,
+    plates: 'Schijven',
+    noPlates: 'Nog geen schijven',
+    drawing: (n: number) => (n === 1 ? '1 schijf' : `${n} schijven`),
+    write: 'Wat je schrijft',
+    together: 'Samen',
+    perSide: 'Per kant',
+    note: {
+      total: 'Links en rechts hangt evenveel. Je schrijft beide kanten samen.',
+      per_side: 'Je schrijft het gewicht van één kant. De eerste set daarna is een meetset.',
+      one_total: 'Je hangt de schijven waar je wilt en schrijft alles bij elkaar.',
+    },
+    menu: {
+      total: '2 kanten',
+      per_side: '2 kanten, per kant',
+      one_total: 'Totaal',
+      line: (how: string, own: string | undefined) => (own ? `${how}, eigen gewicht ${own}.` : `${how}, zonder eigen gewicht.`),
+    },
+  },
   gear: {
     menu: { all: 'Gewichten in je sportschool', dumbbells: 'Dumbbells in je sportschool', bar: 'Stang en schijven in je sportschool' },
     title: 'Gewichten',

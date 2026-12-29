@@ -194,6 +194,19 @@ A strength log knows its gym. `engine/forge/exercises/gymDevice.ts` says per exe
 elsewhere, converts where it can, and splits the history where it cannot. Bodyweight exercises count the measured share of
 your body weight (`data/bodyweightShares.ts`). Dumbbells can be read as each or as the total of two.
 
+A machine with plates has a way of loading per exercise and gym, dated from the day you chose it (`MachineSetup` in
+`strengthSettings/gymProfile.ts`). With "2 kanten" both sides carry the same, and you write the two together or one of them.
+With "Totaal" the plates hang anywhere and the number is all of them, so weights, rounding and the plus and minus go one plate
+at a time. The switch stands under the keys of the number pad (`PlateLoadingSwitch.tsx`), and with the own weight of the machine
+in the sheet behind the three dots.
+- The switch never touches a number and plans nothing again. It remembers whether you wrote one side (`twoSides`), so "2 kanten"
+  gives that back.
+- For the history "Totaal" is a total like the two sides together: nothing is converted and no measuring set is asked. Only
+  between one side and a total an older number is read twice or half, by the entry of its day; the log itself stays.
+- There is one entry per day. Above twelve only an entry goes that reads like the one before it (`withinLimit`), so switching
+  often never changes how an older training is read. Switching back on the same day leaves nothing behind.
+- A new reader of the list asks `loadFactor` or `platesInNumber`, never `loading === 'per_side'`.
+
 A press, squat or deadlift with a bar or dumbbells that you never logged starts from the most alike one you did
 (`engine/forge/exercises/relatedStart.ts`, shares in `data/relatedLifts.ts`), a fifth lighter and with a measuring set.
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseById } from '../../../data/exercises';
-import { baseKgBad, currentSetup, gymBound, gymView, gymViewLine, readKg, setupAt, withMachineSetup, withSavedMachineSetup } from './gymDevice';
+import { baseKgBad, currentSetup, gymBound, gymView, gymViewLine, readKg, machineSetupSub, setupAt, withMachineSetup, withPlateLoading, withSavedMachineSetup } from './gymDevice';
 import { gymCandidates } from '../program/strengthWeights';
+import { makeSnap, weightStepFor } from '../session/forgeInput';
 import { plateLoad } from '../session/forgeWorkout/plateLoad';
 import { DEFAULT_PROFILE, type GymProfile } from '../program/strengthSettings/gymProfile';
 import { normalizeStrengthSettings, resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
@@ -181,5 +182,100 @@ describe('the form Eigen gewicht en laden', () => {
     expect(next.activeProfileId).toBe('b');
     const later = withSavedMachineSetup(next, profB!, press.id, { today: '2026-12-05', kg: undefined, loading: 'total' });
     expect(later.profiles?.find((p) => p.id === 'b')?.exerciseMachine?.[press.id]).toEqual([{ since: '2026-12-01', baseKg: 12.35, loading: 'per_side' }, { since: '2026-12-05' }]);
+  });
+});
+
+describe('2 kanten of Totaal in the number pad', () => {
+  const toggle = (model: Parameters<typeof withPlateLoading>[0], oneTotal: boolean, today = '2026-12-10') => withPlateLoading(model, 'b', press.id, { today, oneTotal })!;
+  const model = (p: GymProfile) => ({ activeProfileId: 'a', profiles: [A, p] });
+  const entries = (m: Parameters<typeof withPlateLoading>[0]) => resolveStrengthSettings(m).profiles.find((p) => p.id === 'b')!.exerciseMachine?.[press.id];
+
+  it('is remembered for this machine in this gym, and back on the same day leaves nothing behind', () => {
+    const on = toggle(model(B), true);
+    expect(entries(on)).toEqual([{ since: '2026-12-10', loading: 'one_total' }]);
+    expect(on.profiles!.find((p) => p.id === 'a')!.exerciseMachine).toBeUndefined();
+    expect(on.activeProfileId).toBe('a');
+    expect(entries(toggle(on, false))).toBeUndefined();
+    expect(withPlateLoading(model(B), 'weg', press.id, { today: '2026-12-10', oneTotal: true })).toBeUndefined();
+    // Without stored settings it lands on the gym everybody starts with.
+    expect(resolveStrengthSettings(withPlateLoading(undefined, DEFAULT_PROFILE.id, press.id, { today: '2026-12-10', oneTotal: true })).profile.exerciseMachine?.[press.id]).toHaveLength(1);
+  });
+
+  it('2 kanten gives back per side, with the own weight of one side, also when both were set today', () => {
+    const start = model(withMachineSetup(B, press.id, { since: '2026-12-10', baseKg: 10, loading: 'per_side' }));
+    const on = toggle(start, true);
+    expect(entries(on)).toEqual([{ since: '2026-12-10', baseKg: 20, loading: 'one_total', twoSides: 'per_side' }]);
+    expect(entries(toggle(on, false))).toEqual([{ since: '2026-12-10', baseKg: 10, loading: 'per_side' }]);
+    // A heavy own weight survives storing as well.
+    const heavy = model(withMachineSetup(B, press.id, { since: '2026-12-10', baseKg: 150, loading: 'per_side' }));
+    expect(entries(toggle(toggle(heavy, true), false))![0].baseKg).toBe(150);
+  });
+
+  it('a tap on what already holds changes nothing, and an entry of a later day does not win from the tap', () => {
+    const start = model(withMachineSetup(B, press.id, { since: '2026-12-11', baseKg: 20 }));
+    expect(toggle(start, false)).toBe(start);
+    expect(entries(toggle(start, true))).toEqual([{ since: '2026-12-11', baseKg: 20, loading: 'one_total' }]);
+  });
+
+  it('one total reads as a total: older trainings keep their number and nothing asks for a measuring set', () => {
+    const on = resolveStrengthSettings({ ...toggle(model(B), true), activeProfileId: 'b' });
+    const v = gymView({ exercise: press, sessions: [session('2026-11-01', 'b', 72.5)], date: '2026-12-15', settings: on });
+    expect(v.sessions[0].sets[0].weightKg).toBe(72.5);
+    expect(v.measure).toBeUndefined();
+  });
+
+  it('from per side to one total an older number of one side counts twice, and set 1 is a measuring set', () => {
+    const start = model(withMachineSetup(B, press.id, { since: '2026-10-01', loading: 'per_side' }));
+    const on = resolveStrengthSettings({ ...toggle(start, true), activeProfileId: 'b' });
+    const logs = [session('2026-11-01', 'b', 30)];
+    const v = gymView({ exercise: press, sessions: logs, date: '2026-12-15', settings: on });
+    expect(v.sessions[0].sets[0].weightKg).toBe(60);
+    expect(v.measure).toBe(true);
+    expect(logs[0].sets[0].weightKg).toBe(30);
+    const back = resolveStrengthSettings({ ...toggle({ ...toggle(start, true) }, false, '2026-12-12'), activeProfileId: 'b' });
+    const again = gymView({ exercise: press, sessions: logs, date: '2026-12-15', settings: back });
+    expect(again.sessions[0].sets[0].weightKg).toBe(30);
+    expect(again.measure).toBeUndefined();
+  });
+
+  it('switching on many days never changes how an older training reads', () => {
+    const day = (i: number) => `2026-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`;
+    for (const start of [B, withMachineSetup(B, press.id, { since: '2025-01-01', loading: 'per_side' })]) {
+      let m: Parameters<typeof withPlateLoading>[0] = model(start);
+      const at = (date: string) => (setupAt(resolveStrengthSettings(m).profiles.find((p) => p.id === 'b'), press.id, date)?.loading === 'per_side' ? 2 : 1);
+      const read = new Map([['2025-06-01', at('2025-06-01')]]);
+      for (let i = 0; i < 40; i++) {
+        m = toggle(m, i % 2 === 0, day(i));
+        read.set(day(i), at(day(i)));
+        for (const [date, factor] of read) expect(at(date), date).toBe(factor);
+      }
+      // Entries that say the same as the one before them are the ones that go.
+      if (start === B) expect(entries(m)!.length).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it('weights, step and plates go by one plate at a time', () => {
+    const p = withMachineSetup(B, press.id, { since: '2026-12-10', loading: 'one_total', baseKg: 20 });
+    const kg = gymCandidates(press, p, {})!.map((c) => c.externalKg);
+    expect(kg).toContain(21.25);
+    expect(gymCandidates(press, B, {})!.map((c) => c.externalKg)).not.toContain(21.25);
+    // As far as two sides reach.
+    expect(kg.at(-1)).toBe(320);
+    expect(weightStepFor(press, p)).toBe(1.25);
+    expect(weightStepFor(press, B)).toBe(2.5);
+    expect(makeSnap(press, p)(71)).toBe(71.25);
+    const load = plateLoad(71.25, press, p)!;
+    expect(load).toMatchObject({ perSide: [25, 25, 1.25], shortKg: 0, oneTotal: { baseKg: 20 } });
+    expect(plateLoad(620, press, p)!.shortKg).toBe(0);
+    expect(plateLoad(10, press, p)).toMatchObject({ perSide: [], oneTotal: { baseKg: 20 } });
+  });
+
+  it('the sheet keeps one total and what 2 kanten gives back', () => {
+    const next = withSavedMachineSetup(model(B), B, press.id, { today: '2026-12-10', kg: 20, loading: 'one_total', twoSides: 'per_side' });
+    expect(entries(next)).toEqual([{ since: '2026-12-10', baseKg: 20, loading: 'one_total', twoSides: 'per_side' }]);
+    const p = next.profiles!.find((x) => x.id === 'b')!;
+    expect(machineSetupSub(p, press.id)).toBe('Totaal, eigen gewicht 20 kg.');
+    expect(machineSetupSub(B, press.id)).toBe('2 kanten, zonder eigen gewicht.');
+    expect(machineSetupSub(withMachineSetup(B, press.id, { since: '2026-12-10', loading: 'per_side' }), press.id)).toBe('2 kanten, per kant, zonder eigen gewicht.');
   });
 });

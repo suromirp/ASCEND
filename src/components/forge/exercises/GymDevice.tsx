@@ -1,10 +1,11 @@
 import { useId, useState } from 'react';
 import { exerciseById } from '../../../data/exercises';
 import { gymSwitchLine } from '../../../engine/forge/exercises/gymSwitch';
-import { baseKgBad, currentSetup, readKg, withSavedMachineSetup } from '../../../engine/forge/exercises/gymDevice';
-import { MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading } from '../../../engine/forge/program/strengthSettings/gymProfile';
+import { baseAfterSwitch, baseKgBad, currentSetup, readKg, withSavedMachineSetup } from '../../../engine/forge/exercises/gymDevice';
+import { isOneTotal, MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import type { StrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
+import { gymWeightsText } from '../../../text/gymWeights';
 import { useAppData } from '../../../state/AppDataContext';
 import { todayISO } from '../../../utils/dates';
 import { formatNumberNL } from '../../../utils/number';
@@ -64,18 +65,29 @@ export function GymSwitchSheet({ profiles, activeId, started = false, onPick, on
   );
 }
 
+const text = gymWeightsText.loading;
+
 function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; onSave: (next: StrengthSettings) => void; onDone: () => void }) {
   const { settings } = useAppData();
   const profile = resolveStrengthSettings(settings.strengthModel).profile;
   const now = currentSetup(profile, exerciseId);
   const id = useId();
   const [base, setBase] = useState(now?.baseKg !== undefined ? formatNumberNL(now.baseKg, 2) : '');
-  const [loading, setLoading] = useState<MachineLoading>(now?.loading ?? 'total');
+  const [oneTotal, setOneTotal] = useState(isOneTotal(now));
+  const [twoSides, setTwoSides] = useState<MachineSetup['twoSides']>(now?.loading === 'per_side' ? 'per_side' : now?.twoSides);
+  const loading: MachineLoading = oneTotal ? 'one_total' : (twoSides ?? 'total');
   const kg = readKg(base);
   const bad = baseKgBad(kg);
+  // The same switch as in the number pad, so the own weight goes along the same way.
+  const chooseOneTotal = (next: boolean) => {
+    if (next === oneTotal) return;
+    setOneTotal(next);
+    const moved = bad ? undefined : baseAfterSwitch(kg, twoSides, next);
+    if (moved !== undefined && moved !== kg) setBase(formatNumberNL(moved, 2));
+  };
   const save = () => {
     if (bad) return;
-    onSave(withSavedMachineSetup(settings.strengthModel, profile, exerciseId, { today: todayISO(), kg, loading }));
+    onSave(withSavedMachineSetup(settings.strengthModel, profile, exerciseId, { today: todayISO(), kg, loading, twoSides }));
     onDone();
   };
   return (
@@ -102,18 +114,30 @@ function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; 
           {bad ? `Een getal tot ${MACHINE_SETUP_LIMITS.maxBaseKg} kg.` : 'Wat het toestel zelf weegt, zonder schijven. Het zit in het getal dat je schrijft.'}
         </p>
       </div>
-      <Segmented<MachineLoading>
-        tall
-        label="Laden"
-        value={loading}
-        options={[
-          { value: 'total', label: 'Totaal', aria: 'Laden: totaal van beide kanten' },
-          { value: 'per_side', label: 'Per kant', aria: 'Laden: gewicht van één kant' },
-        ]}
-        onChange={setLoading}
-      />
+      <div className="flex flex-col gap-2">
+        <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{text.label}</p>
+        <Segmented<'two' | 'one'>
+          tall
+          label={text.label}
+          value={oneTotal ? 'one' : 'two'}
+          options={[{ value: 'two', label: text.twoSides }, { value: 'one', label: text.oneTotal }]}
+          onChange={(v) => chooseOneTotal(v === 'one')}
+        />
+      </div>
+      {!oneTotal && (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{text.write}</p>
+          <Segmented<'together' | 'per_side'>
+            tall
+            label={text.write}
+            value={twoSides ?? 'together'}
+            options={[{ value: 'together', label: text.together }, { value: 'per_side', label: text.perSide }]}
+            onChange={(v) => setTwoSides(v === 'per_side' ? v : undefined)}
+          />
+        </div>
+      )}
       <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-        {loading === 'per_side' ? 'Je schrijft het gewicht van één kant. De eerste set daarna is een meetset.' : 'Je schrijft het totaal van beide kanten.'}
+        {text.note[loading]}
       </p>
       <div className="flex gap-3">
         <SecondaryButton onClick={onDone}>Annuleren</SecondaryButton>

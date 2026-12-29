@@ -1,5 +1,6 @@
 // The bar from the side with the plates of one end, heaviest inside. Only a plate that changes slides in or out.
 
+import { gymWeightsText } from '../../../text/gymWeights';
 import { plural } from '../../../text/plural';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { plateHeight, plateTone } from '../../../engine/forge/session/forgeInput';
@@ -27,7 +28,8 @@ function toItems(perSide: number[]): Item[] {
   });
 }
 
-export function PlateBar({ perSide }: { perSide: number[] }) {
+/** `oneTotal`: a machine where the side does not matter, so these are all the plates. */
+export function PlateBar({ perSide, oneTotal = false }: { perSide: number[]; oneTotal?: boolean }) {
   const key = perSide.join('|');
   const items = useMemo(() => toItems(key === '' ? [] : key.split('|').map(Number)), [key]);
   const previous = useRef<Item[]>(items);
@@ -46,7 +48,9 @@ export function PlateBar({ perSide }: { perSide: number[] }) {
     return () => window.clearTimeout(t);
   }, [items, initial]);
 
-  const x = (index: number) => FIRST_X + index * (PLATE_W + PLATE_GAP);
+  // All plates in one row can be more than one side ever holds; then they stand closer, so none falls off the drawing.
+  const pitch = Math.min(PLATE_W + PLATE_GAP, (WIDTH - FIRST_X) / Math.max(1, items.length));
+  const x = (index: number) => FIRST_X + index * pitch;
   const plate = (item: Item, leaving: boolean) => {
     const h = Math.round(HEIGHT * plateHeight(item.kg));
     return (
@@ -55,7 +59,7 @@ export function PlateBar({ perSide }: { perSide: number[] }) {
           className={leaving ? 'forge-plate-out' : initial.has(item.id) ? undefined : 'forge-plate-in'}
           x={0}
           y={(HEIGHT - h) / 2}
-          width={PLATE_W}
+          width={Math.min(PLATE_W, pitch - 1)}
           height={h}
           rx={2}
           fill={plateTone(item.kg)}
@@ -64,8 +68,11 @@ export function PlateBar({ perSide }: { perSide: number[] }) {
     );
   };
 
+  const label = oneTotal
+    ? (perSide.length > 0 ? gymWeightsText.loading.drawing(perSide.length) : gymWeightsText.loading.noPlates)
+    : (perSide.length > 0 ? `Stang met ${perSide.length} ${plural(perSide.length, 'schijf', 'schijven')} per kant` : 'Stang zonder schijven');
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} role="img" aria-label={perSide.length > 0 ? `Stang met ${perSide.length} ${plural(perSide.length, 'schijf', 'schijven')} per kant` : 'Stang zonder schijven'} className="block shrink-0">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} role="img" aria-label={label} className="block shrink-0">
       <rect x={0} y={HEIGHT / 2 - 2} width={WIDTH} height={4} rx={2} fill="var(--color-ink-dim)" opacity={0.55} />
       <rect x={FIRST_X - 8} y={HEIGHT / 2 - 9} width={5} height={18} rx={1.5} fill="var(--color-ink-dim)" />
       {ghosts.map((g) => plate(g, true))}
