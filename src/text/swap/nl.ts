@@ -2,7 +2,8 @@
 
 export const nl = {
   title: 'Ruilen',
-  tickedAdd: 'Je hebt al een set afgevinkt. Tik om de andere oefening er vandaag bij te zetten.',
+  sub: 'Zelfde spieren, met wat je sportschool heeft. Alleen voor deze training.',
+  tickedAdd: 'Ruilen kan niet meer na een vinkje. Tik om er vandaag een andere oefening bij te zetten.',
   ticked: 'Je hebt al een set afgevinkt, dus ruilen kan niet meer.',
   unknownAdd: 'Ruilen kan hier niet. Tik om vandaag een andere oefening erbij te zetten.',
   unknown: 'Ruilen kan bij deze oefening niet.',

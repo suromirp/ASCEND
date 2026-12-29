@@ -164,7 +164,7 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
               {!readOnly && !blocked && (ex.swappedFrom ? (
                 <MenuRow icon="ruilen" title={`Terug naar ${ex.swappedFrom}`} onClick={() => { onSwapBack(); close(); }} />
               ) : (
-                <MenuRow icon="ruilen" title="Ruilen" sub="Zelfde spieren, met wat je sportschool heeft. Alleen voor deze training." onClick={() => { close(); onPickSwap(); }} />
+                <MenuRow icon="ruilen" title={swapText.title} sub={swapText.sub} onClick={() => { close(); onPickSwap(); }} />
               ))}
               {partner && <MenuRow icon="koppel" title={supersetText.stop} sub={supersetText.stopSub(partner.name)} onClick={() => { onStopSuperset(); close(); }} />}
               {!readOnly && supersetChoices(workout, ex).length > 0 && (
