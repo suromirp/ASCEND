@@ -82,6 +82,7 @@ try {
   await off(); await on(); png('10-again');
   check('the next time the phone locks it stands above it again', locked() && /MainActivity/.test(front()) && /Set gedaan|Overslaan/.test(await lockText()), `${front()} ${keyguard()}`);
   sh('input keyevent KEYCODE_BACK'); await sleep(2000);
+  png('10b-back');
   check('back works a second time', plainLock(), keyguard());
   sh('wm dismiss-keyguard'); await sleep(1500); await code(); sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3500); await off(); await on();
   await finger('Open ASCEND'); await sleep(1500); png('11-ask'); await code(); png('12-open');
