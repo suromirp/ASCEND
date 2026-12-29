@@ -10,7 +10,7 @@ import { forgeLockText } from '../../../../text/forgeLock';
 import { animateEl } from '../../../../utils/motion';
 import { ExerciseArtThumb } from '../../exercises/ExerciseArtButton';
 import { clock, type Rest } from '../forgeWorkoutHelpers';
-import { useSecondsLeft } from '../useNow';
+import { useSecondsLeft, useSecondsSince } from '../useNow';
 import { LockWheel, type Unsaid } from './LockWheel';
 import { noMotion } from './noMotion';
 
@@ -61,6 +61,16 @@ const ROUND = 2 * Math.PI * RADIUS;
 
 export function RestClock({ endsAt }: { endsAt: number }) {
   return <>{formatClock(useSecondsLeft(endsAt))}</>;
+}
+
+/** After your rest the clock counts on, in the place of the drawing, which stands in the row above too. */
+export function OverTime({ endsAt }: { endsAt: number }) {
+  return (
+    <span role="timer" aria-live="off" aria-label={forgeLockText.restOver} className="flex h-[60px] min-w-[84px] shrink-0 flex-col items-center justify-center rounded-2xl border px-1.5" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-status)' }}>
+      <span className="text-[24px] font-semibold leading-none tabular-nums tracking-tight" style={{ color: 'var(--color-status)' }}>+{formatClock(useSecondsSince(endsAt))}</span>
+      <span className="mt-1 text-[12px] leading-none" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.overTime}</span>
+    </span>
+  );
 }
 
 /** Ice blue, because a rest is a state and not something to tap. The width in em grows with large letters of the phone. */

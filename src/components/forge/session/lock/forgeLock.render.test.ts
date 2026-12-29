@@ -22,6 +22,7 @@ const template: SessionTemplate = {
 const phone = { above: vi.fn(), unlock: vi.fn(), show: vi.fn(), hide: vi.fn() };
 let lock: (on: boolean) => void = () => undefined;
 let stopped = 0;
+let aside = 0;
 vi.mock('../../../../integrations/forgeLock', () => ({ forgeLock: () => phone }));
 
 let settings: Record<string, unknown>;
@@ -32,6 +33,8 @@ vi.mock('../../../../state/AppDataContext', () => ({
     leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
   }),
 }));
+let mayClose: (() => boolean) | undefined;
+vi.mock('../../../../utils/useBackToClose', () => ({ useBackToClose: (_on: boolean, _close: () => void, canClose?: () => boolean) => { if (canClose) mayClose = canClose; } }));
 const awake = vi.fn();
 vi.mock('../useWakeLock', () => ({ useWakeLock: (on: boolean) => awake(on) }));
 
@@ -50,7 +53,8 @@ beforeEach(() => {
   localStorage.clear();
   settings = { strengthModel: { learnStands: false }, forgeLayout: 'lijst' };
   stopped = 0;
-  phone.above.mockReset().mockImplementation((tell: (on: boolean) => void) => { lock = (on) => act(() => tell(on)); return () => { stopped += 1; }; });
+  aside = 0;
+  phone.above.mockReset().mockImplementation((tell: (on: boolean) => void) => { lock = (on) => act(() => tell(on)); return { stop: () => { stopped += 1; }, aside: () => { aside += 1; } }; });
   phone.unlock.mockReset().mockResolvedValue(false);
   phone.show.mockReset();
   phone.hide.mockReset();
@@ -170,6 +174,34 @@ describe('Forge above the lock screen', () => {
     fireEvent.pointerUp(more());
     await wait(900);
     expect(reps()).toBe(before + 5);
+  });
+  it('counts on after a rest until your next set', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await wait(430);
+    await press('Set gedaan', 0);
+    const total = above().getByRole('timer').textContent!.split('rust van ')[1].split(':').map(Number);
+    await wait((total[0] * 60 + total[1] + 12) * 1000);
+    expect(above().getByRole('timer', { name: 'Rust voorbij' }).textContent).toBe('+0:12over tijd');
+    expect(phone.show.mock.lastCall![0].rest).toMatchObject({ over: 'Rust voorbij' });
+    await press('Set gedaan', 700);
+    expect(above().queryByRole('timer', { name: 'Rust voorbij' })).toBeNull();
+    await press('Overslaan');
+    expect(above().queryByRole('timer')).toBeNull();
+  });
+  it('gives way to the lock screen of the phone on back, after closing the sheet', async () => {
+    open();
+    await wait();
+    lock(true);
+    await press('Je hele training tonen');
+    act(() => { expect(mayClose!()).toBe(false); });
+    await wait(700);
+    expect([aside, above().queryByRole('button', { name: 'Je training inklappen' })]).toEqual([0, null]);
+    act(() => { expect(mayClose!()).toBe(false); });
+    await wait(700);
+    expect(aside).toBe(1);
   });
   it('shows only the notification when you choose that', async () => {
     settings = { ...settings, forgeOnLock: 'notice' };

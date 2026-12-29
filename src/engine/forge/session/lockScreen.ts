@@ -142,8 +142,8 @@ export interface LockNotice {
   text: string;
   /** For the status bar, at most seven characters: "2/4". */
   chip?: string;
-  /** While you rest: when it ends, and what the notification says from then on. */
-  rest?: { endsAt: number; title: string };
+  /** While you rest and after it: when it ends or ended, and what the notification says before and after that. */
+  rest?: { endsAt: number; title: string; over: string };
   /** Work sets per exercise, for the line. */
   parts: { done: number; total: number }[];
 }
@@ -154,5 +154,5 @@ export function lockNotice(workout: WorkoutExercise[], active: RowRef | undefine
   const set = lockSet(workout, active);
   if (!set) return { title: forgeLockText.notice.ready, text: forgeLockText.notice.readyText, parts };
   const text = `${setTitle(set)} · ${loadText(set)}`;
-  return { title: set.ex.name, text, chip: `${set.n}/${set.of}`, ...(restEndsAt !== undefined ? { rest: { endsAt: restEndsAt, title: forgeLockText.rest } } : {}), parts };
+  return { title: set.ex.name, text, chip: `${set.n}/${set.of}`, ...(restEndsAt !== undefined ? { rest: { endsAt: restEndsAt, title: forgeLockText.rest, over: forgeLockText.restOver } } : {}), parts };
 }

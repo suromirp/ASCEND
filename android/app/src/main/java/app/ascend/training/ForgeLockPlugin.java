@@ -158,7 +158,7 @@ public class ForgeLockPlugin extends Plugin {
         if (left > 0) main.postDelayed(restOver, left);
         try {
             manager().createNotificationChannel(channel());
-            manager().notify(NOTIFICATION, notification(resting ? notice.optJSONObject("rest") : null));
+            manager().notify(NOTIFICATION, notification(notice.optJSONObject("rest"), resting));
         } catch (RuntimeException e) {
             // Without the notification the training goes on.
         }
@@ -174,14 +174,14 @@ public class ForgeLockPlugin extends Plugin {
         return channel;
     }
 
-    /** Your set, or your rest with a clock that the phone itself counts down. */
-    private Notification notification(JSONObject rest) {
+    /** Your set. With a rest the phone itself counts down, and on past the end until your next set. */
+    private Notification notification(JSONObject rest, boolean resting) {
         PendingIntent open = PendingIntent.getActivity(getContext(), 2,
             new Intent(getContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String title = notice.optString("title");
         NotificationCompat.Builder made = new NotificationCompat.Builder(getContext(), CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ascend)
-            .setContentTitle(rest == null ? title : rest.optString("title") + " · " + title)
+            .setContentTitle(rest == null ? title : rest.optString(resting ? "title" : "over") + " · " + title)
             .setContentText(notice.optString("text"))
             .setLargeIcon(picture())
             .setColor(ContextCompat.getColor(getContext(), rest == null ? R.color.ascend_action : R.color.ascend_status))
@@ -194,7 +194,7 @@ public class ForgeLockPlugin extends Plugin {
             .setTimeoutAfter(Math.max(1, goneAt - System.currentTimeMillis()))
             // Android 16 and newer: stays on top, also on the lock screen, with the clock or the set in the status bar.
             .setRequestPromotedOngoing(true);
-        if (rest != null) made.setShowWhen(true).setWhen(rest.optLong("endsAt")).setUsesChronometer(true).setChronometerCountDown(true);
+        if (rest != null) made.setShowWhen(true).setWhen(rest.optLong("endsAt")).setUsesChronometer(true).setChronometerCountDown(resting);
         else made.setShowWhen(false).setShortCriticalText(notice.optString("chip", null));
         NotificationCompat.Style line = line();
         if (line != null) made.setStyle(line);

@@ -81,7 +81,7 @@ describe('the live notification', () => {
     const parts = [{ done: 1, total: 2 }, { done: 0, total: 2 }, { done: 0, total: 1 }];
     const text = 'Set 2 van 2 · 60 kg × 7';
     expect(lockNotice(w, undefined, undefined)).toEqual({ title: 'bench', text, chip: '2/2', parts });
-    expect(lockNotice(w, undefined, 5000)).toEqual({ title: 'bench', text, chip: '2/2', parts, rest: { endsAt: 5000, title: 'Rust' } });
+    expect(lockNotice(w, undefined, 5000)).toEqual({ title: 'bench', text, chip: '2/2', parts, rest: { endsAt: 5000, title: 'Rust', over: 'Rust voorbij' } });
   });
   it('says so when all sets are done', () => {
     expect(lockNotice(ticked(training(), ['w', 'a1', 'a2', 'b1', 'b2', 'c1']), undefined, 5000)).toMatchObject({ title: 'Al je sets zijn gedaan', text: 'Open ASCEND om af te ronden.' });
