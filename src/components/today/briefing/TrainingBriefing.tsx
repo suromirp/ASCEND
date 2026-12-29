@@ -4,7 +4,7 @@
 // a tap, and stops on leaving "Buiten" or closing the screen.
 
 import { walkHrFromSettings } from '../../../engine/body/walkHeartRate';
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PlannedSession, SessionTemplate } from '../../../models/training';
 import type { Program } from '../../../models/program';
@@ -50,6 +50,7 @@ import { weatherPageLink } from '../../../engine/weather/weatherPageLink';
 import type { BriefingOrigin } from '../../../engine/today/briefingReturn';
 import { markBriefingReturn } from '../../../utils/briefingReturn';
 import { showPlaceWeather } from '../../../engine/settings/overviewSettings';
+import { useHoldTap } from '../../route/useHoldTap';
 import { RouteStartScreen } from '../../route/start/RouteStartScreen';
 import { AwayLink } from '../../route/start/AwayLink';
 import { useStartPlaces } from '../../route/start/useStartPlaces';
@@ -114,8 +115,6 @@ import { FuelDetail, StretchDetail } from './BriefingDetails';
 
 // Keeping the route at the place may take this long at most; after that it stays only with the training.
 const PLACE_KEEP_LIMIT_MS = 3000;
-// Taps do nothing this long after the search itself changed the screen.
-const CHANGED_SCREEN_MS = 600;
 const dim = { color: 'var(--color-ink-dim)' };
 const ink = { color: 'var(--color-ink)' };
 const amber = { color: 'var(--color-warning)' };
@@ -218,17 +217,11 @@ export function TrainingBriefing({
   // With advice for home and no choice of your own, the map, the place line, the watch and the main button follow the
   // indoor way.
   const advisedIndoor = !ownKey && advice?.kind === 'advice' && advice.state === 'home' ? advice.indoor?.mainKey : undefined;
-  // Three things the search does by itself put a button where another one, or none, was: the programme indoors, a failure
-  // with "Opnieuw" and the question about the climb. A tap that was already on its way was meant for what stood there.
+  // What the search does by itself under your finger: the programme indoors, a failure with "Opnieuw", the question about
+  // the climb and a better route in place of the first. A tap that was already on its way was meant for what stood there.
   const failed = searchOn && (['ask', 'offline', 'timeout'].includes(searched.stage) || (searched.stage === 'plans' && searched.okStyles.length === 0));
-  const brought = [advisedIndoor, failed, searched.ascent?.view.kind === 'offer'].join();
-  const calmUntil = useRef(0);
-  const broughtBefore = useRef(brought);
-  useLayoutEffect(() => {
-    if (broughtBefore.current !== brought) calmUntil.current = performance.now() + CHANGED_SCREEN_MS;
-    broughtBefore.current = brought;
-  }, [brought]);
-  const holdTap = (e: MouseEvent) => { if (performance.now() < calmUntil.current) { e.preventDefault(); e.stopPropagation(); } };
+  const brought = [advisedIndoor, failed, searched.ascent?.view.kind === 'offer', searched.swapped].join();
+  const holdTap = useHoldTap(brought);
   const shownStored = advisedIndoor ?? stored;
   const shownInput = advisedIndoor ? { ...input, storedPlace: advisedIndoor } : input;
   const shownHome = advisedIndoor ? briefing(shownInput) : homeView;
@@ -374,8 +367,8 @@ export function TrainingBriefing({
   // A place you travel to has its way there as the main button, as on the start screen.
   const away = showSaved ? undefined : wayThere;
   const shareLabel = model.sender ? watchText.route.label : routeStartText.gpx;
-  const shareRoute = () => { if (sendable) void send.go(sendable.style, sendable.proposal, false, takeRoute); };
-  const runRoute = () => { if (sendable) { takeRoute(); openGuidedRun(sendable.proposal.points, template.id); } };
+  const shareRoute = () => { if (sendable) { model.hold?.(); void send.go(sendable.style, sendable.proposal, false, takeRoute); } };
+  const runRoute = () => { if (sendable) { model.hold?.(); takeRoute(); openGuidedRun(sendable.proposal.points, template.id); } };
   // Without a watch that ticks off you do it yourself, also beside the route.
   const byHand = view.state.kind === 'manual' ? manual : undefined;
   const doneLabel = <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap"><CheckGlyph size={18} />{BRIEFING_TEXT.doneButton}</span>;

@@ -4,6 +4,7 @@
 import type { RoutePoint } from '../../models/route';
 import { metersBetween } from './routeGeometry';
 import type { RoutePlans } from './planner/planInput';
+import { takeBetter } from './earlyLoop';
 
 // The phone never says the same spot twice.
 const SAME_START_M = 40;
@@ -62,7 +63,8 @@ export function readKeptSearches(stored: unknown, now: Date, stamp: string): Rem
     (e: Partial<RememberedSearch> | null): e is RememberedSearch =>
       !!e && typeof e.question === 'string' && isPoint(e.at) && typeof e.keptAt === 'string' && e.stamp === stamp && !!e.plans && isOutcome(e.plans.simple) && isOutcome(e.plans.adventure),
   );
-  return freshSearches(entries, now).slice(0, REMEMBERED_MAX);
+  // Nothing is on the screen yet, so an answer kept with a better route beside it opens on that one.
+  return freshSearches(entries, now).slice(0, REMEMBERED_MAX).map((e) => (e.plans.better ? { ...e, plans: takeBetter(e.plans) } : e));
 }
 
 // Without the entry of this place and question, for a search that is asked anew.

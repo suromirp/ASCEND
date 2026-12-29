@@ -1,6 +1,6 @@
 // The first loop is on the screen before the search is done. Which loop is good enough to show early, and what happens
-// when the search ends with another one: what you see is never swapped under your finger, a clearly better one is
-// only marked. Pure.
+// when the search ends with a clearly better one: that one takes its place as long as you did nothing with the first.
+// Once you steered, sent or ran it, it stays and the better one is only marked. Pure.
 
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import { beats, firstLoop } from './planner/firstLoop';
@@ -47,7 +47,7 @@ export function settleShown(final: RoutePlans, shown: { style: RouteStyle; propo
   return plans;
 }
 
-// The tap on the better one: it becomes the proposal.
+// The better one becomes the proposal: by itself while the first is untouched, else after your tap.
 export function takeBetter(plans: RoutePlans): RoutePlans {
   const { better, ...rest } = plans;
   if (!better) return plans;

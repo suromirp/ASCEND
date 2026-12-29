@@ -25,7 +25,7 @@ import { useSearchRun } from './useSearchRun';
 
 const plans: RoutePlans = { simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0 }], distanceM: 1, ascentM: 0, repeatedShare: 0 } } };
 const dispatch = vi.fn();
-const input: SearchRunInput = { may: true, key: '0|50', keyNow: { current: '' }, dispatch, attempt: 0, choice: 'here', question: 'q', lat: 50, lon: 5, exactLat: undefined, exactLon: undefined, terrainLat: undefined, terrainLon: undefined, target: { distanceKm: 7, ascentM: 0 }, named: 'adventure', options: {} };
+const input: SearchRunInput = { may: true, key: '0|50', keyNow: { current: '' }, dispatch, attempt: 0, choice: 'here', question: 'q', lat: 50, lon: 5, exactLat: undefined, exactLon: undefined, terrainLat: undefined, terrainLon: undefined, target: { distanceKm: 7, ascentM: 0 }, named: 'adventure', held: false, options: {} };
 
 let root: Root;
 function Probe() {
