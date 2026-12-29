@@ -5,14 +5,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import { forgeLockText } from '../../../../text/forgeLock';
 import { haptics } from '../../../../utils/haptics';
 import { Icon } from '../../../core/icons';
-import { standsStill } from './standsStill';
+import { noMotion } from './noMotion';
 
 const STILL_MS = 140;
 const TAPPED_MS = 350;
 const HOLD_MS = 400;
 const REPEAT_MS = 110;
 // A finger that moves within this time and distance swipes, and does not tap plus or minus.
-const SWIPE_MS = 80;
+const SWIPE_MS = 120;
 const SWIPE_PX = 10;
 /** So near the end of the row, it starts again around the number. */
 const NEAR_END = 20;
@@ -66,8 +66,11 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
     timer.current = window.setTimeout(() => sayRef.current(), ms);
   };
   const rollTo = (index: number, smooth: boolean) => {
-    goal.current = index;
-    wheel.current?.scrollTo({ top: index * rowPx(), behavior: smooth && !standsStill() ? 'smooth' : 'auto' });
+    const rolls = smooth && !noMotion();
+    // A jump is there at once, so a finger that is still on the wheel goes on from there.
+    goal.current = rolls ? index : undefined;
+    if (!rolls) at.current = index;
+    wheel.current?.scrollTo({ top: index * rowPx(), behavior: rolls ? 'smooth' : 'auto' });
   };
 
   useEffect(() => {
@@ -92,7 +95,6 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
     const index = to === undefined ? -1 : list.indexOf(to);
     if (index < 0 || (!fresh && (timer.current !== undefined || index === (goal.current ?? at.current)))) return;
     rollTo(index, !fresh);
-    if (fresh) at.current = index;
   }, [list, value]);
 
   const step = (direction: 1 | -1) => {

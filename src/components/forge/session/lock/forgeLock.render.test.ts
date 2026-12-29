@@ -166,7 +166,7 @@ describe('Forge above the lock screen', () => {
     await wait(900);
     expect(reps()).toBe(before + 1);
     fireEvent.pointerDown(more(), { clientX: 10, clientY: 100 });
-    await wait(80 + 400 + 2 * 110 + 20);
+    await wait(120 + 400 + 2 * 110 + 20);
     fireEvent.pointerUp(more());
     await wait(900);
     expect(reps()).toBe(before + 5);

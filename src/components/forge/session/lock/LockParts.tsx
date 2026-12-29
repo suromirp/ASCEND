@@ -12,7 +12,7 @@ import { ExerciseArtThumb } from '../../exercises/ExerciseArtButton';
 import { clock, type Rest } from '../forgeWorkoutHelpers';
 import { useSecondsLeft } from '../useNow';
 import { LockWheel, type Unsaid } from './LockWheel';
-import { standsStill } from './standsStill';
+import { noMotion } from './noMotion';
 
 const EDGE = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
 
@@ -72,7 +72,7 @@ export function RestRing({ rest }: { rest: Rest }) {
   const moving = useRef<Animation | undefined>(undefined);
   // One single movement to the end time, without ticks.
   useEffect(() => {
-    const a = standsStill() ? undefined : animateEl(ring.current, [{ strokeDashoffset: 0 }, { strokeDashoffset: ROUND }], { duration: total, easing: 'linear', fill: 'both' });
+    const a = noMotion() ? undefined : animateEl(ring.current, [{ strokeDashoffset: 0 }, { strokeDashoffset: ROUND }], { duration: total, easing: 'linear', fill: 'both' });
     moving.current = a;
     return () => a?.cancel();
   }, [total]);
