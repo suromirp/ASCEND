@@ -221,6 +221,24 @@ describe('Forge above the lock screen', () => {
     await wait(400);
     expect(doneRows().map((r) => r.reps)).toEqual([from + 4]);
   });
+  it('does the waiting set first when you go on tapping, and closes a pad of that set', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const wheel = above().getByRole('spinbutton', { name: 'herhalingen' });
+    const tap = (name: string | RegExp) => fireEvent.click(above().getAllByRole('button', { name })[0]);
+    wheel.scrollTop += 1;
+    fireEvent.scroll(wheel);
+    tap('Set gedaan');
+    tap('Set gedaan');
+    tap('Zelf invullen: kg');
+    tap(/Seated Cable Row/);
+    await wait(900);
+    await wait(400);
+    expect([doneRows().length, screen.queryByRole('group', { name: /^Invoer: / })]).toEqual([1, null]);
+    expect(above().getByText(/Seated Cable Row · /)).toBeTruthy();
+  });
   it('closes the pad when you choose another exercise', async () => {
     open();
     await wait();

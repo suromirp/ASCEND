@@ -108,8 +108,10 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
 
   // After a tick another button stands under your finger, so a double tap would do a second set or answer the
   // question. Undoing that asks for the code.
-  const tick = (at: LockSet) => settled(() => {
+  const tick = (at: LockSet) => settled('tick', () => {
     tickedAt.current = performance.now();
+    // A pad you opened while it waited would go on changing the set you did.
+    onTyped();
     latest.current.onTick(at.ex.slot, at.row.id);
   });
   const stopDouble = (e: MouseEvent) => {
@@ -159,7 +161,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             </div>
           ) : (
             <div className="mt-3 px-2">
-              <ForgeStrip workout={workout} current={workout.findIndex((e) => e.slot === set?.ex.slot)} readOnly={false} onJump={(i) => settled(() => latest.current.choose(workout[i].slot))} accent="var(--color-ink)" />
+              <ForgeStrip workout={workout} current={workout.findIndex((e) => e.slot === set?.ex.slot)} readOnly={false} onJump={(i) => settled('choose', () => latest.current.choose(workout[i].slot))} accent="var(--color-ink)" />
             </div>
           )}
 
@@ -189,7 +191,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             )}
           </main>
 
-          <LockTraining workout={workout} now={set} open={open} onOpen={setOpen} above={resting ? 88 : 72} onChoose={(slot) => settled(() => latest.current.choose(slot))} onUnlock={() => void unlock()} />
+          <LockTraining workout={workout} now={set} open={open} onOpen={setOpen} above={resting ? 88 : 72} onChoose={(slot) => settled('choose', () => latest.current.choose(slot))} onUnlock={() => void unlock()} />
         </div>
       </div>
     </Portal>
