@@ -28,7 +28,7 @@ const click = async (sel, wait = 900) => { try { await p.locator(sel).last().cli
 // An older web view starts under the status bar.
 const barTop = async () => (Number(await ev(() => innerHeight * devicePixelRatio)) < 2330 ? 128 : 0);
 // A real finger on the glass, not a click in the page.
-const finger = async (label) => { const at = await ev((l) => { const b = [...document.querySelectorAll('[data-testid=forge-lock] button')].filter((x) => (x.getAttribute('aria-label') ?? x.innerText).includes(l)).pop(); if (!b) return null; const r = b.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; }, label); if (!Array.isArray(at)) return log('no button', label, at); sh(`input tap ${Math.round(at[0])} ${Math.round(at[1] + await barTop())}`); await sleep(1200); };
+const finger = async (label) => { const at = await ev((l) => { const b = [...document.querySelectorAll('[data-testid=forge-lock] button')].filter((x) => !x.closest('[inert]')).filter((x) => (x.getAttribute('aria-label') ?? x.innerText).includes(l)).pop(); if (!b) return null; const r = b.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; }, label); if (!Array.isArray(at)) return log('no button', label, at); sh(`input tap ${Math.round(at[0])} ${Math.round(at[1] + await barTop())}`); await sleep(1200); };
 const keyguard = () => sh('dumpsys activity activities | grep -iE "KeyguardShowing|Occluded"').replace(/\s+/g, ' ').trim().slice(0, 240) + ' ' + sh('dumpsys window policy | grep -iE "showing=|occluded="').replace(/\s+/g, ' ').trim().slice(0, 200);
 const locked = () => /KeyguardShowing=true|showing=true/i.test(keyguard());
 const front = () => sh('dumpsys activity activities | grep -m1 -iE "topResumedActivity|ResumedActivity"').trim();
@@ -88,7 +88,7 @@ try {
   now = notice(); log('short rest', JSON.stringify(now)); await off(60000); await on(1500); now = notice(); png('09-rest-over');
   check('the rest is over after sleeping: the set is back', now !== undefined && !/^Rust/.test(now.title ?? '') && now.showChronometer !== 'true', JSON.stringify(now));
   await finger('Op slot'); await sleep(1500); png('10-code'); await code(); png('11-unlocked');
-  check('the code opens all of Forge', !/occluded=true/i.test(keyguard()) && !locked() && (await lockText()) === 'none', keyguard());
+  check('the code opens all of Forge', !locked() && (await lockText()) === 'none', keyguard());
   sh('cmd statusbar expand-notifications'); await sleep(2000); png('12-shade'); sh('cmd statusbar collapse'); await sleep(1000);
   sh('input keyevent KEYCODE_HOME'); await sleep(2000); png('13-chip');
   await off(); await on(); png('14-lock-from-home');

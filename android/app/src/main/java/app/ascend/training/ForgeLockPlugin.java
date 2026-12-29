@@ -12,6 +12,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.util.Base64;
 
 import androidx.core.app.NotificationCompat;
@@ -37,6 +38,7 @@ public class ForgeLockPlugin extends Plugin {
     private static final long GONE_MS = 3 * 60 * 60 * 1000L;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable restOver = this::post;
+    private final Runnable lookAgain = () -> { if (interactive() && !locked()) tell(false); };
     private boolean above;
     private JSObject notice;
     private long goneAt;
@@ -47,7 +49,9 @@ public class ForgeLockPlugin extends Plugin {
         public void onReceive(Context context, Intent intent) {
             // Many phones only lock a few seconds after the screen goes dark. Covering at once keeps the rest of Forge
             // out of sight; when it did not lock after all, the screen going on says so.
-            tell(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()) || locked());
+            // Just after the code Android can still call the phone locked, so then its word counts, not the question.
+            String what = intent.getAction();
+            tell(Intent.ACTION_SCREEN_OFF.equals(what) || (!Intent.ACTION_USER_PRESENT.equals(what) && locked()));
             // The timer below stands still while the phone sleeps. Only then: a notification you swiped away stays away.
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) && resting && restLeft() <= 0) post();
         }
@@ -73,7 +77,14 @@ public class ForgeLockPlugin extends Plugin {
 
     private void tell(boolean locked) {
         if (above) notifyListeners("locked", state(locked));
+        main.removeCallbacks(lookAgain);
+        if (!locked) return;
+        // Coming back after the code, Android can call the phone locked for a moment longer.
+        main.postDelayed(lookAgain, 500);
+        main.postDelayed(lookAgain, 2000);
     }
+
+    private boolean interactive() { return getContext().getSystemService(PowerManager.class).isInteractive(); }
 
     private boolean locked() { return PhoneLock.of(getContext()).isKeyguardLocked(); }
 
@@ -96,7 +107,7 @@ public class ForgeLockPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void unlock(PluginCall call) { main.post(() -> PhoneLock.unlock(getActivity(), call)); }
+    public void unlock(PluginCall call) { main.post(() -> PhoneLock.unlock(getActivity(), call, () -> tell(false))); }
 
     @PluginMethod
     public void show(PluginCall call) {

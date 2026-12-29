@@ -193,7 +193,7 @@ public class RouteCuesPlugin extends Plugin {
     /** Asks for the code of the phone when it is locked; `unlocked` is false when you do not give it. */
     @PluginMethod
     public void unlock(PluginCall call) {
-        main.post(() -> PhoneLock.unlock(getActivity(), call));
+        main.post(() -> PhoneLock.unlock(getActivity(), call, () -> { }));
     }
 
     @PluginMethod
