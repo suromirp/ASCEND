@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { exerciseArt } from '../../../../data/exerciseArt';
 import { thumbFrame } from '../../../../engine/forge/exercises/exerciseArtThumb';
 import { lockNotice, lockSet } from '../../../../engine/forge/session/lockScreen';
+import type { LockShows } from '../../../../engine/settings/forgeLockSetting';
 import { forgeLock } from '../../../../integrations/forgeLock';
 import { forgeLockText } from '../../../../text/forgeLock';
 import { loadedDrawing } from '../../../../utils/exerciseArtLoader';
@@ -12,8 +13,9 @@ import { ForgeLockScreen, type ForgeLockScreenProps } from './ForgeLockScreen';
 
 const PICTURE_PX = 192;
 
-export function ForgeLock({ on, locked, onLocked, ...props }: { on: boolean; locked: boolean; onLocked: (locked: boolean) => void } & Omit<ForgeLockScreenProps, 'unlock'>) {
+export function ForgeLock({ on: training, shows, locked, onLocked, ...props }: { on: boolean; shows: LockShows; locked: boolean; onLocked: (locked: boolean) => void } & Omit<ForgeLockScreenProps, 'unlock'>) {
   const { workout, activeRef, rest, startedAt } = props;
+  const on = training && shows === 'screen';
   useEffect(() => {
     if (!on) return;
     const stop = forgeLock()?.above(onLocked);
@@ -24,7 +26,7 @@ export function ForgeLock({ on, locked, onLocked, ...props }: { on: boolean; loc
   }, [on, onLocked]);
 
   // Only once you train, so that looking at a training puts nothing on your lock screen.
-  const live = on && startedAt !== null && workout.length > 0;
+  const live = training && shows !== 'off' && startedAt !== null && workout.length > 0;
   const notice = live ? JSON.stringify(lockNotice(workout, activeRef, rest?.endsAt)) : undefined;
   const exerciseId = live ? lockSet(workout, activeRef)?.ex.exerciseId : undefined;
   useEffect(() => {

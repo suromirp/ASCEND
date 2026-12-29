@@ -116,12 +116,44 @@ describe('Forge above the lock screen', () => {
     await wait();
     lock(true);
     await toWork();
-    const reps = () => within(above().getByRole('group', { name: 'herhalingen' })).getByText(/^\d+$/).textContent;
+    const reps = () => above().getByRole('spinbutton', { name: 'herhalingen' }).getAttribute('aria-valuenow');
     const before = Number(reps());
     await press('Meer herhalingen');
     await press('Meer herhalingen');
     await press('Minder herhalingen');
     expect(Number(reps())).toBe(before + 1);
+  });
+  it('ticks a set with the number on the wheel, also when it was not settled yet', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const reps = () => Number(above().getByRole('spinbutton', { name: 'herhalingen' }).getAttribute('aria-valuenow'));
+    const before = reps();
+    await press('Meer herhalingen', 20);
+    expect(reps()).toBe(before);
+    await press('Set gedaan', 2000);
+    const rows = Object.values(localStorage).flatMap((v) => { try { return JSON.parse(v).exercises ?? JSON.parse(v).workout ?? []; } catch { return []; } }).flatMap((e: { rows?: { kind: string; done: boolean; reps?: number }[] }) => e.rows ?? []);
+    expect(rows.filter((r) => r.kind === 'work' && r.done).map((r) => r.reps)).toEqual([before + 1]);
+  });
+  it('starts a rest at its own length and never above it', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await wait(430);
+    await press('Set gedaan', 0);
+    const [left, total] = above().getByRole('timer').textContent!.split('rust van ');
+    expect(left).toBe(total);
+  });
+  it('shows only the notification when you choose that', async () => {
+    settings = { ...settings, forgeOnLock: 'notice' };
+    open();
+    await wait();
+    fireEvent.click(screen.getAllByLabelText('Set 1 gedaan')[0]);
+    await wait(700);
+    expect(phone.show).toHaveBeenCalled();
+    expect(phone.above).not.toHaveBeenCalled();
   });
   it('makes another exercise the large one from the list', async () => {
     open();

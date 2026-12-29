@@ -1391,3 +1391,16 @@ html[data-motion='off'] .pull-sheet .pull-size { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .pull-sheet .pull-size { transition: none; }
 }
+
+/* A number on the lock screen of Forge that you swipe (LockWheel.tsx). In em, so it grows with large letters. */
+.lock-tall { --tall: clamp(2.2em, 14.4vh, 3em); height: var(--tall); }
+.lock-wheel {
+  padding-block: calc((var(--tall) - 1.25em) / 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  mask-image: linear-gradient(transparent, black 32%, black 68%, transparent);
+}
+.lock-wheel > div { display: flex; align-items: center; justify-content: center; height: 1.25em; scroll-snap-align: center; }

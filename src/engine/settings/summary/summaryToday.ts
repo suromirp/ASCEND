@@ -1,5 +1,6 @@
 // What the rows of Vandaag say.
 
+import { lockShows } from '../forgeLockSetting';
 import { resolveShorterToday } from '../../today/shorterToday';
 import { resolveJourneyOnToday } from '../../today/yourDay';
 import { resolveAfterRunQuestions } from '../../running/afterRun';
@@ -87,7 +88,7 @@ export function todayRow(rowId: string, f: SettingsFacts): RowSummary | undefine
     case 'rust-melding':
       return { checked: resolveDeviceNotices(s).rest };
     case 'training-op-slot':
-      return { checked: s.forgeOnLock !== false };
+      return { value: choiceShort('trainingOpSlot', lockShows(s.forgeOnLock)) };
     case 'weekmelding':
       return { checked: resolveDeviceNotices(s).week };
     case 'avond-ervoor':
