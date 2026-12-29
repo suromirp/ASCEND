@@ -73,8 +73,16 @@ describe('coachReaction', () => {
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: Math.floor(planned * 0.5) - 1 }), t('tpl_easy_run'), program)).toBe('Een korte training. Dat telt ook.');
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3, plannedSessionId: 'p' }), t('tpl_easy_run'), program)).toBe('Gedaan zoals gepland. Zo bouw je op.');
     // A set below the range is not "zoals gepland".
-    const under = log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3, plannedSessionId: 'p', forgeLog: [{ id: 'e', at: 1, exerciseId: 'bench-press', exercise: 'Bankdrukken', rowId: 'r', set: '1', kind: 'onder' }] });
-    expect(coachReaction(under, t('tpl_easy_run'), program)).toBe('Opgeslagen. Te zwaar uitgevallen: Bankdrukken, set 1.');
+    const heavy = (exerciseId: string, rowId: string) => ({ id: rowId, at: 1, exerciseId, exercise: exerciseId, rowId, set: '1', kind: 'onder' as const, to: { reps: 4, kg: 60, rir: 1 } });
+    const lifted = (exerciseId: string, sets: [string, number][]) => ({ exerciseId, exerciseName: exerciseId.toUpperCase(), sets: sets.map(([rowId, reps]) => ({ rowId, reps, weightKg: 60, rir: 1 })) });
+    const under = (forgeLog: ReturnType<typeof heavy>[], strengthData: ReturnType<typeof lifted>[]) =>
+      coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3, plannedSessionId: 'p', forgeLog, strengthData }), t('tpl_easy_run'), program);
+    expect(under([heavy('a', 'a1'), heavy('a', 'a2')], [lifted('a', [['a1', 4], ['a2', 4]])])).toBe('Je training is opgeslagen. Deze sets waren te zwaar: A, set 1 en 2.');
+    const four = ['a', 'b', 'c', 'd'];
+    expect(under(four.map((x) => heavy(x, `${x}1`)), four.map((x) => lifted(x, [[`${x}1`, 4]])))).toBe('Je training is opgeslagen. Deze sets waren te zwaar: A, set 1; B, set 1; C, set 1; en nog 1 oefening.');
+    // Corrected afterwards, or unticked: not named.
+    expect(under([heavy('a', 'a1')], [lifted('a', [['a1', 8]])])).toBe('Gedaan zoals gepland. Zo bouw je op.');
+    expect(under([heavy('a', 'a1')], [lifted('a', [['a2', 8]])])).toBe('Gedaan zoals gepland. Zo bouw je op.');
     // Not planned: an extra training, never "zoals gepland".
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3 }), t('tpl_easy_run'), program)).toBe('Opgeslagen als extra training.');
   });

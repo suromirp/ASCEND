@@ -116,7 +116,7 @@ export const nl = {
   // After a training with a set under its range: which exercise and which set.
   lastSets: (before: string, last: string) => `${before} en ${last}`,
   setOf: (exercise: string, numbers: string) => `${exercise}, set ${numbers}`,
-  underRange: (list: string, more: number) => `Opgeslagen. Te zwaar uitgevallen: ${list}${more > 0 ? `; en nog ${more} ${more === 1 ? 'oefening' : 'oefeningen'}` : ''}.`,
+  underRange: (list: string, more: number) => `Je training is opgeslagen. Deze sets waren te zwaar: ${list}${more > 0 ? `; en nog ${more} ${more === 1 ? 'oefening' : 'oefeningen'}` : ''}.`,
 };
 
 export type CoachText = typeof nl;

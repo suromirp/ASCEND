@@ -89,8 +89,10 @@ function measureOf(unit: RoadUnit, cycling: boolean, input: RoadInput): Measure 
     // The sets Forge gives that day, also what comes back or was merged in; a merged training itself counts no more.
     const logged = new Set(input.logs.map((l) => l.plannedSessionId));
     const merged = mergedGuestIds(input.plannedSessions, logged, input.today);
-    const row = { templateOf: (id: string) => input.templates.find((t) => t.id === id), merged, topUpLapsed: topUpLapsedFor(input.plannedSessions, logged, input.today), leftOutHolds: leftOutHoldsFor(input.plannedSessions, input.logs) };
-    const given = (s: PlannedSession, t: SessionTemplate) => (merged.has(s.id) ? 0 : setsOf(forgeSlotsFor(t, input.model, s.scheduledDate, { ...row, row: s })) || (last.get(t.id) ?? 0));
+    const templateOf = (id: string) => input.templates.find((t) => t.id === id);
+    const topUpLapsed = topUpLapsedFor(input.plannedSessions, logged, input.today);
+    const leftOutHolds = leftOutHoldsFor(input.plannedSessions, input.logs);
+    const given = (s: PlannedSession, t: SessionTemplate) => (merged.has(s.id) ? 0 : setsOf(forgeSlotsFor(t, input.model, s.scheduledDate, { row: s, templateOf, merged, topUpLapsed, leftOutHolds })) || (last.get(t.id) ?? 0));
     return { ofLog: (l) => (l.type === 'strength' ? workSetsOfLog(l) : 0), ofPlan: (s, t) => (t.type === 'strength' ? given(s, t) : 0) };
   }
   if (unit === 'km') {
@@ -141,7 +143,7 @@ function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: strin
   const rows = Array.from({ length: count }, (_, i) => ({ week: addDays(first, i * 7), done: 0, planned: 0, test: undefined as RoadBar['test'] }));
   for (const l of logs) {
     const row = rows[at(l.completedDate)];
-    if (!row) continue;
+    if (!row || (block && l.completedDate >= block.end)) continue;
     row.done += measure.ofLog(l);
     const t = byId.get(l.templateId);
     if (t && hasRole(t, 'test')) row.test = 'done';
