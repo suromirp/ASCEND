@@ -105,12 +105,10 @@ describe('a hold in Forge', () => {
     expect(previousText({ reps: 1, seconds: 25 })).toBe('25 sec');
   });
 
-  it('the number pad goes in a hold from seconds to the seconds of the next set', () => {
+  it('the number pad closes after the seconds of a hold', () => {
     const h = plan(slot('h', 'Dead Hang', 2, '30s'), ctx());
-    const p = plan(slot('p', 'Push-Up', 2, '8-12'), ctx());
     expect(firstField(h)).toBe('seconds');
-    expect(nextField([h, p], { slot: 'h', rowId: h.rows[0].id, field: 'seconds' })).toEqual({ slot: 'h', rowId: h.rows[1].id, field: 'seconds' });
-    expect(nextField([p, h], { slot: 'p', rowId: p.rows.at(-1)!.id, field: 'reps' })).toEqual({ slot: 'h', rowId: h.rows[0].id, field: 'seconds' });
+    expect(nextField({ slot: 'h', rowId: h.rows[0].id, field: 'seconds' })).toBeUndefined();
   });
 });
 
