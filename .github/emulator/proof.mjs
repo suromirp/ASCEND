@@ -13,6 +13,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, note = '') => { results.push([ok, name]); log(ok ? 'PASS' : 'FAIL', name, note); };
 const png = (n) => { try { fs.writeFileSync(`${OUT}/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26, timeout: 30000 })); } catch { log('no screenshot', n); } };
+// Before anything connects: this starts adb again.
+adb('root'); await sleep(5000); sh('settings put global auto_time 0'); log('date', sh('date 103108002026.00').trim());
 const [device] = await android.devices();
 device.setDefaultTimeout(60000);
 let p;
@@ -32,7 +34,6 @@ const on = async (ms = 2500) => { sh('input keyevent KEYCODE_WAKEUP'); await sle
 const code = async () => { sh('input text 1234'); await sleep(500); sh('input keyevent KEYCODE_ENTER'); await sleep(3000); };
 try {
   sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh('settings put system screen_off_timeout 1800000');
-  adb('root'); await sleep(4000); sh('settings put global auto_time 0'); log('date', sh('date 103108002026.00').trim());
   sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(9000); await attach(); await sleep(3000);
   const state = JSON.parse(fs.readFileSync('state-strength.json', 'utf8')).origins[0];
   log('state', JSON.stringify(await ev(async (s) => {
