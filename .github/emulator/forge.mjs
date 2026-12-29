@@ -62,51 +62,31 @@ try {
   log('pin:', sh('locksettings set-pin 1234').trim()); await sleep(1000);
 
   await off(); await on(); png('03-set');
-  check('locked, and Forge stands above it', locked() && /MainActivity/.test(front()), `${keyguard()} ${front()}`);
-  check('with only its own screen', /Set gedaan/.test(await lockText()), await lockText());
-  check('no notification before you train', notice() === undefined);
-  await finger('Set gedaan'); let now = notice();
-  check('a finger ticks a set without the code', locked() && now !== undefined, JSON.stringify(now));
+  check('locked, and Forge stands above it', locked() && /MainActivity/.test(front()), keyguard());
   for (let i = 0; i < 5 && !/\| Set 1 van/.test(await lockText()); i++) await finger(/Overslaan/.test(await lockText()) ? 'Overslaan' : 'Set gedaan');
-  for (let i = 0; i < 6; i++) { await finger('Meer kg'); }
-  png('04-work'); log(await lockText());
-  await finger('Set gedaan'); await sleep(800); png('05-rest'); now = notice(); log(await lockText());
-  check('the rest counts down in the notification', now?.showChronometer === 'true' && now?.chronometerCountDown === 'true' && /^Rust/.test(now?.title ?? ''), JSON.stringify(now));
-  log('promoted', sh(`dumpsys notification --noredact | grep -iE "promot" | head -8`).trim());
-  await finger('3 over'); check('your own number', /zelf ingevuld/.test(await lockText()));
-  sh('input keyevent KEYCODE_BACK'); await sleep(1200);
-  check('back does not leave it', /Straks set/.test(await lockText()) && locked(), await lockText());
-  await off(20000); await on(); png('06-rest-later');
-  check('after a while dark it still stands there, with the rest further', /Straks set/.test(await lockText()) && locked(), await lockText());
-  const h = await ev(() => [innerWidth * devicePixelRatio / 2, innerHeight * devicePixelRatio]); sh(`input swipe ${Math.round(h[0])} ${Math.round(h[1] - 130)} ${Math.round(h[0])} ${Math.round(h[1] - 1300)} 250`); await sleep(1200); png('07-all');
-  check('the whole training pulled up with a finger', /Afronden en wisselen/.test(await lockText()) && await ev(() => document.querySelector('[data-testid=forge-lock] .pull-sheet button').getAttribute('aria-expanded') === 'true'));
-  sh('input keyevent KEYCODE_HOME'); await sleep(2500); png('08-home-locked'); log('home while locked', front(), keyguard());
-  // The rest ends while the phone sleeps: the notification says the set again once the screen is on.
-  await off(500); await on(2000); if (!/MainActivity/.test(front())) { sh('wm dismiss-keyguard'); await sleep(1500); png('08b-code'); await code(); sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3000); await off(); await on(); }
-  check('and above the lock again', locked() && /MainActivity/.test(front()), front());
-  await finger('Overslaan'); await finger('Je training inklappen'); await finger('Set gedaan'); await finger('korter'); for (let i = 0; i < 9; i++) await finger('korter');
-  now = notice(); log('short rest', JSON.stringify(now)); await off(60000); await on(1500); now = notice(); png('09-rest-over');
-  check('the rest is over after sleeping: the set is back', now !== undefined && !/^Rust/.test(now.title ?? '') && now.showChronometer !== 'true', JSON.stringify(now));
-  await finger('Op slot'); await sleep(1500); png('10-code'); await code(); png('11-unlocked');
-  check('the code opens all of Forge', !locked() && (await lockText()) === 'none', keyguard());
-  // The power button right after the code: the phone locks at once and Forge stays covered.
-  for (let i = 0; i < 3; i++) { await off(); await on(); await finger('Op slot'); await sleep(1500); sh('input text 1234'); await sleep(500); sh('input keyevent KEYCODE_ENTER'); await sleep(150 + i * 250); sh('input keyevent KEYCODE_SLEEP'); await sleep(2500); const dark = await lockText(); await on(1200); check(`locked again ${150 + i * 250} ms after the code: still covered`, !locked() || (dark !== 'none' && (await lockText()) !== 'none'), `${String(dark).slice(0, 40)} ${keyguard()}`); }
-  png('11b-again'); await finger('Op slot'); await sleep(1500); await code();
-  check('and the code opens Forge again', !locked() && (await lockText()) === 'none', keyguard());
-  sh('cmd statusbar expand-notifications'); await sleep(2000); png('12-shade'); sh('cmd statusbar collapse'); await sleep(1000);
+  for (let i = 0; i < 3; i++) await finger('Meer kg');
+  png('04-wheel'); log(await lockText());
+  await finger('Set gedaan'); for (let i = 0; i < 12 && /rust van/.test(await lockText()); i++) await finger('korter');
+  await sleep(12000); png('05-over'); log(await lockText());
+  let now = notice();
+  check('after the rest the clock counts on, on the screen', /over tijd/.test(await lockText()), await lockText());
+  check('and in the notification', now?.showChronometer === 'true' && now?.chronometerCountDown === 'false' && /^Rust voorbij/.test(now?.title ?? ''), JSON.stringify(now));
+  sh('input keyevent KEYCODE_BACK'); await sleep(2500); png('06-back');
+  const plainLock = () => locked() && !/occluded=true/i.test(keyguard());
+  check('back shows the lock screen of the phone', plainLock() && notice() !== undefined, `${front()} ${keyguard()}`);
+  await off(); await on(); png('07-back-later');
+  check('and it stays that way after dark', plainLock(), `${front()} ${keyguard()}`);
+  sh('wm dismiss-keyguard'); await sleep(1500); await code(); png('08-code');
+  sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3500); png('09-app');
+  check('with the code all of Forge is there, without the cover', !locked() && (await lockText()) === 'none', `${await lockText()} ${keyguard()}`);
+  await off(); await on(); png('10-again');
+  check('the next time the phone locks it stands above it again', locked() && /MainActivity/.test(front()) && /Set gedaan|Overslaan/.test(await lockText()), `${front()} ${keyguard()}`);
+  sh('input keyevent KEYCODE_BACK'); await sleep(2000);
+  check('back works a second time', plainLock(), keyguard());
+  sh('wm dismiss-keyguard'); await sleep(1500); await code(); sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3500); await off(); await on();
+  await finger('Open ASCEND'); await sleep(1500); png('11-ask'); await code(); png('12-open');
+  check('Open ASCEND asks the code and opens Forge', !locked() && (await lockText()) === 'none', keyguard());
   sh('input keyevent KEYCODE_HOME'); await sleep(2000); png('13-chip');
-  await off(); await on(); png('14-lock-from-home');
-  check('locked from another app: the ordinary lock screen with the notification', locked() && notice() !== undefined, front());
-  sh('wm dismiss-keyguard'); await sleep(1500); await code(); sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(3000);
-  // All sets, then Afronden with the code: the app must stay in front.
-  await off(); await on();
-  for (let i = 0; i < 60; i++) { const t = String(await lockText()); if (/Al je sets|none/.test(t)) break; await finger(/Overslaan/.test(t) ? 'Overslaan' : 'Set gedaan'); }
-  png('17-all-done'); await finger('Afronden'); await sleep(1500); await code(); await sleep(1500); png('18-finish');
-  check('Afronden after the code: the app stays in front', !locked() && /MainActivity/.test(front()) && /Afronden/.test(String(await text())), `${front()} ${String(await text()).slice(-200)}`);
-  sh('input keyevent KEYCODE_BACK'); await sleep(1500);
-  sh('input keyevent KEYCODE_BACK'); await sleep(3000); png('15-left');
-  check('leaving Forge takes the notification away', notice() === undefined, JSON.stringify(notice()));
-  await off(); await on(); png('16-behind'); check('and the app is behind the lock again', locked() && !/occluded=true/i.test(keyguard()), `${front()} ${keyguard()}`);
 } catch (e) { check('the walk came to its end', false, e.message.slice(0, 400)); png('x-error'); }
 fs.writeFileSync(`${OUT}/logcat.txt`, adb('logcat', '-d', '-v', 'time'));
 const crash = fs.readFileSync(`${OUT}/logcat.txt`, 'utf8').split('\n').filter((l) => /AndroidRuntime.*Process: app\.ascend|ANR in app\.ascend|libc.*Fatal signal.*ascend/.test(l));

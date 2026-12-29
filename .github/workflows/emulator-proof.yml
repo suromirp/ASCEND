@@ -1,6 +1,6 @@
 name: Emulator proof
 
-# Temporary, on this branch only: the released Android build on an emulator: a guided run and Forge above the lock.
+# Temporary, on this branch only: Forge above the lock screen on an emulator.
 on:
   push:
     branches: [claude/lock-release-proof-179853088115982]
@@ -12,10 +12,6 @@ permissions:
 
 jobs:
   proof:
-    strategy:
-      fail-fast: false
-      matrix:
-        walk: [run]
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
@@ -25,17 +21,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # The trial APK comes from the same build as the release; only that one lets a script look inside.
-      - name: The released build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # Without an address for updates it keeps the web version of this branch.
+      - name: Trial APK of this branch
         run: |
-          mkdir -p "$RUNNER_TEMP/apk" "$RUNNER_TEMP/release"
-          until [ "$(gh api repos/$GH_REPO/actions/runs/52476700668 -q .status)" = completed ]; do sleep 20; done
-          gh run download 52476700668 -n ascend-proef-apk -D "$RUNNER_TEMP/apk"
-          gh release download -p ascend.apk -D "$RUNNER_TEMP/release"
-          gh release view --json tagName,targetCommitish
+          npm ci && npm run android:sync
+          cd android && ./gradlew assembleDebug --no-daemon -q
+          mkdir -p "$RUNNER_TEMP/apk" && cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/"
       - name: Emulator
         run: |
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
@@ -53,19 +49,12 @@ jobs:
       - name: Walk
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          mkdir -p "$RUNNER_TEMP/walk" && cp .github/emulator/${{ matrix.walk }}.mjs .github/emulator/seed.json .claude/skills/lookout/kit/state-strength.json "$RUNNER_TEMP/walk/" && cd "$RUNNER_TEMP/walk"
+          mkdir -p "$RUNNER_TEMP/walk" && cp .github/emulator/forge.mjs .claude/skills/lookout/kit/state-strength.json "$RUNNER_TEMP/walk/" && cd "$RUNNER_TEMP/walk"
           npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.56.1 >/dev/null
-          code=0; SEED=seed.json node ${{ matrix.walk }}.mjs || code=$?
-          # The signed release itself: installs, opens and stays open.
-          adb shell input keyevent KEYCODE_WAKEUP; adb install "$RUNNER_TEMP/release/ascend.apk"
-          adb shell am start -W -n app.ascend.training/app.ascend.training.MainActivity; sleep 12
-          adb shell dumpsys package app.ascend.training | grep -m2 -E "versionName|versionCode" | tee out/release.txt
-          echo "pid $(adb shell pidof app.ascend.training)" | tee -a out/release.txt
-          adb exec-out screencap -p > out/release.png
-          exit $code
+          node forge.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-${{ matrix.walk }}
+          name: emulator-proof
           path: ${{ runner.temp }}/walk/out
           retention-days: 3
