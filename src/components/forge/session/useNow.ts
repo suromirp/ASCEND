@@ -44,3 +44,36 @@ export function useStillToCome(endsAt: number | undefined): boolean {
   }, [endsAt]);
   return endsAt !== undefined && over !== endsAt;
 }
+
+/** When the last rest ran out, until you do a set, rest again or skip one. */
+export function useRestOver(endsAt: number | undefined, setsDone: number): number | undefined {
+  const [over, setOver] = useState<{ endsAt: number; setsDone: number }>();
+  useEffect(() => {
+    if (endsAt === undefined) return;
+    let id: number | undefined;
+    const look = () => {
+      const ms = endsAt - clock();
+      setOver(ms <= 0 ? { endsAt, setsDone } : undefined);
+      if (ms > 0) id = window.setTimeout(look, Math.min(ms, 1000));
+    };
+    look();
+    return () => window.clearTimeout(id);
+  }, [endsAt, setsDone]);
+  return over && over.setsDone === setsDone && (endsAt === undefined || endsAt === over.endsAt) ? over.endsAt : undefined;
+}
+
+/** The whole seconds since a moment, changing exactly on the second. */
+export function useSecondsSince(from: number): number {
+  const [gone, setGone] = useState(() => secondsSince(from));
+  useLayoutEffect(() => {
+    let id: number | undefined;
+    const tick = () => {
+      setGone(secondsSince(from));
+      id = window.setTimeout(tick, 1000 - ((((clock() - from) % 1000) + 1000) % 1000));
+    };
+    tick();
+    return () => window.clearTimeout(id);
+  }, [from]);
+  return gone;
+}
+const secondsSince = (from: number) => Math.max(0, Math.floor((clock() - from) / 1000));

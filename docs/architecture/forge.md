@@ -140,7 +140,9 @@ lets the app stand there and says when the phone locks. `lock/ForgeLock.tsx` the
 your set, your rest with "Hoeveel had je over?", and your whole training in a sheet. What it says comes from `lockScreen.ts`.
 
 - Without the code you can tick a set, change its weight and reps, answer what was left, change the rest and choose
-  another exercise. Finishing, swapping and the rest of ASCEND ask for the code (`PhoneLock.java`). Back does nothing there.
+  another exercise. Finishing, swapping and the rest of ASCEND ask for the code (`PhoneLock.java`), and so does
+  "Open ASCEND" at the top. Back closes the sheet, and then gives way to the lock screen of the phone (`aside` in
+  `ForgeLockPlugin.java`): Forge stands above the lock again after the phone was unlocked. An older app stays where it is.
 - It calls the same `tick`, `stepField` and settling of "Hoeveel had je over?" as the table. Never a second way to log a set.
 - What opens by itself in Forge waits while the phone is locked, because nobody sees it there and back would close it. The
   question about a long break keeps its own start and end (`useForgeClock.ts`), or a set done on the lock screen hides the break.
@@ -158,10 +160,12 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
 - The number of a set is a wheel (`LockWheel.tsx`) that the phone itself scrolls. Forge hears it only once it stands still,
   because every change reckons the whole training. A tap anywhere else lets the wheel say its number first, or "Set gedaan"
   would log the number before it. The wheel and the plus and minus take the same steps (`forgeSteps.ts`).
+- After a rest the clock counts on until your next set, on the screen (`useRestOver`) and in the notification.
 - Nothing on this screen redraws on a timer of its own. The clock counts on the second and only the clock (`useSecondsLeft`);
   the ring is one movement to the end of the rest, put right each second because it stands still while the phone sleeps.
 
-Decisions `2026-12-29-forge-above-the-lock-screen.md` and `2026-12-29-forge-lock-screen-choice-and-wheel.md`.
+Decisions `2026-12-29-forge-above-the-lock-screen.md`, `2026-12-29-forge-lock-screen-choice-and-wheel.md` and
+`2026-12-29-forge-lock-screen-back-and-overtime.md`.
 
 ## The course of a training
 The course (`engine/forge/session/forgeLog/`, shape in `models/forgeLog.ts`) shows per moment which set went from what to
