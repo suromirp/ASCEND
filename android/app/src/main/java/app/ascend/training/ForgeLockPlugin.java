@@ -164,7 +164,10 @@ public class ForgeLockPlugin extends Plugin {
     }
 
     private NotificationChannel channel() {
-        NotificationChannel channel = new NotificationChannel(CHANNEL, notice.optString("channel", "Forge"), NotificationManager.IMPORTANCE_LOW);
+        // Not a quiet channel: many lock screens hide those. Without sound and vibration it is just as calm.
+        NotificationChannel channel = new NotificationChannel(CHANNEL, notice.optString("channel", "Forge"), NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setSound(null, null);
+        channel.enableVibration(false);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         channel.setShowBadge(false);
         return channel;
