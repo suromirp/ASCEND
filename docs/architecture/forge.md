@@ -207,6 +207,10 @@ in the sheet behind the three dots.
   often never changes how an older training is read. Switching back on the same day leaves nothing behind.
 - A new reader of the list asks `loadFactor` or `platesInNumber`, never `loading === 'per_side'`.
 
+An exercise in `ONLY_BY_CHOICE` (`data/exerciseFamilies.ts`), such as the calf raise with plates on a hack squat, stands in Ruilen
+and "Oefening erbij" but in no proposal and no topping up, because it takes a machine that is not made for it. A new place that
+picks from `EXERCISES` by itself has to ask that list too.
+
 A press, squat or deadlift with a bar or dumbbells that you never logged starts from the most alike one you did
 (`engine/forge/exercises/relatedStart.ts`, shares in `data/relatedLifts.ts`), a fifth lighter and with a measuring set.
 

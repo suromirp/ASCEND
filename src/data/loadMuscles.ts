@@ -160,6 +160,7 @@ const LOAD_MUSCLES: Readonly<Record<string, LoadMuscles>> = {
   'pause-back-squat': { primary: ['quadriceps', 'glutes'], secondary: ['hamstrings', 'lower_back', 'core', 'hip_adductors'] },
   'leg-press-quad-biased': { primary: ['quadriceps'], secondary: ['glutes', 'hip_adductors'] },
   'leg-press-calf-raise': { primary: ['calves'], secondary: [] },
+  'calf-raise-plates': { primary: ['calves'], secondary: [] },
   'seated-single-leg-curl': { primary: ['hamstrings'], secondary: ['calves'] },
   'weighted-roman-chair-back-extension': { primary: ['lower_back', 'glutes'], secondary: ['hamstrings'] },
   'weighted-ghd-hip-hinge': { primary: ['glutes', 'hamstrings'], secondary: ['lower_back'] },

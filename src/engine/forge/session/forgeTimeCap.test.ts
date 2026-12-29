@@ -344,8 +344,10 @@ describe('which exercises the time limit protects with a mountain goal', () => {
     const added = ['front-squat', 'hack-squat', 'leg-press-quad-biased', 'hip-abduction-band', 'cable-hip-abduction', 'hip-abduction-machine', 'side-lying-hip-abduction'];
     for (const id of added) expect(kept, id).toContain(id);
     for (const id of ['single-leg-stance', 'single-leg-stance-eyes-closed', 'single-leg-stance-cushion', 'star-excursion-reach', 'seated-calf-raise', 'split-squat', 'step-down']) expect(kept, id).toContain(id);
-    // 45 exercises with a mountain muscle as main muscle, the four balance exercises included.
-    expect(kept).toHaveLength(45 + added.length);
+    // 46 exercises with a mountain muscle as main muscle: the four balance exercises, and the calf raise with plates that
+    // came later.
+    expect(kept).toContain('calf-raise-plates');
+    expect(kept).toHaveLength(46 + added.length);
   });
 });
 

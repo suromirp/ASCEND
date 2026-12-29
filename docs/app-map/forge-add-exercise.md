@@ -21,6 +21,7 @@ Past bij deze training
 [button: Lying Leg CurlHamstrings]
 [button: Nordic Hamstring CurlHamstrings]
 [button: Pause Back SquatQuadriceps, Bilspieren]
+[button: Plate-Loaded Machine Calf RaiseKuiten]
 [button: Reverse LungeQuadriceps, Bilspieren]
 [button: Seated Single Leg Hamstring CurlHamstrings]
 [button: Single Leg Calf RaiseKuiten]
