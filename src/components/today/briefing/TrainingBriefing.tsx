@@ -41,6 +41,8 @@ import { useBriefingInput } from '../useBriefingView';
 import { usePlaceWeather } from '../../weather/usePlaceWeather';
 import { useTestReadiness } from '../../running/useTestReadiness';
 import { ShortTestBlock } from '../../running/ShortTestBlock';
+import { useShortTestBriefing } from '../../running/useShortTestBriefing';
+import { TEST_PAIN } from '../../../data/sessionStyle';
 import { useShortTestManual } from '../../running/useShortTestManual';
 import { shortTestRunMinutes } from '../../../engine/running/shortTest';
 import { testReadyLine } from '../../../engine/running/testReadiness';
@@ -247,6 +249,7 @@ export function TrainingBriefing({
   const advisedStart = advice?.kind === 'advice' ? (advice.state !== 'home' && advice.spot ? advice.spot.point : 'origin' as const) : advice?.kind === 'none' && (advice.cause === 'fits' || advice.cause === 'flat') ? 'origin' as const : undefined;
   // The same places as the start screen, so a place you travel to has the same main button here.
   const { away: wayThere, cards: startCards, pick: pickStart } = useStartPlaces(model, template.id, advisedStart);
+  const shortTest = useShortTestBriefing(session, shortTestRunMinutes(session, workout), view?.place);
   if (!view) return null;
 
   // Closing the screen leaves you with what is kept: a search for another route ends with it.
@@ -428,7 +431,10 @@ export function TrainingBriefing({
   const weatherRow = rows.find((r) => r.id === 'weather');
   const weather = weatherRow && !indoor && <WeatherChips row={weatherRow} outside={view.outside} onOpen={() => openRow(weatherRow)} />;
   const toStop = () => setSheet('stop');
-  const hasStop = view.stopSignals.length > 0;
+  // A run with the short test at the start keeps the sign of pain in view, as every test does.
+  const testStops = shortTest?.kind === 'brief' ? [TEST_PAIN] : [];
+  const stops = [...testStops, ...view.stopSignals];
+  const hasStop = stops.length > 0;
   // The place where the route starts, once there is a search; before that the way to choose how you go.
   const startName = showSaved ? text.changeRoute : searchOn ? startCards.find((c) => c.chosen)?.name : undefined;
   const startChip = byRoute && !(searchOn && model.stage === 'first-question') ? startName ?? routeStartText.openWhere : undefined;
@@ -513,7 +519,7 @@ export function TrainingBriefing({
           {!late && words}
           <TileGrid tiles={tiles} onOpen={openRow} />
           {/* Only for running. */}
-          <ShortTestBlock session={session} minutes={shortTestRunMinutes(session, workout)} place={view.place} />
+          <ShortTestBlock view={shortTest} />
           {/* From here on what a search brings: under everything you can tap, so nothing moves under your finger. */}
           {late && !heldBack && question && <div data-panel-block="question" tabIndex={-1} className="outline-none empty:hidden">{question}</div>}
           {late && words}
@@ -523,7 +529,7 @@ export function TrainingBriefing({
           {showRoute && !showSaved && model.more && say(text.better)}
           {/* Only outside, with the question about OpenStreetMap. */}
           {view.hills && !ownRound && !spotNamed && searchDone && <HillsNearbyLine tile template={template} date={date} className="px-1" />}
-          <StopTile signals={view.stopSignals} />
+          <StopTile signals={view.stopBehindButton ? testStops : stops} />
           {!guide && head.purpose && say(head.purpose)}
           {watchTicks && say(`${BRIEFING_TEXT.watchTicks}.`)}
           {view.state.kind !== 'watch' && say(view.state.line)}
@@ -565,7 +571,7 @@ export function TrainingBriefing({
         </TodaySheet>
       )}
       {sheet === 'stop' && (
-        <TodaySheet eyebrow={template.name} title={BRIEFING_TEXT.stop} onClose={() => setSheet(undefined)}><StopSignals signals={view.stopSignals} quiet /></TodaySheet>
+        <TodaySheet eyebrow={template.name} title={BRIEFING_TEXT.stop} onClose={() => setSheet(undefined)}><StopSignals signals={stops} quiet /></TodaySheet>
       )}
       {sheet === 'zones' && heart.zones && (
         <ZonesSheet eyebrow={template.name} guide={heart.zones} {...(heart.paceNote ? { note: heart.paceNote } : {})} onSettings={() => { const r = jumpRoute('lichaam', { jumpTo: 'hartslag' }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />

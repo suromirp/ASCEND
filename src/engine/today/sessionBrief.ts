@@ -40,6 +40,7 @@ export interface SessionBrief {
   weekLabel?: string;
   facts: BriefFact[];
   stopSignals: string[];
+  stopBehindButton: boolean;
   // On the first hiking day: what day two asks.
   tomorrow?: string;
   // The notes of the template, sentence by sentence, for a training without steps.
@@ -199,6 +200,7 @@ export function buildSessionBrief(
     weekLabel,
     facts,
     stopSignals: place?.stopSignals ?? style?.stopSignals ?? [],
+    stopBehindButton: style?.stopBehindButton === true,
     tomorrow,
     howTo: style?.notesAsHowTo && template.notes ? template.notes.split(/(?<=\.)\s+/).map((s) => s.trim()).filter(Boolean) : undefined,
     plan,
