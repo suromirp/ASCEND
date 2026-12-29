@@ -201,6 +201,23 @@ describe('Forge above the lock screen', () => {
     const [pause] = pauses();
     expect(Math.round((pause.to - pause.from) / 60_000)).toBe(50);
   });
+  it('takes the break off the duration too when you finish from the lock screen', async () => {
+    phone.unlock.mockImplementation(async () => { lock(false); return true; });
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    await wait(50 * 60 * 1000);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    for (let i = 0; i < 40 && !above().queryByText('Al je sets zijn gedaan'); i++) await press(above().queryByText('Overslaan') ? 'Overslaan' : 'Set gedaan');
+    await press('Afronden');
+    const minutes = () => Number((screen.getByText('Duur').parentElement!.querySelector('input') as HTMLInputElement).value);
+    expect(minutes()).toBeGreaterThanOrEqual(50);
+    fireEvent.click(screen.getByRole('button', { name: /als pauze/ }));
+    await wait(1000);
+    expect(minutes()).toBeLessThan(5);
+  });
   it('keeps the rest of Forge out of reach and lets the screen go dark while locked', async () => {
     const view = open();
     await wait();

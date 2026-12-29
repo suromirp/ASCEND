@@ -141,7 +141,13 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
 
 - Without the code you can tick a set, change its weight and reps, answer what was left, change the rest and choose
   another exercise. Finishing, swapping and the rest of ASCEND ask for the code (`PhoneLock.java`). Back does nothing there.
-- It calls the same `tick`, `stepField` and `chooseQuickRir` as the table. Never a second way to log a set.
+- It calls the same `tick`, `stepField` and settling of "Hoeveel had je over?" as the table. Never a second way to log a set.
+- What opens by itself in Forge waits while the phone is locked, because nobody sees it there and back would close it. The
+  question about a long break keeps its own start and end (`useForgeClock.ts`), or a set done on the lock screen hides the break.
+- An answer about what was left can change there. It is reckoned from the rows before the first answer (`answerLeft` in
+  `tickActions.ts`), or the steps add up.
+- After "Set gedaan" the middle of the screen ignores a second tap for a moment: undoing a set asks for the code.
+- The screen is not held on while locked, so it goes dark in your pocket.
 - What was left is filled in with the plan (`rirAssumed`) and shown with an outline; what you choose yourself is solid.
 - The screen going dark covers Forge at once, because many phones lock some seconds later.
 - The notification is only to look at: whether a tap on a button in it wakes the page of a sleeping phone is not proven. The
