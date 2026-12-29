@@ -31,7 +31,7 @@ export function useForgeClock(restored: WorkoutDraft | undefined, readOnly: bool
 
   // The silence the question is about. On a locked phone the question waits, because nobody sees it there, while you
   // may already go on with your sets; so it keeps its own start and end instead of the last action of now.
-  const silence = useRef<{ from: number; to: number; gap: number } | undefined>(awayMs === undefined ? undefined : { from: firstAction, to: Date.now(), gap: awayMs });
+  const silence = useRef<{ from: number; to: number; gap: number } | undefined>(awayMs === undefined ? undefined : { from: firstAction, to: firstAction + awayMs, gap: awayMs });
 
   // Pausing and going on go into the draft at once.
   const togglePause = useCallback(() => {
