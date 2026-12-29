@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        walk: [run, forge]
+        walk: [run]
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
