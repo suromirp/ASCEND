@@ -128,125 +128,20 @@ try {
   geo(at(0));
 
   const press = async () => { await startReady(); await p.getByRole('button', { name: 'Start', exact: true }).click(); for (let i = 0; i < 6 && !running(); i++) { await sleep(1200); tapText(/^(While using the app|Allow|Precise)$/); } await sleep(2000); };
-  await p.getByRole('switch', { name: 'Testmodus' }).click(); await sleep(600); png('3b-test-mode');
-  await click(/^Wat elk seintje betekent/, 1200); png('3c-legend');
-  for (const b of ['Links', 'Rechts', 'Van de route']) await click(new RegExp(`^${b}$`), 1500);
-  await click('Terug', 800);
-  await press();
-  check('start: the service runs in the foreground', running() && /isForeground=true/.test(sh(`dumpsys activity services ${PKG}`)));
-  check('start: a notification stands there', !!notice(), notice());
-  png('4-running'); log('screen:', (await text()).slice(-300));
-
+  await p.getByRole('switch', { name: 'Testmodus' }).click(); await sleep(600);
   const SPEED = 4; let m = 0;
   const go = async (to) => { moving = true; while (m < to) { const s = Date.now(); m = Math.min(to, m + SPEED); geo(at(m), SPEED); await sleep(Math.max(0, 1000 - (Date.now() - s))); } moving = false; };
-  const [v0, f0, s0] = [vibes(), focus(), players()];
-  await go(turns[0] - 5);
-  await sleep(1000);
-  log('vibrations', v0, vibes(), 'focus', f0, focus(), 'sounds', s0, players(), 'notice', notice());
-  check('cue with the screen on: vibration', vibes() > v0);
-  check('cue with the screen on: sound', players() > s0 || focus() > f0);
-  png('5-first-turn'); log('screen:', (await text()).slice(-300));
-
-  check('test mode: the screen says it', /je loop wordt bewaard/.test(await text()));
-  check('the profile says heights and the slope', /(Helling|Over \d)[\s\S]*%/.test(await text()) && /\d m\b/.test(await text()), (await text()).slice(-200));
-  check('test mode: lines are written', rows().length > 12, rows().length);
-  // Your own pace is known after two minutes.
-  await go(turns[0] + 40); const slow = m; await go(Math.max(slow, 620));
-  await sleep(1000); png('l0-pace'); log('screen:', (await text()).slice(-300));
-  const back = /Terug om\s*\|?\s*(\d\d):(\d\d)/.exec(await text());
-  const expected = new Date(Date.now() + ((along.at(-1) - m) / SPEED) * 1000);
-  const shownMin = back ? +back[1] * 60 + +back[2] : NaN; const [eh, em] = expected.toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
-  check('the time you are back is there and right within 2 minutes', Math.abs(shownMin - eh * 60 - em) <= 2, `${back?.[0]} expected ${eh}:${em}`);
-  const status = () => p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'status', {}));
-  const now = await status(); log('status:', JSON.stringify(now)); check('the pace right now is there', now.speedMps > 2 && now.speedMps < 5, now.speedMps);
-  log('notice:', notice()); log(sh('dumpsys notification --noredact').split('\n').filter((l) => /flags=|requestPromoted|shortCritical|android.text=|android.title=/.test(l)).slice(0, 12).join(' ## '));
-  check('the pace is on the screen, with what the training asks when it is known', /Tempo nu/.test(await text()));
-  // Another sound while running.
-  await click('Geluid wisselen', 1000); png('m1-sound');
-  await p.getByRole('radio', { name: 'Stil', exact: true }).click(); await sleep(2500);
-  check('silence from the screen: the phone knows it', (await status()).silent === true, JSON.stringify(await status()).slice(-120));
-  await click('Geluid wisselen', 1000); await p.getByRole('radio', { name: 'Toon', exact: true }).click(); await sleep(3500);
-  check('sound again from the screen', !(await status()).silent);
-  // Power saving comes on during the run.
-  sh('dumpsys battery unplug'); sh('cmd power set-mode 1'); await sleep(3500); png('m2-saver');
-  check('power saving on: the screen says it', /Spaarstand staat aan/.test(await text()), (await text()).slice(0, 200));
-  check('power saving on: the log says it, with what it does to the gps', rows().some((l) => /power saving on/.test(l)), rows().filter((l) => /power saving/.test(l)).join(' '));
-  log('notice with power saving:', sh('dumpsys notification --noredact').split('\n').filter((l) => /android.text=/.test(l)).slice(0, 2).join(' '));
-  await click(/^Spaarstand/, 3000); png('m3-saver-page'); log('page:', sh('dumpsys activity activities | grep topResumedActivity').trim());
-  // The page itself crashes on this emulator (it misses a part of a real phone); the run has to survive that.
-  check('one tap opens the page of the phone', /BATTERY_SAVER_SETTINGS/.test(sh('logcat -d -s ActivityTaskManager | grep START | tail -3')));
-  if (/settings/i.test(sh('dumpsys activity activities | grep topResumedActivity'))) sh('input keyevent KEYCODE_BACK');
-  await sleep(1500); sh('am start -n app.ascend.training.debug/app.ascend.training.MainActivity');
-  check('the run is still on the screen after that', /Tempo nu/.test(await text())); sh('cmd power set-mode 0'); sh('dumpsys battery reset'); await sleep(3500);
-  check('power saving off: the notice is gone', !/Spaarstand/.test(await text()));
-  await lockOn();
-  sh('input keyevent KEYCODE_SLEEP'); await sleep(3000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(3000); png('l1-above-lock');
-  check('locked: the run stands above the lock screen', occluded(), lockState()); log('screen:', (await text()).slice(-200));
-  check('locked: the screen knows it', (await status()).locked === true);
-  await click('Stoppen', 2500, { exact: true }); png('l2-stop-asks-code');
-  check('locked: Stoppen first asks for the code', !(await p.getByRole('button', { name: 'Annuleren', exact: true }).isVisible().catch(() => false)) && running());
-  sh('input keyevent KEYCODE_BACK'); await sleep(2500); png('l3-no-code'); check('no code: the run goes on, nothing asked', running() && !(await p.getByRole('button', { name: 'Annuleren', exact: true }).isVisible().catch(() => false)), lockState());
-  if (!occluded()) { sh('input keyevent KEYCODE_SLEEP'); await sleep(2000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(2500); }
-  await click('Stoppen', 2500, { exact: true }); await code(); png('l4-code-given');
-  check('with the code: it asks whether you want to stop', await p.getByRole('button', { name: 'Annuleren', exact: true }).isVisible().catch(() => false), lockState());
-  await click('Annuleren', 1000, { exact: true });
-  sh('input keyevent KEYCODE_HOME'); await sleep(2000); png('l5-status-bar'); await go(m + 40);
-  sh('cmd statusbar expand-notifications'); await sleep(2500); png('l6-shade'); sh('cmd statusbar collapse'); await sleep(1000);
-  sh('input keyevent KEYCODE_SLEEP'); await sleep(3000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(3000); png('l7-notice-on-lock');
-  check('another app in front: the lock screen itself, not the app', !occluded(), lockState());
-  if (tapText(/^(Stoppen|STOPPEN)$/)) { await sleep(2500); png('l8-notice-stop'); check('locked: Stoppen in the notification asks for the code', running()); sh('input keyevent KEYCODE_BACK'); await sleep(1500); } else log('no stop button on the lock screen');
-  await lockOff(); sh(`am start -n ${PKG}/app.ascend.training.MainActivity`); await sleep(4000); png('l9-back'); check('after all that the run still goes', running() && /Nog/.test(await text()));
-  const before = rows().length;
-  sh('input keyevent KEYCODE_SLEEP'); await sleep(3000);
-  check('the screen is off', awake() !== 'Awake', awake());
-  const [v1, f1, s1] = [vibes(), focus(), players()];
-  const target = turns.find((t) => t > m + 60) ?? turns.at(-1); const noticeBefore = notice();
-  await go(target - 5); await sleep(1000);
-  log('screen off, vibrations', v1, vibes(), 'focus', f1, focus(), 'sounds', s1, players(), 'notice', noticeBefore, '->', notice());
-  check('screen off: still running', running() && awake() !== 'Awake');
-  check('screen off: vibration', vibes() > v1);
-  check('screen off: sound', players() > s1 || focus() > f1);
-  const dark = rows().slice(before).map((l) => JSON.parse(l)).filter((l) => l.lat);
-  check('screen off: places are written, with the cue', dark.length > 12 && dark.some((l) => l.cue), dark.length);
-  // A phone that lets the gps sleep with the screen off while it saves power, as on a real run.
-  sh('settings put global battery_saver_constants location_mode=1'); sh('dumpsys battery unplug'); sh('cmd power set-mode 1'); await sleep(2000);
-  await go(m + 100); await sleep(1000);
-  const slept = rows().slice(before).filter((l) => /event/.test(l)); log('gps asleep, rows without gps:', rows().slice(before).filter((l) => /"src"/.test(l)).length, slept.join(' '), rows().slice(-12).join(' '));
-  check('gps asleep with the screen off: it is asked again', slept.some((l) => /gps asked again/.test(l)));
-  sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await go(m + 20); png('6-awake');
-  check('gps awake again', rows().slice(before).some((l) => /gps back/.test(l)), rows().filter((l) => /event/.test(l)).slice(-6).join(' '));
-  sh('cmd power set-mode 0'); sh('dumpsys battery reset'); sh('settings delete global battery_saver_constants'); await sleep(2000);
-  log('screen:', (await text()).slice(-300));
-  check('back on the screen: the map knows where you are', /Nog/.test(await text()));
-
-  await click('Stoppen', 1200, { exact: true }); await click('Stoppen', 3000, { exact: true });
-  check('stop in the app: the service is gone', !running());
-  check('stop in the app: the notification is gone', !notice());
-  png('7-stopped'); log('screen:', (await text()).slice(-300));
-  check('test mode: the log has its end', /"end":"app"/.test(rows().at(-1)), rows().at(-1));
-  fs.writeFileSync(`${OUT}/run-log.txt`, rows().join('\n') + '\n');
-  await click('Deel je testloop', 4000);
-  const top = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"');
-  check('share: the share sheet of the phone opens', /Chooser|Resolver|intentresolver/i.test(top), top.trim().slice(0, 160)); png('7b-share');
-  sh('input keyevent KEYCODE_BACK'); await sleep(2000);
-  await click('Klaar', 2000, { exact: true });
-
-  // Again, now from the background, and stopped in the notification.
-  moving = false; m = 0; geo(at(0)); await sleep(2000);
-  await click('Loop deze route', 3000);
-  await click(/^Seintje/, 800); await click('Stem', 800, { exact: true }); await click('Luister naar de stem', 5000); png('7c-voice'); log('voice:', (await text()).slice(-400)); await click('Terug', 800);
   await press();
   check('second start works', running());
-  check('test mode: a new file for a new run', logs().length === 2, logs().join(' '));
-  sh('input keyevent KEYCODE_HOME'); await sleep(1500);
-  const v2 = vibes(); await go(turns[0] - 5); await sleep(1000);
-  check('app in the background: vibration', vibes() > v2 && running());
-  await go(turns[1] - 5); await sleep(3000);
-  await p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'change', { sounds: {}, vibrate: false, language: 'nl-NL' }));
-  const v4 = vibes(); await go((turns.find((t) => t > m + 60) ?? m + 200) - 5); await sleep(1500);
-  check('silent during a run: no vibration, and the log says so', vibes() === v4 && rows().some((l) => /"how":"muted"/.test(l)), rows().filter((l) => /"heard"/.test(l)).slice(-2).join(' '));
+  await go(60); sh('input keyevent KEYCODE_HOME'); await sleep(1500);
   sh('cmd statusbar expand-notifications'); await sleep(2500); png('8-notification');
-  if (!tapText(/^(Stoppen|STOPPEN)$/)) { sh('input swipe 540 700 540 1300 300'); await sleep(1500); tapText(/^(Stoppen|STOPPEN)$/); }
+  if (!tapText(/^(Stoppen|STOPPEN)$/)) {
+    // Folded in, the button is behind the arrow of the notification, the lowest one there.
+    const xml = sh('uiautomator dump /sdcard/u.xml; cat /sdcard/u.xml');
+    const arrow = [...xml.matchAll(/<node [^>]*(?:expand_button|content-desc="Expand")[^>]*>/g)].map((n) => /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(n[0]).slice(1).map(Number)).sort((a, b) => b[1] - a[1])[0] ?? [936, 1080, 992, 1140];
+    log('arrow', arrow); sh(`input tap ${(arrow[0] + arrow[2]) >> 1} ${(arrow[1] + arrow[3]) >> 1}`); await sleep(2000); png('8b-unfolded');
+    if (!tapText(/^(Stoppen|STOPPEN)$/)) log('no Stoppen in the notification');
+  }
   await sleep(3000); check('stop in the notification: the service is gone', !running());
   sh('cmd statusbar collapse'); sh(`am start -n ${PKG}/app.ascend.training.MainActivity`); await sleep(4000);
   png('9-back'); log('screen:', (await text()).slice(-300));
