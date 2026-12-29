@@ -174,6 +174,9 @@ export interface ClothingAdvice {
   darkShown?: boolean;
   // True when any line names sunscreen.
   sunscreenShown?: boolean;
+  // What a picture of clothes cannot carry: the lines about the feet and the sun, for a screen that shows `wear` as
+  // pictures instead of `lines`.
+  extras?: string[];
   // The wind as the weather line names it. With the weather line off the clothing sentence says
   // it (clothingLinesWithWind).
   wind?: string;
@@ -288,6 +291,7 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
   }
   if (lines.length > R.maxLines) drop('feet');
 
+  const extras = lines.filter((l) => l.slot === 'feet' || l.slot === 'sun').map((l) => l.text);
   const sunscreen = sunParts.includes('sunscreen');
   const sunscreenShown = sunscreen && lines.some((l) => l.slot === 'sun');
   // One jacket is enough: with one to run in, the one for the warm-up adds nothing.
@@ -299,6 +303,7 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
     packLine,
     darkShown: lines.some((l) => l.slot === 'dark'),
     ...(sunscreenShown ? { sunscreenShown } : {}),
+    ...(extras.length ? { extras } : {}),
   };
 
   function torso(): BodyItem[] {
@@ -417,6 +422,12 @@ export function clothingLinesWithWind(advice: Pick<ClothingAdvice, 'lines' | 'wi
   if (weatherOn || !advice.wind || advice.lines.length === 0) return advice.lines;
   const [first, ...rest] = advice.lines;
   return [`${advice.wind.charAt(0).toUpperCase()}${advice.wind.slice(1)}. ${first}`, ...rest];
+}
+
+// The clothes for weather that is already worked out, such as the hour picked on the page Weer en kleding.
+export function clothingForWeather(w: SessionWeather, template: SessionTemplate, durationMinutes: number, adjustC?: number): ClothingAdvice | undefined {
+  const kind = clothingKind(template);
+  return kind ? clothingFromWeather(w, kind, durationMinutes, { heatSession: isHeatSession(template), adjustC }) : undefined;
 }
 
 function clothingFromWeather(w: SessionWeather, kind: ClothingKind, minutes: number, opts: { heatSession?: boolean; adjustC?: number } = {}): ClothingAdvice {

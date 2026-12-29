@@ -53,3 +53,12 @@ export function WearIcon({ item, size = 22 }: { item: WearItem; size?: number })
     </svg>
   );
 }
+
+// Something that lights up in a headlight: a vest with two bands.
+export function ReflectiveIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+      <Shape d="M8.5 3.5v3.8L6.5 10v10.5h11V10l-2-2.7V3.5a3.5 3.5 0 0 1-7 0Z"><path d="M6.5 13.5h11M6.5 16.5h11" /></Shape>
+    </svg>
+  );
+}
