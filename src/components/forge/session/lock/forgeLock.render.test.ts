@@ -22,6 +22,7 @@ const template: SessionTemplate = {
 const phone = { above: vi.fn(), unlock: vi.fn(), show: vi.fn(), hide: vi.fn() };
 let lock: (on: boolean) => void = () => undefined;
 let stopped = 0;
+let aside = 0;
 vi.mock('../../../../integrations/forgeLock', () => ({ forgeLock: () => phone }));
 
 let settings: Record<string, unknown>;
@@ -32,6 +33,8 @@ vi.mock('../../../../state/AppDataContext', () => ({
     leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
   }),
 }));
+let mayClose: (() => boolean) | undefined;
+vi.mock('../../../../utils/useBackToClose', () => ({ useBackToClose: (_on: boolean, _close: () => void, canClose?: () => boolean) => { if (canClose) mayClose = canClose; } }));
 const awake = vi.fn();
 vi.mock('../useWakeLock', () => ({ useWakeLock: (on: boolean) => awake(on) }));
 
@@ -50,7 +53,8 @@ beforeEach(() => {
   localStorage.clear();
   settings = { strengthModel: { learnStands: false }, forgeLayout: 'lijst' };
   stopped = 0;
-  phone.above.mockReset().mockImplementation((tell: (on: boolean) => void) => { lock = (on) => act(() => tell(on)); return () => { stopped += 1; }; });
+  aside = 0;
+  phone.above.mockReset().mockImplementation((tell: (on: boolean) => void) => { lock = (on) => act(() => tell(on)); return { stop: () => { stopped += 1; }, aside: () => { aside += 1; } }; });
   phone.unlock.mockReset().mockResolvedValue(false);
   phone.show.mockReset();
   phone.hide.mockReset();
@@ -116,12 +120,97 @@ describe('Forge above the lock screen', () => {
     await wait();
     lock(true);
     await toWork();
-    const reps = () => within(above().getByRole('group', { name: 'herhalingen' })).getByText(/^\d+$/).textContent;
+    const reps = () => above().getByRole('spinbutton', { name: 'herhalingen' }).getAttribute('aria-valuenow');
     const before = Number(reps());
     await press('Meer herhalingen');
     await press('Meer herhalingen');
     await press('Minder herhalingen');
     expect(Number(reps())).toBe(before + 1);
+  });
+  it('ticks a set with the number on the wheel, also when it was not settled yet', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const reps = () => Number(above().getByRole('spinbutton', { name: 'herhalingen' }).getAttribute('aria-valuenow'));
+    const before = reps();
+    await press('Meer herhalingen', 20);
+    expect(reps()).toBe(before);
+    await press('Set gedaan', 2000);
+    const rows = Object.values(localStorage).flatMap((v) => { try { return JSON.parse(v).exercises ?? JSON.parse(v).workout ?? []; } catch { return []; } }).flatMap((e: { rows?: { kind: string; done: boolean; reps?: number }[] }) => e.rows ?? []);
+    expect(rows.filter((r) => r.kind === 'work' && r.done).map((r) => r.reps)).toEqual([before + 1]);
+  });
+  it('starts a rest at its own length and never above it', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await wait(430);
+    await press('Set gedaan', 0);
+    const [left, total] = above().getByRole('timer').textContent!.split('rust van ');
+    expect(left).toBe(total);
+  });
+  it('steps once for a tap, goes on while held, and not at all for a swipe that begins on plus', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const wheel = () => above().getByRole('spinbutton', { name: 'herhalingen' });
+    const reps = () => Number(wheel().getAttribute('aria-valuenow'));
+    const more = () => above().getByRole('button', { name: 'Meer herhalingen' });
+    const before = reps();
+    fireEvent.pointerDown(more(), { clientX: 10, clientY: 100 });
+    fireEvent.pointerMove(more(), { clientX: 10, clientY: 70 });
+    fireEvent.pointerUp(more());
+    await wait(900);
+    expect(reps()).toBe(before);
+    fireEvent.pointerDown(more(), { clientX: 10, clientY: 100 });
+    fireEvent.pointerUp(more());
+    fireEvent.click(more());
+    await wait(900);
+    expect(reps()).toBe(before + 1);
+    fireEvent.pointerDown(more(), { clientX: 10, clientY: 100 });
+    await wait(120 + 400 + 2 * 110 + 20);
+    fireEvent.pointerUp(more());
+    await wait(900);
+    expect(reps()).toBe(before + 5);
+  });
+  it('counts on after a rest until your next set', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await wait(430);
+    await press('Set gedaan', 0);
+    const total = above().getByRole('timer').textContent!.split('rust van ')[1].split(':').map(Number);
+    await wait((total[0] * 60 + total[1] + 12) * 1000);
+    expect(above().getByRole('timer', { name: 'Rust voorbij' }).textContent).toBe('+0:12over tijd');
+    expect(phone.show.mock.lastCall![0].rest).toMatchObject({ over: 'Rust voorbij' });
+    await press('Set gedaan', 700);
+    expect(above().queryByRole('timer', { name: 'Rust voorbij' })).toBeNull();
+    await press('Overslaan');
+    expect(above().queryByRole('timer')).toBeNull();
+  });
+  it('gives way to the lock screen of the phone on back, after closing the sheet', async () => {
+    open();
+    await wait();
+    lock(true);
+    await press('Je hele training tonen');
+    act(() => { expect(mayClose!()).toBe(false); });
+    await wait(700);
+    expect([aside, above().queryByRole('button', { name: 'Je training inklappen' })]).toEqual([0, null]);
+    act(() => { expect(mayClose!()).toBe(false); });
+    await wait(700);
+    expect(aside).toBe(1);
+  });
+  it('shows only the notification when you choose that', async () => {
+    settings = { ...settings, forgeOnLock: 'notice' };
+    open();
+    await wait();
+    fireEvent.click(screen.getAllByLabelText('Set 1 gedaan')[0]);
+    await wait(700);
+    expect(phone.show).toHaveBeenCalled();
+    expect(phone.above).not.toHaveBeenCalled();
   });
   it('makes another exercise the large one from the list', async () => {
     open();

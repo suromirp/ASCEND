@@ -26,14 +26,14 @@ describe('the set on the lock screen', () => {
     expect(lockSet(ticked(training(), ['w', 'a1', 'a2', 'b1', 'b2', 'c1']), undefined)).toBeUndefined();
   });
   it('shows what the set needs: help of a machine, seconds, or only reps', () => {
-    expect(lockFields(set(row('r')))).toEqual([{ field: 'weightKg', what: 'kg', value: '60' }, { field: 'reps', what: 'herhalingen', value: '7' }]);
+    expect(lockFields(set(row('r')))).toEqual([{ field: 'weightKg', what: 'kg', value: 60 }, { field: 'reps', what: 'herhalingen', value: 7 }]);
     const helped = set(row('r', { weightKg: -25 }), 'assisted-pull-up');
-    expect(lockFields(helped)[0]).toMatchObject({ what: 'kg hulp', value: '25' });
+    expect(lockFields(helped)[0]).toMatchObject({ what: 'kg hulp', value: -25 });
     expect(soonText(helped)).toBe('25 kg hulp × 7 met 2 over');
     const hold = set(row('r', { target: { repsLow: 1, repsHigh: 1, holdSec: 20 }, weightKg: undefined, reps: undefined, seconds: 25 }), 'l-sit', { hold: true });
-    expect(lockFields(hold)).toEqual([{ field: 'seconds', what: 'seconden', value: '25' }]);
+    expect(lockFields(hold)).toEqual([{ field: 'seconds', what: 'seconden', value: 25 }]);
     const plank = set(row('r', { target: { repsLow: 45, repsHigh: 45, timedSec: 45 }, weightKg: undefined, reps: undefined }), 'plank', { timed: true });
-    expect(lockFields(plank)).toEqual([{ field: 'seconds', what: 'seconden', value: '45', fixed: true }]);
+    expect(lockFields(plank)).toEqual([{ field: 'seconds', what: 'seconden', value: 45, fixed: true }]);
     expect(lockFields(set(row('r', { target: { repsLow: 8, repsHigh: 10 }, weightKg: undefined }), 'push-up')).map((f) => f.field)).toEqual(['reps']);
     expect(lockFields(set(row('r', { target: { repsLow: 8, repsHigh: 10 }, weightKg: undefined })))[0]).toEqual({ field: 'weightKg', what: 'kg', value: undefined });
   });
@@ -81,7 +81,7 @@ describe('the live notification', () => {
     const parts = [{ done: 1, total: 2 }, { done: 0, total: 2 }, { done: 0, total: 1 }];
     const text = 'Set 2 van 2 · 60 kg × 7';
     expect(lockNotice(w, undefined, undefined)).toEqual({ title: 'bench', text, chip: '2/2', parts });
-    expect(lockNotice(w, undefined, 5000)).toEqual({ title: 'bench', text, chip: '2/2', parts, rest: { endsAt: 5000, title: 'Rust' } });
+    expect(lockNotice(w, undefined, 5000)).toEqual({ title: 'bench', text, chip: '2/2', parts, rest: { endsAt: 5000, title: 'Rust', over: 'Rust voorbij' } });
   });
   it('says so when all sets are done', () => {
     expect(lockNotice(ticked(training(), ['w', 'a1', 'a2', 'b1', 'b2', 'c1']), undefined, 5000)).toMatchObject({ title: 'Al je sets zijn gedaan', text: 'Open ASCEND om af te ronden.' });

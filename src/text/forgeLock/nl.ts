@@ -2,8 +2,7 @@
 
 export const nl = {
   screen: 'Forge op je vergrendelscherm',
-  locked: 'Op slot',
-  unlock: 'Op slot, tik om te ontgrendelen',
+  unlock: 'Open ASCEND',
   count: (done: number, total: number) => `${done} van ${total}`,
   set: (n: number, of: number) => `Set ${n} van ${of}`,
   warmup: (n: number, of: number) => (of > 1 ? `Warming-up ${n} van ${of}` : 'Warming-up'),
@@ -26,6 +25,8 @@ export const nl = {
   kgHelp: (kg: string) => `${kg} hulp`,
   done: 'Set gedaan',
   rest: 'Rust',
+  restOver: 'Rust voorbij',
+  overTime: 'over tijd',
   restOf: (time: string) => `rust van ${time}`,
   shorter: '15 seconden korter',
   longer: '30 seconden langer',
@@ -59,8 +60,17 @@ export const nl = {
     free: 'een set afvinken, kilo en herhalingen aanpassen, je rust en een andere oefening kiezen.',
     codeHead: 'Met je code',
     code: 'je training afronden, een oefening wisselen en de rest van ASCEND.',
+    line: 'Wat je tijdens Forge ziet als je telefoon op slot is.',
+    screen: 'Eigen scherm en melding',
+    screenShort: 'Scherm',
+    screenNote: 'Je vinkt je sets af zonder je code. Dit scherm ligt over je hele vergrendelscherm.',
+    onlyNotice: 'Alleen de melding',
+    onlyNoticeShort: 'Melding',
+    onlyNoticeNote: 'Je ziet je set en je rust in een melding op je gewone vergrendelscherm.',
     offHead: 'Uit',
-    off: 'je training blijft achter het slot en er komt geen melding van je set.',
+    offNote: 'Je training blijft achter het slot, zonder melding.',
+    barHead: 'Now Bar van Samsung',
+    bar: 'kies Alleen de melding. Zie je je set dan nog niet in de Now Bar, zet dan bij Ontwikkelaarsopties Live meldingen voor alle apps aan.',
   },
 };
 

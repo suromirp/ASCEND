@@ -31,6 +31,7 @@ import { ClothingSheet, NoticeInfoSheet, PlaceSheet } from './TodaySheets';
 import { PermissionAskButton } from './PermissionSheets';
 import { notificationPort } from '../../../integrations/notifications';
 import { noticesNeed, resolveDeviceNotices } from '../../../engine/core/deviceNotices';
+import { lockShows, storedLockShows } from '../../../engine/settings/forgeLockSetting';
 import { forgeLockText } from '../../../text/forgeLock';
 import { creatineText } from '../../../text/creatine';
 import { settingsText } from '../../../text/settings';
@@ -129,13 +130,14 @@ export function TodayGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="ochtendmelding-tijd" title="Tijd van de ochtendvraag" facts={facts} onClick={() => setInner('ochtendmelding-tijd')} />
           <SummaryRow id="ochtendmelding-weer" title="Weer in de ochtendvraag" facts={facts} onChange={(on) => void updateSettings({ morningNotice: { ...settings.morningNotice, weather: on } })} />
           <SummaryRow id="rust-melding" title="Einde van de rust" facts={facts} onChange={(on) => void updateSettings({ restNotice: on })} />
-          <SummaryRow id="training-op-slot" title={forgeLockText.setting.title} facts={facts} onChange={(on) => void updateSettings({ forgeOnLock: on })} />
+          <SummaryRow id="training-op-slot" title={forgeLockText.setting.title} facts={facts} onClick={() => setInner('training-op-slot')} />
           <SummaryRow id="weekmelding" title="Weekmelding op zondag" facts={facts} onChange={(on) => void updateSettings({ weekNotice: on })} />
           <SummaryRow id="weekmelding-tijd" title="Tijd van de weekmelding" facts={facts} onClick={() => setInner('weekmelding-tijd')} />
           <SummaryRow id="avond-melding" title="Melding de avond ervoor" facts={facts} onChange={(on) => void updateSettings({ eveningNotice: on })} />
           <SummaryRow id="creatine" title={creatineText.title} facts={facts} onClick={() => setInner('creatine')} />
         </BundleSheet>
       )}
+      {inner === 'training-op-slot' && <ChoiceFromDef def={CHOICES.trainingOpSlot} value={lockShows(settings.forgeOnLock)} onPick={(v) => void updateSettings({ forgeOnLock: storedLockShows(v) })} onClose={closeInner} />}
       {(inner === 'creatine' || inner === 'creatine-tijd') && (
         <ChoiceFromDef
           def={CHOICES.creatine}

@@ -51,6 +51,8 @@ import { useRestNotice } from '../useRestNotice';
 import { resolveDeviceNotices } from '../../../../engine/core/deviceNotices';
 import { moreRest, type Rest } from '../forgeWorkoutHelpers';
 import { ForgeLock } from '../lock/ForgeLock';
+import { lockShows } from '../../../../engine/settings/forgeLockSetting';
+import { stepsAround } from '../../../../engine/forge/session/forgeSteps';
 import { ExerciseBlock } from '../exerciseBlock/ExerciseBlock';
 import { OtherSessionRunning } from '../OtherSessionRunning';
 import { columnOfDraft, poundLine } from '../forgeDraft';
@@ -446,7 +448,8 @@ function ForgeWorkoutInner({
       </div>
 
       <ForgeLock
-        on={settings.forgeOnLock !== false && !readOnly && !paused && !sh.finishing}
+        shows={lockShows(settings.forgeOnLock)}
+        on={!readOnly && !paused && !sh.finishing}
         locked={locked}
         onLocked={setLocked}
         title={template.name}
@@ -459,6 +462,8 @@ function ForgeWorkoutInner({
         asks={strength.quickRir}
         restAuto={strength.restAuto}
         onTick={tick}
+        around={(at, field, value) => stepsAround(at.ex, field, value, strength)}
+        onSet={dockApi.changeField}
         onStep={dockApi.stepField}
         onLeft={answerLeft}
         onChoose={(at) => { setActiveRef(at); goToRow(workout, at); }}

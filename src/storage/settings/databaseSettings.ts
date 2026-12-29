@@ -1,5 +1,6 @@
 // The settings (AppSettings) with their defaults, and whether today's stretches are ticked off.
 
+import type { StoredLockShows } from '../../engine/settings/forgeLockSetting';
 import type { Language } from '../../text/language';
 import type { AboveMission } from '../../engine/today/todayCards';
 import { archiveLegAnswers } from '../../engine/body/legIndexLearning';
@@ -112,8 +113,8 @@ export interface AppSettings extends PlanningSettings, BodySettings, RunningSett
   weekNotice?: boolean;
   weekNoticeTime?: string;
   // Forge above the lock screen of the phone, and its live notification (engine/forge/session/lockScreen.ts). Only in
-  // the Android app. Absent = on.
-  forgeOnLock?: boolean;
+  // the Android app. 'notice' is only the notification (engine/settings/forgeLockSetting.ts). Absent = both.
+  forgeOnLock?: StoredLockShows;
   // The creatine reminder (engine/core/creatine.ts). Absent = off, at 08:00.
   creatineReminder?: 'off' | 'daily' | 'training';
   creatineTime?: string;

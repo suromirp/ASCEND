@@ -1,11 +1,11 @@
 // The screen above the lock: your set with large numbers, then your rest with "Hoeveel had je over?", and at the
 // bottom the edge of your whole training. Without the code of the phone you can do your sets; everything else asks.
 
-import { useEffect, useRef, useState, type Dispatch, type MouseEvent, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type MouseEvent, type SetStateAction, type SyntheticEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { exerciseShares, justDone, lockSet, openRowOf, setTitle, shownNumber, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
-import type { FieldRef, RowRef } from '../../../../engine/forge/session/forgeInput';
+import type { FieldName, FieldRef, RowRef } from '../../../../engine/forge/session/forgeInput';
 import type { Pause } from '../../../../engine/forge/session/forgeSession';
-import { formatClock } from '../../../../engine/forge/session/forgeWorkout/workoutRest';
 import { progress, type WorkoutExercise } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import { partnerOf } from '../../../../engine/forge/session/superset';
 import { forgeLockText } from '../../../../text/forgeLock';
@@ -17,9 +17,10 @@ import { PrimaryButton } from '../../../core/ui';
 import { ForgeStrip } from '../ForgeStrip';
 import { ElapsedClock } from '../ForgeTimers';
 import { moreRest, type Rest } from '../forgeWorkoutHelpers';
-import { useNow } from '../useNow';
-import { ArtBox, LeftAsk, LockTiles, RestButtons, RestRing } from './LockParts';
+import { useStillToCome } from '../useNow';
+import { ArtBox, LeftAsk, LockTiles, RestButtons, RestClock, RestRing, OverTime } from './LockParts';
 import { LockTraining } from './LockTraining';
+import type { Unsaid } from './LockWheel';
 
 const DOUBLE_TAP_MS = 600;
 
@@ -36,22 +37,31 @@ export interface ForgeLockScreenProps {
   /** The rest starts by itself after a set. */
   restAuto: boolean;
   onTick: (slot: string, rowId: string) => void;
+  /** The numbers less and more reach from a number. */
+  around: (at: LockSet, field: FieldName, value: number) => number[];
+  onSet: (at: FieldRef, value: number) => void;
   onStep: (at: FieldRef, direction: 1 | -1, shown: number | undefined) => void;
   onLeft: (slot: string, rowId: string, left: number) => void;
   onChoose: (at: RowRef) => void;
   onFinish: () => void;
   /** Asks for the code of the phone; false when you do not give it. */
   unlock: () => Promise<boolean>;
+  /** When your last rest ran out, as long as you have not gone on. */
+  restOver: number | undefined;
+  /** Shows the lock screen of the phone itself. */
+  aside: () => void;
 }
 
-export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, onStep, onLeft, onChoose, onFinish, unlock }: ForgeLockScreenProps) {
+export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, around, onSet, onStep, onLeft, onChoose, onFinish, unlock, restOver, aside }: ForgeLockScreenProps) {
   const [open, setOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const tickedAt = useRef(-Infinity);
-  const now = useNow(500);
-  // Back never leaves the training here: behind it stands the rest of the app, and that asks for the code.
+  const unsaid = useRef<Unsaid>(new Map());
+  // Back closes the sheet, and then gives way to the lock screen of the phone. The layer stays, because this screen is
+  // back as soon as the phone locks again.
   useBackToClose(true, () => undefined, () => {
-    setOpen(false);
+    if (open) setOpen(false);
+    else aside();
     return false;
   });
 
@@ -74,13 +84,15 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
     if (performance.now() - tickedAt.current < DOUBLE_TAP_MS) e.stopPropagation();
   };
 
+  // A wheel that still rolls says its number first, so that a set is ticked with what you see.
+  const sayFirst = (e: SyntheticEvent) => flushSync(() => unsaid.current.forEach((say, wheel) => { if (!wheel.contains(e.target as Node)) say(); }));
+
   const { done, total } = progress(workout);
   const set = lockSet(workout, activeRef);
   const last = asks ? justDone(workout) : undefined;
-  const resting = rest !== undefined && rest.endsAt > now ? rest : undefined;
+  const resting = useStillToCome(rest?.endsAt) ? rest : undefined;
   // Without a rest the question still needs a place: with the rest clock off, in a superset, and after your last set.
   const askNow = last && (resting || !set || !restAuto || partnerOf(workout, last.ex)) ? last : undefined;
-  const left = resting ? Math.ceil((resting.endsAt - now) / 1000) : 0;
   const add = (seconds: number) => setRest((r) => r && moreRest(r, seconds));
   const buttons = <RestButtons small={open} onAdd={add} onSkip={() => setRest(undefined)} />;
 
@@ -95,7 +107,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
   const ask = askNow && <LeftAsk row={askNow.row} onPick={(n) => onLeft(askNow.ex.slot, askNow.row.id, n)} />;
   return (
     <Portal>
-      <div ref={frame} tabIndex={-1} role="dialog" aria-modal="true" aria-label={forgeLockText.screen} data-testid="forge-lock" className="fixed inset-0 z-[95] select-none overflow-hidden outline-none" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>
+      <div ref={frame} tabIndex={-1} role="dialog" aria-modal="true" aria-label={forgeLockText.screen} data-testid="forge-lock" onPointerDownCapture={sayFirst} onClickCapture={sayFirst} className="fixed inset-0 z-[95] select-none overflow-hidden outline-none" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>
         <div className="mx-auto flex h-full max-w-md flex-col" style={{ paddingTop: 'calc(var(--edge-top) + 8px)' }}>
           <header className="px-5" data-lock-head>
             <div className="flex items-center justify-between gap-3">
@@ -103,8 +115,8 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
                 <p className="truncate">{title}</p>
                 <p className="tabular-nums"><ElapsedClock startedAt={startedAt} pauses={pauses} /> · {forgeLockText.count(done, total)}</p>
               </div>
-              <button type="button" onClick={() => void unlock()} aria-label={forgeLockText.unlock} className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold" style={{ color: 'var(--color-ink-dim)' }}>
-                <Icon name="slot" size={18} />{forgeLockText.locked}
+              <button type="button" onClick={() => void unlock()} className="flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-sm font-semibold active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
+                <Icon name="slot" size={18} />{forgeLockText.unlock}
               </button>
             </div>
             <div className="mt-2 flex gap-1" aria-hidden="true">
@@ -118,7 +130,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
 
           {open && resting ? (
             <div className="mx-5 mt-3 flex min-h-[68px] items-center justify-between gap-2 rounded-2xl border px-2.5" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
-              <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.rest}<span className="block text-2xl font-semibold leading-tight tabular-nums" style={{ color: 'var(--color-status)' }}>{formatClock(left)}</span></p>
+              <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.rest}<span className="block text-2xl font-semibold leading-tight tabular-nums" style={{ color: 'var(--color-status)' }}><RestClock endsAt={resting.endsAt} /></span></p>
               {buttons}
             </div>
           ) : (
@@ -130,16 +142,16 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
           <main key={resting ? 'rest' : 'set'} className="min-h-0 flex-1 overflow-y-auto px-5" inert={open} onClickCapture={stopDouble}>
             {resting ? (
               <>
-                <RestRing left={left} share={(resting.endsAt - now) / (resting.total * 1000)} total={resting.total} />
+                <RestRing rest={resting} />
                 {!open && buttons}
                 {ask}
                 {set && <Hero set={set} title={soonTitle(set)} sub={set.ex.slot === last?.ex.slot || !last ? soonText(set) : `${set.ex.name} · ${soonText(set)}`} />}
               </>
             ) : set ? (
               <>
-                <Hero set={set} title={set.ex.name} sub={setTitle(set)} />
-                <LockTiles set={set} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction, shownNumber(set, field)); }} />
-                <PrimaryButton className="mt-3 min-h-[68px] rounded-3xl text-xl" onClick={() => tick(set)}>{forgeLockText.done}</PrimaryButton>
+                <Hero set={set} title={set.ex.name} sub={setTitle(set)} over={restOver} />
+                <LockTiles set={set} unsaid={unsaid} around={(field, value) => around(set, field, value)} onSet={(field, value) => onSet({ slot: set.ex.slot, rowId: set.row.id, field }, value)} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction, shownNumber(set, field)); }} />
+                <PrimaryButton className="sticky bottom-1.5 mt-2.5 min-h-[68px] rounded-3xl text-xl" onClick={() => tick(set)}>{forgeLockText.done}</PrimaryButton>
                 {ask}
               </>
             ) : (
@@ -160,10 +172,10 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
   );
 }
 
-function Hero({ set, title, sub }: { set: LockSet; title: string; sub: string }) {
+function Hero({ set, title, sub, over }: { set: LockSet; title: string; sub: string; over?: number }) {
   return (
     <div className="mt-4 flex items-center gap-3.5">
-      <ArtBox exerciseId={set.ex.exerciseId} size={60} />
+      {over === undefined ? <ArtBox exerciseId={set.ex.exerciseId} size={60} /> : <OverTime endsAt={over} />}
       <div className="min-w-0">
         <h2 className="line-clamp-2 font-display text-[22px] leading-tight">{title}</h2>
         <p className="mt-0.5 text-[15px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{sub}</p>

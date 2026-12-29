@@ -9,23 +9,17 @@ import {
   makeLight,
   makeSnap,
   nextField,
-  repsBounds,
-  learnedWeightJump,
-  stepNumber,
   weightBounds,
-  weightStepFor,
-  REPS_STEP,
   type FieldName,
   type FieldRef,
   type RowRef,
 } from '../../../engine/forge/session/forgeInput';
 import { exerciseOf, type WorkoutExercise } from '../../../engine/forge/session/forgeWorkout/workoutRow';
-import { SECONDS_STEP, secondsBounds } from '../../../engine/forge/program/forgeLadder';
+import { stepFrom } from '../../../engine/forge/session/forgeSteps';
 import { reckonWeight, type ReckonContext } from '../../../engine/forge/session/forgeReckon';
 import { profileFor } from '../../../engine/forge/program/strengthWeights';
 import type { ForgeCause } from '../../../engine/forge/session/forgeLog/forgeLogEvents';
 import type { ResolvedStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
-import { isAssisted } from './forgeWorkoutHelpers';
 
 interface DockDeps {
   workout: WorkoutExercise[];
@@ -113,41 +107,18 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
   }
 
   /**
-   * One step less or more, from the pad and from the lock screen (`lock/ForgeLock.tsx`). `shown` is the number that
-   * screen shows for an empty field; the pad starts an empty field at 0.
+   * One step less or more, from the pad and for an empty field on the lock screen (`lock/LockParts.tsx`). `shown` is
+   * where an empty field starts; for the pad that is 0.
    */
   function stepField(d: FieldRef, direction: 1 | -1, shown = 0): number {
     const ex = workout.find((e) => e.slot === d.slot);
     const row = ex?.rows.find((r) => r.id === d.rowId);
     if (!ex || !row) return 0;
-    // For a hold less and more go in fixed steps of seconds.
-    if (d.field === 'seconds') {
-      const next = stepNumber(row.seconds ?? shown, direction, SECONDS_STEP, secondsBounds.min, secondsBounds.max);
-      changeField(d, next);
-      return next;
-    }
-    const isWeight = d.field === 'weightKg';
-    const current = isWeight ? (row.weightKg ?? row.target.weightKg) : (row.reps ?? shown);
-    const step = isWeight ? weightStepFor(exerciseOf(ex), profileFor(strength.profile, ex.dumbbellTotal), current) : REPS_STEP;
-    // A machine with stops: less and more jump to the stop before and after.
-    if (isWeight && !isAssisted(ex)) {
-      const jump = learnedWeightJump(exerciseOf(ex), profileFor(strength.profile, ex.dumbbellTotal), current ?? 0, direction, strength.learnStands);
-      if (jump !== undefined) {
-        const bounded = Math.min(weightBounds(exerciseOf(ex)).max, Math.max(weightBounds(exerciseOf(ex)).min, jump));
-        changeField(d, bounded);
-        return bounded;
-      }
-    }
-    // The help of a machine: the pad works with the amount of help (more is more help), stored as a negative number.
-    if (isWeight && isAssisted(ex)) {
-      const help = stepNumber(Math.abs(current ?? 0), direction, step, 0, weightBounds(undefined).max);
-      changeField(d, -help);
-      return help;
-    }
-    const bounds = isWeight ? weightBounds(exerciseOf(ex)) : repsBounds;
-    const next = stepNumber(current, direction, step, bounds.min, bounds.max);
+    const current = d.field === 'seconds' ? (row.seconds ?? shown) : d.field === 'reps' ? (row.reps ?? shown) : (row.weightKg ?? row.target.weightKg);
+    const next = stepFrom(ex, d.field, current, direction, strength);
     changeField(d, next);
-    return next;
+    // The pad works with the amount of help, which is stored as a negative number.
+    return Math.abs(next);
   }
 
   const changeValue = (v: number | undefined) => dock && changeField(dock, v);
@@ -166,7 +137,7 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
     setActiveRef({ slot: n.slot, rowId: n.rowId });
   }
 
-  return { dock, dockTaps, dockEpoch, selected, setSelected, dockH, platesOn, setPlatesOn, onDockClosing, onDockHeight, closeDock, closeDockIfCurrent, openField, changeValue, stepDock, stepField, goNext };
+  return { dock, dockTaps, dockEpoch, selected, setSelected, dockH, platesOn, setPlatesOn, onDockClosing, onDockHeight, closeDock, closeDockIfCurrent, openField, changeField, changeValue, stepDock, stepField, goNext };
 }
 
 export type ForgeDockApi = ReturnType<typeof useForgeDock>;
