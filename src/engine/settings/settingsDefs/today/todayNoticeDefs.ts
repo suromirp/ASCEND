@@ -27,7 +27,7 @@ export const TODAY_NOTICE_CHOICES = {
     help: 'training-op-slot',
     options: [
       { value: 'screen', label: forgeLockText.setting.screen, note: forgeLockText.setting.screenNote, short: forgeLockText.setting.screenShort },
-      { value: 'notice', label: forgeLockText.setting.onlyNotice, note: forgeLockText.setting.onlyNoticeNote, short: forgeLockText.setting.onlyNotice },
+      { value: 'notice', label: forgeLockText.setting.onlyNotice, note: forgeLockText.setting.onlyNoticeNote, short: forgeLockText.setting.onlyNoticeShort },
       { value: 'off', label: forgeLockText.setting.offHead, note: forgeLockText.setting.offNote, short: forgeLockText.setting.offHead },
     ],
   }),

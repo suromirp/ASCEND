@@ -30,7 +30,7 @@ const secondsTo = (endsAt: number) => Math.max(0, Math.ceil((endsAt - clock()) /
 
 /** Whether this moment still has to come. Draws again only when it comes. */
 export function useStillToCome(endsAt: number | undefined): boolean {
-  const [over, setOver] = useState<number>();
+  const [over, setOver] = useState(() => (endsAt !== undefined && endsAt <= clock() ? endsAt : undefined));
   useEffect(() => {
     if (endsAt === undefined) return;
     let id: number | undefined;

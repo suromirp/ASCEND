@@ -146,6 +146,31 @@ describe('Forge above the lock screen', () => {
     const [left, total] = above().getByRole('timer').textContent!.split('rust van ');
     expect(left).toBe(total);
   });
+  it('steps once for a tap, goes on while held, and not at all for a swipe that begins on plus', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const wheel = () => above().getByRole('spinbutton', { name: 'herhalingen' });
+    const reps = () => Number(wheel().getAttribute('aria-valuenow'));
+    const more = () => above().getByRole('button', { name: 'Meer herhalingen' });
+    const before = reps();
+    fireEvent.pointerDown(more(), { clientX: 10, clientY: 100 });
+    fireEvent.pointerMove(more(), { clientX: 10, clientY: 70 });
+    fireEvent.pointerUp(more());
+    await wait(900);
+    expect(reps()).toBe(before);
+    fireEvent.pointerDown(more(), { clientX: 10, clientY: 100 });
+    fireEvent.pointerUp(more());
+    fireEvent.click(more());
+    await wait(900);
+    expect(reps()).toBe(before + 1);
+    fireEvent.pointerDown(more(), { clientX: 10, clientY: 100 });
+    await wait(80 + 400 + 2 * 110 + 20);
+    fireEvent.pointerUp(more());
+    await wait(900);
+    expect(reps()).toBe(before + 5);
+  });
   it('shows only the notification when you choose that', async () => {
     settings = { ...settings, forgeOnLock: 'notice' };
     open();

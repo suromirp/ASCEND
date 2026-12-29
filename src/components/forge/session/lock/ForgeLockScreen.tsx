@@ -145,7 +145,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
               <>
                 <Hero set={set} title={set.ex.name} sub={setTitle(set)} />
                 <LockTiles set={set} unsaid={unsaid} around={(field, value) => around(set, field, value)} onSet={(field, value) => onSet({ slot: set.ex.slot, rowId: set.row.id, field }, value)} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction, shownNumber(set, field)); }} />
-                <PrimaryButton className="mt-3 min-h-[68px] rounded-3xl text-xl" onClick={() => tick(set)}>{forgeLockText.done}</PrimaryButton>
+                <PrimaryButton className="sticky bottom-1.5 mt-2.5 min-h-[68px] rounded-3xl text-xl" onClick={() => tick(set)}>{forgeLockText.done}</PrimaryButton>
                 {ask}
               </>
             ) : (

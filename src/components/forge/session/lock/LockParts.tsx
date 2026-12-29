@@ -11,7 +11,8 @@ import { animateEl } from '../../../../utils/motion';
 import { ExerciseArtThumb } from '../../exercises/ExerciseArtButton';
 import { clock, type Rest } from '../forgeWorkoutHelpers';
 import { useSecondsLeft } from '../useNow';
-import { LockWheel, StepButton, type Unsaid } from './LockWheel';
+import { LockWheel, type Unsaid } from './LockWheel';
+import { standsStill } from './standsStill';
 
 const EDGE = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
 
@@ -31,23 +32,15 @@ export function LockTiles({ set, around, onSet, onStep, unsaid }: {
         {lockFields(set).map(({ field, what, value, fixed }) => (
           <div key={`${set.row.id}:${field}`} role="group" aria-label={what} className="min-w-0 flex-1 rounded-[20px] border px-2 pb-2.5 pt-3 text-center" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
             <p className="text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{what}</p>
-            {value !== undefined && !fixed ? (
-              <LockWheel what={what} value={value} around={(v) => around(field, v)} show={lockNumber} onSet={(v) => onSet(field, v)} unsaid={unsaid} />
+            {fixed && value !== undefined ? (
+              <p className="lock-tall flex items-center justify-center font-semibold leading-none tabular-nums">{lockNumber(value)}</p>
             ) : (
-              <>
-                <p className="lock-tall flex items-center justify-center text-[40px] font-semibold leading-none tabular-nums">{value === undefined ? <span className="text-lg" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.empty}</span> : lockNumber(value)}</p>
-                {!fixed && (
-                  <div className="mt-1 flex justify-between px-1.5">
-                    <StepButton icon="min" label={forgeLockText.less(what)} onStep={() => onStep(field, -1)} />
-                    <StepButton icon="plus" label={forgeLockText.more(what)} onStep={() => onStep(field, 1)} />
-                  </div>
-                )}
-              </>
+              <LockWheel what={what} value={value} around={(v) => around(field, v)} show={lockNumber} onSet={(v) => onSet(field, v)} onStep={(direction) => onStep(field, direction)} unsaid={unsaid} />
             )}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-center text-sm" style={{ color: 'var(--color-ink-dim)' }}>
+      <p className="mt-2.5 text-center text-sm" style={{ color: 'var(--color-ink-dim)' }}>
         {forgeLockText.goal} <b className="font-semibold" style={{ color: 'var(--color-ink)' }}>{goal.aim}</b>
         {goal.left && <> {forgeLockText.withLeft} <b className="font-semibold" style={{ color: 'var(--color-ink)' }}>{goal.left}</b></>}
       </p>
@@ -79,7 +72,7 @@ export function RestRing({ rest }: { rest: Rest }) {
   const moving = useRef<Animation | undefined>(undefined);
   // One single movement to the end time, without ticks.
   useEffect(() => {
-    const a = animateEl(ring.current, [{ strokeDashoffset: 0 }, { strokeDashoffset: ROUND }], { duration: total, easing: 'linear', fill: 'both' });
+    const a = standsStill() ? undefined : animateEl(ring.current, [{ strokeDashoffset: 0 }, { strokeDashoffset: ROUND }], { duration: total, easing: 'linear', fill: 'both' });
     moving.current = a;
     return () => a?.cancel();
   }, [total]);
@@ -104,7 +97,7 @@ export function RestRing({ rest }: { rest: Rest }) {
 }
 
 export function RestButtons({ small, onAdd, onSkip }: { small: boolean; onAdd: (seconds: number) => void; onSkip: () => void }) {
-  const look = `rounded-2xl border font-semibold tabular-nums active:opacity-70 ${small ? 'min-h-[44px] min-w-[44px] whitespace-nowrap px-1.5 text-sm' : 'min-h-[48px] text-base'}`;
+  const look = `rounded-2xl border font-semibold tabular-nums active:opacity-70 ${small ? 'min-h-[44px] min-w-[44px] whitespace-nowrap px-1.5 text-[14px]' : 'min-h-[48px] text-base'}`;
   return (
     <div className={small ? 'flex gap-1.5' : 'mt-3 grid grid-cols-[1fr_1fr_1.6fr] gap-2.5'}>
       <button type="button" onClick={() => onAdd(-15)} aria-label={forgeLockText.shorter} className={look} style={EDGE}>−15</button>
