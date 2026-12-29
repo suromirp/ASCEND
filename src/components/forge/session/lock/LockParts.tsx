@@ -51,10 +51,10 @@ export function ArtBox({ exerciseId, size }: { exerciseId: string; size: number 
 const RADIUS = 78;
 const ROUND = 2 * Math.PI * RADIUS;
 
-/** Ice blue, because a rest is a state and not something to tap. */
+/** Ice blue, because a rest is a state and not something to tap. The width in em grows with large letters of the phone. */
 export function RestRing({ left, share, total }: { left: number; share: number; total: number }) {
   return (
-    <div role="timer" aria-live="off" className="relative mx-auto mt-3 aspect-square" style={{ width: 'clamp(128px, 20.5vh, 168px)' }}>
+    <div role="timer" aria-live="off" className="relative mx-auto mt-3 aspect-square text-sm" style={{ width: 'max(clamp(128px, 20.5vh, 168px), 9.2em)' }}>
       <svg viewBox="0 0 168 168" className="h-full w-full -rotate-90" aria-hidden="true" fill="none" strokeWidth={11} strokeLinecap="round">
         <circle cx={84} cy={84} r={RADIUS} stroke="var(--color-track)" />
         <circle cx={84} cy={84} r={RADIUS} stroke="var(--color-status)" strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - Math.max(0, Math.min(1, share)))} />
