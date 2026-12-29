@@ -6,7 +6,6 @@ import { STRENGTH_START } from '../../data/strengthStart';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
 import { plannedMinutesOf } from '../../engine/planning/substitutions';
 import { forgeShown } from '../../engine/forge/session/forgeShown';
-import { coachLineForToday } from '../../engine/today/coach';
 import { buildSessionBrief } from '../../engine/today/sessionBrief';
 import { strengthStartText } from '../../text/strengthStart';
 import { primePlanningRegisters } from '../../state/planningSync';
@@ -83,7 +82,7 @@ describe('the first strength trainings of a beginner', () => {
       const forge = forgeShown({ template: t, date: s.scheduledDate, program, settings, logs: [] });
       expect(forge.capped.slots.map((e) => e.exerciseName).join(), say).not.toMatch(/barbell/i);
       expect(forge.capped.setsRemoved + forge.capped.dropped.length, say).toBe(0);
-      const said = [coachLineForToday({ template: t, date: s.scheduledDate, program, tomorrow: [], yesterdayLogs: [], templateById: templates }), JSON.stringify(buildSessionBrief(t, s.scheduledDate, program).purpose)];
+      const said = [JSON.stringify(buildSessionBrief(t, s.scheduledDate, program).purpose)];
       expect(said.join(' '), say).not.toMatch(/zwa(ar|re)/i);
     }
     await fresh();

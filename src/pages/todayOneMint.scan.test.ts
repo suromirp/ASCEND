@@ -77,11 +77,16 @@ describe('Vandaag: at most one filled mint button (rule 5)', () => {
 
   it('the mission card has one button per state: the filled buttons exclude each other', () => {
     const card = sources['../components/today/TodayMissionCard.tsx'];
-    // The three PrimaryButtons are in one view.button chain; "Verplaatsen" and "Niet fit?" are text buttons.
+    // The three PrimaryButtons are in one view.button chain; "Verplaatsen" and "Niet fit" are outlined buttons.
     expect(card).toMatch(/view\.button === 'elsewhere' \?[\s\S]*?view\.button === 'start' \?[\s\S]*?<PrimaryButton[\s\S]*?view\.button === 'briefing' \?[\s\S]*?<PrimaryButton[\s\S]*?\) : \([\s\S]*?<PrimaryButton/);
-    expect(card).toContain('<TextButton tone="dim" onClick={() => setShowMove(true)}>Verplaatsen</TextButton>');
-    expect(card).toContain('<NotFitLink plain />');
-    expect(card).not.toContain('<NotFitLink outlined');
+    expect(card).toContain('<MissionAction icon="verplaatst" onClick={() => setShowMove(true)}>{notFitText.move}</MissionAction>');
+    expect(card).toContain('<MissionAction icon="lichaam" onClick={() => setShowNotFit(true)}>{notFitText.button}</MissionAction>');
+    // The two are outlined and never a filled button: a fourth PrimaryButton would be a second mint.
+    const action = card.slice(card.indexOf('function MissionAction('), card.indexOf('export function TodayMissionCard'));
+    expect(action).toContain('border');
+    expect(action).not.toMatch(/PrimaryButton|bg-mint|bg-accent/);
+    expect(card.match(/<PrimaryButton/g)).toHaveLength(3);
+    expect(card).not.toContain('<NotFitLink');
   });
 
   it('the mission appears once, with the cards in their place around the mission', () => {

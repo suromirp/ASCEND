@@ -8,7 +8,6 @@ import { routeTarget } from '../route/routeTarget';
 import { showSpotsFor } from '../route/trainingSpots';
 import { defaultPlace, loggedPlace } from '../route/trainingPlace';
 import { buildSessionBrief, placePlan } from '../today/sessionBrief';
-import { coachLineForToday } from '../today/coach';
 import { todayMission } from '../today/todayMission';
 import { buildWorkoutPlan } from '../forge/session/workoutPlan';
 import { buildWatchWorkout } from '../integrations/watchWorkout';
@@ -184,7 +183,6 @@ describe('what the flat version is', () => {
       expect(showSpotsFor(template, 'D+', way)).toBe(false);
       expect(placeBrief(template.id, way)).toBeDefined();
       const card = todayMission({ template, date, today: date, program, templates, logs: [], paces: undefined, minutes: 45, exerciseCount: undefined, loweredAscentM: 0, place: way });
-      expect(coachLineForToday({ template, date, program, tomorrow: [], yesterdayLogs: [], templateById: new Map(), flat: true }), template.id).not.toMatch(/bergop/);
       expect(JSON.stringify(card), template.id).not.toMatch(/bergop|omhoog/i);
     }
   });

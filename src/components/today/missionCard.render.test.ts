@@ -99,12 +99,12 @@ describe('the mission card: one mint, the rest quiet', () => {
     ['een tocht', 'tpl_mountain_hike', {}],
     ['een testloop', 'tpl_test_run', {}],
   ] as const) {
-    it(`${name}: exactly one filled mint button, Verplaatsen and Niet fit? without mint rim`, () => {
+    it(`${name}: exactly one filled mint button, Verplaatsen and Niet fit without mint rim`, () => {
       const html = card(id, opts);
       expect(mint(html)).toBe(1);
       expect(outlinedMint(html)).toBe(0);
       expect(html).toContain('>Verplaatsen<');
-      expect(html).toContain('Niet fit?');
+      expect(html).toContain(">Niet fit<");
       // No mint word inside a sentence: the zone is in normal ink.
       expect(html).not.toContain('color:var(--color-progress)');
     });

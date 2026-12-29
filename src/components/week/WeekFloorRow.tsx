@@ -10,7 +10,7 @@ import { coachText } from '../../text/coach';
 
 const text = coachText.floor;
 
-/** The proposal, worked out once when it opens. Also behind "Niet fit?" on Vandaag. */
+/** The proposal, worked out once when it opens. Also behind "Niet fit" on Vandaag. */
 export function WeekFloorSheet({ plan, templates, onClose }: { plan: WeekFloorPlan; templates: SessionTemplate[]; onClose: () => void }) {
   const [advice] = useState(() => weekFloorAdvice(plan, templates));
   return <MergeProposalSheet advice={advice} eyebrow={text.eyebrow} failed={text.failed} notesTitle={text.whyTitle} onClose={onClose} />;
