@@ -22,7 +22,6 @@ const template: SessionTemplate = {
 const phone = { above: vi.fn(), unlock: vi.fn(), aside: vi.fn(), show: vi.fn(), hide: vi.fn() };
 let lock: (on: boolean) => void = () => undefined;
 let stopped = 0;
-let aside = 0;
 vi.mock('../../../../integrations/forgeLock', () => ({ forgeLock: () => phone }));
 
 let settings: Record<string, unknown>;

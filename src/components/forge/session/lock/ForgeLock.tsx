@@ -1,13 +1,13 @@
 // Forge on a locked phone: decides when its own screen covers everything and keeps the live notification right. Both
 // only exist in the Android app.
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { exerciseArt } from '../../../../data/exerciseArt';
 import { thumbFrame } from '../../../../engine/forge/exercises/exerciseArtThumb';
 import { lockNotice, lockSet } from '../../../../engine/forge/session/lockScreen';
 import { progress } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import type { LockShows } from '../../../../engine/settings/forgeLockSetting';
-import { forgeLock, type AboveLock } from '../../../../integrations/forgeLock';
+import { forgeLock } from '../../../../integrations/forgeLock';
 import { forgeLockText } from '../../../../text/forgeLock';
 import { loadedDrawing } from '../../../../utils/exerciseArtLoader';
 import { useRestOver } from '../useNow';
@@ -21,10 +21,9 @@ export function ForgeLock({ on: training, shows, locked, onLocked, ...props }: {
   const restOver = useRestOver(rest?.endsAt, progress(workout).done);
   useEffect(() => {
     if (!on) return;
-    const above = forgeLock()?.above(onLocked);
-    standing.current = above;
+    const stop = forgeLock()?.above(onLocked);
     return () => {
-      above?.stop();
+      stop?.();
       onLocked(false);
     };
   }, [on, onLocked]);
