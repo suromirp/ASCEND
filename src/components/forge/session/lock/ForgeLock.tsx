@@ -18,7 +18,6 @@ const PICTURE_PX = 192;
 export function ForgeLock({ on: training, shows, locked, onLocked, ...props }: { on: boolean; shows: LockShows; locked: boolean; onLocked: (locked: boolean) => void } & Omit<ForgeLockScreenProps, 'unlock' | 'restOver' | 'aside'>) {
   const { workout, activeRef, rest, startedAt } = props;
   const on = training && shows === 'screen';
-  const standing = useRef<AboveLock | undefined>(undefined);
   const restOver = useRestOver(rest?.endsAt, progress(workout).done);
   useEffect(() => {
     if (!on) return;
@@ -39,7 +38,7 @@ export function ForgeLock({ on: training, shows, locked, onLocked, ...props }: {
   }, [notice, exerciseId]);
   useEffect(() => (live ? () => forgeLock()?.hide() : undefined), [live]);
 
-  return on && locked ? <ForgeLockScreen {...props} unlock={async () => (await forgeLock()?.unlock()) ?? true} restOver={restOver} aside={() => standing.current?.aside()} /> : null;
+  return on && locked ? <ForgeLockScreen {...props} unlock={async () => (await forgeLock()?.unlock()) ?? true} restOver={restOver} aside={() => forgeLock()?.aside()} /> : null;
 }
 
 /** The drawing of the exercise as a small png, as base64. Undefined while it has not been loaded. */

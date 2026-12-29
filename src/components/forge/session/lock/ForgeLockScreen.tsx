@@ -113,9 +113,9 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
                 <p className="truncate">{title}</p>
-                <p className="tabular-nums"><ElapsedClock startedAt={startedAt} pauses={pauses} /> · {forgeLockText.count(done, total)}</p>
+                <p className="whitespace-nowrap tabular-nums"><ElapsedClock startedAt={startedAt} pauses={pauses} /> · {forgeLockText.count(done, total)}</p>
               </div>
-              <button type="button" onClick={() => void unlock()} className="flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-sm font-semibold active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
+              <button type="button" onClick={() => void unlock()} className="flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-[14px] font-semibold active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
                 <Icon name="slot" size={18} />{forgeLockText.unlock}
               </button>
             </div>

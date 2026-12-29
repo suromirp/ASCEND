@@ -40,6 +40,9 @@ public class ForgeLockPlugin extends Plugin {
     private final Runnable restOver = this::post;
     private final Runnable lookAgain = () -> { if (interactive() && !locked()) tell(false); };
     private boolean above;
+    // Back on the lock screen: the phone's own lock screen stands there until the next time you unlock.
+    private boolean gaveWay;
+    private final Runnable behindLock = () -> { if (gaveWay) stand(false); };
     private JSObject notice;
     private long goneAt;
     private boolean resting;
@@ -51,6 +54,7 @@ public class ForgeLockPlugin extends Plugin {
             // out of sight; when it did not lock after all, the screen going on says so.
             // Just after the code Android can still call the phone locked, so then its word counts, not the question.
             String what = intent.getAction();
+            if (Intent.ACTION_USER_PRESENT.equals(what)) standAgain();
             tell(Intent.ACTION_SCREEN_OFF.equals(what) || (!(Intent.ACTION_USER_PRESENT.equals(what) && interactive()) && locked()));
             // The timer below stands still while the phone sleeps. Only then: a notification you swiped away stays away.
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) && resting && restLeft() <= 0) post();
@@ -67,12 +71,17 @@ public class ForgeLockPlugin extends Plugin {
         ContextCompat.registerReceiver(getContext(), phone, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
-    @Override protected void handleOnResume() { tell(locked()); }
+    @Override
+    protected void handleOnResume() {
+        if (!locked()) standAgain();
+        tell(locked());
+    }
 
     @Override
     protected void handleOnDestroy() {
         getContext().unregisterReceiver(phone);
         main.removeCallbacks(lookAgain);
+        main.removeCallbacks(behindLock);
         clear();
     }
 
@@ -101,9 +110,31 @@ public class ForgeLockPlugin extends Plugin {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
             // Also when it already was on: a fresh page starts behind the lock (MainActivity).
-            if ((on || above) && getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(MainActivity.FORGE, on);
+            if (on || above) stand(on);
             above = on;
+            gaveWay = false;
             call.resolve(state(locked()));
+        });
+    }
+
+    private void stand(boolean on) { if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(MainActivity.FORGE, on); }
+
+    private void standAgain() {
+        if (gaveWay && above) stand(true);
+        gaveWay = false;
+    }
+
+    /** Shows the lock screen of the phone itself. */
+    @PluginMethod
+    public void aside(PluginCall call) {
+        main.post(() -> {
+            if (above && locked()) {
+                gaveWay = true;
+                // First out of sight and only then behind the lock: the other way round Android leaves it standing.
+                getActivity().moveTaskToBack(true);
+                main.postDelayed(behindLock, 400);
+            }
+            call.resolve();
         });
     }
 
@@ -131,6 +162,7 @@ public class ForgeLockPlugin extends Plugin {
     /** A fresh page starts without a training on the screen. */
     void pageStarted() {
         above = false;
+        gaveWay = false;
         clear();
     }
 

@@ -14,6 +14,7 @@ type ForgeLockNotice = LockNotice & {
 interface ForgeLockPlugin {
   overLock(options: { on: boolean }): Promise<{ locked: boolean }>;
   unlock(): Promise<{ unlocked: boolean }>;
+  aside(): Promise<void>;
   show(notice: ForgeLockNotice): Promise<void>;
   hide(): Promise<void>;
   addListener(event: 'locked', listener: (state: { locked: boolean }) => void): Promise<{ remove(): Promise<void> }>;
@@ -30,6 +31,8 @@ export interface ForgeLock {
   above(onLocked: (locked: boolean) => void): AboveLock;
   /** Asks for the code. False when you do not give it. */
   unlock(): Promise<boolean>;
+  /** Gives way to the lock screen of the phone, until it is unlocked. An older app stays where it is. */
+  aside(): void;
   show(notice: ForgeLockNotice): void;
   hide(): void;
 }
@@ -68,6 +71,7 @@ export function forgeLock(): ForgeLock | null {
       };
     },
     unlock: () => native.unlock().then((answer) => answer.unlocked, () => false),
+    aside: () => void native.aside().catch(quiet),
     show: (notice) => void native.show(notice).catch(quiet),
     hide: () => void native.hide().catch(quiet),
   };

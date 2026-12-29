@@ -19,7 +19,7 @@ const template: SessionTemplate = {
   ],
 };
 
-const phone = { above: vi.fn(), unlock: vi.fn(), show: vi.fn(), hide: vi.fn() };
+const phone = { above: vi.fn(), unlock: vi.fn(), aside: vi.fn(), show: vi.fn(), hide: vi.fn() };
 let lock: (on: boolean) => void = () => undefined;
 let stopped = 0;
 let aside = 0;
@@ -53,8 +53,8 @@ beforeEach(() => {
   localStorage.clear();
   settings = { strengthModel: { learnStands: false }, forgeLayout: 'lijst' };
   stopped = 0;
-  aside = 0;
-  phone.above.mockReset().mockImplementation((tell: (on: boolean) => void) => { lock = (on) => act(() => tell(on)); return { stop: () => { stopped += 1; }, aside: () => { aside += 1; } }; });
+  phone.aside.mockReset();
+  phone.above.mockReset().mockImplementation((tell: (on: boolean) => void) => { lock = (on) => act(() => tell(on)); return () => { stopped += 1; }; });
   phone.unlock.mockReset().mockResolvedValue(false);
   phone.show.mockReset();
   phone.hide.mockReset();
@@ -198,10 +198,10 @@ describe('Forge above the lock screen', () => {
     await press('Je hele training tonen');
     act(() => { expect(mayClose!()).toBe(false); });
     await wait(700);
-    expect([aside, above().queryByRole('button', { name: 'Je training inklappen' })]).toEqual([0, null]);
+    expect([phone.aside.mock.calls.length, above().queryByRole('button', { name: 'Je training inklappen' })]).toEqual([0, null]);
     act(() => { expect(mayClose!()).toBe(false); });
     await wait(700);
-    expect(aside).toBe(1);
+    expect(phone.aside).toHaveBeenCalledTimes(1);
   });
   it('shows only the notification when you choose that', async () => {
     settings = { ...settings, forgeOnLock: 'notice' };
