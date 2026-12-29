@@ -158,13 +158,14 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
   notification, or nothing. On a Samsung the Now Bar is on the normal lock screen, so the own screen covers it. The stored
   key is the old switch: absent or true is the own screen, false is nothing. An older app and the browser do nothing.
 - The number of a set is a wheel (`LockWheel.tsx`) that the phone itself scrolls. Forge hears it only once it stands still,
-  because every change reckons the whole training. A tap anywhere else lets the wheel say its number first, or "Set gedaan"
-  would log the number before it. The wheel and the plus and minus take the same steps (`forgeSteps.ts`).
+  because every change reckons the whole training. "Set gedaan" and choosing another
+  exercise wait until a swiped wheel stands still (`useSettled.ts`), or the number that passes by would be logged. The wheel and the plus and minus take the same steps (`forgeSteps.ts`).
 - The wheel holds only what your gym has, so a tap on the number opens the number pad of Forge (`InputDock.tsx`) for any
-  other weight. Above the lock it stays with the set you see, shows no plates and closes when the phone locks or unlocks.
+  other weight. Above the lock it stays with the set you see, shows no plates and closes when the phone locks or unlocks and when
+  you choose another exercise.
   While it is open the pad says the number and the wheel only follows, without rolling.
 - Less and more go from dumbbell to dumbbell of the rack, also where the rack changes its step. From a weight you typed that
-  is not in the rack they keep the step, so 8 goes on to 10.
+  is not in the series they keep the step, so 8 goes on to 10; in a rack with a missing or loose dumbbell they go to the next one.
 - After a rest the clock counts on until your next set, on the screen (`useRestOver`) and in the notification.
 - Nothing on this screen redraws on a timer of its own. The clock counts on the second and only the clock (`useSecondsLeft`);
   the ring is one movement to the end of the rest, put right each second because it stands still while the phone sleeps.

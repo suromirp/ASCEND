@@ -35,7 +35,11 @@ export function LockTiles({ set, around, onSet, onStep, onType, typing, unsaid }
       <div className="mt-3.5 flex gap-3">
         {lockFields(set).map(({ field, what, value, fixed }) => (
           <div key={`${set.row.id}:${field}`} role="group" aria-label={what} className="min-w-0 flex-1 rounded-[20px] border px-2 pb-2.5 pt-3 text-center" style={{ background: 'var(--color-card)', borderColor: typing === field ? 'var(--color-ink)' : 'var(--color-card-border)' }}>
-            <p className="flex items-center justify-center gap-1.5 text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{what}{!fixed && <Icon name="potlood" size={14} />}</p>
+            {fixed ? <p className="text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{what}</p> : (
+              <button type="button" data-dock-keep="" aria-label={forgeLockText.type(what)} onClick={() => onType(field)} className="relative z-[1] -mb-3.5 -mt-3 flex h-11 w-full items-start justify-center gap-1.5 pt-3 text-[13px] leading-snug active:opacity-70" style={{ color: 'var(--color-ink-dim)' }}>
+                {what}<Icon name="potlood" size={14} />
+              </button>
+            )}
             {fixed && value !== undefined ? (
               <p className="lock-tall flex items-center justify-center font-semibold leading-none tabular-nums">{lockNumber(value)}</p>
             ) : (

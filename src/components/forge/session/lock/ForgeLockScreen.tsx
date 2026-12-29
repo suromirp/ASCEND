@@ -1,7 +1,7 @@
 // The screen above the lock: your set with large numbers, then your rest with "Hoeveel had je over?", and at the
 // bottom the edge of your whole training. Without the code of the phone you can do your sets; everything else asks.
 
-import { useEffect, useRef, useState, type Dispatch, type MouseEvent, type SetStateAction, type SyntheticEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type MouseEvent, type SetStateAction, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { exerciseShares, justDone, lockSet, openRowOf, setTitle, shownNumber, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
 import type { FieldName, FieldRef, RowRef } from '../../../../engine/forge/session/forgeInput';
@@ -21,6 +21,7 @@ import { useStillToCome } from '../useNow';
 import { ArtBox, LeftAsk, LockTiles, RestButtons, RestClock, RestRing, OverTime } from './LockParts';
 import { LockTraining } from './LockTraining';
 import type { Unsaid } from './LockWheel';
+import { useSettled } from './useSettled';
 
 const DOUBLE_TAP_MS = 600;
 
@@ -88,18 +89,35 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
     return () => behind.forEach((el) => el.removeAttribute('inert'));
   }, []);
 
+  function choose(slot: string) {
+    const at = openRowOf(workout, slot);
+    if (!at) return;
+    haptics.tap();
+    setOpen(false);
+    // The strip keeps the pad open in Forge, but here it would go on with the exercise you left.
+    onTyped();
+    onChoose(at);
+  }
+
+  const settled = useSettled(unsaid);
+  // The training is another one once a wheel has said its number.
+  const latest = useRef({ onTick, choose });
+  useLayoutEffect(() => {
+    latest.current = { onTick, choose };
+  });
+
   // After a tick another button stands under your finger, so a double tap would do a second set or answer the
   // question. Undoing that asks for the code.
-  const tick = (at: LockSet) => {
+  const tick = (at: LockSet) => settled(() => {
     tickedAt.current = performance.now();
-    onTick(at.ex.slot, at.row.id);
-  };
+    latest.current.onTick(at.ex.slot, at.row.id);
+  });
   const stopDouble = (e: MouseEvent) => {
     if (performance.now() - tickedAt.current < DOUBLE_TAP_MS) e.stopPropagation();
   };
 
-  // A wheel that still rolls says its number first, so that a set is ticked with what you see.
-  const sayFirst = (e: SyntheticEvent) => flushSync(() => unsaid.current.forEach((say, wheel) => { if (!wheel.contains(e.target as Node)) say(); }));
+  // Plus and minus still roll to their number; a tap anywhere else says it first.
+  const sayFirst = (e: SyntheticEvent) => flushSync(() => unsaid.current.forEach((w, wheel) => { if (!w.rolling() && !wheel.contains(e.target as Node)) w.say(); }));
 
   const { done, total } = progress(workout);
   const set = lockSet(workout, activeRef);
@@ -109,14 +127,6 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
   const askNow = last && (resting || !set || !restAuto || partnerOf(workout, last.ex)) ? last : undefined;
   const add = (seconds: number) => setRest((r) => r && moreRest(r, seconds));
   const buttons = <RestButtons small={open} onAdd={add} onSkip={() => setRest(undefined)} />;
-
-  function choose(slot: string) {
-    const at = openRowOf(workout, slot);
-    if (!at) return;
-    haptics.tap();
-    setOpen(false);
-    onChoose(at);
-  }
 
   const ask = askNow && <LeftAsk row={askNow.row} onPick={(n) => onLeft(askNow.ex.slot, askNow.row.id, n)} />;
   return (
@@ -149,7 +159,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             </div>
           ) : (
             <div className="mt-3 px-2">
-              <ForgeStrip workout={workout} current={workout.findIndex((e) => e.slot === set?.ex.slot)} readOnly={false} onJump={(i) => choose(workout[i].slot)} accent="var(--color-ink)" />
+              <ForgeStrip workout={workout} current={workout.findIndex((e) => e.slot === set?.ex.slot)} readOnly={false} onJump={(i) => settled(() => latest.current.choose(workout[i].slot))} accent="var(--color-ink)" />
             </div>
           )}
 
@@ -179,7 +189,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             )}
           </main>
 
-          <LockTraining workout={workout} now={set} open={open} onOpen={setOpen} above={resting ? 88 : 72} onChoose={choose} onUnlock={() => void unlock()} />
+          <LockTraining workout={workout} now={set} open={open} onOpen={setOpen} above={resting ? 88 : 72} onChoose={(slot) => settled(() => latest.current.choose(slot))} onUnlock={() => void unlock()} />
         </div>
       </div>
     </Portal>

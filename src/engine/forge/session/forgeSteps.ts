@@ -23,6 +23,7 @@ export function stepFrom(ex: WorkoutExercise, field: FieldName, current: number 
   // weight you typed that is not in it keeps the step, so you go on from your own number.
   const rack = exercise?.resistance === 'dumbbell' && !profile.exerciseStepKg?.[exercise.id] ? dumbbellWeights(profile.dumbbells) : [];
   const on = current === undefined ? -1 : rack.indexOf(current);
+  if (direction === 1 && rack.length > 0 && Math.abs(current ?? 0) < rack[0]) return rack[0];
   if (on >= 0 && rack[on + direction] !== undefined) return rack[on + direction];
   // A machine with stops: less and more jump to the stop before and after.
   const jump = learnedWeightJump(exercise, profile, current ?? 0, direction, gear.learnStands);

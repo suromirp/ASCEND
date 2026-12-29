@@ -17,6 +17,7 @@ export const en: ForgeLockText = {
   more: (what) => `More ${what}`,
   empty: 'still empty',
   type: (what) => `Fill in yourself: ${what}`,
+  typed: 'Done',
   goal: 'Goal',
   withLeft: 'with',
   left: (n) => `${n} left`,

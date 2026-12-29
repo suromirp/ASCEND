@@ -15,6 +15,7 @@ import {
   type PadKey,
 } from '../../../engine/forge/session/forgeInput';
 import type { PlateStep } from '../../../engine/forge/session/forgeWorkout/plateLoad';
+import { forgeLockText } from '../../../text/forgeLock';
 import { haptics } from '../../../utils/haptics';
 import { decimalSign, formatNumberNL } from '../../../utils/number';
 import { useSheetClose } from '../../../utils/useSheetClose';
@@ -41,6 +42,8 @@ export interface DockProps {
   onHeight: (px: number) => void;
   /** In front of the screen above the lock (`lock/ForgeLockScreen.tsx`). */
   overLock?: boolean;
+  /** Nothing comes after this field, so the key for the next one says ready. */
+  last?: boolean;
   // Only for a bar or a plate machine.
   plate?: PlateStep;
   plateOn: boolean;
@@ -69,7 +72,7 @@ function Key({ children, onPress, label, className = '', style, disabled }: { ch
 }
 
 export function InputDock(props: DockProps) {
-  const { label, fieldKey, value, decimals, onChange, onStep, onSelected, onNext, onClose, onClosing, onHeight, overLock, plate, plateOn, onTogglePlates, stepHints } = props;
+  const { label, fieldKey, value, decimals, onChange, onStep, onSelected, onNext, onClose, onClosing, onHeight, overLock, last, plate, plateOn, onTogglePlates, stepHints } = props;
   const { closing, requestClose } = useSheetClose(onClose, 200);
   useEffect(() => {
     if (closing) onClosing?.();
@@ -204,14 +207,14 @@ export function InputDock(props: DockProps) {
             <Key label="Wissen" onPress={() => press('back')} className="active:bg-[var(--color-surface)]" style={{ color: 'var(--color-ink)' }}><Icon name="wissen" size={24} /></Key>
 
             {/* The right column, from top to bottom. */}
-            <div className="col-start-4 row-start-1 flex">
+            <div className={`col-start-4 row-start-1 flex ${overLock ? 'row-span-2' : ''}`}>
               <Key label="Toetsenblok verbergen" onPress={requestClose} className={`w-full ${sideKey}`} style={{ color: 'var(--color-ink-dim)' }}><Icon name="toetsenbordweg" size={24} /></Key>
             </div>
-            <div className="col-start-4 row-start-2 flex">
+            {!overLock && <div className="col-start-4 row-start-2 flex">
               <Key label={plateOn ? 'Schijven verbergen' : 'Schijven tonen'} onPress={onTogglePlates} disabled={!plate} className={`w-full ${sideKey}`} style={{ color: plate && plateOn ? 'var(--color-ink)' : 'var(--color-ink-dim)', boxShadow: plate && plateOn ? 'inset 0 0 0 1px var(--color-control-border)' : undefined }}>
                 <Icon name="stang" size={24} />
               </Key>
-            </div>
+            </div>}
             <div className="col-start-4 row-start-3 grid grid-cols-2 gap-1.5">
               <Key label={stepHints?.down !== undefined ? `Minder, naar ${formatNumberNL(stepHints.down, 2)} kilo` : 'Minder'} onPress={() => step(-1)} className={`${sideKey} flex-col gap-0.5`} style={{ color: 'var(--color-ink)' }}>
                 <Icon name="min" size={22} />
@@ -223,7 +226,7 @@ export function InputDock(props: DockProps) {
               </Key>
             </div>
             <div className="col-start-4 row-start-4 flex">
-              <Key label="Volgende" onPress={() => { haptics.tap(); onNext(requestClose); }} className="w-full" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}><Icon name="pijlrechts" size={26} /></Key>
+              <Key label={last ? forgeLockText.typed : 'Volgende'} onPress={() => { haptics.tap(); onNext(requestClose); }} className="w-full" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}><Icon name={last ? 'vinkje' : 'pijlrechts'} size={26} /></Key>
             </div>
           </div>
         </div>

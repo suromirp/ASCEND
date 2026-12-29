@@ -194,11 +194,43 @@ describe('Forge above the lock screen', () => {
     expect(kg()).toBe('8');
     await key('Volgende');
     expect(screen.getByRole('group', { name: /^Invoer: Herhalingen, set 1/ })).toBeTruthy();
-    await key('Volgende');
+    await key('Klaar');
     await wait(400);
     expect([screen.queryByRole('group', { name: /^Invoer: / }), above().queryByText('Set 1 van 2') !== null]).toEqual([null, true]);
     await press('Set gedaan', 2000);
     expect(doneRows().map((r) => r.weightKg)).toEqual([8]);
+  });
+  it('ticks with the number a swiped wheel stops on, not with the one that passes by', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const wheel = above().getByRole('spinbutton', { name: 'herhalingen' });
+    const from = Number(wheel.getAttribute('aria-valuenow'));
+    // One row is one pixel here, because nothing has a height without a real screen.
+    const roll = (n: number) => { wheel.scrollTop += n; fireEvent.scroll(wheel); };
+    roll(1);
+    fireEvent.pointerDown(above().getByRole('button', { name: 'Set gedaan' }));
+    fireEvent.click(above().getByRole('button', { name: 'Set gedaan' }));
+    await wait(60);
+    roll(2);
+    await wait(60);
+    expect(above().getByText('Set 1 van 2')).toBeTruthy();
+    roll(1);
+    await wait(900);
+    await wait(400);
+    expect(doneRows().map((r) => r.reps)).toEqual([from + 4]);
+  });
+  it('closes the pad when you choose another exercise', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    fireEvent.click(above().getByRole('button', { name: 'Zelf invullen: kg' }));
+    await wait(300);
+    fireEvent.click(above().getAllByRole('button', { name: /Seated Cable Row/ })[0]);
+    await wait(700);
+    expect([above().getByRole('heading', { name: 'Seated Cable Row' }) !== null, screen.queryByRole('group', { name: /^Invoer: / })]).toEqual([true, null]);
   });
   it('closes the pad when the phone locks or unlocks', async () => {
     open();

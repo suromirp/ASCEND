@@ -40,6 +40,7 @@ export function ForgeDock({ api, workout, strength, readOnly, overLock }: { api:
       onStep={api.stepDock}
       onSelected={api.setSelected}
       onNext={overLock && dock.field !== 'weightKg' ? (close) => close() : api.goNext}
+      last={overLock && dock.field !== 'weightKg'}
       overLock={overLock}
       onClose={() => api.closeDockIfCurrent(dockEpoch)}
       onClosing={api.onDockClosing}

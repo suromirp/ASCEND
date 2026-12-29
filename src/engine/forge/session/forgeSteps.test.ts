@@ -30,5 +30,6 @@ describe('the numbers on a wheel', () => {
     for (const from of [9, 19]) expect(stepsAround(press, 'weightKg', from, own)).toEqual(expect.arrayContaining(rack));
     expect(stepsAround(press, 'weightKg', 19, own).filter((kg) => kg > 0 && kg <= 19)).toEqual(rack);
     expect([stepFrom(press, 'weightKg', 8, 1, own), stepFrom(press, 'weightKg', 8, -1, own)]).toEqual([10, 6]);
+    expect(stepFrom(press, 'weightKg', 0, 1, own)).toBe(1);
   });
 });
