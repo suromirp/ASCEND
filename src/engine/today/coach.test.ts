@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coachLineForToday, coachReaction, noteBesideAddedWork, UNDER_RANGE_TEXT } from './coach';
+import { coachLineForToday, coachReaction, noteBesideAddedWork } from './coach';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { Program } from '../../models/program';
 import type { SessionLog, SessionTemplate } from '../../models/training';
@@ -74,7 +74,7 @@ describe('coachReaction', () => {
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3, plannedSessionId: 'p' }), t('tpl_easy_run'), program)).toBe('Gedaan zoals gepland. Zo bouw je op.');
     // A set below the range is not "zoals gepland".
     const under = log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3, plannedSessionId: 'p', forgeLog: [{ id: 'e', at: 1, exerciseId: 'bench-press', exercise: 'Bankdrukken', rowId: 'r', set: '1', kind: 'onder' }] });
-    expect(coachReaction(under, t('tpl_easy_run'), program)).toBe(UNDER_RANGE_TEXT);
+    expect(coachReaction(under, t('tpl_easy_run'), program)).toBe('Opgeslagen. Te zwaar uitgevallen: Bankdrukken, set 1.');
     // Not planned: an extra training, never "zoals gepland".
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3 }), t('tpl_easy_run'), program)).toBe('Opgeslagen als extra training.');
   });

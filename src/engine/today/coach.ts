@@ -2,6 +2,8 @@
 
 import { doneText } from '../../text/doneScreen';
 import { leftOutText } from '../../text/leftOut';
+import { coachText } from '../../text/coach';
+import type { ForgeEvent } from '../../models/forgeLog';
 import { buildSessionBrief } from './sessionBrief';
 import { isShortTraining, SHORT_TRAINING_TEXT } from './shortTraining';
 import { isStopPain, painReports, significantPain } from '../body/pain';
@@ -159,7 +161,17 @@ function painReaction(log: SessionLog, history: SessionLog[], injuries?: readonl
   return `Pijn aan je ${where}. Trainen mag, zolang het morgenochtend niet erger is; de komende 2 weken blijft de opbouw op die plek gelijk. Scherpe pijn of pijn die erger wordt is een reden om te stoppen.`;
 }
 
-export const UNDER_RANGE_TEXT = 'Opgeslagen. Een of meer sets bleven onder het bereik. Dat staat in het verloop van je training.';
+// More exercises than this are counted, so that the card stays short.
+const UNDER_RANGE_NAMED = 3;
+function underRangeText(events: readonly ForgeEvent[]): string {
+  const sets = new Map<string, Set<string>>();
+  for (const e of events) sets.set(e.exercise, (sets.get(e.exercise) ?? new Set<string>()).add(e.set));
+  const named = [...sets].slice(0, UNDER_RANGE_NAMED).map(([exercise, numbers]) => {
+    const list = [...numbers].sort();
+    return coachText.setOf(exercise, list.length > 1 ? coachText.lastSets(list.slice(0, -1).join(', '), list[list.length - 1]) : list[0]);
+  });
+  return coachText.underRange(named.join('; '), sets.size - named.length);
+}
 export const EXTRA_TRAINING_TEXT = 'Opgeslagen als extra training.';
 const HARD_PLANNED_TEXT = 'Dit telt zwaarder dan gepland. Houd je volgende training rustig.';
 const WORSE_TEXT = 'Slechter dan normaal, dat hoort erbij. Houd het morgen rustig; goed slapen en eten kan helpen.';
@@ -220,7 +232,8 @@ export function coachReaction(log: SessionLog, template: SessionTemplate | undef
     return 'Lichter dan gepland. Dat kan een teken zijn dat je sterker wordt. Bouw het rustig verder op.';
   }
   // An exercise below the range is not "zoals gepland".
-  if (log.forgeLog?.some((e) => e.kind === 'onder')) return UNDER_RANGE_TEXT;
+  const under = log.forgeLog?.filter((e) => e.kind === 'onder') ?? [];
+  if (under.length > 0) return underRangeText(under);
   if (log.leftOut && log.leftOut.length > 0) return leftOutText.coach(log.leftOut.length);
   return 'Gedaan zoals gepland. Zo bouw je op.';
 }
