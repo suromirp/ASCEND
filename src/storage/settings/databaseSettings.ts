@@ -111,6 +111,9 @@ export interface AppSettings extends PlanningSettings, BodySettings, RunningSett
   restNotice?: boolean;
   weekNotice?: boolean;
   weekNoticeTime?: string;
+  // Forge above the lock screen of the phone, and its live notification (engine/forge/session/lockScreen.ts). Only in
+  // the Android app. Absent = on.
+  forgeOnLock?: boolean;
   // The creatine reminder (engine/core/creatine.ts). Absent = off, at 08:00.
   creatineReminder?: 'off' | 'daily' | 'training';
   creatineTime?: string;

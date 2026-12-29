@@ -3,6 +3,7 @@
 
 import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
+import { forgeLockText } from '../../../../text/forgeLock';
 import { doneText } from '../../../../text/doneScreen';
 import { AERIAL_CACHE } from '../../../../integrations/aerialImagery';
 import { inDutch } from '../../../../text/language';
@@ -176,6 +177,15 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
       { head: 'Op de seconde', text: 'met de toestemming Exacte wekker. Zonder kan Android hem een paar minuten later laten komen.' },
       { head: 'Scherm aan', text: 'dan geeft Forge het signaal zelf en komt er geen melding bij.' },
       { head: 'Geluid en trillen', text: 'zoals je ze bij Forge onder Signaal hebt gekozen. Staat het signaal uit, dan komt er een stille melding.' },
+    ],
+  },
+  'training-op-slot': {
+    title: forgeLockText.setting.title,
+    lead: forgeLockText.setting.note,
+    points: [
+      { head: forgeLockText.setting.freeHead, text: forgeLockText.setting.free },
+      { head: forgeLockText.setting.codeHead, text: forgeLockText.setting.code },
+      { head: forgeLockText.setting.offHead, text: forgeLockText.setting.off },
     ],
   },
   weekmelding: {

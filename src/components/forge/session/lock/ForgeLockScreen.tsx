@@ -1,0 +1,150 @@
+// The screen above the lock: your set with large numbers, then your rest with "Hoeveel had je over?", and at the
+// bottom the edge of your whole training. Without the code of the phone you can do your sets; everything else asks.
+
+import { useState, type Dispatch, type SetStateAction } from 'react';
+import { exerciseShares, justDone, lockSet, openRowOf, setTitle, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
+import type { FieldRef, RowRef } from '../../../../engine/forge/session/forgeInput';
+import type { Pause } from '../../../../engine/forge/session/forgeSession';
+import { formatClock } from '../../../../engine/forge/session/forgeWorkout/workoutRest';
+import { progress, type WorkoutExercise } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
+import { partnerOf } from '../../../../engine/forge/session/superset';
+import { forgeLockText } from '../../../../text/forgeLock';
+import { haptics } from '../../../../utils/haptics';
+import { useBackToClose } from '../../../../utils/useBackToClose';
+import { Icon } from '../../../core/icons';
+import { Portal } from '../../../core/Portal';
+import { PrimaryButton } from '../../../core/ui';
+import { ForgeStrip } from '../ForgeStrip';
+import { ElapsedClock } from '../ForgeTimers';
+import { moreRest, type Rest } from '../forgeWorkoutHelpers';
+import { useNow } from '../useNow';
+import { ArtBox, LeftAsk, LockTiles, RestButtons, RestRing } from './LockParts';
+import { LockTraining } from './LockTraining';
+
+export interface ForgeLockScreenProps {
+  title: string;
+  workout: WorkoutExercise[];
+  activeRef: RowRef | undefined;
+  rest: Rest | undefined;
+  setRest: Dispatch<SetStateAction<Rest | undefined>>;
+  startedAt: number | null;
+  pauses: Pause[];
+  /** "Hoeveel had je over?" is on in the settings. */
+  asks: boolean;
+  /** The rest starts by itself after a set. */
+  restAuto: boolean;
+  onTick: (slot: string, rowId: string) => void;
+  onStep: (at: FieldRef, direction: 1 | -1) => void;
+  onLeft: (slot: string, rowId: string, left: number) => void;
+  onChoose: (at: RowRef) => void;
+  onFinish: () => void;
+  /** Asks for the code of the phone; false when you do not give it. */
+  unlock: () => Promise<boolean>;
+}
+
+export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, onStep, onLeft, onChoose, onFinish, unlock }: ForgeLockScreenProps) {
+  const [open, setOpen] = useState(false);
+  const now = useNow(500);
+  // Back never leaves the training here: behind it stands the rest of the app, and that asks for the code.
+  useBackToClose(true, () => undefined, () => {
+    setOpen(false);
+    return false;
+  });
+
+  const { done, total } = progress(workout);
+  const set = lockSet(workout, activeRef);
+  const last = asks ? justDone(workout) : undefined;
+  const resting = rest !== undefined && rest.endsAt > now ? rest : undefined;
+  // Without a rest the question still needs a place: with the rest clock off, in a superset, and after your last set.
+  const askNow = last && (resting || !set || !restAuto || partnerOf(workout, last.ex)) ? last : undefined;
+  const left = resting ? Math.ceil((resting.endsAt - now) / 1000) : 0;
+  const add = (seconds: number) => setRest((r) => r && moreRest(r, seconds));
+  const buttons = <RestButtons small={open} onAdd={add} onSkip={() => setRest(undefined)} />;
+
+  function choose(slot: string) {
+    const at = openRowOf(workout, slot);
+    if (!at) return;
+    haptics.tap();
+    setOpen(false);
+    onChoose(at);
+  }
+
+  const ask = askNow && <LeftAsk row={askNow.row} onPick={(n) => onLeft(askNow.ex.slot, askNow.row.id, n)} />;
+  return (
+    <Portal>
+      <div role="dialog" aria-modal="true" aria-label={forgeLockText.screen} data-testid="forge-lock" className="fixed inset-0 z-[95] select-none overflow-hidden" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>
+        <div className="mx-auto flex h-full max-w-md flex-col" style={{ paddingTop: 'calc(var(--edge-top) + 8px)' }}>
+          <header className="px-5" data-lock-head>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
+                <p className="truncate">{title}</p>
+                <p className="tabular-nums"><ElapsedClock startedAt={startedAt} pauses={pauses} /> · {forgeLockText.count(done, total)}</p>
+              </div>
+              <button type="button" onClick={() => void unlock()} aria-label={forgeLockText.unlock} className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold" style={{ color: 'var(--color-ink-dim)' }}>
+                <Icon name="slot" size={18} />{forgeLockText.locked}
+              </button>
+            </div>
+            <div className="mt-2 flex gap-1" aria-hidden="true">
+              {exerciseShares(workout).map((share, i) => (
+                <span key={workout[i].slot} className="h-[5px] flex-1 overflow-hidden rounded-full" style={{ background: 'var(--color-track)' }}>
+                  <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: 'var(--color-progress)' }} />
+                </span>
+              ))}
+            </div>
+          </header>
+
+          {open && resting ? (
+            <div className="mx-5 mt-3 flex min-h-[68px] items-center justify-between gap-2 rounded-2xl border px-3" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
+              <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.rest}<span className="block text-2xl font-semibold leading-tight tabular-nums" style={{ color: 'var(--color-status)' }}>{formatClock(left)}</span></p>
+              {buttons}
+            </div>
+          ) : (
+            <div className="mt-3 px-2">
+              <ForgeStrip workout={workout} current={workout.findIndex((e) => e.slot === set?.ex.slot)} readOnly={false} onJump={(i) => choose(workout[i].slot)} accent="var(--color-ink)" />
+            </div>
+          )}
+
+          <main className="min-h-0 flex-1 overflow-y-auto px-5" inert={open}>
+            {resting ? (
+              <>
+                <RestRing left={left} share={(resting.endsAt - now) / (resting.total * 1000)} total={resting.total} />
+                {!open && buttons}
+                {ask}
+                {set && <Hero set={set} title={soonTitle(set)} sub={set.ex.slot === last?.ex.slot || !last ? soonText(set) : `${set.ex.name} · ${soonText(set)}`} />}
+              </>
+            ) : set ? (
+              <>
+                <Hero set={set} title={set.ex.name} sub={setTitle(set)} />
+                <LockTiles set={set} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction); }} />
+                <PrimaryButton className="mt-3 min-h-[68px] rounded-3xl text-xl" onClick={() => onTick(set.ex.slot, set.row.id)}>{forgeLockText.done}</PrimaryButton>
+                {ask}
+              </>
+            ) : (
+              <>
+                <h2 className="mt-8 text-center font-display text-2xl">{forgeLockText.allDone}</h2>
+                {ask}
+                <button type="button" onClick={() => void unlock().then((good) => good && onFinish())} className="mt-6 flex min-h-[68px] w-full items-center justify-center gap-2 rounded-3xl border text-xl font-semibold" style={{ borderColor: 'var(--color-control-border)' }}>
+                  <Icon name="slot" size={20} />{forgeLockText.finish}
+                </button>
+              </>
+            )}
+          </main>
+
+          <LockTraining workout={workout} now={set} open={open} onOpen={setOpen} above={resting ? 88 : 72} onChoose={choose} onUnlock={() => void unlock()} />
+        </div>
+      </div>
+    </Portal>
+  );
+}
+
+function Hero({ set, title, sub }: { set: LockSet; title: string; sub: string }) {
+  return (
+    <div className="mt-4 flex items-center gap-3.5">
+      <ArtBox exerciseId={set.ex.exerciseId} size={60} />
+      <div className="min-w-0">
+        <h2 className="line-clamp-2 font-display text-[22px] leading-tight">{title}</h2>
+        <p className="mt-0.5 text-[15px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{sub}</p>
+      </div>
+    </div>
+  );
+}

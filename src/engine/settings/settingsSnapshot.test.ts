@@ -108,6 +108,7 @@ const ALL_DIFFERENT: AppSettings = {
   forgeCapLegs: 90,
   haptics: false,
   restNotice: false,
+  forgeOnLock: false,
   weekNotice: false,
   weekNoticeTime: '21:00',
   creatineReminder: 'training',

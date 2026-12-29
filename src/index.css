@@ -1384,10 +1384,10 @@ html[data-motion='calm'] .mx-check-draw path {
   animation: none;
 }
 
-/* The sheet of a guided run: --p goes from 0 (closed) to 1 (open) and follows the finger. */
-.guide-sheet[data-moving='false'] .guide-size { transition: height 0.25s ease-out, opacity 0.25s ease-out; }
-html[data-motion='calm'] .guide-sheet .guide-size,
-html[data-motion='off'] .guide-sheet .guide-size { transition: none; }
+/* A sheet you pull up (usePullSheet.ts): --p goes from 0 (closed) to 1 (open) and follows the finger. */
+.pull-sheet[data-moving='false'] .pull-size { transition: height 0.25s ease-out, opacity 0.25s ease-out; }
+html[data-motion='calm'] .pull-sheet .pull-size,
+html[data-motion='off'] .pull-sheet .pull-size { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .guide-sheet .guide-size { transition: none; }
+  .pull-sheet .pull-size { transition: none; }
 }

@@ -31,6 +31,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RouteCuesPlugin.class);
         // The live heart rate of a chest strap (src/integrations/heartStrap.ts).
         registerPlugin(HeartStrapPlugin.class);
+        // Forge above the lock screen, with its live notification (src/integrations/forgeLock.ts).
+        registerPlugin(ForgeLockPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null) getBridge().addWebViewListener(new WebViewListener() {
             @Override
@@ -42,7 +44,7 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
-    /** Only the screen of a guided run asks for this (RouteCuesPlugin). */
+    /** Only a guided run (RouteCuesPlugin) and a training in Forge (ForgeLockPlugin) ask for this. */
     void overLock(boolean on) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setShowWhenLocked(on);
         else if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);

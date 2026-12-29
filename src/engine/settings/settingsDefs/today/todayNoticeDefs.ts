@@ -4,6 +4,7 @@ import { ANY_HOUR } from '../../../../utils/clock';
 import { NOTICE_HOURS } from '../../../body/morningNotice';
 import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
+import { forgeLockText } from '../../../../text/forgeLock';
 import { B, def } from '../parts';
 import type { SettingDef } from '../types';
 
@@ -97,6 +98,16 @@ export const TODAY_NOTICE: SettingDef[] = [
     keywords: ['melding', 'rust', 'rusttimer', 'forge', 'scherm uit', 'trillen', 'wekker', 'alarm', 'android', 'notificatie'],
     help: true,
     helpKey: 'rustMelding',
+    showWhen: [B.timed],
+  },
+  {
+    id: 'training-op-slot',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: forgeLockText.setting.title,
+    note: forgeLockText.setting.note,
+    keywords: forgeLockText.setting.keywords,
+    help: true,
     showWhen: [B.timed],
   },
   {

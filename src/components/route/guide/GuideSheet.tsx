@@ -1,7 +1,7 @@
 // The sheet under the map while you run: closed it shows what is left with a small height graph, pulled up the whole
 // graph with the ground. It follows the finger and is never dragged away, because the run goes on.
 
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { climbLeft, climbsOf, groundAt, slopeNow, type Terrain } from '../../../engine/route/turns/terrain';
 import type { PaceAim } from '../../../engine/route/turns/paceBand';
 import type { HeartRateSettings } from '../../../engine/body/heartRateZones';
@@ -10,6 +10,7 @@ import { useHeartStrap } from '../../../state/heartStrap';
 import { guideText } from '../../../text/guide';
 import { formatClock } from '../../../utils/clock';
 import { formatNumberNL } from '../../../utils/number';
+import { usePullSheet } from '../../../utils/usePullSheet';
 import { Icon } from '../../core/icons';
 import { metresText, percentText } from './guideLook';
 import { PaceNow } from './PaceNow';
@@ -27,12 +28,6 @@ const MORE_HEIGHT = 86;
 const SHORT_PX = 700;
 // The row of numbers above the graph, the margins and the band of the ground.
 const GRAPH_EXTRA = 48;
-const TAP_PX = 8;
-// A quick flick counts, however short: pixels per millisecond over the last moment before you let go.
-const FLICK = 0.3;
-const FLICK_MS = 80;
-// This share of the way is enough to go on by itself.
-const ENOUGH = 0.33;
 
 const grown = (closed: number, open: number): CSSProperties['height'] => `calc(${closed}px + var(--p) * ${open - closed}px)`;
 
@@ -59,8 +54,6 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   stopping: boolean;
   onStop: () => void;
 }) {
-  const sheet = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; y: number; from: number; p: number; trail: { y: number; t: number }[]; moved: boolean } | null>(null);
   // Flat ground fills only the foot of the graph, so there it stays low.
   const [tall] = useState(() => (terrain.highM - terrain.lowM < FLAT_M ? FLAT_GRAPH : openGraph()));
   const [low] = useState(() => window.innerHeight < SHORT_PX);
@@ -69,41 +62,11 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   const travel = tall - closed + SCALE_HEIGHT + MORE_HEIGHT + (short ? GRAPH_EXTRA : 0);
   const hasGraph = terrain.heights.length > 1;
 
-  const place = (p: number, moving: boolean) => {
-    sheet.current?.style.setProperty('--p', String(p));
-    sheet.current?.setAttribute('data-moving', String(moving));
-  };
-  useLayoutEffect(() => place(open ? 1 : 0, false), [open]);
-
-  const down = (e: PointerEvent) => {
-    if (!hasGraph || (e.target as HTMLElement).closest('[data-still]')) return;
-    const from = open ? 1 : 0;
-    drag.current = { id: e.pointerId, y: e.clientY, from, p: from, trail: [{ y: e.clientY, t: e.timeStamp }], moved: false };
-  };
-  const move = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    if (!d.moved && Math.abs(e.clientY - d.y) < TAP_PX) return;
-    if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
-    d.moved = true;
-    d.trail = [...d.trail, { y: e.clientY, t: e.timeStamp }].filter((q) => e.timeStamp - q.t <= FLICK_MS);
-    d.p = Math.max(0, Math.min(1, d.from + (d.y - e.clientY) / travel));
-    place(d.p, true);
-  };
-  const up = (e: PointerEvent) => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d || d.id !== e.pointerId || !d.moved) return;
-    const [first] = d.trail.filter((q) => e.timeStamp - q.t <= FLICK_MS);
-    const speed = first ? (first.y - e.clientY) / Math.max(16, e.timeStamp - first.t) : 0;
-    const next = Math.abs(speed) > FLICK ? speed > 0 : d.from === 0 ? d.p > ENOUGH : d.p > 1 - ENOUGH;
-    place(next ? 1 : 0, false);
-    if (next !== open) toggle(next);
-  };
   const toggle = (next: boolean) => {
     if (!next) onMark(undefined);
     onOpen(next);
   };
+  const { sheet, pull } = usePullSheet({ open, travel, onToggle: toggle, still: !hasGraph });
 
   // Read here and not in the screen, so that a beat every second does not draw the map again.
   const strap = useHeartStrap(pace !== undefined);
@@ -119,12 +82,9 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   return (
     <div
       ref={sheet}
-      className="guide-sheet pointer-events-auto rounded-t-3xl border-t px-4"
+      className="pull-sheet pointer-events-auto rounded-t-3xl border-t px-4"
       style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', touchAction: 'none', paddingBottom: 'max(var(--edge-bottom), 16px)' }}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
+      {...pull}
     >
       {hasGraph ? (
         <button type="button" aria-expanded={open} aria-label={open ? guideText.less : guideText.more} onClick={() => toggle(!open)} className="mx-auto flex h-11 w-24 items-start justify-center pt-2.5 -mb-5">
@@ -149,7 +109,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
         </div>
       )}
       {hasGraph && (
-        <div className={`mt-1 ${short ? 'guide-size overflow-hidden' : 'pb-1'}`} aria-hidden={short && !open} style={short ? { height: grown(0, tall + SCALE_HEIGHT + MORE_HEIGHT + GRAPH_EXTRA) } : undefined}>
+        <div className={`mt-1 ${short ? 'pull-size overflow-hidden' : 'pb-1'}`} aria-hidden={short && !open} style={short ? { height: grown(0, tall + SCALE_HEIGHT + MORE_HEIGHT + GRAPH_EXTRA) } : undefined}>
           <div className="flex items-start gap-3">
             <div className="w-[72px] shrink-0 pt-4">
               <p className="whitespace-nowrap text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{far ? guideText.slopeIn(`${far.value} ${far.unit}`) : guideText.slopeNow}</p>
@@ -158,13 +118,13 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
             <div className="min-w-0 flex-1">
               <TerrainGraph terrain={terrain} alongM={alongM} markM={open ? markM : undefined} onMark={open ? onMark : undefined} height={short ? tall : grown(CLOSED_GRAPH, tall)}>
                 <div className="mt-1.5"><GroundBand terrain={terrain} height={grown(8, 14)} /></div>
-                <div className="guide-size flex items-end justify-between overflow-hidden text-xs tabular-nums" aria-hidden={!open} style={{ height: grown(0, SCALE_HEIGHT), opacity: 'var(--p)', color: 'var(--color-ink-dim)' }}>
+                <div className="pull-size flex items-end justify-between overflow-hidden text-xs tabular-nums" aria-hidden={!open} style={{ height: grown(0, SCALE_HEIGHT), opacity: 'var(--p)', color: 'var(--color-ink-dim)' }}>
                   <span>0</span><span>{formatNumberNL(terrain.totalM / 2000, 1)}</span><span>{guideText.km(formatNumberNL(terrain.totalM / 1000, 1))}</span>
                 </div>
               </TerrainGraph>
             </div>
           </div>
-          <div className="guide-size overflow-hidden" aria-hidden={!open} style={{ height: grown(0, MORE_HEIGHT), opacity: 'var(--p)' }}>
+          <div className="pull-size overflow-hidden" aria-hidden={!open} style={{ height: grown(0, MORE_HEIGHT), opacity: 'var(--p)' }}>
             <div className="mt-2 flex items-start gap-5">
               {climb !== undefined && climb > 0 && <Fact label={guideText.climbLeft} value={climb} unit="m" />}
               {ground && <Fact label={guideText.ground} value={guideText.grounds[ground]} />}

@@ -49,7 +49,8 @@ import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../useWakeLock';
 import { useRestNotice } from '../useRestNotice';
 import { resolveDeviceNotices } from '../../../../engine/core/deviceNotices';
-import type { Rest } from '../forgeWorkoutHelpers';
+import { moreRest, type Rest } from '../forgeWorkoutHelpers';
+import { ForgeLock } from '../lock/ForgeLock';
 import { ExerciseBlock } from '../exerciseBlock/ExerciseBlock';
 import { OtherSessionRunning } from '../OtherSessionRunning';
 import { columnOfDraft, poundLine } from '../forgeDraft';
@@ -435,11 +436,29 @@ function ForgeWorkoutInner({
           <RestBar
             rest={rest}
             lift={dockH}
-            onAdd={(s) => setRest((r) => (r ? { ...r, endsAt: Math.max(Date.now(), r.endsAt) + s * 1000, total: r.total + s } : r))}
+            onAdd={(s) => setRest((r) => r && moreRest(r, s))}
             onSkip={() => setRest(undefined)}
           />
         )}
       </div>
+
+      <ForgeLock
+        on={settings.forgeOnLock !== false && !readOnly && !paused && !sh.finishing}
+        title={template.name}
+        workout={workout}
+        activeRef={activeRef}
+        rest={rest}
+        setRest={setRest}
+        startedAt={startedAt}
+        pauses={pauses}
+        asks={strength.quickRir}
+        restAuto={strength.restAuto}
+        onTick={tick}
+        onStep={dockApi.stepField}
+        onLeft={chooseQuickRir}
+        onChoose={(at) => { setActiveRef(at); goToRow(workout, at); }}
+        onFinish={() => sh.setFinishing(true)}
+      />
 
       <ForgeDock api={dockApi} workout={workout} strength={strength} readOnly={readOnly} />
 
