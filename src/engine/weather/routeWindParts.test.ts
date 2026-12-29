@@ -70,6 +70,22 @@ describe('routeWindView', () => {
     expect(v.sketch.start.y).toBeGreaterThan(WIND_SKETCH.height / 2);
   });
 
+  it('draws the piece into the wind on a thinned route, where a straight kilometre has no point of its own', () => {
+    // Six kilometres north and back as three points, the way a kept route is stored.
+    const thin = [{ lat: 50, lon: 4 }, { lat: 50 + 6 * KM, lon: 4 }, { lat: 50, lon: 4 }];
+    const v = routeWindView(thin, { fromDeg: 0, kmh: 20 }, ...size)!;
+    expect(v.parts).toEqual([{ kind: 'against', fromKm: 1, toKm: 6 }, { kind: 'with', fromKm: 7, toKm: 12 }]);
+    expect(v.sketch.against).toHaveLength(1);
+    const [x0, y0, x1, y1] = v.sketch.against[0].match(/-?\d+(\.\d+)?/g)!.map(Number);
+    expect(x1).toBeCloseTo(x0);
+    // From the start at the bottom to the turn at the top.
+    expect(y0 - y1).toBeGreaterThan(WIND_SKETCH.height / 2);
+    // A loop of four sides where only the second kilometre of a long side runs into the wind still gets its piece.
+    const side = [{ lat: 50, lon: 4 }, { lat: 50, lon: 4 + 2 * KM * 1.5557 }, { lat: 50 + 2 * KM, lon: 4 + 2 * KM * 1.5557 }, { lat: 50 + 2 * KM, lon: 4 }, { lat: 50, lon: 4 }];
+    const loop = routeWindView(side, { fromDeg: 0, kmh: 20 }, ...size)!;
+    expect(loop.sketch.against).toHaveLength(loop.parts.filter((p) => p.kind === 'against').length);
+  });
+
   it('is nothing under the wind that matters, without wind, or when every kilometre is crosswind', () => {
     expect(routeWindView(outAndBack, { fromDeg: 0, kmh: WIND_MIN_KMH - 1 }, ...size)).toBeUndefined();
     expect(routeWindView(outAndBack, undefined, ...size)).toBeUndefined();

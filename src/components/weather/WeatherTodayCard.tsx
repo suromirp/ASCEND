@@ -3,7 +3,7 @@
 // Hour, verdict, clothing and wind come from the engine; a picked hour lives on this screen only and changes nothing
 // in the planning.
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { useSessionRoutes } from '../../state/useSessionRoutes';
 import { resolveEffectiveFullDuration } from '../../engine/planning/substitutions';
@@ -18,10 +18,12 @@ import { showBestMoment, showClothingAdvice, showUvAltitude } from '../../engine
 import { outdoorSunSentence } from '../../engine/route/outdoorSun';
 import { placeIsOutdoor, resolvePlace } from '../../engine/route/trainingPlace';
 import { useTrainingPlaces } from '../route/useTrainingPlaces';
-import { bestMomentForTraining, hourNL } from '../../engine/today/bestMoment';
+import { BEST_MOMENT_RULES, bestMomentForTraining, hourNL } from '../../engine/today/bestMoment';
+import { routeOfSession } from '../../engine/route/sessionRoute';
+import { reducedMotion } from '../../utils/motion';
 import { deriveSessionStatus } from '../../engine/history/sessionStatus';
 import { templateSport } from '../../engine/history/sports';
-import { addDays, formatDayMonthNL, todayISO, weekdayLongNL, weekdayShortNL } from '../../utils/dates';
+import { addDays, daysBetween, formatDayMonthNL, todayISO, weekdayLongNL, weekdayShortNL } from '../../utils/dates';
 import { pad } from '../../utils/pad';
 import { SettingsLinkRow } from '../settings/SettingsLink';
 import { Card, Eyebrow, InfoButton } from '../core/ui';
@@ -62,6 +64,7 @@ export function WeatherTodayCard({ link: given, refreshed = 0, onRules }: { link
   // The training picked from the week, and the hour picked in the graph for one training on one day.
   const [chosenId, setChosenId] = useState<string>();
   const [picked, setPicked] = useState<{ key: string; hour: number }>();
+  const top = useRef<HTMLDivElement>(null);
   if (!settings.homeLocation && !link?.place) return null;
 
   const now = new Date();
@@ -123,20 +126,30 @@ export function WeatherTodayCard({ link: given, refreshed = 0, onRules }: { link
     : undefined;
   const stale = !!forecast && (navigator.onLine === false || isForecastStale(forecast.fetchedAt, now));
   const course = dayCourse(forecast, date);
-  const pickable = course ? startHours(course, durationMinutes, now) : [];
+  // Further ahead than an hour can be pointed at, the page says so and offers no other hour.
+  const far = daysBetween(today, date) > BEST_MOMENT_RULES.horizonDays;
+  const pickable = course && !far ? startHours(course, durationMinutes, now) : [];
   const facts = w ? weatherFacts(w, forecast) : undefined;
   const sky = w ? skyOver(forecast, w) : undefined;
-  const clearNight = sky === 'zon' && !!facts?.light?.dark;
+  // The moon only when the start itself is in the dark, not for a long day that ends after sunset.
+  const startsDark = !!w && !!course && ((course.sunriseAt !== undefined && w.startHour < course.sunriseAt) || (course.sunsetAt !== undefined && w.startHour >= course.sunsetAt));
+  const clearNight = sky === 'zon' && startsDark;
   const bestShown = best && w && best.startHour !== w.startHour ? best : undefined;
   // A hill loop that is run several times has no kilometres of its own, so it gets no wind block.
-  const route = session ? sessionRoutes.find((r) => r.plannedSessionId === session.id && !r.repeats) : undefined;
-  const windView = w && route
+  const route = session ? routeOfSession(session, sessionRoutes, plannedSessions) : undefined;
+  const windView = w && route && !route.repeats
     ? routeWindView(route.points, windForStart(forecast, date, w.startHour, now, route.points[0]), WIND_SKETCH.width, WIND_SKETCH.height)
     : undefined;
   const pick = (hour: number) => setPicked({ key, hour });
+  // The card that answers a tap in the week list is far above it.
+  const choose = (id: string) => {
+    setChosenId(id);
+    top.current?.scrollIntoView?.({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
 
   return (
     <>
+      <div ref={top} className="scroll-mt-4">
       <Card className="flex flex-col gap-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -144,8 +157,9 @@ export function WeatherTodayCard({ link: given, refreshed = 0, onRules }: { link
             <p className="font-display text-[22px] leading-tight" style={INK}>{template.name}</p>
           </div>
           {w && (
-            <p className="flex min-h-[44px] shrink-0 items-center rounded-xl border px-3 text-[15px] font-semibold tabular-nums" style={{ ...INK, borderColor: 'var(--color-control-border)' }}>
+            <p className="shrink-0 pt-0.5 text-right text-[17px] font-semibold leading-tight tabular-nums" style={INK}>
               {weatherPageText.course.hour(pad(w.startHour))}
+              {far && <span className="block text-xs font-normal" style={DIM}>{weatherPageText.week.rough}</span>}
             </p>
           )}
         </div>
@@ -173,27 +187,17 @@ export function WeatherTodayCard({ link: given, refreshed = 0, onRules }: { link
 
             {facts && (
               <div className="grid grid-cols-3 gap-2">
-                <FactTile icon="weerDruppel" label={weatherPageText.facts.rain} fact={facts.rain} />
+                <FactTile icon="weerDruppel" label={facts.rain.snow ? weatherPageText.facts.snow : weatherPageText.facts.rain} fact={facts.rain} />
                 <FactTile icon="weerWind" label={weatherPageText.facts.wind} fact={facts.wind} />
                 {facts.light && <FactTile icon={facts.light.dark ? 'weerMaan' : 'weerZon'} label={weatherPageText.facts.lightLabel} fact={facts.light} />}
               </div>
             )}
 
-            {bestShown && (
-              <button type="button" onClick={() => pick(bestShown.startHour)} className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all active:scale-[0.98]" style={{ borderColor: 'var(--color-control-border)' }}>
-                <span className="min-w-0 flex-1 text-sm leading-snug">
-                  <span className="block text-xs" style={DIM}>{weatherPageText.best.label}</span>
-                  <span className="block font-semibold tabular-nums" style={INK}>{weatherPageText.best.span(hourNL(bestShown.startMinutes), hourNL(bestShown.endMinutes))}</span>
-                  <span className="block" style={DIM}>{bestShown.reason}</span>
-                </span>
-                <span style={DIM}><Icon name="verder" size={18} /></span>
-              </button>
-            )}
             {sun && <p className="text-sm leading-snug" style={DIM}>{sun}</p>}
 
             {course && (
               <div className="flex flex-col gap-2 border-t pt-3.5" style={HAIRLINE}>
-                <div className="flex min-h-[24px] items-center justify-between gap-3">
+                <div className="flex min-h-[44px] items-center justify-between gap-3">
                   <p className="text-[15px] font-semibold" style={INK}>{weatherPageText.course.title}</p>
                   {pickedHour !== undefined && found && pickedHour !== found.usualHour && (
                     <TextButton tone="dim" onClick={() => setPicked(undefined)}>{weatherPageText.course.backTo(weatherPageText.course.hour(pad(found.usualHour)))}</TextButton>
@@ -208,6 +212,16 @@ export function WeatherTodayCard({ link: given, refreshed = 0, onRules }: { link
                   onPick={pick}
                 />
                 <CourseLegend best={!!bestShown} />
+                {bestShown && (
+                  <button type="button" onClick={() => pick(bestShown.startHour)} className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all active:scale-[0.98]" style={{ borderColor: 'var(--color-control-border)' }}>
+                    <span className="min-w-0 flex-1 text-sm leading-snug">
+                      <span className="block text-xs" style={DIM}>{weatherPageText.best.label}</span>
+                      <span className="block font-semibold tabular-nums" style={INK}>{weatherPageText.best.span(hourNL(bestShown.startMinutes), hourNL(bestShown.endMinutes))}</span>
+                      <span className="block" style={DIM}>{bestShown.reason}</span>
+                    </span>
+                    <span style={DIM}><Icon name="verder" size={18} /></span>
+                  </button>
+                )}
               </div>
             )}
             {stale && forecast && <p className="text-xs" style={DIM}>{capitalize(updatedLabel(forecast.fetchedAt))}</p>}
@@ -218,6 +232,7 @@ export function WeatherTodayCard({ link: given, refreshed = 0, onRules }: { link
           </p>
         )}
       </Card>
+      </div>
 
       {w && advice && <ClothingCard wear={advice.wear} coverSkin={!!advice.coverSkin} lines={advice.wear.length === 0 ? advice.lines : [...(advice.extras ?? []), ...(advice.packLine ? [advice.packLine] : [])]} dark={darkItems(w, template)} />}
       {w && !clothingOn && (
@@ -228,7 +243,7 @@ export function WeatherTodayCard({ link: given, refreshed = 0, onRules }: { link
 
       {windView && <WindOnRoute view={windView} />}
 
-      {rows.length > 1 && <WeekCard rows={rows} activeId={row?.session.id} onChoose={setChosenId} />}
+      {rows.length > 1 && <WeekCard rows={rows} activeId={row?.session.id} onChoose={choose} />}
     </>
   );
 }
@@ -237,7 +252,7 @@ function FactTile({ icon, label, fact }: { icon: IconName; label: string; fact: 
   return (
     <div className="min-w-0 rounded-xl border px-2.5 pb-2.5 pt-2" style={{ background: 'var(--color-surface)', borderColor: fact.warn ? 'color-mix(in srgb, var(--color-warning) 55%, transparent)' : 'var(--color-card-border)' }}>
       <p className="flex items-center gap-1.5 text-xs" style={{ color: fact.warn ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>
-        <Icon name={icon} size={16} />
+        <Icon name={icon} size={16} className="shrink-0" />
         {label}
       </p>
       <p className="mt-1.5 text-[17px] font-semibold leading-tight tabular-nums" style={INK}>{fact.value}</p>
@@ -298,7 +313,8 @@ function WeekCard({ rows, activeId, onChoose }: { rows: WeekOutdoorRow[]; active
           const word = weekRowWord(r);
           return (
             <li key={r.session.id} className={i > 0 ? 'border-t' : ''} style={HAIRLINE}>
-              <button type="button" onClick={() => onChoose(r.session.id)} aria-current={r.session.id === activeId ? 'true' : undefined} className="grid min-h-[56px] w-full grid-cols-[44px_1fr_auto] items-center gap-2.5 text-left">
+              <button type="button" onClick={() => onChoose(r.session.id)} aria-current={r.session.id === activeId ? 'true' : undefined} className="grid min-h-[56px] w-full grid-cols-[4px_44px_1fr_auto] items-center gap-2.5 text-left">
+                <span aria-hidden className="h-8 w-[3px] rounded-full" style={{ background: r.session.id === activeId ? 'var(--color-ink)' : 'transparent' }} />
                 <span className="text-[13px] leading-tight" style={DIM}>
                   <span className="block text-sm font-semibold" style={INK}>{capitalize(weekdayShortNL(r.date))}</span>
                   {formatDayMonthNL(r.date)}

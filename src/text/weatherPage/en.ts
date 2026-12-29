@@ -39,6 +39,7 @@ export const en: WeatherPageText = {
   facts: {
     chance: (percent: number) => `${percent}%`,
     rain: 'Rain',
+    snow: 'Snow',
     wind: 'Wind',
     lightLabel: 'Light',
     dry: 'Dry',
@@ -65,7 +66,7 @@ export const en: WeatherPageText = {
     hour: (hour) => `${hour}:00`,
     backTo: (time) => `Back to ${time}`,
   },
-  clothing: { title: 'Clothing', inDark: 'In the dark', headlamp: 'headlamp', bikeLights: 'lights', reflective: 'reflective', coverSkin: 'cover your skin' },
+  clothing: { title: 'Clothing', inDark: 'In the dark', headlamp: 'headlamp', bikeLights: 'lights', reflective: 'reflective gear', coverSkin: 'cover your skin' },
   routeWind: {
     title: 'Wind on your route',
     from: (direction, kmh) => `${direction}, ${kmh} km/h`,
@@ -75,7 +76,6 @@ export const en: WeatherPageText = {
     kms: (from, to) => `km ${from} to ${to}`,
   },
   week: { title: 'This week', good: 'good', rough: 'still rough', range: (min, max) => `${min} to ${max}°` },
-  placeOpen: 'Your place',
   sourceShort: 'Weather: Open-Meteo.com',
   judgement: {
     fine: 'Good',

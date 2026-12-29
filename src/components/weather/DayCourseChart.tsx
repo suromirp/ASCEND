@@ -15,6 +15,8 @@ const TEMP_BOTTOM = 74;
 const RAIN_BASE = 134;
 const RAIN_HEIGHT = 34;
 const LABEL_EVERY = 3;
+// A finger moves this far sideways before it counts as a drag, and stays within it for a tap.
+const DRAG_FROM_PX = 10;
 const INK = 'var(--color-ink)';
 const DIM = 'var(--color-ink-dim)';
 
@@ -52,7 +54,8 @@ export function DayCourseChart({ course, start, minutes, best, hours, onPick }: 
   const step = (width - 4) / span;
   const end = start + minutes / 60;
   // A number under the edge of the training would be struck through; the card above already says it.
-  const clear = (hour: number) => x(hour) < x(start) - 16 || x(hour) > Math.max(x(start) + 8, x(end)) + 16;
+  const free = (hour: number, from: number, to: number) => x(hour) < from - 16 || x(hour) > to + 16;
+  const clear = (hour: number) => free(hour, x(start), Math.max(x(start) + 8, x(end))) && (!best || (free(hour, x(best.from), x(best.from)) && free(hour, x(best.to), x(best.to))));
 
   const pickAt = (clientX: number) => {
     const node = box.current;
@@ -61,9 +64,26 @@ export function DayCourseChart({ course, start, minutes, best, hours, onPick }: 
     const nearest = hours.reduce((a, b) => (Math.abs(b - hour) < Math.abs(a - hour) ? b : a), hours[0]);
     if (nearest !== start) onPick(nearest);
   };
-  const onPointer = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.type === 'pointermove' && e.buttons === 0) return;
-    pickAt(e.clientX);
+  // A finger that scrolls the page over the graph must not move the hour: a tap picks when the finger lifts where it
+  // came down, and a drag only starts after a clear move sideways.
+  const touch = useRef<{ x: number; y: number; drag: boolean }>(undefined);
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    touch.current = { x: e.clientX, y: e.clientY, drag: false };
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const t = touch.current;
+    if (!t) return;
+    const dx = Math.abs(e.clientX - t.x);
+    if (!t.drag && dx >= DRAG_FROM_PX && dx > Math.abs(e.clientY - t.y) * 1.5) t.drag = true;
+    if (t.drag) pickAt(e.clientX);
+  };
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
+    const t = touch.current;
+    touch.current = undefined;
+    if (t && !t.drag && Math.abs(e.clientX - t.x) < DRAG_FROM_PX && Math.abs(e.clientY - t.y) < DRAG_FROM_PX) pickAt(e.clientX);
+  };
+  const onCancel = () => {
+    touch.current = undefined;
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const dir = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
@@ -83,8 +103,11 @@ export function DayCourseChart({ course, start, minutes, best, hours, onPick }: 
       aria-valuemax={hours[hours.length - 1] ?? start}
       aria-valuenow={start}
       aria-valuetext={T.hour(pad(start))}
-      onPointerDown={onPointer}
-      onPointerMove={onPointer}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onCancel}
+      onPointerLeave={onCancel}
       onKeyDown={onKey}
       className="w-full select-none [touch-action:pan-y]"
       style={{ height: HEIGHT }}

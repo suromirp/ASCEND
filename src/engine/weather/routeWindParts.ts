@@ -94,12 +94,25 @@ export function routeWindView(points: readonly RoutePoint[], wind: LoopWind | un
   const scale = Math.min((width - 2 * padding) / Math.max(maxX - minX, span * 0.05), (height - 2 * padding) / Math.max(maxY - minY, span * 0.05));
   const ox = (width - (maxX - minX) * scale) / 2;
   const oy = (height - (maxY - minY) * scale) / 2;
-  const at = keep.map((i, n) => ({ m: cum[i], x: Number((ox + (xs[n] - minX) * scale).toFixed(1)), y: Number((oy + (ys[n] - minY) * scale).toFixed(1)) }));
+  const place = (lat: number, lon: number) => ({ x: Number((ox + (lon * k - minX) * scale).toFixed(1)), y: Number((oy + (-lat - minY) * scale).toFixed(1)) });
+  const at = keep.map((i) => ({ m: cum[i], ...place(clean[i].lat, clean[i].lon) }));
   const path = (pts: { x: number; y: number }[]) => pts.map((p, n) => `${n === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
+  // A kept route is thinned, so a straight kilometre may have no point of its own: the ends of a piece are measured
+  // out along the line.
+  const total = cum[cum.length - 1];
+  const along = (m: number) => {
+    let i = 1;
+    while (i < cum.length - 1 && cum[i] < m) i++;
+    const f = cum[i] > cum[i - 1] ? Math.min(1, Math.max(0, (m - cum[i - 1]) / (cum[i] - cum[i - 1]))) : 0;
+    return place(clean[i - 1].lat + (clean[i].lat - clean[i - 1].lat) * f, clean[i - 1].lon + (clean[i].lon - clean[i - 1].lon) * f);
+  };
   const against = parts
     .filter((p) => p.kind === 'against')
-    .map((p) => at.filter((q) => q.m >= (p.fromKm - 1) * 1000 && q.m <= p.toKm * 1000))
-    .filter((pts) => pts.length >= 2)
+    .map((p) => {
+      const from = (p.fromKm - 1) * 1000;
+      const to = Math.min(total, p.toKm === perKm.length ? total : p.toKm * 1000);
+      return [along(from), ...at.filter((q) => q.m > from && q.m < to), along(to)];
+    })
     .map(path);
   return { fromDeg: wind.fromDeg, kmh: Math.round(wind.kmh), parts, sketch: { line: path(at), against, start: { x: at[0].x, y: at[0].y } } };
 }

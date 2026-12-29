@@ -40,6 +40,7 @@ export const nl = {
   facts: {
     chance: (percent: number) => `${percent}%`,
     rain: 'Regen',
+    snow: 'Sneeuw',
     wind: 'Wind',
     lightLabel: 'Licht',
     dry: 'Droog',
@@ -77,7 +78,6 @@ export const nl = {
     kms: (from: number, to: number) => `km ${from} tot ${to}`,
   },
   week: { title: 'Deze week', good: 'goed', rough: 'nog globaal', range: (min: number, max: number) => `${min} tot ${max}°` },
-  placeOpen: 'Je plaats',
   sourceShort: 'Weer: Open-Meteo.com',
   judgement: {
     fine: 'Prima',

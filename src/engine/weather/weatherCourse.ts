@@ -108,7 +108,8 @@ export interface WeatherFact {
 }
 
 export interface WeatherFacts {
-  rain: WeatherFact;
+  // `snow`: what falls is snow, so the tile is named after it.
+  rain: WeatherFact & { snow: boolean };
   wind: WeatherFact;
   light?: WeatherFact & { dark: boolean };
 }
@@ -120,9 +121,10 @@ export function weatherFacts(w: SessionWeather, forecast: WeatherForecast | unde
   const R = COURSE_RULES;
   const wetReason = w.reasons.some((r) => r === 'regen' || r === 'zware regen' || r === 'ijzel' || r === 'sneeuw' || r === 'zware sneeuw' || r === 'onweer');
   const amount = w.precipMm < R.dryBelowMm ? undefined : w.precipMm < R.wholeFromMm ? T.upToOne : T.about(Math.round(w.precipMm));
-  const rain: WeatherFact = w.precipProb !== undefined
-    ? { value: T.chance(Math.round(w.precipProb)), ...(amount ? { note: amount } : {}), warn: wetReason }
-    : { value: amount ?? T.dry, warn: wetReason };
+  const snow = w.reasons.some((r) => r === 'sneeuw' || r === 'zware sneeuw');
+  const rain = w.precipProb !== undefined
+    ? { value: T.chance(Math.round(w.precipProb)), ...(amount ? { note: amount } : {}), warn: wetReason, snow }
+    : { value: amount ?? T.dry, warn: wetReason, snow };
 
   const windy = strongWind(w) || w.bad.includes('storm');
   const first = forecast?.hours.find((h) => h.time === `${w.date}T${pad(w.startHour)}:00`);

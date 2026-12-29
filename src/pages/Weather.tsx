@@ -136,8 +136,15 @@ export function WeatherPage() {
 
       <WeatherTodayCard link={briefingLink} refreshed={refreshed} onRules={() => setSheet('rules')} />
 
+      {!place && !briefingLink?.place && (
+        <Card className="flex flex-col gap-3">
+          <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{weatherPageText.noPlace}</p>
+          <SecondaryButton onClick={() => void locate()} disabled={busy.locate}>{busy.locate ? weatherPageText.locating : weatherPageText.locate}</SecondaryButton>
+        </Card>
+      )}
+
       <Card className="py-1">
-        <button type="button" onClick={() => setSheet('place')} aria-label={weatherPageText.placeOpen} className="flex min-h-[52px] w-full items-center gap-3 text-left">
+        <button type="button" onClick={() => setSheet('place')} className="flex min-h-[52px] w-full items-center gap-3 text-left">
           <span style={{ color: 'var(--color-ink-dim)' }}><Icon name="locatie" size={22} /></span>
           <span className="min-w-0 flex-1 text-[15px] leading-tight" style={{ color: 'var(--color-ink)' }}>
             <span className="block break-words">{place ? placeLabel(place.name) : weatherPageText.findPlace}</span>
@@ -145,6 +152,10 @@ export function WeatherPage() {
           </span>
           <span style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>
         </button>
+        {/* What a tap in the sheet led to stays readable after the sheet is closed. */}
+        {sheet !== 'place' && (noticeFor('place') || weather.lastError) && (
+          <div className="pb-2">{noticeFor('place') ?? <p role="status" className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }}>{weather.lastError}</p>}</div>
+        )}
       </Card>
 
       {/* Without a place, a Briefing place or a search result nothing from Open-Meteo is on screen, so there is no source to name. */}

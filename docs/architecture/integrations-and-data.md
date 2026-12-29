@@ -164,6 +164,10 @@ the swap proposal agree with the page.
   kinds per kilometre (against, with, across; the limit of `routeWind.ts`) and never seconds. It only reads the route
   kept for the training: it does not turn, store or search a route. It stays away under `WIND_MIN_KMH`, for a slope
   with repeats and without a route.
+  A kept route is thinned to 5 m, so a straight kilometre may have no point of its own: the sketch measures the ends
+  of a piece out along the line. The route is found with `routeOfSession`, as everywhere, so a catch-up keeps it.
+- A scroll over the graph never picks: a tap picks when the finger lifts where it came down, a drag starts only after
+  a clear move sideways.
 - Every text, the clothing words included, is in the catalogue in both languages; tiles and rows wrap, so a longer
   word fits at 360 px.
 

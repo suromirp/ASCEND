@@ -84,23 +84,28 @@ describe('weatherFacts', () => {
   it('says the chance as the forecast gives it and no amount under a tenth of a millimetre', () => {
     const { f, w } = at(12, 45);
     const facts = weatherFacts(w, f);
-    expect(facts.rain).toEqual({ value: '5%', warn: false });
+    expect(facts.rain).toEqual({ value: '5%', warn: false, snow: false });
     expect(facts.wind).toEqual({ value: '12 km/u', warn: false });
     expect(facts.light).toEqual({ value: 'Licht', note: 'tot 18:12', warn: false, dark: false });
   });
 
   it('says rain under one millimetre as such and from one millimetre in whole millimetres', () => {
     const little = at(12, 45, (d, h) => (d === D && h === 12 ? { precipMm: 0.4, precipProb: 60 } : undefined));
-    expect(weatherFacts(little.w, little.f).rain).toEqual({ value: '60%', note: 'tot 1 mm', warn: false });
+    expect(weatherFacts(little.w, little.f).rain).toEqual({ value: '60%', note: 'tot 1 mm', warn: false, snow: false });
     const wet = at(12, 120, (d, h) => (d === D && (h === 12 || h === 13) ? { precipMm: 1.3, precipProb: h === 12 ? 80 : 90, code: 61 } : undefined));
-    expect(weatherFacts(wet.w, wet.f).rain).toEqual({ value: '90%', note: 'rond 3 mm', warn: true });
+    expect(weatherFacts(wet.w, wet.f).rain).toEqual({ value: '90%', note: 'rond 3 mm', warn: true, snow: false });
+  });
+
+  it('says that it is snow when snow is what the verdict minds', () => {
+    const white = at(12, 60, (d, h) => (d === D && h === 12 ? { precipMm: 2, precipProb: 90, code: 73, tempC: -1, feelsC: -4 } : undefined));
+    expect(weatherFacts(white.w, white.f).rain).toMatchObject({ value: '90%', snow: true, warn: true });
   });
 
   it('falls back on the amount when the forecast gives no chance', () => {
     const f = forecast();
     for (const h of f.hours) delete h.precipProb;
     const w = sessionWeather({ forecast: f, date: D, startHour: 12, durationMinutes: 45 })!;
-    expect(weatherFacts(w, f).rain).toEqual({ value: 'Droog', warn: false });
+    expect(weatherFacts(w, f).rain).toEqual({ value: 'Droog', warn: false, snow: false });
   });
 
   it('names the gusts when the wind is part of the verdict, and else where it comes from', () => {
