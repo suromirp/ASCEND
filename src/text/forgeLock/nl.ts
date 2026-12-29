@@ -16,6 +16,7 @@ export const nl = {
   less: (what: string) => `Minder ${what}`,
   more: (what: string) => `Meer ${what}`,
   empty: 'nog leeg',
+  type: (what: string) => `Zelf invullen: ${what}`,
   goal: 'Doel',
   withLeft: 'met',
   left: (n: string) => `${n} over`,

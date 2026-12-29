@@ -160,12 +160,18 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
 - The number of a set is a wheel (`LockWheel.tsx`) that the phone itself scrolls. Forge hears it only once it stands still,
   because every change reckons the whole training. A tap anywhere else lets the wheel say its number first, or "Set gedaan"
   would log the number before it. The wheel and the plus and minus take the same steps (`forgeSteps.ts`).
+- The wheel holds only what your gym has, so a tap on the number opens the number pad of Forge (`InputDock.tsx`) for any
+  other weight. Above the lock it stays with the set you see, shows no plates and closes when the phone locks or unlocks.
+  While it is open the pad says the number and the wheel only follows, without rolling.
+- Less and more go from dumbbell to dumbbell of the rack, also where the rack changes its step. From a weight you typed that
+  is not in the rack they keep the step, so 8 goes on to 10.
 - After a rest the clock counts on until your next set, on the screen (`useRestOver`) and in the notification.
 - Nothing on this screen redraws on a timer of its own. The clock counts on the second and only the clock (`useSecondsLeft`);
   the ring is one movement to the end of the rest, put right each second because it stands still while the phone sleeps.
 
-Decisions `2026-12-29-forge-above-the-lock-screen.md`, `2026-12-29-forge-lock-screen-choice-and-wheel.md` and
-`2026-12-29-forge-lock-screen-back-and-overtime.md`.
+Decisions `2026-12-29-forge-above-the-lock-screen.md`, `2026-12-29-forge-lock-screen-choice-and-wheel.md`,
+`2026-12-29-forge-lock-screen-back-and-overtime.md` and
+`2026-12-29-forge-any-weight-on-the-lock-screen.md`.
 
 ## The course of a training
 The course (`engine/forge/session/forgeLog/`, shape in `models/forgeLog.ts`) shows per moment which set went from what to

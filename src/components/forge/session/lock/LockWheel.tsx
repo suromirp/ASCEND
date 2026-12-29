@@ -17,11 +17,10 @@ const SWIPE_PX = 10;
 /** So near the end of the row, it starts again around the number. */
 const NEAR_END = 20;
 
-
 /** The wheels that still have to say their number; a tap anywhere else lets them say it first. */
 export type Unsaid = Map<Element, () => void>;
 
-export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: {
+export function LockWheel({ what, value, around, show, onSet, onStep, onType, typing, unsaid }: {
   what: string;
   /** Empty as long as nothing is known; less and more then give the first number. */
   value: number | undefined;
@@ -31,6 +30,10 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
   onSet: (value: number) => void;
   /** For an empty number. */
   onStep: (direction: 1 | -1) => void;
+  /** A tap on the number: the number pad, for a number that is not on the wheel. */
+  onType: () => void;
+  /** The number pad is open for this number. */
+  typing: boolean;
   unsaid: RefObject<Unsaid>;
 }) {
   const [list, setList] = useState(() => (value === undefined ? [] : around(value)));
@@ -86,16 +89,26 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
 
   // The number changed elsewhere, such as the reps after another weight.
   useLayoutEffect(() => {
+    if (value === undefined) {
+      // The row is gone, and a next one starts at its top.
+      placed.current = undefined;
+      return;
+    }
+    if (typing) {
+      // The pad says the number now, so what the wheel still had to say is old.
+      window.clearTimeout(timer.current);
+      timer.current = undefined;
+    }
     const before = placed.current;
     const fresh = before !== list;
     placed.current = list;
     // A row that starts again under a wheel that rolls keeps the number it rolls to.
     const rolling = fresh && timer.current !== undefined ? before?.[goal.current ?? at.current] : undefined;
     const to = rolling !== undefined && list.includes(rolling) ? rolling : value;
-    const index = to === undefined ? -1 : list.indexOf(to);
+    const index = list.indexOf(to);
     if (index < 0 || (!fresh && (timer.current !== undefined || index === (goal.current ?? at.current)))) return;
-    rollTo(index, !fresh);
-  }, [list, value]);
+    rollTo(index, !fresh && !typing);
+  }, [list, value, typing]);
 
   const step = (direction: 1 | -1) => {
     if (value === undefined) {
@@ -117,14 +130,20 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
   const longest = Math.max(0, ...list.map((v) => show(v).length));
   return (
     <div ref={tile}>
-      {value === undefined ? <p className="lock-tall flex items-center justify-center"><span className="text-lg font-semibold leading-none" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.empty}</span></p> : <div
+      {value === undefined ? <button type="button" data-dock-keep="" aria-label={forgeLockText.type(what)} onClick={onType} className="lock-tall flex w-full items-center justify-center"><span className="text-lg font-semibold leading-none" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.empty}</span></button> : <div
         ref={wheel}
         role="spinbutton"
+        data-dock-keep=""
         tabIndex={0}
         aria-label={what}
         aria-valuenow={value}
         aria-valuetext={show(value)}
+        onClick={() => {
+          say();
+          onType();
+        }}
         onKeyDown={(e) => {
+          if (e.key === 'Enter') onType();
           const direction = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : undefined;
           if (!direction) return;
           e.preventDefault();
@@ -140,6 +159,8 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
             if (index === goal.current) at.current = index;
             return;
           }
+          // A row put in its place, or one that settles where it stood, has nothing to say.
+          if (index === at.current && timer.current === undefined) return;
           if (index !== at.current) {
             at.current = index;
             haptics.tap();

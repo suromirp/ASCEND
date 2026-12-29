@@ -45,6 +45,8 @@ const press = async (name: string | RegExp, ms = 700) => { fireEvent.click(above
 // Past the warm-up sets, to the first work set.
 const toWork = async () => { for (let i = 0; i < 6 && !above().queryByText(/^Set 1 van/); i++) await press(above().queryByText('Overslaan') ? 'Overslaan' : 'Set gedaan'); };
 
+const doneRows = () => Object.values(localStorage).flatMap((v) => { try { return JSON.parse(v).exercises ?? JSON.parse(v).workout ?? []; } catch { return []; } }).flatMap((e: { rows?: { kind: string; done: boolean; reps?: number; weightKg?: number }[] }) => e.rows ?? []).filter((r) => r.kind === 'work' && r.done);
+
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.parse('2026-10-13T18:00:00Z') });
   vi.stubGlobal('fetch', () => Promise.reject(new Error('no network')));
@@ -136,8 +138,7 @@ describe('Forge above the lock screen', () => {
     await press('Meer herhalingen', 20);
     expect(reps()).toBe(before);
     await press('Set gedaan', 2000);
-    const rows = Object.values(localStorage).flatMap((v) => { try { return JSON.parse(v).exercises ?? JSON.parse(v).workout ?? []; } catch { return []; } }).flatMap((e: { rows?: { kind: string; done: boolean; reps?: number }[] }) => e.rows ?? []);
-    expect(rows.filter((r) => r.kind === 'work' && r.done).map((r) => r.reps)).toEqual([before + 1]);
+    expect(doneRows().map((r) => r.reps)).toEqual([before + 1]);
   });
   it('starts a rest at its own length and never above it', async () => {
     open();
@@ -173,6 +174,43 @@ describe('Forge above the lock screen', () => {
     fireEvent.pointerUp(more());
     await wait(900);
     expect(reps()).toBe(before + 5);
+  });
+  it('takes any weight you type, stores that one, and stays with the set you see', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    fireEvent.click(above().getByRole('button', { name: 'Zelf invullen: kg' }));
+    await wait(300);
+    const pad = () => within(screen.getByRole('group', { name: /^Invoer: / }));
+    const key = async (name: string) => { fireEvent.click(pad().getByRole('button', { name })); await wait(60); };
+    for (const k of ['1', '6', 'Komma', '3']) await key(k);
+    const kg = () => above().getByRole('spinbutton', { name: 'kg' }).getAttribute('aria-valuetext');
+    expect(kg()).toBe('16,3');
+    // Again from the wheel: the first digit replaces the number.
+    fireEvent.click(above().getByRole('spinbutton', { name: 'kg' }));
+    await wait(300);
+    await key('8');
+    expect(kg()).toBe('8');
+    await key('Volgende');
+    expect(screen.getByRole('group', { name: /^Invoer: Herhalingen, set 1/ })).toBeTruthy();
+    await key('Volgende');
+    await wait(400);
+    expect([screen.queryByRole('group', { name: /^Invoer: / }), above().queryByText('Set 1 van 2') !== null]).toEqual([null, true]);
+    await press('Set gedaan', 2000);
+    expect(doneRows().map((r) => r.weightKg)).toEqual([8]);
+  });
+  it('closes the pad when the phone locks or unlocks', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    fireEvent.click(above().getByRole('spinbutton', { name: 'herhalingen' }));
+    await wait(300);
+    expect(screen.queryByRole('group', { name: /^Invoer: / })).toBeTruthy();
+    lock(false);
+    await wait(300);
+    expect(screen.queryByRole('group', { name: /^Invoer: / })).toBeNull();
   });
   it('counts on after a rest until your next set', async () => {
     open();

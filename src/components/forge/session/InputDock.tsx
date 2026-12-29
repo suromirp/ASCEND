@@ -39,6 +39,8 @@ export interface DockProps {
   // The pad starts to close (the animation runs), so that a tap on a field in that time gives a new pad.
   onClosing?: () => void;
   onHeight: (px: number) => void;
+  /** In front of the screen above the lock (`lock/ForgeLockScreen.tsx`). */
+  overLock?: boolean;
   // Only for a bar or a plate machine.
   plate?: PlateStep;
   plateOn: boolean;
@@ -67,7 +69,7 @@ function Key({ children, onPress, label, className = '', style, disabled }: { ch
 }
 
 export function InputDock(props: DockProps) {
-  const { label, fieldKey, value, decimals, onChange, onStep, onSelected, onNext, onClose, onClosing, onHeight, plate, plateOn, onTogglePlates, stepHints } = props;
+  const { label, fieldKey, value, decimals, onChange, onStep, onSelected, onNext, onClose, onClosing, onHeight, overLock, plate, plateOn, onTogglePlates, stepHints } = props;
   const { closing, requestClose } = useSheetClose(onClose, 200);
   useEffect(() => {
     if (closing) onClosing?.();
@@ -168,7 +170,7 @@ export function InputDock(props: DockProps) {
         role="group"
         data-dock-keep=""
         aria-label={`Invoer: ${label}`}
-        className={`fixed inset-x-0 bottom-0 z-[55] ${closing ? 'forge-down' : 'forge-up'}`}
+        className={`fixed inset-x-0 bottom-0 ${overLock ? 'z-[96]' : 'z-[55]'} ${closing ? 'forge-down' : 'forge-up'}`}
         style={{ ['--forge-fill' as string]: 'var(--color-card)' }}
       >
  <p className="sr-only" aria-live="polite">{`${label}: ${text === '' ? 'leeg' : text}`}</p>

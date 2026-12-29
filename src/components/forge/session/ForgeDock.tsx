@@ -11,7 +11,7 @@ import { InputDock } from './InputDock';
 import { addedKgOf } from '../../../engine/forge/program/forgeLadder';
 import type { ForgeDockApi } from './useForgeDock';
 
-export function ForgeDock({ api, workout, strength, readOnly }: { api: ForgeDockApi; workout: WorkoutExercise[]; strength: ResolvedStrengthSettings; readOnly: boolean }) {
+export function ForgeDock({ api, workout, strength, readOnly, overLock }: { api: ForgeDockApi; workout: WorkoutExercise[]; strength: ResolvedStrengthSettings; readOnly: boolean; /** Above the lock screen the pad stays with the set you see. */ overLock: boolean }) {
   const { dock, dockEpoch, dockTaps, platesOn } = api;
   // The plates for the exercise in the panel; the table works out its own per exercise.
   const dockPlates = useMemo(() => {
@@ -39,12 +39,14 @@ export function ForgeDock({ api, workout, strength, readOnly }: { api: ForgeDock
       onChange={(v) => api.changeValue(dock.field === 'weightKg' && isAssisted(dockEx) && v !== undefined ? -v : v)}
       onStep={api.stepDock}
       onSelected={api.setSelected}
-      onNext={api.goNext}
+      onNext={overLock && dock.field !== 'weightKg' ? (close) => close() : api.goNext}
+      overLock={overLock}
       onClose={() => api.closeDockIfCurrent(dockEpoch)}
       onClosing={api.onDockClosing}
       onHeight={api.onDockHeight}
       stepHints={dockStepHints}
-      plate={dockPlates?.[dockIndex]}
+      // The plates would stand in front of the number you type on a small phone.
+      plate={overLock ? undefined : dockPlates?.[dockIndex]}
       plateOn={platesOn}
       onTogglePlates={() => api.setPlatesOn((v) => !v)}
     />

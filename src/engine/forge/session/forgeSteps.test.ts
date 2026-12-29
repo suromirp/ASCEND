@@ -23,4 +23,12 @@ describe('the numbers on a wheel', () => {
     const s = stepsAround(ex('x'), 'seconds', 30, gear);
     expect(s.slice(s.indexOf(30), s.indexOf(30) + 3)).toEqual([30, 35, 40]);
   });
+  it('goes from dumbbell to dumbbell where the rack changes its step, and keeps the step from a weight of your own', () => {
+    const own = { ...gear, profile: { ...gear.profile, dumbbells: { startKg: 1, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 24 } } };
+    const press = { ...ex('Dumbbell Bench Press'), exerciseId: 'dumbbell-bench-press', known: true };
+    const rack = [1, 3, 5, 7, 9, 11.5, 14, 16.5, 19];
+    for (const from of [9, 19]) expect(stepsAround(press, 'weightKg', from, own)).toEqual(expect.arrayContaining(rack));
+    expect(stepsAround(press, 'weightKg', 19, own).filter((kg) => kg > 0 && kg <= 19)).toEqual(rack);
+    expect([stepFrom(press, 'weightKg', 8, 1, own), stepFrom(press, 'weightKg', 8, -1, own)]).toEqual([10, 6]);
+  });
 });

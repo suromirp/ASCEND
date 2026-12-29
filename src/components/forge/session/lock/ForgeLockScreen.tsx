@@ -41,6 +41,10 @@ export interface ForgeLockScreenProps {
   around: (at: LockSet, field: FieldName, value: number) => number[];
   onSet: (at: FieldRef, value: number) => void;
   onStep: (at: FieldRef, direction: 1 | -1, shown: number | undefined) => void;
+  /** The number pad for a field, and the field it is open for. */
+  onType: (at: FieldRef) => void;
+  typing: FieldRef | null;
+  onTyped: () => void;
   onLeft: (slot: string, rowId: string, left: number) => void;
   onChoose: (at: RowRef) => void;
   onFinish: () => void;
@@ -52,7 +56,7 @@ export interface ForgeLockScreenProps {
   aside: () => void;
 }
 
-export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, around, onSet, onStep, onLeft, onChoose, onFinish, unlock, restOver, aside }: ForgeLockScreenProps) {
+export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, around, onSet, onStep, onType, typing, onTyped, onLeft, onChoose, onFinish, unlock, restOver, aside }: ForgeLockScreenProps) {
   const [open, setOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const tickedAt = useRef(-Infinity);
@@ -64,6 +68,16 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
     else aside();
     return false;
   });
+
+  // A pad that was open in Forge belongs to a set that may not be on this screen, and the other way round.
+  const typed = useRef(onTyped);
+  useEffect(() => {
+    typed.current = onTyped;
+  });
+  useEffect(() => {
+    typed.current();
+    return () => typed.current();
+  }, []);
 
   // What stands behind this screen asks for the code, so a screen reader may not reach it either.
   useEffect(() => {
@@ -150,7 +164,7 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             ) : set ? (
               <>
                 <Hero set={set} title={set.ex.name} sub={setTitle(set)} over={restOver} />
-                <LockTiles set={set} unsaid={unsaid} around={(field, value) => around(set, field, value)} onSet={(field, value) => onSet({ slot: set.ex.slot, rowId: set.row.id, field }, value)} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction, shownNumber(set, field)); }} />
+                <LockTiles set={set} unsaid={unsaid} around={(field, value) => around(set, field, value)} onSet={(field, value) => onSet({ slot: set.ex.slot, rowId: set.row.id, field }, value)} onStep={(field, direction) => { haptics.tap(); onStep({ slot: set.ex.slot, rowId: set.row.id, field }, direction, shownNumber(set, field)); }} onType={(field) => onType({ slot: set.ex.slot, rowId: set.row.id, field })} typing={typing?.rowId === set.row.id && typing.slot === set.ex.slot ? typing.field : undefined} />
                 <PrimaryButton className="sticky bottom-1.5 mt-2.5 min-h-[68px] rounded-3xl text-xl" onClick={() => tick(set)}>{forgeLockText.done}</PrimaryButton>
                 {ask}
               </>
