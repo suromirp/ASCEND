@@ -2,8 +2,7 @@
 
 export const nl = {
   screen: 'Forge op je vergrendelscherm',
-  locked: 'Op slot',
-  unlock: 'Op slot, tik om te ontgrendelen',
+  unlock: 'Open ASCEND',
   count: (done: number, total: number) => `${done} van ${total}`,
   set: (n: number, of: number) => `Set ${n} van ${of}`,
   warmup: (n: number, of: number) => (of > 1 ? `Warming-up ${n} van ${of}` : 'Warming-up'),
@@ -26,6 +25,8 @@ export const nl = {
   kgHelp: (kg: string) => `${kg} hulp`,
   done: 'Set gedaan',
   rest: 'Rust',
+  restOver: 'Rust voorbij',
+  overTime: 'over tijd',
   restOf: (time: string) => `rust van ${time}`,
   shorter: '15 seconden korter',
   longer: '30 seconden langer',

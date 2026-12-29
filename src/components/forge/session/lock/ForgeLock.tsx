@@ -5,17 +5,20 @@ import { useEffect } from 'react';
 import { exerciseArt } from '../../../../data/exerciseArt';
 import { thumbFrame } from '../../../../engine/forge/exercises/exerciseArtThumb';
 import { lockNotice, lockSet } from '../../../../engine/forge/session/lockScreen';
+import { progress } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import type { LockShows } from '../../../../engine/settings/forgeLockSetting';
 import { forgeLock } from '../../../../integrations/forgeLock';
 import { forgeLockText } from '../../../../text/forgeLock';
 import { loadedDrawing } from '../../../../utils/exerciseArtLoader';
+import { useRestOver } from '../useNow';
 import { ForgeLockScreen, type ForgeLockScreenProps } from './ForgeLockScreen';
 
 const PICTURE_PX = 192;
 
-export function ForgeLock({ on: training, shows, locked, onLocked, ...props }: { on: boolean; shows: LockShows; locked: boolean; onLocked: (locked: boolean) => void } & Omit<ForgeLockScreenProps, 'unlock'>) {
+export function ForgeLock({ on: training, shows, locked, onLocked, ...props }: { on: boolean; shows: LockShows; locked: boolean; onLocked: (locked: boolean) => void } & Omit<ForgeLockScreenProps, 'unlock' | 'restOver' | 'aside'>) {
   const { workout, activeRef, rest, startedAt } = props;
   const on = training && shows === 'screen';
+  const restOver = useRestOver(rest?.endsAt, progress(workout).done);
   useEffect(() => {
     if (!on) return;
     const stop = forgeLock()?.above(onLocked);
@@ -27,14 +30,14 @@ export function ForgeLock({ on: training, shows, locked, onLocked, ...props }: {
 
   // Only once you train, so that looking at a training puts nothing on your lock screen.
   const live = training && shows !== 'off' && startedAt !== null && workout.length > 0;
-  const notice = live ? JSON.stringify(lockNotice(workout, activeRef, rest?.endsAt)) : undefined;
+  const notice = live ? JSON.stringify(lockNotice(workout, activeRef, rest?.endsAt ?? restOver)) : undefined;
   const exerciseId = live ? lockSet(workout, activeRef)?.ex.exerciseId : undefined;
   useEffect(() => {
     if (notice !== undefined) forgeLock()?.show({ ...JSON.parse(notice), channel: forgeLockText.notice.channel, picture: exerciseId && drawn(exerciseId) });
   }, [notice, exerciseId]);
   useEffect(() => (live ? () => forgeLock()?.hide() : undefined), [live]);
 
-  return on && locked ? <ForgeLockScreen {...props} unlock={async () => (await forgeLock()?.unlock()) ?? true} /> : null;
+  return on && locked ? <ForgeLockScreen {...props} unlock={async () => (await forgeLock()?.unlock()) ?? true} restOver={restOver} aside={() => forgeLock()?.aside()} /> : null;
 }
 
 /** The drawing of the exercise as a small png, as base64. Undefined while it has not been loaded. */
