@@ -99,12 +99,17 @@ try {
   check('the Briefing gives a route to run', await ready(), (await text()).slice(0, 400)); png('2c-route');
   await loop().last().click();
   const start = p.getByRole('button', { name: 'Start', exact: true });
-  await start.waitFor({ timeout: 30000 });
-  await p.waitForFunction(() => /Afslagen/.test(document.body.innerText) || /Opnieuw proberen/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
-  for (let i = 0; i < 5 && /Opnieuw proberen/.test(await text()); i++) {
-    log('planner busy, waiting'); await sleep(120000); await p.getByRole('button', { name: 'Opnieuw proberen' }).click();
-    await p.waitForFunction(() => /Afslagen/.test(document.body.innerText) || /Opnieuw proberen/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
-  }
+  // The outside planner is often busy for a runner: the screen tries again by itself, and after that a person taps.
+  const startReady = async () => {
+    for (let i = 0; i < 300; i++) {
+      if (await start.isVisible().catch(() => false) && await start.isEnabled().catch(() => false)) return;
+      const again = p.getByRole('button', { name: 'Opnieuw proberen' });
+      if (await again.isVisible().catch(() => false)) { log('planner busy, waiting'); await sleep(60000); await again.click().catch(() => {}); }
+      await sleep(3000);
+    }
+    throw new Error('the planner stayed busy');
+  };
+  await startReady(); check('the start screen has its turns and Start', true);
   await sleep(1500); png('3-start-screen'); log('screen:', (await text()).slice(-500));
 
   const M = 111195; const dist = (a, b) => Math.hypot((b.lat - a.lat) * M, (b.lon - a.lon) * M * Math.cos((a.lat * Math.PI) / 180));
@@ -122,7 +127,7 @@ try {
   const at = (m) => { let i = along.findIndex((a) => a >= m); if (i < 1) i = 1; const f = Math.min(1, (m - along[i - 1]) / (along[i] - along[i - 1] || 1)); const [a, b] = [run.points[i - 1], run.points[i]]; return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f }; };
   geo(at(0));
 
-  const press = async () => { await p.getByRole('button', { name: 'Start', exact: true }).click(); for (let i = 0; i < 6 && !running(); i++) { await sleep(1200); tapText(/^(While using the app|Allow|Precise)$/); } await sleep(2000); };
+  const press = async () => { await startReady(); await p.getByRole('button', { name: 'Start', exact: true }).click(); for (let i = 0; i < 6 && !running(); i++) { await sleep(1200); tapText(/^(While using the app|Allow|Precise)$/); } await sleep(2000); };
   await p.getByRole('switch', { name: 'Testmodus' }).click(); await sleep(600); png('3b-test-mode');
   await click(/^Wat elk seintje betekent/, 1200); png('3c-legend');
   for (const b of ['Links', 'Rechts', 'Van de route']) await click(new RegExp(`^${b}$`), 1500);
