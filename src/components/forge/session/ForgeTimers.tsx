@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatClock } from '../../../engine/forge/session/forgeWorkout/workoutRest';
 import { REST_LIMITS } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import { animateEl, reducedMotion } from '../../../utils/motion';
@@ -6,17 +6,8 @@ import { Icon } from '../../core/icons';
 import { activeSeconds, formatSessionClock, isPaused, type Pause } from '../../../engine/forge/session/forgeSession';
 import { overTimeLine } from '../../../engine/forge/session/forgeTimeCap';
 import type { ExercisePriority } from '../../../models/training';
-import { clock, type Rest } from './forgeWorkoutHelpers';
-
-// Refreshes only the part that uses it, never the whole table.
-function useNow(intervalMs: number): number {
-  const [now, setNow] = useState(clock);
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(clock()), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
+import type { Rest } from './forgeWorkoutHelpers';
+import { useNow } from './useNow';
 
 export function ElapsedClock({ startedAt, pauses }: { startedAt: number | null; pauses: Pause[] }) {
   const paused = startedAt !== null && isPaused({ startedAt, pauses });

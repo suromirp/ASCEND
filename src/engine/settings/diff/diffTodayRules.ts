@@ -33,6 +33,7 @@ export const TODAY_RULES: AdviceRule[] = [
   flag('instap-rustdag', 'reentryCatchUp'),
   flag('trillen', 'haptics'),
   flag('rust-melding', 'restNotice'),
+  flag('training-op-slot', 'forgeOnLock'),
   flag('weekmelding', 'weekNotice'),
   choice('weekmelding-tijd', 'weekNoticeTime', 'weekmeldingTijd'),
   choice('creatine', 'creatineReminder', 'creatine'),

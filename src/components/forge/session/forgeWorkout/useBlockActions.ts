@@ -10,7 +10,7 @@ import type { exerciseActions } from './exerciseActions';
 import type { tickActions } from './tickActions';
 import type { ForgeHints } from './useForgeHints';
 
-type Handlers = ReturnType<typeof tickActions>
+type Handlers = Omit<ReturnType<typeof tickActions>, 'answerLeft'>
   & Pick<ReturnType<typeof exerciseActions>, 'savePounds' | 'stepTo' | 'goToTurn'>
   & Pick<ReturnType<typeof useForgeRowEdits>, 'setExercise' | 'addSetLogged' | 'removeSetLogged' | 'undoRemove'>
   & Pick<ReturnType<typeof useForgeDock>, 'openField'>

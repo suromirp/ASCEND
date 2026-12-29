@@ -1,0 +1,242 @@
+// @vitest-environment happy-dom
+// Forge on a locked phone, on the real training screen with a pretended phone: a set, the question, the rest, another
+// exercise, and what asks for the code. A made-up training.
+
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { createElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildDefaultProgramData } from '../../../../data/defaultProgram';
+import type { SessionTemplate } from '../../../../models/training';
+
+const { templates, program } = buildDefaultProgramData();
+const template: SessionTemplate = {
+  ...templates.find((t) => t.type === 'strength')!,
+  id: 'tpl_lock', name: 'Boven',
+  exercises: [
+    { id: 'ex1', exerciseName: 'Dumbbell Bench Press', sets: 2, reps: '8-10', priority: 'core' },
+    { id: 'ex2', exerciseName: 'Seated Cable Row', sets: 2, reps: '8-10', priority: 'core' },
+  ],
+};
+
+const phone = { above: vi.fn(), unlock: vi.fn(), show: vi.fn(), hide: vi.fn() };
+let lock: (on: boolean) => void = () => undefined;
+let stopped = 0;
+vi.mock('../../../../integrations/forgeLock', () => ({ forgeLock: () => phone }));
+
+let settings: Record<string, unknown>;
+vi.mock('../../../../state/AppDataContext', () => ({
+  useAppData: () => ({
+    settings, updateSettings: async () => undefined, strengthExternal: false, program, templates: [template], plannedSessions: [], sessionLogs: [], injuryNotes: [], trainingGoals: [], goalMilestones: [],
+    strengthProgramStrategies: [], templateById: new Map([[template.id, template]]), refresh: async () => undefined,
+    leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
+  }),
+}));
+const awake = vi.fn();
+vi.mock('../useWakeLock', () => ({ useWakeLock: (on: boolean) => awake(on) }));
+
+const { ForgeWorkout } = await import('../forgeWorkout/ForgeWorkout');
+const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const open = (preview = false) => render(createElement(MemoryRouter, null, createElement(ForgeWorkout, { template, program, preview, onClose: () => undefined })));
+const above = () => within(screen.getByTestId('forge-lock'));
+const press = async (name: string | RegExp, ms = 700) => { fireEvent.click(above().getByRole('button', { name })); await wait(ms); };
+// Past the warm-up sets, to the first work set.
+const toWork = async () => { for (let i = 0; i < 6 && !above().queryByText(/^Set 1 van/); i++) await press(above().queryByText('Overslaan') ? 'Overslaan' : 'Set gedaan'); };
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.parse('2026-10-13T18:00:00Z') });
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('no network')));
+  vi.spyOn(Element.prototype, 'animate').mockReturnValue({ cancel: () => undefined } as Animation);
+  localStorage.clear();
+  settings = { strengthModel: { learnStands: false }, forgeLayout: 'lijst' };
+  stopped = 0;
+  phone.above.mockReset().mockImplementation((tell: (on: boolean) => void) => { lock = (on) => act(() => tell(on)); return () => { stopped += 1; }; });
+  phone.unlock.mockReset().mockResolvedValue(false);
+  phone.show.mockReset();
+  phone.hide.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('Forge above the lock screen', () => {
+  it('covers Forge only while the phone is locked', async () => {
+    open();
+    await wait();
+    expect(screen.queryByTestId('forge-lock')).toBeNull();
+    lock(true);
+    expect(above().getByRole('heading', { name: 'Dumbbell Bench Press' })).toBeTruthy();
+    lock(false);
+    expect(screen.queryByTestId('forge-lock')).toBeNull();
+  });
+  it('stays behind the lock with the setting off, and when you only look at a training', async () => {
+    settings = { ...settings, forgeOnLock: false };
+    open();
+    await wait();
+    cleanup();
+    settings = { ...settings, forgeOnLock: undefined };
+    open(true);
+    await wait();
+    expect(phone.above).not.toHaveBeenCalled();
+    expect(phone.show).not.toHaveBeenCalled();
+  });
+  it('fills in what was left by itself, says so, and takes over what you choose', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    expect(above().getByRole('timer')).toBeTruthy();
+    const ask = within(above().getByRole('group', { name: 'Hoeveel had je over?' }));
+    const plan = ask.getAllByRole('button').find((b) => b.dataset.how === 'plan')!;
+    expect(plan.getAttribute('aria-label')).toMatch(/volgens het plan$/);
+    fireEvent.click(ask.getByRole('button', { name: '4 over' }));
+    await wait(20);
+    expect(ask.getByRole('button', { name: '4 over, zelf ingevuld' }).getAttribute('aria-pressed')).toBe('true');
+    expect(ask.getAllByRole('button').filter((b) => b.dataset.how)).toHaveLength(1);
+    await press('30 seconden langer');
+    await press('Overslaan');
+    expect(above().getByText('Set 2 van 2')).toBeTruthy();
+    expect(above().queryByRole('group', { name: 'Hoeveel had je over?' })).toBeNull();
+  });
+  it('goes on to the set by itself when the rest is over', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    await wait(10 * 60 * 1000);
+    expect(above().getByText('Set 2 van 2')).toBeTruthy();
+  });
+  it('changes the reps of that set, and the same set in Forge', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const reps = () => within(above().getByRole('group', { name: 'herhalingen' })).getByText(/^\d+$/).textContent;
+    const before = Number(reps());
+    await press('Meer herhalingen');
+    await press('Meer herhalingen');
+    await press('Minder herhalingen');
+    expect(Number(reps())).toBe(before + 1);
+  });
+  it('makes another exercise the large one from the list', async () => {
+    open();
+    await wait();
+    lock(true);
+    await press('Je hele training tonen');
+    fireEvent.click(above().getAllByRole('button', { name: /Seated Cable Row/ }).pop()!);
+    await wait(20);
+    expect(above().getByRole('heading', { name: 'Seated Cable Row' })).toBeTruthy();
+  });
+  it('asks for the code before you finish, and does not finish without it', async () => {
+    open();
+    await wait();
+    lock(true);
+    for (let i = 0; i < 40 && !above().queryByText('Al je sets zijn gedaan'); i++) await press(above().queryByText('Overslaan') ? 'Overslaan' : 'Set gedaan');
+    expect(above().getByText('4 van 4', { exact: false })).toBeTruthy();
+    await press('Afronden');
+    expect(phone.unlock).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('forge-lock')).toBeTruthy();
+    phone.unlock.mockResolvedValue(true);
+    await press('Afronden');
+    expect(screen.queryByTestId('forge-lock')).toBeNull();
+    expect(stopped).toBe(1);
+  });
+  it('takes a double tap as one set, and never as an answer', async () => {
+    settings = { ...settings, strengthModel: { learnStands: false, restAuto: false } };
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    const count = () => above().getByText(/van 4/).textContent;
+    await press('Set gedaan', 100);
+    expect(count()).toMatch(/1 van 4/);
+    fireEvent.click(above().getByRole('button', { name: 'Set gedaan' }));
+    fireEvent.click(above().getByRole('button', { name: /^5\+ over/ }));
+    await wait(700);
+    expect(count()).toMatch(/1 van 4/);
+    expect(above().queryByRole('button', { name: /zelf ingevuld/ })).toBeNull();
+    await press('Set gedaan');
+    expect(count()).toMatch(/2 van 4/);
+  });
+  it('reckons another answer from before the first one', async () => {
+    const next = async (...answers: string[]) => {
+      localStorage.clear();
+      open();
+      await wait();
+      lock(true);
+      await toWork();
+      for (let i = 0; i < 12; i++) await press('Meer kg', 20);
+      await press('Set gedaan');
+      for (const a of answers) await press(new RegExp(`^${a}\\+? over`));
+      const line = above().getByText(/^Straks set 2/).parentElement!.textContent;
+      cleanup();
+      return line;
+    };
+    const straight = await next('2');
+    expect(await next('5', '0')).not.toBe(straight);
+    expect(await next('5', '0', '2')).toBe(straight);
+  });
+  it('asks about a long break only after the code, and takes off all of it', async () => {
+    const pauses = () => Object.keys(localStorage).flatMap((k) => { try { return JSON.parse(localStorage.getItem(k)!).pauses ?? []; } catch { return []; } }) as { from: number; to: number }[];
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    await wait(50 * 60 * 1000);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(screen.queryByText(/minuten weg/)).toBeNull();
+    await press('Set gedaan');
+    await wait(3 * 60 * 1000);
+    lock(false);
+    await wait(20);
+    expect(screen.getByText(/50 minuten weg/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /als pauze/ }));
+    await wait(2000);
+    const [pause] = pauses();
+    expect(Math.round((pause.to - pause.from) / 60_000)).toBe(50);
+  });
+  it('takes the break off the duration too when you finish from the lock screen', async () => {
+    phone.unlock.mockImplementation(async () => { lock(false); return true; });
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    await wait(50 * 60 * 1000);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    for (let i = 0; i < 40 && !above().queryByText('Al je sets zijn gedaan'); i++) await press(above().queryByText('Overslaan') ? 'Overslaan' : 'Set gedaan');
+    await press('Afronden');
+    const minutes = () => Number((screen.getByText('Duur').parentElement!.querySelector('input') as HTMLInputElement).value);
+    expect(minutes()).toBeGreaterThanOrEqual(50);
+    fireEvent.click(screen.getByRole('button', { name: /als pauze/ }));
+    await wait(1000);
+    expect(minutes()).toBeLessThan(5);
+  });
+  it('keeps the rest of Forge out of reach and lets the screen go dark while locked', async () => {
+    const view = open();
+    await wait();
+    lock(true);
+    expect(view.container.hasAttribute('inert')).toBe(true);
+    expect(awake).toHaveBeenLastCalledWith(false);
+    lock(false);
+    expect(view.container.hasAttribute('inert')).toBe(false);
+    expect(awake).toHaveBeenLastCalledWith(true);
+  });
+  it('shows the notification once you train, with the end of the rest, and takes it away with Forge', async () => {
+    const view = open();
+    await wait();
+    expect(phone.show).not.toHaveBeenCalled();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    expect(phone.show.mock.lastCall![0]).toMatchObject({ title: 'Dumbbell Bench Press', channel: 'Forge, je training', rest: { title: 'Rust', endsAt: expect.any(Number) } });
+    view.unmount();
+    expect(phone.hide).toHaveBeenCalled();
+  });
+});

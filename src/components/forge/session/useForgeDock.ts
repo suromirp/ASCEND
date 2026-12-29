@@ -85,9 +85,7 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
     setActiveRef({ slot, rowId });
   }
 
-  function changeValue(v: number | undefined) {
-    const d = dock;
-    if (!d) return;
+  function changeField(d: FieldRef, v: number | undefined) {
     if (!readOnly) begin();
     const key = `${d.slot}:${d.rowId}:${d.field}`;
     markCause({ kind: 'eigen', edited: { slot: d.slot, rowId: d.rowId } });
@@ -114,40 +112,46 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
     );
   }
 
-  function stepDock(direction: 1 | -1): number {
-    const d = dock;
-    const ex = d ? workout.find((e) => e.slot === d.slot) : undefined;
-    const row = ex?.rows.find((r) => r.id === d?.rowId);
-    if (!d || !ex || !row) return 0;
+  /**
+   * One step less or more, from the pad and from the lock screen (`lock/ForgeLock.tsx`). `shown` is the number that
+   * screen shows for an empty field; the pad starts an empty field at 0.
+   */
+  function stepField(d: FieldRef, direction: 1 | -1, shown = 0): number {
+    const ex = workout.find((e) => e.slot === d.slot);
+    const row = ex?.rows.find((r) => r.id === d.rowId);
+    if (!ex || !row) return 0;
     // For a hold less and more go in fixed steps of seconds.
     if (d.field === 'seconds') {
-      const next = stepNumber(row.seconds ?? 0, direction, SECONDS_STEP, secondsBounds.min, secondsBounds.max);
-      changeValue(next);
+      const next = stepNumber(row.seconds ?? shown, direction, SECONDS_STEP, secondsBounds.min, secondsBounds.max);
+      changeField(d, next);
       return next;
     }
     const isWeight = d.field === 'weightKg';
-    const current = isWeight ? (row.weightKg ?? row.target.weightKg) : (row.reps ?? 0);
+    const current = isWeight ? (row.weightKg ?? row.target.weightKg) : (row.reps ?? shown);
     const step = isWeight ? weightStepFor(exerciseOf(ex), profileFor(strength.profile, ex.dumbbellTotal), current) : REPS_STEP;
     // A machine with stops: less and more jump to the stop before and after.
     if (isWeight && !isAssisted(ex)) {
       const jump = learnedWeightJump(exerciseOf(ex), profileFor(strength.profile, ex.dumbbellTotal), current ?? 0, direction, strength.learnStands);
       if (jump !== undefined) {
         const bounded = Math.min(weightBounds(exerciseOf(ex)).max, Math.max(weightBounds(exerciseOf(ex)).min, jump));
-        changeValue(bounded);
+        changeField(d, bounded);
         return bounded;
       }
     }
     // The help of a machine: the pad works with the amount of help (more is more help), stored as a negative number.
     if (isWeight && isAssisted(ex)) {
       const help = stepNumber(Math.abs(current ?? 0), direction, step, 0, weightBounds(undefined).max);
-      changeValue(-help);
+      changeField(d, -help);
       return help;
     }
     const bounds = isWeight ? weightBounds(exerciseOf(ex)) : repsBounds;
     const next = stepNumber(current, direction, step, bounds.min, bounds.max);
-    changeValue(next);
+    changeField(d, next);
     return next;
   }
+
+  const changeValue = (v: number | undefined) => dock && changeField(dock, v);
+  const stepDock = (direction: 1 | -1) => (dock ? stepField(dock, direction) : 0);
 
   function goNext(close: () => void) {
     const n = dock ? nextField(workout, dock) : undefined;
@@ -162,7 +166,7 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
     setActiveRef({ slot: n.slot, rowId: n.rowId });
   }
 
-  return { dock, dockTaps, dockEpoch, selected, setSelected, dockH, platesOn, setPlatesOn, onDockClosing, onDockHeight, closeDock, closeDockIfCurrent, openField, changeValue, stepDock, goNext };
+  return { dock, dockTaps, dockEpoch, selected, setSelected, dockH, platesOn, setPlatesOn, onDockClosing, onDockHeight, closeDock, closeDockIfCurrent, openField, changeValue, stepDock, stepField, goNext };
 }
 
 export type ForgeDockApi = ReturnType<typeof useForgeDock>;

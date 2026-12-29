@@ -1,12 +1,15 @@
 // The questions and proposals under an exercise, per slot. Only in this screen, never stored.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { WorkoutExercise } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import type { Heavier, Raised } from '../../../../engine/forge/session/forgeHeavier';
 import type { Adjustment, NoFit } from '../../../../engine/forge/session/forgeAdjust';
 
 export function useForgeHints() {
   // "Hoeveel over?" under the set you just ticked (`asksReserve` decides when).
   const [quickRir, setQuickRir] = useState<{ slot: string; rowId: string } | null>(null);
+  // The exercise before and after your answer on the lock screen, where the answer may still change.
+  const leftFrom = useRef<{ rowId: string; before: WorkoutExercise; raised: Raised | undefined; after: WorkoutExercise } | undefined>(undefined);
   // "Ging het netjes?" under the work set on a ladder step you just ticked; the next action in the exercise takes it
   // away.
   const [cleanAsk, setCleanAsk] = useState<{ slot: string; rowId: string } | null>(null);
@@ -40,7 +43,7 @@ export function useForgeHints() {
     setHeavyTip(drop);
   }
 
-  return { quickRir, setQuickRir, cleanAsk, setCleanAsk, poundKept, setPoundKept, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, fellBack, setFellBack, whyOpen, setWhyOpen, noFit, setNoFit, heavyTip, setHeavyTip, clearHints };
+  return { quickRir, setQuickRir, leftFrom, cleanAsk, setCleanAsk, poundKept, setPoundKept, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, fellBack, setFellBack, whyOpen, setWhyOpen, noFit, setNoFit, heavyTip, setHeavyTip, clearHints };
 }
 
 export type ForgeHints = ReturnType<typeof useForgeHints>;

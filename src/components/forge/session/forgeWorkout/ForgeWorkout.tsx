@@ -49,7 +49,8 @@ import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../useWakeLock';
 import { useRestNotice } from '../useRestNotice';
 import { resolveDeviceNotices } from '../../../../engine/core/deviceNotices';
-import type { Rest } from '../forgeWorkoutHelpers';
+import { moreRest, type Rest } from '../forgeWorkoutHelpers';
+import { ForgeLock } from '../lock/ForgeLock';
 import { ExerciseBlock } from '../exerciseBlock/ExerciseBlock';
 import { OtherSessionRunning } from '../OtherSessionRunning';
 import { columnOfDraft, poundLine } from '../forgeDraft';
@@ -173,7 +174,9 @@ function ForgeWorkoutInner({
   const [capLine] = useState(() => (firstEver ? undefined : capLineFor(capped, workout)));
   const words = strength.words;
   const [startLine] = useState(() => firstStrengthLine(template, date, program, sessionLogs));
-  const { startedAt, pauses, paused, lastAction, awayMs, dismissBreak, begin, togglePause, answerBreak } = useForgeClock(restored, readOnly, settings);
+  // The phone is locked and Forge stands above the lock with its own screen (`lock/ForgeLock.tsx`).
+  const [locked, setLocked] = useState(false);
+  const { startedAt, pauses, paused, lastAction, awayMs, dismissBreak, begin, togglePause, answerBreak } = useForgeClock(restored, readOnly, settings, locked);
   const later = useLater();
   const [rest, setRest] = useState<Rest | undefined>(() => (restored?.rest && restored.rest.endsAt > Date.now() - REST_DONE_LINGER_MS ? restored.rest : undefined));
   // The plan or what you did last time. Holds within this training; a new one starts on the plan.
@@ -211,7 +214,8 @@ function ForgeWorkoutInner({
     later(() => scrollToRow(at.rowId), slid ? 450 : 0);
   };
 
-  useWakeLock(strength.keepScreenOn && !preview);
+  // Not above the lock: in your pocket the screen would stay on, with buttons that work without your code.
+  useWakeLock(strength.keepScreenOn && !preview && !locked);
 
   // The first time you open a machine (a field or its menu), Forge takes its weights from your logs.
   const openSlot = sh.menuFor ?? dock?.slot;
@@ -281,7 +285,7 @@ function ForgeWorkoutInner({
   const { setExercise, undo, addSetLogged, removeSetLogged, undoRemove } = useForgeRowEdits({ workout, setWorkout, setForgeLog, begin, baseRef, readOnly });
 
   const adjustCtx = { bodyKg, profile: strength.profile, workSets: strength.workSets, maxToFailure: strength.estimateUpTo, stackWeights: strength.stackWeights };
-  const { tick, tickAll, take, takeLighter, takeHeavier, undoHeavier, takeBack, chooseQuickRir, chooseClean, chooseBand } = tickActions({ workout, setWorkout, activeRef, setActiveRef, setFolded, setForgeLog, rest, setRest, alerted, dock, closeDock, baseRef, hints, learned, strength, bodyKg, reckonCtx, adjustCtx, readOnly, cleanOn, begin, markCause, setExercise, later, pageToOpen, scrollToRow, goToRow });
+  const { tick, tickAll, take, takeLighter, takeHeavier, undoHeavier, takeBack, chooseQuickRir, answerLeft, chooseClean, chooseBand } = tickActions({ workout, setWorkout, activeRef, setActiveRef, setFolded, setForgeLog, rest, setRest, alerted, dock, closeDock, baseRef, hints, learned, strength, bodyKg, reckonCtx, adjustCtx, readOnly, cleanOn, begin, markCause, setExercise, later, pageToOpen, scrollToRow, goToRow });
 
   const comesBack = useMemo(() => comesBackSlots(plannedSessions.find((s) => s.id === plannedSessionId), { sessions: plannedSessions, logs: sessionLogs, templates, model: settings.strengthModel }), [plannedSessions, plannedSessionId, sessionLogs, templates, settings.strengthModel]);
 
@@ -435,11 +439,31 @@ function ForgeWorkoutInner({
           <RestBar
             rest={rest}
             lift={dockH}
-            onAdd={(s) => setRest((r) => (r ? { ...r, endsAt: Math.max(Date.now(), r.endsAt) + s * 1000, total: r.total + s } : r))}
+            onAdd={(s) => setRest((r) => r && moreRest(r, s))}
             onSkip={() => setRest(undefined)}
           />
         )}
       </div>
+
+      <ForgeLock
+        on={settings.forgeOnLock !== false && !readOnly && !paused && !sh.finishing}
+        locked={locked}
+        onLocked={setLocked}
+        title={template.name}
+        workout={workout}
+        activeRef={activeRef}
+        rest={rest}
+        setRest={setRest}
+        startedAt={startedAt}
+        pauses={pauses}
+        asks={strength.quickRir}
+        restAuto={strength.restAuto}
+        onTick={tick}
+        onStep={dockApi.stepField}
+        onLeft={answerLeft}
+        onChoose={(at) => { setActiveRef(at); goToRow(workout, at); }}
+        onFinish={() => sh.setFinishing(true)}
+      />
 
       <ForgeDock api={dockApi} workout={workout} strength={strength} readOnly={readOnly} />
 

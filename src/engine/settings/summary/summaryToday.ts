@@ -86,6 +86,8 @@ export function todayRow(rowId: string, f: SettingsFacts): RowSummary | undefine
       return noticesBundleSummary(s, deviceOf(f), noticeState(f).on);
     case 'rust-melding':
       return { checked: resolveDeviceNotices(s).rest };
+    case 'training-op-slot':
+      return { checked: s.forgeOnLock !== false };
     case 'weekmelding':
       return { checked: resolveDeviceNotices(s).week };
     case 'avond-ervoor':

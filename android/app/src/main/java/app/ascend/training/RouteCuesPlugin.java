@@ -1,7 +1,6 @@
 package app.ascend.training;
 
 import android.Manifest;
-import android.app.KeyguardManager;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -188,32 +187,14 @@ public class RouteCuesPlugin extends Plugin {
     }
 
     private void overLock(boolean on) {
-        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(on);
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).overLock(MainActivity.RUN, on);
     }
 
     /** Asks for the code of the phone when it is locked; `unlocked` is false when you do not give it. */
     @PluginMethod
     public void unlock(PluginCall call) {
-        main.post(() -> {
-            if (!lockScreen().isKeyguardLocked()) {
-                unlocked(call, true);
-                return;
-            }
-            lockScreen().requestDismissKeyguard(getActivity(), new KeyguardManager.KeyguardDismissCallback() {
-                @Override public void onDismissSucceeded() { unlocked(call, true); }
-                @Override public void onDismissCancelled() { unlocked(call, false); }
-                @Override public void onDismissError() { unlocked(call, false); }
-            });
-        });
+        main.post(() -> PhoneLock.unlock(getActivity(), call, () -> { }));
     }
-
-    private static void unlocked(PluginCall call, boolean good) {
-        JSObject out = new JSObject();
-        out.put("unlocked", good);
-        call.resolve(out);
-    }
-
-    private KeyguardManager lockScreen() { return (KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE); }
 
     @PluginMethod
     public void status(PluginCall call) { call.resolve(describe(RouteCueService.current())); }
@@ -417,7 +398,7 @@ public class RouteCuesPlugin extends Plugin {
         if (state.turned) out.put("turned", true);
         if (state.backwards && !Double.isNaN(state.homeM)) out.put("homeM", state.homeM);
         out.put("alongM", state.alongM);
-        out.put("locked", lockScreen().isDeviceLocked());
+        out.put("locked", PhoneLock.of(getContext()).isDeviceLocked());
         if (state.speedMps > 0) out.put("speedMps", state.speedMps);
         if (state.backAtMs > 0) out.put("backAtMs", state.backAtMs);
         if (state.saver) out.put("saver", true);

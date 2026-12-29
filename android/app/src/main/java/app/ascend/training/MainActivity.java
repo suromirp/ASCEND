@@ -10,12 +10,18 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
 import com.getcapacitor.WebViewListener;
+
+import java.util.HashSet;
+import java.util.Set;
 
 public class MainActivity extends BridgeActivity {
     private static final long AGAIN_MS = 30_000;
     private static long goneMs = -AGAIN_MS;
-    private boolean aboveLock;
+    static final String RUN = "run";
+    static final String FORGE = "forge";
+    private final Set<String> aboveLock = new HashSet<>();
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -31,6 +37,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RouteCuesPlugin.class);
         // The live heart rate of a chest strap (src/integrations/heartStrap.ts).
         registerPlugin(HeartStrapPlugin.class);
+        // Forge above the lock screen, with its live notification (src/integrations/forgeLock.ts).
+        registerPlugin(ForgeLockPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null) getBridge().addWebViewListener(new WebViewListener() {
             @Override
@@ -38,18 +46,26 @@ public class MainActivity extends BridgeActivity {
 
             // A fresh page opens on the app itself, and that stays behind the lock screen.
             @Override
-            public void onPageStarted(WebView view) { overLock(false); }
+            public void onPageStarted(WebView view) {
+                overLock(RUN, false);
+                overLock(FORGE, false);
+                PluginHandle forge = getBridge().getPlugin("ForgeLock");
+                if (forge != null && forge.getInstance() instanceof ForgeLockPlugin) ((ForgeLockPlugin) forge.getInstance()).pageStarted();
+            }
         });
     }
 
-    /** Only the screen of a guided run asks for this (RouteCuesPlugin). */
-    void overLock(boolean on) {
+    /** Only a guided run (RouteCuesPlugin) and a training in Forge (ForgeLockPlugin) ask for this, each for itself. */
+    void overLock(String who, boolean wanted) {
+        boolean was = !aboveLock.isEmpty();
+        if (wanted) aboveLock.add(who);
+        else aboveLock.remove(who);
+        boolean on = !aboveLock.isEmpty();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setShowWhenLocked(on);
         else if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
         // Android can leave a screen that already stood above the lock there until something else happens.
-        if (aboveLock && !on && getSystemService(KeyguardManager.class).isKeyguardLocked() && getSystemService(PowerManager.class).isInteractive()) moveTaskToBack(true);
-        aboveLock = on;
+        if (was && !on && getSystemService(KeyguardManager.class).isKeyguardLocked() && getSystemService(PowerManager.class).isInteractive()) moveTaskToBack(true);
     }
 
     // Android may end the page when memory is short, and then ends the whole app unless told otherwise. During a guided

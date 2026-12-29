@@ -180,7 +180,7 @@ it('keeps the band of the ground for a loop without heights', async () => {
   await act(async () => root.render(createElement(GuideScreen, { loop: bare, onClose } as never)));
   expect(document.querySelector('[role=img]')).toBeNull();
   expect(document.body.innerHTML).toContain('--color-ground-paved');
-  expect(document.querySelectorAll('.guide-size span')).toHaveLength(1);
+  expect(document.querySelectorAll('.pull-size span')).toHaveLength(1);
 });
 
 it('ends at the finish', async () => {

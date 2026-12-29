@@ -18,11 +18,14 @@ export const ForgeStrip = memo(function ForgeStrip({
   current,
   readOnly,
   onJump,
+  accent = 'var(--color-action)',
 }: {
   workout: WorkoutExercise[];
   current: number;
   readOnly: boolean;
   onJump: (index: number) => void;
+  /** The colour of the exercise you are at; the lock screen keeps mint for its button. */
+  accent?: string;
 }) {
   const { settings } = useAppData();
   const art = showsExerciseArt(resolveExerciseArt(settings));
@@ -52,11 +55,11 @@ export const ForgeStrip = memo(function ForgeStrip({
           >
             <span
               className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border"
-              style={{ background: 'var(--color-surface)', borderColor: on ? 'var(--color-action)' : 'var(--color-card-border)', opacity: on || done ? 1 : 0.82 }}
+              style={{ background: 'var(--color-surface)', borderColor: on ? accent : 'var(--color-card-border)', opacity: on || done ? 1 : 0.82 }}
             >
               {art && exerciseById(ex.exerciseId) ? <ExerciseArtThumb exerciseId={ex.exerciseId} size={40} /> : <span className="font-sans text-sm font-semibold tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{i + 1}</span>}
             </span>
-            <span aria-hidden="true" className="absolute bottom-0 left-1.5 right-1.5 h-[3px] rounded-full" style={{ background: on ? 'var(--color-action)' : 'transparent', transition: 'background-color 0.2s ease-out' }} />
+            <span aria-hidden="true" className="absolute bottom-0 left-1.5 right-1.5 h-[3px] rounded-full" style={{ background: on ? accent : 'transparent', transition: 'background-color 0.2s ease-out' }} />
             {partner && workout[i - 1] === partner && (
               // Over the gap between the two cards of the superset.
               <span aria-hidden="true" className="absolute -left-[11px] top-[15px] flex h-4 w-4 items-center justify-center rounded-full" style={{ background: 'var(--color-raised)', color: 'var(--color-ink)' }}>

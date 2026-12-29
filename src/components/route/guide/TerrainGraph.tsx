@@ -80,7 +80,7 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
           ref={box}
           role="img"
           aria-label={guideText.graph}
-          className="guide-size relative"
+          className="pull-size relative"
           style={{ height, touchAction: onMark ? 'none' : undefined }}
           onPointerDown={onMark && ((e) => {
             // The sheet does not follow this finger.
@@ -112,7 +112,7 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
         {children}
       </div>
       <div className={`shrink-0 ${head ? 'pt-5' : 'pt-1'} text-[13px] leading-4 tabular-nums`} style={{ color: 'var(--color-ink-dim)' }}>
-        <div className="guide-size relative" style={{ height }}>
+        <div className="pull-size relative" style={{ height }}>
           {levels.map((m) => <span key={m} className="absolute left-0 -translate-y-1/2 whitespace-nowrap" style={{ top: percent(yFrom(m)) }}>{wholeText(m)} m</span>)}
         </div>
         {/* Keeps the column as wide as its widest number. */}
@@ -125,7 +125,7 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
 export function GroundBand({ terrain, height }: { terrain: Terrain; height: CSSProperties['height'] }) {
   if (terrain.ground.every((g) => g.kind === undefined)) return null;
   return (
-    <div className="guide-size flex overflow-hidden rounded-full" style={{ height }} aria-hidden="true">
+    <div className="pull-size flex overflow-hidden rounded-full" style={{ height }} aria-hidden="true">
       {terrain.ground.map((g) => <span key={g.fromM} style={{ width: percent((g.toM - g.fromM) / terrain.totalM), background: g.kind ? GROUND_COLOR[g.kind] : 'var(--color-card-border)' }} />)}
     </div>
   );

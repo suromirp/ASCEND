@@ -18,6 +18,9 @@ export interface Rest {
 
 export const clock = () => Date.now();
 
+/** Seconds on or off the rest; a rest that is over starts again from now. */
+export const moreRest = (r: Rest, seconds: number): Rest => ({ ...r, endsAt: Math.max(clock(), r.endsAt) + seconds * 1000, total: r.total + seconds });
+
 export const isAssisted = (ex: WorkoutExercise) => exerciseOf(ex)?.resistance === 'assisted_bodyweight';
 
 /** "W" for a warm-up set, else the number of the work set. */

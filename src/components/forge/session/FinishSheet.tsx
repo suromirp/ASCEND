@@ -65,8 +65,12 @@ export function FinishSheet({
   const anyTicked = workout.some((e) => e.rows.some((r) => r.done));
   // After a very long active time the clock is suspect. The usual duration is then filled in, and a line says what
   // the clock said.
-  const dur = finishDuration(elapsedSeconds, defaultMinutes);
-  const [minutes, setMinutes] = useState<number | undefined>(readOnly || !anyTicked ? defaultMinutes : dur.minutes);
+  // The clock stands still at Afronden. It only goes back, when you answer about a long break after that.
+  const [clocked, setClocked] = useState(elapsedSeconds);
+  if (elapsedSeconds < clocked) setClocked(elapsedSeconds);
+  const dur = finishDuration(clocked, defaultMinutes);
+  const [typed, setTyped] = useState<{ minutes: number | undefined }>();
+  const minutes = typed ? typed.minutes : readOnly || !anyTicked ? defaultMinutes : dur.minutes;
   const [rpe, setRpe] = useState<number | undefined>();
   const [feel, setFeel] = useState<FinishExtra['feel']>();
   const [pain, setPain] = useState<PainReport[]>([]);
@@ -179,7 +183,7 @@ export function FinishSheet({
           {overnight && <p className="-mt-2 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{overnight}</p>}
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm" style={{ color: 'var(--color-ink)' }}>Duur</span>
-            <div className="w-32"><NumberField value={minutes} onChange={setMinutes} unit="min" tall /></div>
+            <div className="w-32"><NumberField value={minutes} onChange={(m) => setTyped({ minutes: m })} unit="min" tall /></div>
           </div>
           {tooShort && <p className="-mt-2 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{SHORT_DURATION_TEXT}</p>}
           <div>
