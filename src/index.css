@@ -1391,3 +1391,17 @@ html[data-motion='off'] .pull-sheet .pull-size { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .pull-sheet .pull-size { transition: none; }
 }
+
+/* A number on the lock screen of Forge that you swipe (LockWheel.tsx). In em, so it grows with large letters. */
+/* Lower on a short phone, and with large letters only the number itself. */
+.lock-tall { --tall: clamp(1.15em, min(14.4vh, 100vh - 32rem), 3em); height: var(--tall); font-size: clamp(32px, 5.2vh, 40px); }
+.lock-wheel {
+  padding-block: calc((var(--tall) - 1.15em) / 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  mask-image: linear-gradient(transparent, black calc(50% - 0.45em), black calc(50% + 0.45em), transparent);
+}
+.lock-wheel > div { display: flex; align-items: center; justify-content: center; height: 1.15em; scroll-snap-align: center; }

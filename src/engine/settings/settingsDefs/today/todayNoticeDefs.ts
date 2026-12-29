@@ -5,6 +5,7 @@ import { NOTICE_HOURS } from '../../../body/morningNotice';
 import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
 import { forgeLockText } from '../../../../text/forgeLock';
+import type { LockShows } from '../../forgeLockSetting';
 import { B, def } from '../parts';
 import type { SettingDef } from '../types';
 
@@ -17,6 +18,18 @@ export const TODAY_NOTICE_CHOICES = {
     help: 'ochtendmelding',
     time: { ...NOTICE_HOURS, prefix: 'Rond ' },
     options: [],
+  }),
+  trainingOpSlot: def({
+    group: settingsText.groups.app,
+    title: forgeLockText.setting.title,
+    line: forgeLockText.setting.line,
+    advice: 'screen' as LockShows,
+    help: 'training-op-slot',
+    options: [
+      { value: 'screen', label: forgeLockText.setting.screen, note: forgeLockText.setting.screenNote, short: forgeLockText.setting.screenShort },
+      { value: 'notice', label: forgeLockText.setting.onlyNotice, note: forgeLockText.setting.onlyNoticeNote, short: forgeLockText.setting.onlyNoticeShort },
+      { value: 'off', label: forgeLockText.setting.offHead, note: forgeLockText.setting.offNote, short: forgeLockText.setting.offHead },
+    ],
   }),
   weekmeldingTijd: def({
     group: settingsText.groups.app,
@@ -108,6 +121,7 @@ export const TODAY_NOTICE: SettingDef[] = [
     note: forgeLockText.setting.note,
     keywords: forgeLockText.setting.keywords,
     help: true,
+    choice: { key: 'trainingOpSlot', def: TODAY_NOTICE_CHOICES.trainingOpSlot },
     showWhen: [B.timed],
   },
   {

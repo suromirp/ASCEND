@@ -62,8 +62,8 @@ export const soonTitle = ({ row, n, of }: LockSet): string => (row.kind === 'war
 interface LockField {
   field: FieldName;
   what: string;
-  /** Undefined while it is empty. */
-  value: string | undefined;
+  /** As it is stored, so the help of a machine is negative. Undefined while it is empty. */
+  value: number | undefined;
   /** The program only counts the seconds, so there is nothing to change. */
   fixed?: boolean;
 }
@@ -82,13 +82,16 @@ export function lockFields({ ex, row }: LockSet): LockField[] {
   const out: LockField[] = [];
   if (kg !== undefined || (exercise?.resistance !== 'bodyweight' && !ex.timed && !ex.hold)) {
     const what = exercise?.resistance === 'assisted_bodyweight' ? forgeLockText.help : addedKgOf(exercise) !== undefined ? forgeLockText.added : forgeLockText.kg;
-    out.push({ field: 'weightKg', what, value: kg === undefined ? undefined : formatNumberNL(Math.abs(kg), 2) });
+    out.push({ field: 'weightKg', what, value: kg });
   }
   const sec = secondsOf(row);
-  if (sec !== undefined || ex.hold) out.push({ field: 'seconds', what: forgeLockText.seconds, value: sec === undefined ? undefined : String(sec), ...(row.target.timedSec !== undefined ? { fixed: true } : {}) });
-  else out.push({ field: 'reps', what: forgeLockText.reps, value: String(repsOf(row)) });
+  if (sec !== undefined || ex.hold) out.push({ field: 'seconds', what: forgeLockText.seconds, value: sec, ...(row.target.timedSec !== undefined ? { fixed: true } : {}) });
+  else out.push({ field: 'reps', what: forgeLockText.reps, value: repsOf(row) });
   return out;
 }
+
+/** The number as you read it. */
+export const lockNumber = (value: number): string => formatNumberNL(Math.abs(value), 2);
 
 const aimText = (t: RowTarget): string => {
   const sec = t.timedSec ?? t.holdSec;

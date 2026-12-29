@@ -1,5 +1,6 @@
 // The part of cleanSettings that checks the settings of the app itself and of Forge.
 
+import { cleanLockShows } from '../../../engine/settings/forgeLockSetting';
 import { cleanCardOrder } from '../../../engine/today/cardOrder';
 import { normalizeStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import { cleanCreatineMode, cleanCreatineTime } from '../../../engine/core/creatine';
@@ -146,6 +147,10 @@ export function cleanAppSettings(s: Record<string, unknown>, skipped: Counter): 
       delete s.weekNoticeTime;
       skipped.n++;
     }
+  }
+  if ('forgeOnLock' in s && cleanLockShows(s.forgeOnLock) === undefined) {
+    delete s.forgeOnLock;
+    skipped.n++;
   }
   if ('creatineReminder' in s) {
     const mode = cleanCreatineMode(s.creatineReminder);

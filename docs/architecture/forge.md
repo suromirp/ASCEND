@@ -152,9 +152,16 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
 - The screen going dark covers Forge at once, because many phones lock some seconds later.
 - The notification is only to look at: whether a tap on a button in it wakes the page of a sleeping phone is not proven. The
   phone itself counts the rest down. It comes once you train and goes when you leave, pause or finish Forge, or after three hours.
-- One switch turns both off (`forgeOnLock`). An older app and the browser do nothing.
+- `forgeOnLock` has three choices (`engine/settings/forgeLockSetting.ts`): your own screen with the notification, only the
+  notification, or nothing. On a Samsung the Now Bar is on the normal lock screen, so the own screen covers it. The stored
+  key is the old switch: absent or true is the own screen, false is nothing. An older app and the browser do nothing.
+- The number of a set is a wheel (`LockWheel.tsx`) that the phone itself scrolls. Forge hears it only once it stands still,
+  because every change reckons the whole training. A tap anywhere else lets the wheel say its number first, or "Set gedaan"
+  would log the number before it. The wheel and the plus and minus take the same steps (`forgeSteps.ts`).
+- Nothing on this screen redraws on a timer of its own. The clock counts on the second and only the clock (`useSecondsLeft`);
+  the ring is one movement to the end of the rest, put right each second because it stands still while the phone sleeps.
 
-Decision `2026-12-29-forge-above-the-lock-screen.md`.
+Decisions `2026-12-29-forge-above-the-lock-screen.md` and `2026-12-29-forge-lock-screen-choice-and-wheel.md`.
 
 ## The course of a training
 The course (`engine/forge/session/forgeLog/`, shape in `models/forgeLog.ts`) shows per moment which set went from what to

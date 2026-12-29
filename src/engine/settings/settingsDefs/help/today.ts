@@ -185,7 +185,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     points: [
       { head: forgeLockText.setting.freeHead, text: forgeLockText.setting.free },
       { head: forgeLockText.setting.codeHead, text: forgeLockText.setting.code },
-      { head: forgeLockText.setting.offHead, text: forgeLockText.setting.off },
+      { head: forgeLockText.setting.barHead, text: forgeLockText.setting.bar },
     ],
   },
   weekmelding: {

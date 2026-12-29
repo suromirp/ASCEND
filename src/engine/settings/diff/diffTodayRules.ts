@@ -3,7 +3,8 @@
 import { isDefaultOrder, resolveCardOrder } from '../../today/cardOrder';
 import { choiceShort } from '../../../data/settingsChoices';
 import type { AdviceRule } from './diffTypes';
-import { flag, choice, strengthFlag, strengthChoice, overviewSpec, overviewFlag } from './diffBuilders';
+import { lockShows } from '../forgeLockSetting';
+import { flag, choice, plain, strengthFlag, strengthChoice, overviewSpec, overviewFlag } from './diffBuilders';
 
 export const TODAY_RULES: AdviceRule[] = [
   overviewFlag('ochtendcheck', 'morningCheckIn'),
@@ -33,7 +34,7 @@ export const TODAY_RULES: AdviceRule[] = [
   flag('instap-rustdag', 'reentryCatchUp'),
   flag('trillen', 'haptics'),
   flag('rust-melding', 'restNotice'),
-  flag('training-op-slot', 'forgeOnLock'),
+  plain('training-op-slot', 'forgeOnLock', true, (v) => choiceShort('trainingOpSlot', lockShows(v))),
   flag('weekmelding', 'weekNotice'),
   choice('weekmelding-tijd', 'weekNoticeTime', 'weekmeldingTijd'),
   choice('creatine', 'creatineReminder', 'creatine'),
