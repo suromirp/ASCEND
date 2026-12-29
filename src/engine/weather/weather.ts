@@ -261,9 +261,12 @@ export function rainPhrase(w: SessionWeather): string {
   return (w.precipProb ?? 0) >= 50 ? weatherText.maybeShower : weatherText.dry;
 }
 
+// The verdict says to mind the wind (a storm is its own, heavier reason).
+export const strongWind = (w: Pick<SessionWeather, 'watch'>): boolean => w.watch.includes('harde wind');
+
 export function windPhrase(w: SessionWeather): string | undefined {
   if (w.bad.includes('storm')) return weatherText.stormGusts(Math.round(w.gustKmh));
-  if (w.watch.includes('harde wind')) return weatherText.strongGusts(Math.round(w.gustKmh));
+  if (strongWind(w)) return weatherText.strongGusts(Math.round(w.gustKmh));
   return undefined;
 }
 

@@ -147,6 +147,30 @@ weather there (`engine/weather/placeWeather.ts#placeWeatherTarget`). It asks wit
 hour per place, and keeps six places. If it fails, the weather of home stays with one line. Vandaag keeps the weather of
 home; "De avond ervoor" and the evening notice follow a remembered place.
 
+### The weather page
+
+The page shows one outdoor training: the next one, one tapped in its week list, or the one the Briefing passes along.
+The numbers come from `engine/weather/weatherCourse.ts`; the verdict itself stays with `sessionWeather`, so Vandaag and
+the swap proposal agree with the page.
+
+- A thing is said once. The verdict is a bare label (`verdictLabel`), rain, wind and light stand in three tiles
+  (`weatherFacts`), and the rules sit behind the info button. No sentence that repeats a tile and no advice a person
+  thinks of unasked.
+- Rain is the chance the source gives, with the amount in whole millimetres and never finer.
+- An hour picked in the graph (`dayCourse`, `startHours`) lives on the screen only: nothing is stored and the plan does
+  not move. No hour is pointed at further ahead than `BEST_MOMENT_RULES.horizonDays`; beyond that a row of the week
+  shows the lowest and highest temperature of the day.
+- Wind on the route (`engine/weather/routeWindParts.ts`) knows one wind for the whole route and hour, so it says three
+  kinds per kilometre (against, with, across; the limit of `routeWind.ts`) and never seconds. It only reads the route
+  kept for the training: it does not turn, store or search a route. It stays away under `WIND_MIN_KMH`, for a slope
+  with repeats and without a route.
+  A kept route is thinned to 5 m, so a straight kilometre may have no point of its own: the sketch measures the ends
+  of a piece out along the line. The route is found with `routeOfSession`, as everywhere, so a catch-up keeps it.
+- A scroll over the graph never picks: a tap picks when the finger lifts where it came down, a drag starts only after
+  a clear move sideways.
+- Every text, the clothing words included, is in the catalogue in both languages; tiles and rows wrap, so a longer
+  word fits at 360 px.
+
 ## Signals from your data
 
 The sheet "Signalen uit je gegevens" on Lichaam has one switch per signal, all on by default

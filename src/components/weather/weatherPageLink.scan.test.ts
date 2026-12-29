@@ -15,7 +15,7 @@ describe('the place of the Briefing on the page Weer', () => {
   });
   it('the page reads the step with the day of today and gives it to the card', () => {
     expect(weatherPage).toContain('readWeatherPageLink(useLocation().state, todayISO())');
-    expect(weatherPage).toContain('<WeatherTodayCard link={briefingLink} refreshed={refreshed} />');
+    expect(weatherPage).toContain('<WeatherTodayCard link={briefingLink} refreshed={refreshed} onRules=');
   });
   it('the card shows a training that no longer exists as home and only then fetches nothing', () => {
     expect(todayCard).toContain('const link = linked ? given : undefined;');
