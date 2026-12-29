@@ -5,6 +5,7 @@ import type { TrainingGoal } from '../../../models/goals';
 import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { PlannedSession, SessionLog } from '../../../models/training';
 import { addDays, mondayOfWeek } from '../../../utils/dates';
+import { buildWeekReview } from '../../week/weekReview';
 
 // Everything here is made up. A Wednesday.
 const TODAY = '2026-10-21';
@@ -24,7 +25,7 @@ const trek: TrainingGoal = {
   requirements: [{ id: 'r', kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 20, unit: 'km' }, discipline: 'hiking' }],
 };
 const road = (l: SessionLog, over: Partial<RoadInput> = {}) => doneRoad({
-  log: l, logs: [l], templates, plannedSessions: [], goals: [], goalMilestones: [], goalMilestoneProgress: [], today: TODAY, program, strategies: [], ...over,
+  log: l, logs: [l], templates, plannedSessions: [], goals: [], goalMilestones: [], goalMilestoneProgress: [], today: TODAY, program, strategies: [], counting: { program: null, planChangeLog: [], illnessEpisodes: undefined, leavePeriods: undefined, openDraft: undefined }, ...over,
 });
 
 describe('the road to a run', () => {
@@ -101,6 +102,17 @@ describe('other roads', () => {
     expect(r?.bars?.axis[0].text).toBe('week 1');
     expect(r?.bars?.flag?.text).toMatch(/^blok klaar/);
   });
+  it('counts only its own trainings, also what you skipped, and not the runs of that week', () => {
+    const block = { id: 's', source: 'ascend', startDate: '2026-10-05', plannedBlockWeeks: 6, sessionsPerWeek: 4, splitType: 'upper_lower', sessionTemplateIds: ['tpl_upper_a'], status: 'active' } as unknown as StrengthProgramStrategy;
+    const l = log('tpl_upper_a', TODAY, { plannedSessionId: 'a' });
+    const runs = [plan('r1', 'tpl_easy_run', TODAY), plan('r2', 'tpl_long_run', '2026-10-25')];
+    const lifts = [plan('a', 'tpl_upper_a', TODAY), plan('b', 'tpl_lower_a', '2026-10-20', { status: 'skipped' }), plan('c', 'tpl_upper_b', '2026-10-23'), plan('d', 'tpl_lower_b', '2026-10-24')];
+    expect(road(l, { strategies: [block], plannedSessions: [...runs, ...lifts] })?.count).toEqual({ value: '1 van 4', unit: 'deze week', done: 1, total: 4 });
+    // An extra strength training in a week with only runs: the week was not empty.
+    const extra = road(log('tpl_upper_a', TODAY), { strategies: [block], plannedSessions: runs });
+    expect(extra?.count).toBeUndefined();
+    expect(extra?.notes).toEqual(['Deze training stond niet in je planning.']);
+  });
   it('a block that starts on a Thursday keeps its last week, with this training in it', () => {
     // Six weeks from a Thursday: the last day is today, a Wednesday in the seventh calendar week.
     const block = { id: 's', source: 'ascend', startDate: '2026-09-10', plannedBlockWeeks: 6, sessionsPerWeek: 2, splitType: 'upper_lower', sessionTemplateIds: ['tpl_upper_a'], status: 'active' } as unknown as StrengthProgramStrategy;
@@ -120,8 +132,38 @@ describe('other roads', () => {
     expect(road(run('2026-10-13', 5))?.notes[0]).toContain('die week');
     expect(road(log('sport_swimming', TODAY, { type: 'cardio', countedSport: 'swimming' as never }))?.notes[0]).toContain('telt niet mee');
   });
+  it('a week that does not count is not an empty week', () => {
+    const ill = { plannedSessions: [plan('p1', 'tpl_easy_run', '2026-10-20')], counting: { program: null, planChangeLog: [], illnessEpisodes: [{ id: 'i', startDate: '2026-10-19', endDate: '2026-10-20' }] as never, leavePeriods: undefined, openDraft: undefined } };
+    expect(road(run(TODAY, 5), ill)?.count).toBeUndefined();
+    expect(road(run(TODAY, 5), ill)?.notes).toEqual(['Deze training stond niet in je planning.']);
+    // Planned and done before the program began: it was planned.
+    const early = { ...ill, plannedSessions: [plan('p1', 'tpl_easy_run', TODAY)], counting: { ...ill.counting, program: { startDate: '2026-12-01' } as never } };
+    expect(road(run(TODAY, 5, { plannedSessionId: 'p1' }), early)).toBeUndefined();
+  });
   it('a goal in the past has no bars', () => {
     expect(road(run(TODAY, 5), { goals: [{ ...tenK, targetDate: '2026-10-01' }] })?.bars).toBeUndefined();
+  });
+});
+
+describe('the count of the week', () => {
+  // A week behind you: four done, one skipped, one missed, one that ASCEND took out, and a rest day.
+  const DAY = '2026-10-18';
+  const done = ['tpl_lower_a', 'tpl_upper_a', 'tpl_easy_run', 'tpl_long_run'].map((id, i) => plan(`d${i}`, id, addDays('2026-10-12', i * 2)));
+  const plannedSessions = [...done, plan('s', 'tpl_hill_intervals', '2026-10-17', { status: 'skipped' }), plan('m', 'tpl_upper_b', '2026-10-17'), plan('x', 'tpl_easy_run', '2026-10-15', { status: 'skipped' }), plan('rest', 'tpl_herstel', '2026-10-16')];
+  const logs = done.map((s) => log(s.templateId, s.scheduledDate, { plannedSessionId: s.id }));
+  const planChangeLog = [{ id: 'c', trigger: 'plan_check', resolution: 'accepted', changes: [{ action: 'remove', plannedSessionId: 'x' }] }] as unknown as RoadInput['counting']['planChangeLog'];
+  const counting = { program: null, planChangeLog, illnessEpisodes: undefined, leavePeriods: undefined, openDraft: undefined };
+
+  it('is the one of the weekly review and Ritme: skipped and missed count as not done', () => {
+    const last = logs[3];
+    expect(last.completedDate).toBe(DAY);
+    const review = buildWeekReview({ weekStart: '2026-10-12', plannedSessions, logs, templates, program: null, planChangeLog: [...planChangeLog], asOf: TODAY });
+    expect(review?.plannedWeek).toEqual({ done: 4, planned: 6 });
+    expect(road(last, { logs, plannedSessions, counting, goals: [tenK] })?.count).toEqual({ value: '4 van 6', unit: 'die week', done: 4, total: 6 });
+  });
+  it('a day you were ill is no missed training', () => {
+    const ill = { ...counting, illnessEpisodes: [{ id: 'i', kind: 'above_neck', startDate: '2026-10-17', endDate: '2026-10-17' }] as never };
+    expect(road(logs[3], { logs, plannedSessions, counting: ill, goals: [tenK] })?.count?.total).toBeLessThan(6);
   });
 });
 

@@ -1,3 +1,4 @@
+import type { LegsTired } from '../legsTired';
 import type { Exercise } from '../../../../models/exercise';
 import type { WarmKind } from '../../session/warmup';
 import { formatNumberNL } from '../../../../utils/number';
@@ -60,7 +61,7 @@ export interface PrescribeInput {
   bodyKg?: number;
   settings: ResolvedStrengthSettings;
   /** The legs are tired right now; the sentence says from what ("een bergtocht gisteren"). */
-  tired?: { because: string };
+  tired?: LegsTired;
   /**
    * How much warm-up this exercise needs, given what was done before it in the same training (warmup.ts). Alone it is
    * the full build-up.

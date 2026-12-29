@@ -8,6 +8,7 @@ import type { SetLog } from '../../../../models/sessionMeasures';
 import { daysBetween } from '../../../../utils/dates';
 import { gymWeightsText } from '../../../../text/gymWeights';
 import { kgLabel } from '../../../../utils/kg';
+import { legsTiredReason } from '../legsTired';
 import { ownWeightsFor } from '../../exercises/machineWeights';
 import { gymCandidates, nearestIndex, stepAt, usedOnlyWeights, type Candidate } from '../strengthWeights';
 import { median } from '../../../../utils/stats';
@@ -352,8 +353,7 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
   let reason: string;
   if (legsTired) {
     kind = 'tired';
-    const because = input.tired!.because;
-    reason = nearestInstead ? gymWeightsText.offRack.tired(because) : `Je benen zijn nog moe van ${because}, dus het gewicht blijft gelijk en één herhaling minder is normaal.`;
+    reason = legsTiredReason(input.tired!, nearestInstead);
   } else if (twoUnder) {
     kind = 'two_under';
     const dropped = 1 - first.loadKg / lastLoad;

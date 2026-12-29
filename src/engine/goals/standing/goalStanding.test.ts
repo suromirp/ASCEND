@@ -37,7 +37,7 @@ const race = (targetMinutes?: number) => goal('run_race', { details: { distanceK
 const LOGS = [log('2027-02-10', 'run', 30), log('2027-02-20', 'long', 45), log('2027-03-01', 'long', 55), log('2027-03-03', 'run', 40)];
 const standing = (over: Partial<StandingInputs> = {}) => goalStanding({
   today: TODAY, program: null, plannedSessions: [], logs: LOGS, templates: TEMPLATES, goal: race(), adherence: weeksOf(15, 16), lifts: [], strengthOn: false,
-  legs: { level: 0, warn: false }, restWeek: false, advice: [], injuries: [], ...over,
+  legs: { level: 0, warn: false }, restWeek: false, advice: [], injuries: [], planChangeLog: [], ...over,
 });
 const row = (s: ReturnType<typeof standing>, id: string) => s.rows.find((r) => r.id === id)?.answer;
 

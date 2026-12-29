@@ -5,8 +5,8 @@
 import type { MorningCheckIn } from '../../models/checkIn';
 import type { InjuryNote } from '../../models/injury';
 import { upperOnly } from './wellbeing';
-import { daysBetween } from '../../utils/dates';
-import { kindOf } from './injuryKind';
+import { addDays, daysBetween } from '../../utils/dates';
+import { isOpenOn, kindOf } from './injuryKind';
 import { isLegSpot } from './legSpots';
 import type { FatigueSoreness } from './legFatigue';
 
@@ -15,6 +15,11 @@ export type Soreness = 'spierpijn' | 'flink';
 export interface SoreSource {
   injuries: InjuryNote[];
   checkIns: MorningCheckIn[];
+}
+
+/** An open report of pain on a leg spot in the last 14 days. */
+export function legPainOpen(injuries: InjuryNote[], date: string): boolean {
+  return injuries.some((n) => kindOf(n) === 'pijn' && isLegSpot(n.bodyPart) && isOpenOn(n, date) && n.date <= date && n.date >= addDays(date, -14));
 }
 
 // Taking a report away later changes nothing about what held on that day.

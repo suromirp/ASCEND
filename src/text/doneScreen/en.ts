@@ -183,6 +183,8 @@ export const en: DoneScreenText = {
     go: 'You can train tomorrow as planned.',
     easy: 'You can train tomorrow, but keep it easy.',
     notFresh: 'Your legs will not be fresh yet tomorrow.',
+    raceNotFresh: 'Your legs will not be fresh enough for your race tomorrow.',
+    shortRest: 'Your legs get little rest before tomorrow.',
     standsThen: (name) => `${name} is planned for that day.`,
     rest: 'Tomorrow is a rest day.',
     next: (name, day) => `${name} is waiting for you on ${day}.`,

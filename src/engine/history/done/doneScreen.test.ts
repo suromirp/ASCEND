@@ -3,6 +3,7 @@ import { awaitsLine, doneScreen, type DoneScreenInput } from './doneScreen';
 import { buildDefaultProgramData } from '../../../data/defaultProgram';
 import type { RunDetail, RunLap } from '../../../models/runDetail';
 import type { PlannedSession, SessionLog } from '../../../models/training';
+import { fatigueWord, legFatigueOn } from '../../body/legFatigue';
 import { zoneBpm } from '../../body/heartRateZones';
 import { runDetailFingerprint } from '../../running/detail/buildRunDetail';
 import { coachReaction } from '../../today/coach';
@@ -46,7 +47,7 @@ function screen(l: SessionLog, over: Partial<DoneScreenInput> = {}) {
   const plannedSessions = over.plannedSessions ?? [plan('p1', l.templateId, TODAY)];
   return doneScreen({
     log: l, logs, title: 'Lange duurloop', templates, program, plannedSessions, goals: [], goalMilestones: [], goalMilestoneProgress: [], strategies: [],
-    legs: { logs, plannedSessions, templates, today: TODAY }, today: TODAY, hr: HR, judge: EASY_JUDGE_ADVICE, settings: {}, easyPace: undefined, detailsOn: true, series: 'idle', testWaits: false, ...over,
+    legs: { logs, plannedSessions, templates, today: TODAY }, today: TODAY, counting: { program: null, planChangeLog: [], illnessEpisodes: undefined, leavePeriods: undefined, openDraft: undefined }, hr: HR, judge: EASY_JUDGE_ADVICE, settings: {}, easyPace: undefined, detailsOn: true, series: 'idle', testWaits: false, ...over,
   });
 }
 
@@ -509,7 +510,7 @@ describe('tomorrow', () => {
   it('a race asks fresher legs than a hard training', () => {
     const some = [after(1, { durationMinutes: 150, outdoorData: { durationMinutes: 150, distanceKm: 10, elevationGainM: 300, elevationLossM: 300, source: 'manual' } }), l];
     expect(verdict(some, 'tpl_intervals')?.kind).toBe('go');
-    expect(verdict(some, 'tpl_race')?.kind).toBe('notFresh');
+    expect(verdict(some, 'tpl_race')).toMatchObject({ kind: 'notFresh', title: 'Je benen zijn morgen nog niet fris genoeg voor je wedstrijd.' });
   });
   it('a training that spares the legs can go on with tired ones', () => {
     expect(verdict(heavy, 'tpl_upper_a')?.kind).toBe('go');
@@ -522,6 +523,11 @@ describe('tomorrow', () => {
     }
     // Upper body twice is no matter of the legs, so it says nothing.
     expect(verdict([log('tpl_upper_a', { durationMinutes: 45 })], 'tpl_upper_b')?.kind).not.toBe('go');
+  });
+  it('an easy long run and then heavy legs: too close for the planner, but Je stand calls the legs fresh', () => {
+    const run = log('tpl_long_run', { sport: 'running', durationMinutes: 95, rpe: 3 });
+    expect(fatigueWord(legFatigueOn(TOMORROW, { logs: [run], plannedSessions: [], templates, today: TODAY }).index).word).toBe('Fris');
+    expect(verdict([run], 'tpl_lower_a')).toEqual({ kind: 'notFresh', title: 'Je benen krijgen weinig rust tot morgen.', text: `Dan staat ${templates.find((t) => t.id === 'tpl_lower_a')?.name} klaar.` });
   });
   it('holds tomorrow against everything of the last days, not only the training on this screen', () => {
     const legs = log('tpl_lower_a', { durationMinutes: 45, rpe: 7, completedAt: `${TODAY}T08:00:00Z` });

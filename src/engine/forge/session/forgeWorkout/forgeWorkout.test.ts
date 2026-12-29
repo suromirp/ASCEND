@@ -10,7 +10,9 @@ import { demoStrengthLogs, demoWeights } from '../../../../test/fixtures/strengt
 import { addRow, removeLastRow, tickAllRows, tickRow, updateRow, warmupWeightFor } from './tickRow';
 import { estimatedRest, formatClock, restFor } from './workoutRest';
 import { hardestLegRir, toStrengthData } from './workoutLog';
+import { legsTiredAt } from '../../program/strengthHistory';
 import { legDayLine } from './legDayLine';
+import { fatigueWord, legFatigueOn } from '../../../body/legFatigue';
 import { nextLoad, plateList, plateLoad, plateSteps } from './plateLoad';
 import { parseReps, progress, type WorkoutExercise } from './workoutRow';
 import { planWorkout } from './planExercise';
@@ -492,6 +494,53 @@ describe('the line on a leg day with a run earlier today', () => {
   it('with muscle soreness it is in the line', () => {
     const sore = { injuries: [{ id: 'n1', date: '2026-09-17', bodyPart: 'Kuit rechts', severity: 'licht' as const, kind: 'spierpijn' as const }], checkIns: [] };
     expect(legDayLine('2026-09-17', { logs: [], templates, program, bodyKg: BODY, sore })).toBe('Je benen zijn nog moe van spierpijn. Zelfde gewicht, een herhaling minder is normaal.');
+  });
+});
+
+describe('one word about your legs', () => {
+  const run = (date: string, durationMinutes: number, extra: object = {}) => ({ id: `r${date}`, templateId: 'tpl_long_run', type: 'cardio' as const, sport: 'running' as const, completedDate: date, completedAt: `${date}T09:00:00`, variant: 'full' as const, durationMinutes, rpe: 4, source: 'manual' as const, ...extra });
+  const DAY = '2026-09-17';
+  const wordOf = (logs: ReturnType<typeof run>[]) => fatigueWord(legFatigueOn(DAY, { logs, plannedSessions: [], templates, today: DAY, bodyKg: BODY, program }).index).word;
+
+  it('a long easy run two days ago: Je stand says fresh, so Forge does not say tired', () => {
+    const logs = [run('2026-09-15', 95)];
+    expect(wordOf(logs)).toBe('Fris');
+    expect(legDayLine(DAY, { logs, templates, program, bodyKg: BODY })).toBe('Je benen zijn fris, maar een lange duurloop eergisteren telt nog mee. Een herhaling minder is normaal.');
+  });
+  it('a long run with a lot of descent yesterday: both say tired', () => {
+    const logs = [run('2026-09-16', 180, { rpe: 8, outdoorData: { durationMinutes: 180, distanceKm: 20, elevationGainM: 900, elevationLossM: 900, source: 'manual' } })];
+    expect(wordOf(logs)).not.toBe('Fris');
+    expect(legDayLine(DAY, { logs, templates, program, bodyKg: BODY })).toMatch(/^Je benen zijn nog moe van een lange duurloop gisteren\./);
+  });
+  it('a run of today is not in the index yet, so the legs are not called fresh', () => {
+    expect(legDayLine(DAY, { logs: [run(DAY, 95)], templates, program, bodyKg: BODY })).toMatch(/^Je benen zijn nog moe van een lange duurloop eerder vandaag\./);
+  });
+  it('nor with an older long run before it in the list', () => {
+    expect(legDayLine(DAY, { logs: [run('2026-09-15', 95), run(DAY, 95)], templates, program, bodyKg: BODY })).toMatch(/^Je benen zijn nog moe van/);
+  });
+  it('pain in the legs or soreness you reported: never called fresh', () => {
+    const line = (logs: ReturnType<typeof run>[], sore?: Parameters<typeof legDayLine>[1]['sore']) => legDayLine(DAY, { logs, templates, program, bodyKg: BODY, sore });
+    const note = (kind: 'pijn' | 'spierpijn') => ({ injuries: [{ id: 'n1', date: '2026-09-16', bodyPart: 'Kuit rechts', severity: 'licht' as const, kind }], checkIns: [] });
+    const neutral = 'Een lange duurloop eergisteren telt nog mee. Een herhaling minder is normaal.';
+    expect(line([run('2026-09-15', 95, { painReports: [{ area: 'Knie', score: 6 }] })])).toBe(neutral);
+    expect(line([run('2026-09-15', 95)], note('pijn'))).toBe(neutral);
+    const today = { ...run(DAY, 45), templateId: 'tpl_upper_a', type: 'strength' as never, sport: undefined as never, painReports: [{ area: 'Knie', score: 6 }] };
+    expect(line([run('2026-09-15', 95), today])).toBe(neutral);
+    expect(line([run('2026-09-15', 95)], note('spierpijn'))).toBe('Je meldde spierpijn in je benen. Een herhaling minder is normaal.');
+  });
+  it('a training of tomorrow done today: the run of today is of today, and the legs are not called fresh', () => {
+    const logs = [run(DAY, 95)];
+    const deps = { logs, templates, program, bodyKg: BODY, today: DAY };
+    expect(legDayLine('2026-09-18', deps)).toMatch(/^Je benen zijn nog moe van een lange duurloop eerder vandaag\./);
+    expect(legsTiredAt('2026-09-18', undefined, deps)).toEqual({ because: 'een lange duurloop eerder vandaag' });
+  });
+  it('a training of tomorrow done today still knows the soreness of yesterday', () => {
+    const sore = { injuries: [{ id: 'n1', date: '2026-09-16', bodyPart: 'Kuit rechts', severity: 'licht' as const, kind: 'spierpijn' as const }], checkIns: [] };
+    expect(legDayLine('2026-09-18', { logs: [run('2026-09-16', 95)], templates, program, bodyKg: BODY, sore, today: DAY })).toMatch(/^Je meldde spierpijn in je benen\./);
+  });
+  it('soreness of yesterday is said as what you reported', () => {
+    const sore = { injuries: [{ id: 'n1', date: '2026-09-16', bodyPart: 'Kuit rechts', severity: 'licht' as const, kind: 'spierpijn' as const }], checkIns: [] };
+    expect(legDayLine(DAY, { logs: [], templates, program, bodyKg: BODY, sore })).toBe('Je meldde spierpijn in je benen. Een herhaling minder is normaal.');
   });
 });
 

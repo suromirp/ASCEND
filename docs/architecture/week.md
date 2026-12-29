@@ -219,7 +219,8 @@ the trainings give no line, and neither does a change that later cancelled itsel
 ## The week in review
 
 `engine/week/weekReview.ts#buildWeekReview` counts trainings on the day they were done and names what went to another
-week: "1 in de week erna" or "1 uit de week ervoor". Judgements read the planned week instead (`plannedWeek`). The sum
+week: "1 in de week erna" or "1 uit de week ervoor". Judgements read the planned week instead (`plannedWeek`), with the count of
+`engine/week/plannedWeek.ts` that Ritme and the screen after a training show too. The sum
 closes with the skipped and lapsed trainings, from the same rows as Week.
 
 ## Cards around the mission on Vandaag

@@ -20,7 +20,6 @@ export const nl = {
     last: (kg: string) => `Je vorige gewicht (${kg}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`,
     lighterSet: (kg: string) => `Een lichtere set van vorige keer (${kg}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`,
     nearest: 'Dit gewicht ligt het dichtst bij dat van vorige keer.',
-    tired: (because: string) => `Je benen zijn nog moe van ${because}, dus het gewicht blijft zo dicht mogelijk bij vorige keer en één herhaling minder is normaal.`,
   },
   gear: {
     menu: { all: 'Gewichten in je sportschool', dumbbells: 'Dumbbells in je sportschool', bar: 'Stang en schijven in je sportschool' },

@@ -75,30 +75,30 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - A place that picks the rows of a day itself (`scheduledDate === today`, or its own filter on `leave.role`) drifts from
   the rest: read `weekPlan`, whose `hiddenFromDay` is the only filter. `components/core/dayView.scan.test.ts` refuses it.
 - Week keeps a done training on its planned day ("gedaan wo 18") and the week strip shows it on the day it was done
-  ("van do 19"). Say the difference in both with a word.
+  ("van do 19"). Say so in both.
 - A card about what is done today counts on the day of doing (`allDone` and `anyDone` of `weekPlan`). Test it with a
   training of tomorrow that was done today, on both days.
 - Tomorrow can lie in the next week: the line about it reads `weekPlan(...).day(...)` through
   `engine/today/yourDay.ts#tomorrowEntryOf`.
-- A new card on Vandaag gets a place in `TODAY_CARD_RANK`, never a spot of its own in the page.
+- A new card on Vandaag gets a place in `TODAY_CARD_RANK`, never a spot of its own.
 
 ### What counts as missed
-- Missed has one derivation, `engine/history/sessionStatus.ts#deriveSessionStatus`, and one word, "gemist". Totals go
+- Missed comes from `engine/history/sessionStatus.ts#deriveSessionStatus`, and one word, "gemist". Totals go
   through `engine/week/weekLogs.ts#leftOutOfCount`, and a card counts the rows that say it
   (`engine/week/weekList.ts#missedInWeek`).
-- Every caller passes `leave`, `illness`, `races`, `openDraft` and `programStart`; the one that forgets a field calls
-  missed what Week does not. `engine/week/draftStillRunning.test.ts` counts the callers for the open draft.
+- "x van y" of a planned week: `engine/week/plannedWeek.ts`, skipped is not done; empty can be illness.
+- Every caller passes `leave`, `illness`, `races`, `openDraft` and `programStart`, or it differs from Week. `engine/week/draftStillRunning.test.ts` counts the callers for the open draft.
 - A training with an open draft in Forge says "loopt nog", also inside a pause: check `isDraftOpen` before `isPausedFor`.
-- A row before the start of the program has its own state `before` ("voor de start"). It is no pause and does not lapse;
+- A row before the start of the program has its own state `before` ("voor de start"). No pause, does not lapse;
   the review leaves it out.
 - Without a gym only what needs the gym is excused: use `engine/week/leave.ts#isAwayFor`. `isAwayDay` belongs only in
   `reentry.ts` and `repeatWeek.ts` (`engine/week/weekCount.test.ts`).
 - A new exception to missed also goes to `engine/week/fullWeek.ts#weekLoss`, to every caller of `buildWeekReview`, and to
-  the other voices about missed: TEST-MAKE-ROOM and the strength hint read `isPausedDay` or `isTaperDay`. Give it a test
+  the other voices about missed: TEST-MAKE-ROOM and the strength hint read `isPausedDay` or `isTaperDay`. Test it
   with another training that stays missed.
 - A state that does not count as missed must also pass every total that combines `scheduledDate < today` with a set of
   logged rows (readiness, reentry, link candidates, weekday pattern). `engine/history/sessionMerge.scan.test.ts` catches
-  the two on one line only; check a total spread over two lines yourself.
+  the two on one line only; check one over two lines yourself.
 - A done training still has status `planned`. A rule that calls a row missed or lapsed also looks at the logs, as
   `engine/history/sportRestOffer.ts#lapsedSportRests` does.
 - Whoever sets a race to skipped writes a lock with the moment: `raceDatesOf` reads from it whether the race was called
