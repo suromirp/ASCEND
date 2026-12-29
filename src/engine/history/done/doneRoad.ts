@@ -6,11 +6,12 @@ import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
 import type { TrainingGoal } from '../../../models/goals';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
 import { doneText as text } from '../../../text/doneScreen';
+import { strengthBlockText } from '../../../text/strengthBlock';
 import { coreText } from '../../../text/core';
 import { addDays, daysBetween, formatDayMonthNL, mondayOfWeek } from '../../../utils/dates';
 import { workSetsOfLog } from '../../forge/muscles/muscleBudget';
 import { setsOf } from '../../forge/program/prescribedSets';
-import { blockEndDate } from '../../forge/program/strengthBlock';
+import { blockEndDate, strengthAfterEnd } from '../../forge/program/strengthBlock';
 import { activeStrengthStrategy, blockWeeks } from '../../forge/program/strengthProgram';
 import { goalKindOf } from '../../goals/goalLabels';
 import { weeksUntil } from '../../goals/goalRoute';
@@ -58,6 +59,8 @@ const AXIS_ROOM = 0.13;
 // and a name that starts nearer the end than this is set against the end. A whole month is never left out, also on the
 // longest road, where four weeks are less wide than this.
 const MONTH_ROOM = 0.1;
+// What comes after a strength block is only worth a line when its end is near.
+const AFTER_BLOCK_DAYS = 14;
 // The pace that turns planned minutes into km is the middle one of this many last runs.
 const PACE_RUNS = 8;
 
@@ -176,7 +179,9 @@ function blockRoad(input: RoadInput): DoneRoad | undefined {
   if (weeks > MAX_BARS) return undefined;
   const measure = measureOf('sets', false, input);
   const bars = measure && barsOf(input, 'sets', measure, first, weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), true);
-  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...countOf(input, 'strength'), ...(bars ? { bars } : {}) };
+  const { count, notes } = countOf(input, 'strength');
+  const after = daysBetween(input.today, end) <= AFTER_BLOCK_DAYS ? strengthAfterEnd(strategy, input.plannedSessions, input.templates, input.today) : undefined;
+  return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...(count ? { count } : {}), notes: [...notes, ...(after ? [strengthBlockText.goesOn[after]] : [])], ...(bars ? { bars } : {}) };
 }
 
 function goalRoad(input: RoadInput, goal: TrainingGoal): DoneRoad {

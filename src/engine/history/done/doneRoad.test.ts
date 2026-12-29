@@ -101,6 +101,11 @@ describe('other roads', () => {
     expect(r?.bars?.unit).toBe('sets per week');
     expect(r?.bars?.axis[0].text).toBe('week 1');
     expect(r?.bars?.flag?.text).toMatch(/^blok klaar/);
+    // What comes after the block only near its end.
+    const after = (weeks: number, templateId: string) => road(l, { strategies: [{ ...block, plannedBlockWeeks: weeks }], plannedSessions: [plan('p', templateId, addDays(start, weeks * 7 + 1))] })?.notes;
+    expect(after(6, 'tpl_upper_a')?.join(' ')).not.toContain('Na dit blok');
+    expect(after(4, 'tpl_upper_a')).toContain('Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.');
+    expect(after(4, 'tpl_upper_b')).toContain('Na dit blok staan er andere krachttrainingen klaar, tot je een nieuw blok kiest.');
   });
   it('counts only its own trainings, also what you skipped, and not the runs of that week', () => {
     const block = { id: 's', source: 'ascend', startDate: '2026-10-05', plannedBlockWeeks: 6, sessionsPerWeek: 4, splitType: 'upper_lower', sessionTemplateIds: ['tpl_upper_a'], status: 'active' } as unknown as StrengthProgramStrategy;

@@ -57,6 +57,14 @@ describe('the main sheet', () => {
     expect(main(world([]))).not.toContain('Nu al laten ingaan');
   });
 
+  it('says that the trainings go on after the end when the plan holds them', () => {
+    const after = { id: 'p', templateId: 'tpl_upper_a', scheduledDate: '2026-12-30', weekStartDate: '2026-12-28', status: 'planned', order: 0 };
+    const line = 'krachttrainingen lopen door';
+    expect(main({ ...world([strategy()]), plannedSessions: [after] as never })).toContain('Na dit blok lopen je krachttrainingen door');
+    expect(main({ ...world([strategy(OVER)]), plannedSessions: [after] as never })).toContain(line);
+    expect(main(world([strategy()]))).not.toContain('krachttrainingen door');
+  });
+
   it('16. a past block opens its review first and then the choice to build it yourself; a current block Krachtblok aanpassen', () => {
     const past = main(world([strategy(OVER)]));
     expect(past.indexOf('Je blok is klaar')).toBeGreaterThan(-1);

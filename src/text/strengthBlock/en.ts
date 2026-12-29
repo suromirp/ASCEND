@@ -118,6 +118,11 @@ export const en: StrengthBlockText = {
     gone: (weeks) => `Your block has already run too long for less than ${weeks} weeks.`,
     allGone: 'Another length is no longer possible, your block has already run too long.',
   },
+  goesOn: {
+    same: 'After this block your strength trainings go on until you choose a new one.',
+    other: 'After this block other strength trainings are ready, until you choose a new block.',
+    over: 'Your strength trainings go on until you choose a new block.',
+  },
   change: {
     from: (day, what) => `From ${day}: ${what}.`,
     comes: (names) => `${names} added`,

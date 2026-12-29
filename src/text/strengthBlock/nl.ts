@@ -119,6 +119,12 @@ export const nl = {
     gone: (weeks: number) => `Je blok loopt al te lang voor minder dan ${weeks} weken.`,
     allGone: 'Een andere lengte kan niet meer, daarvoor loopt je blok al te lang.',
   },
+  // What stays planned after the end of the block.
+  goesOn: {
+    same: 'Na dit blok lopen je krachttrainingen door tot je een nieuw blok kiest.',
+    other: 'Na dit blok staan er andere krachttrainingen klaar, tot je een nieuw blok kiest.',
+    over: 'Je krachttrainingen lopen door tot je een nieuw blok kiest.',
+  },
   change: {
     from: (day: string, what: string) => `Vanaf ${day}: ${what}.`,
     comes: (names: string) => `${names} erbij`,

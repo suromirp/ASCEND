@@ -3,9 +3,11 @@
 // those fields gives the advice.
 
 import type { StrengthProgramStrategy } from '../../../models/strengthProgram';
-import type { SessionTemplate } from '../../../models/training';
+import type { PlannedSession, SessionTemplate } from '../../../models/training';
+import { strengthBlockText } from '../../../text/strengthBlock';
 import { addDays, daysBetween } from '../../../utils/dates';
 import { FOCUS_LABEL, FOCUS_ORDER, focusBlock, groupOfFocus, type FocusGroupId } from './focusAdvice';
+import { isGymStrengthTemplate } from '../../planning/templateRoles';
 import { capForTemplate, resolveTimeCap } from '../session/forgeTimeCap';
 import { activeStrengthStrategy, blockWeeks } from './strengthProgram';
 import { FOCUS_LEVEL_GROUPS, type FocusLevelGroup } from './strengthSettings/focusLevels';
@@ -53,6 +55,8 @@ export interface StrengthBlockView {
   overSince?: string;
   /** "3 keer per week, focus rug, blok tot 29 januari 2027"; absent without a block. */
   factLine?: string;
+  /** That strength goes on after the end; only when the plan holds it. */
+  goesOnLine?: string;
   /** Whether at least one strength training of the block has a time cap. Without one, Slim or Vast does nothing. */
   capActive: boolean;
   /** What Slim or Vast does now, as one line below the choice. */
@@ -80,6 +84,22 @@ export function blockEndDate(strategy: StrengthProgramStrategy): string | undefi
   return strategy.plannedEndDate ?? (weeks ? addDays(strategy.startDate, weeks * 7) : undefined);
 }
 
+/**
+ * What stands in the weeks after the block: its own trainings (`same`), or after a block with new trainings the ones
+ * from before it (`other`). They stay on purpose: the end is the moment to choose, and without them the weeks up to a
+ * goal would hold no strength until you did. The week of the end still belongs to the block (strengthScheduling.ts).
+ */
+export function strengthAfterEnd(
+  strategy: StrengthProgramStrategy, planned: readonly PlannedSession[], templates: readonly (Pick<SessionTemplate, 'id'> & Partial<SessionTemplate>)[], today: string,
+): 'same' | 'other' | undefined {
+  const end = blockEndDate(strategy);
+  if (!end) return undefined;
+  const gym = new Set(templates.filter((t) => t.type && isGymStrengthTemplate(t as SessionTemplate)).map((t) => t.id));
+  const after = planned.filter((s) => s.weekStartDate >= end && s.scheduledDate > today && s.status !== 'skipped');
+  if (after.some((s) => strategy.sessionTemplateIds.includes(s.templateId))) return 'same';
+  return after.some((s) => gym.has(s.templateId)) ? 'other' : undefined;
+}
+
 export function strengthBlockView(args: {
   strategies: readonly StrengthProgramStrategy[];
   /** With `type` and the rest of the template it can also tell whether there is a time cap. */
@@ -89,6 +109,8 @@ export function strengthBlockView(args: {
   /** The raw setting, possibly from an old backup. */
   strengthModel: unknown;
   today: string;
+  /** The plan, for `goesOnLine`. */
+  planned?: readonly PlannedSession[];
 }): StrengthBlockView {
   const stored = normalizeStrengthSettings(args.strengthModel) ?? {};
   const aim = stored.strengthAim ?? STRENGTH_AIM_ADVICE;
@@ -139,6 +161,7 @@ export function strengthBlockView(args: {
   if (overSince) parts.push(`blok voorbij sinds ${dayMonth(overSince, args.today)}`);
   else if (endDate) parts.push(waits ? `blok van ${dayMonth(strategy.startDate, args.today)} tot ${dayMonth(endDate, args.today)}` : `blok tot ${dayMonth(endDate, args.today)}`);
   const capActive = capActiveFor(trainings.map((t) => t.id));
+  const after = strengthAfterEnd(strategy, args.planned ?? [], args.templates, args.today);
 
   return {
     hasBlock: true,
@@ -154,6 +177,7 @@ export function strengthBlockView(args: {
     ...(endDate ? { endDate } : {}),
     ...(overSince ? { overSince } : {}),
     ...(parts.length > 0 ? { factLine: parts.join(', ') } : {}),
+    ...(after ? { goesOnLine: strengthBlockText.goesOn[overSince ? 'over' : after] } : {}),
     capActive,
     modeLine: modeLineFor(capActive),
   };
