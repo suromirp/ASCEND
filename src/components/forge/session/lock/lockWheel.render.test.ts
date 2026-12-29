@@ -10,7 +10,7 @@ const around = (value: number) => Array.from({ length: 81 }, (_, i) => value - 4
 function Tile({ start }: { start?: number }) {
   const [value, setValue] = useState(start);
   const [unsaid] = useState<{ current: Unsaid }>(() => ({ current: new Map() }));
-  return createElement(LockWheel, { what: 'kg', value, around, show: String, onSet: setValue, onStep: (d) => setValue(Math.max(0, d)), unsaid });
+  return createElement(LockWheel, { what: 'kg', value, around, show: String, onSet: setValue, onStep: (d) => setValue(Math.max(0, d)), onType: () => undefined, typing: false, unsaid });
 }
 const kg = () => Number(screen.getByRole('spinbutton').getAttribute('aria-valuenow'));
 const hold = async (ms: number) => {

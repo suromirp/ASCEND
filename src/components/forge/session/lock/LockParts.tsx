@@ -8,6 +8,7 @@ import { formatClock } from '../../../../engine/forge/session/forgeWorkout/worko
 import type { WorkoutRow } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import { forgeLockText } from '../../../../text/forgeLock';
 import { animateEl } from '../../../../utils/motion';
+import { Icon } from '../../../core/icons';
 import { ExerciseArtThumb } from '../../exercises/ExerciseArtButton';
 import { clock, type Rest } from '../forgeWorkoutHelpers';
 import { useSecondsLeft, useSecondsSince } from '../useNow';
@@ -16,13 +17,16 @@ import { noMotion } from './noMotion';
 
 const EDGE = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
 
-export function LockTiles({ set, around, onSet, onStep, unsaid }: {
+export function LockTiles({ set, around, onSet, onStep, onType, typing, unsaid }: {
   set: LockSet;
   /** The numbers less and more reach from a number. */
   around: (field: FieldName, value: number) => number[];
   onSet: (field: FieldName, value: number) => void;
   /** For a field that is still empty. */
   onStep: (field: FieldName, direction: 1 | -1) => void;
+  onType: (field: FieldName) => void;
+  /** The field the number pad is open for. */
+  typing: FieldName | undefined;
   unsaid: RefObject<Unsaid>;
 }) {
   const goal = lockGoal(set);
@@ -30,12 +34,16 @@ export function LockTiles({ set, around, onSet, onStep, unsaid }: {
     <>
       <div className="mt-3.5 flex gap-3">
         {lockFields(set).map(({ field, what, value, fixed }) => (
-          <div key={`${set.row.id}:${field}`} role="group" aria-label={what} className="min-w-0 flex-1 rounded-[20px] border px-2 pb-2.5 pt-3 text-center" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
-            <p className="text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{what}</p>
+          <div key={`${set.row.id}:${field}`} role="group" aria-label={what} className="min-w-0 flex-1 rounded-[20px] border px-2 pb-2.5 pt-3 text-center" style={{ background: 'var(--color-card)', borderColor: typing === field ? 'var(--color-ink)' : 'var(--color-card-border)' }}>
+            {fixed ? <p className="text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{what}</p> : (
+              <button type="button" data-dock-keep="" aria-label={forgeLockText.type(what)} onClick={() => onType(field)} className="relative z-[1] -mb-3.5 -mt-3 flex h-11 w-full items-start justify-center gap-1.5 pt-3 text-[13px] leading-snug active:opacity-70" style={{ color: 'var(--color-ink-dim)' }}>
+                {what}<Icon name="potlood" size={14} />
+              </button>
+            )}
             {fixed && value !== undefined ? (
               <p className="lock-tall flex items-center justify-center font-semibold leading-none tabular-nums">{lockNumber(value)}</p>
             ) : (
-              <LockWheel what={what} value={value} around={(v) => around(field, v)} show={lockNumber} onSet={(v) => onSet(field, v)} onStep={(direction) => onStep(field, direction)} unsaid={unsaid} />
+              <LockWheel what={what} value={value} around={(v) => around(field, v)} show={lockNumber} onSet={(v) => onSet(field, v)} onStep={(direction) => onStep(field, direction)} onType={() => onType(field)} typing={typing === field} unsaid={unsaid} />
             )}
           </div>
         ))}

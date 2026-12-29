@@ -465,12 +465,15 @@ function ForgeWorkoutInner({
         around={(at, field, value) => stepsAround(at.ex, field, value, strength)}
         onSet={dockApi.changeField}
         onStep={dockApi.stepField}
+        onType={(at) => dockApi.openField(at.slot, at.rowId, at.field)}
+        typing={dockApi.dock}
+        onTyped={dockApi.closeDock}
         onLeft={answerLeft}
         onChoose={(at) => { setActiveRef(at); goToRow(workout, at); }}
         onFinish={() => sh.setFinishing(true)}
       />
 
-      <ForgeDock api={dockApi} workout={workout} strength={strength} readOnly={readOnly} />
+      <ForgeDock api={dockApi} workout={workout} strength={strength} readOnly={readOnly} overLock={locked} />
 
       <ForgeSheets
         sh={sh}

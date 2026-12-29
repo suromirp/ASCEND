@@ -2,6 +2,7 @@
 // and the training hears the number only once the wheel stands still, because each change reckons the whole training.
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { forgeLockText } from '../../../../text/forgeLock';
 import { haptics } from '../../../../utils/haptics';
 import { Icon } from '../../../core/icons';
@@ -17,11 +18,15 @@ const SWIPE_PX = 10;
 /** So near the end of the row, it starts again around the number. */
 const NEAR_END = 20;
 
-
 /** The wheels that still have to say their number; a tap anywhere else lets them say it first. */
-export type Unsaid = Map<Element, () => void>;
+interface Waiting {
+  say: () => void;
+  /** It still rolls from a swipe, so the number that passes by is not the one it will stop on. */
+  rolling: () => boolean;
+}
+export type Unsaid = Map<Element, Waiting>;
 
-export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: {
+export function LockWheel({ what, value, around, show, onSet, onStep, onType, typing, unsaid }: {
   what: string;
   /** Empty as long as nothing is known; less and more then give the first number. */
   value: number | undefined;
@@ -31,6 +36,10 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
   onSet: (value: number) => void;
   /** For an empty number. */
   onStep: (direction: 1 | -1) => void;
+  /** A tap on the number: the number pad, for a number that is not on the wheel. */
+  onType: () => void;
+  /** The number pad is open for this number. */
+  typing: boolean;
   unsaid: RefObject<Unsaid>;
 }) {
   const [list, setList] = useState(() => (value === undefined ? [] : around(value)));
@@ -47,6 +56,7 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
   const at = useRef(place);
   const goal = useRef<number | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
+  const swiped = useRef(false);
   const placed = useRef<number[] | undefined>(undefined);
 
   const rowPx = () => wheel.current?.firstElementChild?.getBoundingClientRect().height || 1;
@@ -54,6 +64,7 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
     if (timer.current === undefined) return;
     window.clearTimeout(timer.current);
     timer.current = undefined;
+    swiped.current = false;
     const next = list[goal.current ?? at.current];
     if (next !== undefined && next !== value) onSet(next);
   };
@@ -63,7 +74,8 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
   });
   const sayAfter = (ms: number) => {
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => sayRef.current(), ms);
+    // At once, because a set that waits for the wheel is ticked right after it (`useSettled.ts`).
+    timer.current = window.setTimeout(() => flushSync(() => sayRef.current()), ms);
   };
   const rollTo = (index: number, smooth: boolean) => {
     const rolls = smooth && !noMotion();
@@ -77,7 +89,7 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
     const el = tile.current;
     const waiting = unsaid.current;
     if (!el) return;
-    waiting.set(el, () => sayRef.current());
+    waiting.set(el, { say: () => sayRef.current(), rolling: () => swiped.current });
     return () => {
       waiting.delete(el);
       sayRef.current();
@@ -86,16 +98,27 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
 
   // The number changed elsewhere, such as the reps after another weight.
   useLayoutEffect(() => {
+    if (value === undefined) {
+      // The row is gone, and a next one starts at its top.
+      placed.current = undefined;
+      return;
+    }
+    if (typing) {
+      // The pad says the number now, so what the wheel still had to say is old.
+      window.clearTimeout(timer.current);
+      timer.current = undefined;
+      swiped.current = false;
+    }
     const before = placed.current;
     const fresh = before !== list;
     placed.current = list;
     // A row that starts again under a wheel that rolls keeps the number it rolls to.
     const rolling = fresh && timer.current !== undefined ? before?.[goal.current ?? at.current] : undefined;
     const to = rolling !== undefined && list.includes(rolling) ? rolling : value;
-    const index = to === undefined ? -1 : list.indexOf(to);
+    const index = list.indexOf(to);
     if (index < 0 || (!fresh && (timer.current !== undefined || index === (goal.current ?? at.current)))) return;
-    rollTo(index, !fresh);
-  }, [list, value]);
+    rollTo(index, !fresh && !typing);
+  }, [list, value, typing]);
 
   const step = (direction: 1 | -1) => {
     if (value === undefined) {
@@ -110,6 +133,7 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
       return;
     }
     haptics.tap();
+    swiped.current = false;
     rollTo(to, true);
     sayAfter(TAPPED_MS);
   };
@@ -117,14 +141,23 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
   const longest = Math.max(0, ...list.map((v) => show(v).length));
   return (
     <div ref={tile}>
-      {value === undefined ? <p className="lock-tall flex items-center justify-center"><span className="text-lg font-semibold leading-none" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.empty}</span></p> : <div
+      {value === undefined ? <p data-dock-keep="" onClick={onType} className="lock-tall flex items-center justify-center"><span className="text-lg font-semibold leading-none" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.empty}</span></p> : <div
         ref={wheel}
         role="spinbutton"
+        data-dock-keep=""
         tabIndex={0}
         aria-label={what}
         aria-valuenow={value}
         aria-valuetext={show(value)}
+        onClick={() => {
+          say();
+          onType();
+        }}
         onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            say();
+            onType();
+          }
           const direction = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : undefined;
           if (!direction) return;
           e.preventDefault();
@@ -140,10 +173,13 @@ export function LockWheel({ what, value, around, show, onSet, onStep, unsaid }: 
             if (index === goal.current) at.current = index;
             return;
           }
+          // A row put in its place, or one that settles where it stood, has nothing to say.
+          if (index === at.current && timer.current === undefined && list[index] === value) return;
           if (index !== at.current) {
             at.current = index;
             haptics.tap();
           }
+          swiped.current = true;
           sayAfter(STILL_MS);
         }}
         className="lock-tall lock-wheel font-semibold leading-none tabular-nums tracking-tight"

@@ -1,6 +1,7 @@
 // Less and more for a number of a set: one step, and the row of numbers you can swipe through on the lock screen. Both
 // follow the machine, the dumbbells and the plates of your gym.
 
+import { dumbbellWeights } from '../exercises/gymProfileEdit';
 import { profileFor } from '../program/strengthWeights';
 import { SECONDS_STEP, secondsBounds } from '../program/forgeLadder';
 import type { ResolvedStrengthSettings } from '../program/strengthSettings/strengthSettingsShape';
@@ -18,6 +19,12 @@ export function stepFrom(ex: WorkoutExercise, field: FieldName, current: number 
   const { min, max } = weightBounds(exercise);
   const step = weightStepFor(exercise, profile, current);
   if (exercise?.resistance === 'assisted_bodyweight') return -stepNumber(Math.abs(current ?? 0), direction, step, 0, max);
+  // On a dumbbell of the rack the next one is a dumbbell of the rack too: a fixed step says 11 between 9 and 11.5. A
+  // weight you typed that is not in it keeps the step, so you go on from your own number.
+  const rack = exercise?.resistance === 'dumbbell' && !profile.exerciseStepKg?.[exercise.id] ? dumbbellWeights(profile.dumbbells) : [];
+  const on = current === undefined ? -1 : rack.indexOf(current);
+  if (direction === 1 && rack.length > 0 && Math.abs(current ?? 0) < rack[0]) return rack[0];
+  if (on >= 0 && rack[on + direction] !== undefined) return rack[on + direction];
   // A machine with stops: less and more jump to the stop before and after.
   const jump = learnedWeightJump(exercise, profile, current ?? 0, direction, gear.learnStands);
   return jump === undefined ? stepNumber(current, direction, step, min, max) : Math.min(max, Math.max(min, jump));
