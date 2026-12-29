@@ -38,7 +38,7 @@ public class ForgeLockPlugin extends Plugin {
     private static final long GONE_MS = 3 * 60 * 60 * 1000L;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable restOver = this::post;
-    private final Runnable lookAgain = () -> { if (interactive() && !locked()) tell(false); };
+    private final Runnable lookAgain = () -> { if (interactive() && !locked()) { standAgain(); tell(false); } };
     private boolean above;
     // Back on the lock screen: the phone's own lock screen stands there until the next time you unlock.
     private boolean gaveWay;

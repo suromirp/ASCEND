@@ -94,3 +94,4 @@ const crash = fs.readFileSync(`${OUT}/logcat.txt`, 'utf8').split('\n').filter((l
 check('no crash', !crash.length, crash.join(' '));
 log(results.filter(([ok]) => ok).length, 'of', results.length, 'passed');
 process.exit(results.every(([ok]) => ok) ? 0 : 1);
+// third walk
