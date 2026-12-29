@@ -3,7 +3,7 @@
 Strength training: the session, the prescription per exercise, adjusting, the course and the block.
 
 ## Files
-- `components/forge/session/forgeWorkout/ForgeWorkout.tsx#ForgeWorkout` the screen and the guard of the one session.
+- `components/forge/session/forgeWorkout/ForgeWorkout.tsx#ForgeWorkout` the screen, one session at a time.
 - `engine/forge/session/forgeWorkout/planExercise.ts#planWorkout` the prescription per exercise and its rows.
 - `engine/forge/session/forgeShown.ts#forgeShown` the exercises Forge shows after time cap and ladder.
 - `engine/forge/session/forgeSlots.ts#forgeSlotsFor` the exercises of a training with steps, additions and top-ups.
@@ -12,12 +12,12 @@ Strength training: the session, the prescription per exercise, adjusting, the co
   `components/forge/session/forgeDraft.ts#WorkoutDraft` is the shape of the draft.
 - `engine/forge/session/forgeReckon.ts#reckonAfterTick` reckons along after each set;
   `forgeAdjust.ts#suggestLighter` and `forgeHeavier.ts#suggestHeavier`.
-- `engine/forge/session/superset.ts#supersetTurn` a superset.
-- `engine/forge/session/leftOutExercise.ts#planLeftOut` a left-out exercise comes back.
+- `engine/forge/session/superset.ts#supersetTurn` a superset; `leftOutExercise.ts#planLeftOut` a left-out exercise comes back.
+- `forge/session/lock/ForgeLock.tsx` above the lock screen.
 - `engine/forge/session/forgeLog/cleanForgeLog.ts#cleanForgeLog` the course of a training.
 - `strengthModel/prescribe.ts#prescribe` estimated strength, fatigue and the weight for next time. Pass `fatigueStart`
   (`strengthHistory.ts#fatigueStartOf`), or a new exercise starts at 3%.
-- `strengthSettings/strengthSettings.ts#resolveStrengthSettings` every Forge setting with its advice.
+- `strengthSettings/strengthSettings.ts#resolveStrengthSettings` every Forge setting.
 - `engine/forge/session/assumedSets.ts#confirmedAssumed` what a ticked set without an own RIR says.
 - `exercises/learnedWeights.ts#learnedAfterTick` the weights of a machine;
   `gymDevice.ts#gymView` machines per gym.
@@ -26,7 +26,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - `engine/forge/session/forgeSlim.ts#weekAimTargets` the weekly goal per muscle.
 - `engine/forge/program/strengthBlock.ts#strengthBlockView` the block; `blockReview.ts` what it brought.
 - `engine/forge/program/focusPlan.ts#focusPlan` emphasis; `weekFromRules.ts#weekFromRules` the week.
-- `forge/strengthBlock/BlockScreen.tsx` Krachtblok; `storage/forge/strengthBlockAccept.ts#acceptStrengthBlock` its Akkoord.
+- `forge/strengthBlock/BlockScreen.tsx`; `storage/forge/strengthBlockAccept.ts#acceptStrengthBlock` its Akkoord.
 - `engine/forge/program/strengthLevel.ts#levelNow` the level; `engine/forge/program/lightWeek.ts#lightRows` light weeks.
 - `engine/goals/skillLadder.ts#ladderState` the calisthenics ladders; `engine/goals/stepSwaps.ts#withStepSwaps` steps.
 - `engine/forge/muscles/mountainMuscles.ts#mountainMusclesShort` the mountain muscles.

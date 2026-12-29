@@ -133,6 +133,23 @@ week, with the limits of topping up. `state/leftOutBack.ts` puts it on that plan
 tied to the log: undo the log and it lapses. While you have pain there it waits
 (`leftOutPain.ts`). Its minutes come on top of the length Week shows (`engine/history/sessionMerge.ts#leftOutMinutes`). Decision `2026-12-23-left-out-exercise-comes-back.md`.
 
+### Above the lock screen and in a notification
+
+In the Android app your training stands above the lock screen when Forge was in front as the phone locked. `ForgeLockPlugin.java`
+lets the app stand there and says when the phone locks. `lock/ForgeLock.tsx` then covers everything with a screen of its own:
+your set, your rest with "Hoeveel had je over?", and your whole training in a sheet. What it says comes from `lockScreen.ts`.
+
+- Without the code you can tick a set, change its weight and reps, answer what was left, change the rest and choose
+  another exercise. Finishing, swapping and the rest of ASCEND ask for the code (`PhoneLock.java`). Back does nothing there.
+- It calls the same `tick`, `stepField` and `chooseQuickRir` as the table. Never a second way to log a set.
+- What was left is filled in with the plan (`rirAssumed`) and shown with an outline; what you choose yourself is solid.
+- The screen going dark covers Forge at once, because many phones lock some seconds later.
+- The notification is only to look at: whether a tap on a button in it wakes the page of a sleeping phone is not proven. The
+  phone itself counts the rest down. It comes once you train and goes when you leave, pause or finish Forge, or after three hours.
+- One switch turns both off (`forgeOnLock`). An older app and the browser do nothing.
+
+Decision `2026-12-29-forge-above-the-lock-screen.md`.
+
 ## The course of a training
 The course (`engine/forge/session/forgeLog/`, shape in `models/forgeLog.ts`) shows per moment which set went from what to
 what, and why. It is derived: after every change `deriveChanges` compares the rows before and after, and the action only

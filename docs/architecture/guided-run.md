@@ -115,7 +115,7 @@ The sound can be changed during the run and that choice stays; silence is for th
 ## Above the lock screen
 
 The map of the run shows above the lock screen when the app was in front (`MainActivity.java`). Stopping asks to unlock. When the run ends
-while locked the app goes to the back, or it would stay on top. Otherwise the ongoing notification shows the turn, the metres and the way still to go.
+while locked the app goes to the back, or it would stay on top. Forge uses the same way above the lock (`docs/architecture/forge.md`). Otherwise the ongoing notification shows the turn, the metres and the way still to go.
 
 ## Pace
 
