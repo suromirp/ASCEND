@@ -25,8 +25,10 @@ const attach = async () => { const w = await device.webView({ pkg: PKG }); p = a
 const text = () => ev(() => document.body.innerText.replace(/\n+/g, ' | '));
 const lockText = () => ev(() => document.querySelector('[data-testid=forge-lock]')?.innerText.replace(/\n+/g, ' | ') ?? 'none');
 const click = async (sel, wait = 900) => { try { await p.locator(sel).last().click({ timeout: 8000 }); } catch { log('no', sel, String(await text()).slice(-300)); } await sleep(wait); };
+// An older web view starts under the status bar.
+const barTop = async () => (Number(await ev(() => innerHeight * devicePixelRatio)) < 2330 ? 128 : 0);
 // A real finger on the glass, not a click in the page.
-const finger = async (label) => { const at = await ev((l) => { const b = [...document.querySelectorAll('[data-testid=forge-lock] button')].filter((x) => (x.getAttribute('aria-label') ?? x.innerText).includes(l)).pop(); if (!b) return null; const r = b.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; }, label); if (!Array.isArray(at)) return log('no button', label, at); sh(`input tap ${at.map(Math.round).join(' ')}`); await sleep(1200); };
+const finger = async (label) => { const at = await ev((l) => { const b = [...document.querySelectorAll('[data-testid=forge-lock] button')].filter((x) => (x.getAttribute('aria-label') ?? x.innerText).includes(l)).pop(); if (!b) return null; const r = b.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; }, label); if (!Array.isArray(at)) return log('no button', label, at); sh(`input tap ${Math.round(at[0])} ${Math.round(at[1] + await barTop())}`); await sleep(1200); };
 const keyguard = () => sh('dumpsys activity activities | grep -iE "KeyguardShowing|Occluded"').replace(/\s+/g, ' ').trim().slice(0, 240) + ' ' + sh('dumpsys window policy | grep -iE "showing=|occluded="').replace(/\s+/g, ' ').trim().slice(0, 200);
 const locked = () => /KeyguardShowing=true|showing=true/i.test(keyguard());
 const front = () => sh('dumpsys activity activities | grep -m1 -iE "topResumedActivity|ResumedActivity"').trim();
@@ -76,7 +78,7 @@ try {
   check('back does not leave it', /Straks set/.test(await lockText()) && locked(), await lockText());
   await off(20000); await on(); png('06-rest-later');
   check('after a while dark it still stands there, with the rest further', /Straks set/.test(await lockText()) && locked(), await lockText());
-  const h = await ev(() => [innerWidth * devicePixelRatio / 2, innerHeight * devicePixelRatio]); sh(`input swipe ${h[0]} ${h[1] - 330} ${h[0]} ${h[1] - 1500} 250`); await sleep(1200); png('07-all');
+  const h = await ev(() => [innerWidth * devicePixelRatio / 2, innerHeight * devicePixelRatio]); sh(`input swipe ${Math.round(h[0])} ${Math.round(h[1] - 130)} ${Math.round(h[0])} ${Math.round(h[1] - 1300)} 250`); await sleep(1200); png('07-all');
   check('the whole training pulled up with a finger', /Afronden en wisselen/.test(await lockText()) && await ev(() => document.querySelector('[data-testid=forge-lock] .pull-sheet button').getAttribute('aria-expanded') === 'true'));
   sh('input keyevent KEYCODE_HOME'); await sleep(2500); png('08-home-locked'); log('home while locked', front(), keyguard());
   // The rest ends while the phone sleeps: the notification says the set again once the screen is on.
@@ -86,7 +88,7 @@ try {
   now = notice(); log('short rest', JSON.stringify(now)); await off(60000); await on(1500); now = notice(); png('09-rest-over');
   check('the rest is over after sleeping: the set is back', now !== undefined && !/^Rust/.test(now.title ?? '') && now.showChronometer !== 'true', JSON.stringify(now));
   await finger('Op slot'); await sleep(1500); png('10-code'); await code(); png('11-unlocked');
-  check('the code opens all of Forge', !locked() && (await lockText()) === 'none', keyguard());
+  check('the code opens all of Forge', !/occluded=true/i.test(keyguard()) && !locked() && (await lockText()) === 'none', keyguard());
   sh('cmd statusbar expand-notifications'); await sleep(2000); png('12-shade'); sh('cmd statusbar collapse'); await sleep(1000);
   sh('input keyevent KEYCODE_HOME'); await sleep(2000); png('13-chip');
   await off(); await on(); png('14-lock-from-home');
@@ -100,7 +102,7 @@ try {
   sh('input keyevent KEYCODE_BACK'); await sleep(1500);
   sh('input keyevent KEYCODE_BACK'); await sleep(3000); png('15-left');
   check('leaving Forge takes the notification away', notice() === undefined, JSON.stringify(notice()));
-  await off(); await on(); png('16-behind'); check('and the app is behind the lock again', locked() && !/none/.test('x') && !/occluded=true/i.test(keyguard()), `${front()} ${keyguard()}`);
+  await off(); await on(); png('16-behind'); check('and the app is behind the lock again', locked() && !/occluded=true/i.test(keyguard()), `${front()} ${keyguard()}`);
 } catch (e) { check('the walk came to its end', false, e.message.slice(0, 400)); png('x-error'); }
 fs.writeFileSync(`${OUT}/logcat.txt`, adb('logcat', '-d', '-v', 'time'));
 const crash = fs.readFileSync(`${OUT}/logcat.txt`, 'utf8').split('\n').filter((l) => /AndroidRuntime.*Process: app\.ascend|ANR in app\.ascend|libc.*Fatal signal.*ascend/.test(l));
