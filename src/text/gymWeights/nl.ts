@@ -15,6 +15,12 @@ export const nl = {
   undone: 'Het verhuizen is teruggedraaid.',
   failed: 'Verhuizen duurde te lang of lukte niet. Probeer het nog eens.',
   undoFailed: 'Ongedaan maken duurde te lang of lukte niet. Probeer het nog eens.',
+  // Your last weight is not in the profile of this gym. Never name the weight that is asked: it can still change.
+  offRack: {
+    last: (kg: string) => `Je vorige gewicht (${kg}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`,
+    lighterSet: (kg: string) => `Een lichtere set van vorige keer (${kg}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`,
+    nearest: 'Dit gewicht ligt het dichtst bij dat van vorige keer.',
+  },
   gear: {
     menu: { all: 'Gewichten in je sportschool', dumbbells: 'Dumbbells in je sportschool', bar: 'Stang en schijven in je sportschool' },
     title: 'Gewichten',

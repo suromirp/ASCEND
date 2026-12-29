@@ -12,6 +12,7 @@ import { useEasyPace } from '../../../state/useEasyPace';
 import { ensureRunDetail } from '../../../storage/history/activityDetail';
 import { todayISO } from '../../../utils/dates';
 import { useLegFatigueInputs } from '../../body/useLegFatigueInputs';
+import { useWeekCounting } from '../useWeekCounting';
 
 // Asks once for the series of this training. A late answer after the limit still ends up in the log.
 function useSeries(log: SessionLog, awaits: boolean): SeriesState {
@@ -38,6 +39,7 @@ function useSeries(log: SessionLog, awaits: boolean): SeriesState {
 export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean, coachNote?: string, lookBack = false) {
   const { sessionLogs, plannedSessions, templates, program, trainingGoals, goalMilestones, goalMilestoneProgress, strengthProgramStrategies, settings } = useAppData();
   const legs = useLegFatigueInputs();
+  const counting = useWeekCounting();
   const easyPace = useEasyPace();
   const today = todayISO();
   const mayAsk = !lookBack || mayAskSeries(log, today);
@@ -46,10 +48,10 @@ export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean
   return useMemo(() => {
     const standing = testState(sessionLogs, judgmentOptions(settings, templates), log.id)?.standing;
     return doneScreen({
-      log, title, coachNote, logs: sessionLogs, templates, program, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today,
+      log, title, coachNote, logs: sessionLogs, templates, program, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, counting,
       strategies: strengthProgramStrategies, settings, hr: settings.heartRate, judge: resolveEasyJudge(settings), easyPace, detailsOn, series,
       testWaits: standing === 'pending' || standing === 'held',
       lookBack,
     });
-  }, [log, title, coachNote, sessionLogs, templates, program, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, strengthProgramStrategies, settings, easyPace, detailsOn, series, lookBack]);
+  }, [log, title, coachNote, sessionLogs, templates, program, plannedSessions, trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, counting, strengthProgramStrategies, settings, easyPace, detailsOn, series, lookBack]);
 }

@@ -71,7 +71,8 @@ Every block answers one of three questions: did it do its job, am I getting bett
   stretch at the same pace, or blocks begun too fast. Only when the heart rate is known almost to the end and the pace held in
   every half; a last block that was broken off is no ending. The limits stand in `NEXT_TIME` and are own assumptions
 - `doneBetter.ts` the line "Beter" of the run insight; a tap opens the sheet "Waarom"
-- `doneRoad.ts` a bar per week to the goal, in km, hours or sets, and calendar weeks for a strength block;
+- `doneRoad.ts` a bar per week to the goal, in km, hours or sets, and calendar weeks for a strength block,
+  which counts only its own strength trainings; the count of the week is the one of the weekly review (`plannedWeek.ts`);
   `doneTomorrow.ts` the plan of tomorrow with one verdict, from the fatigue status for the purpose of that training and the
   spacing rules of the planner. With pain, or when the coach note already asks for a calm day, only the plan
 

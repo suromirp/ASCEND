@@ -2,23 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint } from '../../../models/route';
-import type { TurnAnswer, TurnLine } from '../../../models/turnCue';
+import type { TurnLine } from '../../../models/turnCue';
 import { LEAD_SEC, cueLabels, soundsMissing, type CueChoice } from '../../../engine/route/turns/cueChoice';
 import type { OtherWay } from '../../../engine/route/turns/otherWays';
-import { withRoundabouts } from '../../../engine/route/turns/roundabouts';
 import { turnCues, withoutRounds } from '../../../engine/route/turns/turnCues';
-import { findTurns, guidedLine, type TurnSource } from '../../../engine/route/turns/turnRequest';
-import { tracedLine } from '../../../engine/route/turns/turnTrace';
-import { brouterTurns } from '../../../integrations/brouter';
 import { cueSounds } from '../../../integrations/cueSounds';
 import { requestFineAppLocationPermission } from '../../../integrations/geolocation';
 import { notificationPort } from '../../../integrations/notifications';
-import { routeGate } from '../../../integrations/routing';
-import { fetchRoundabouts } from '../../../integrations/overpass';
+import { isOffline } from '../../../integrations/routing';
 import { routeCues, type GuidedState } from '../../../integrations/routeCues';
-import { valhallaPaths, valhallaTurns } from '../../../integrations/valhalla';
-import { foundTurns, keepFoundTurns } from '../../../storage/route/foundTurns';
+import { foundTurns } from '../../../storage/route/foundTurns';
 import { forgetRunningLine, keepRunningLine } from '../../../state/guidedRun';
+import { followTurns, type TurnStep } from '../../../state/routeTurns';
 import { guideText } from '../../../text/guide';
 import { locale } from '../../../text/language';
 import { withTimeout } from '../../../utils/withTimeout';
@@ -26,22 +21,19 @@ import { NOTICE_SIGNS } from './guideLook';
 
 export type GuideStage = 'reading' | 'unread' | 'ready' | 'starting' | 'running' | 'done';
 
-const READ_MS = 75_000;
-// Per request, so that a silent service leaves time for the other one.
-const ANSWER_MS = 8_000;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // Someone reads the question of the phone before answering it.
 const ASK_MS = 60_000;
-// Turns kept without the roundabouts are good enough to start with when the planner is slow.
-const KEPT_AFTER_MS = 6_000;
 const START_MS = 15_000;
 
 export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | undefined, quiet: boolean, templateId?: string) {
-  const [kept] = useState(() => (running ? undefined : foundTurns(loop)));
-  const known = running ?? (kept?.whole ? kept.line : undefined);
+  const [kept] = useState(() => {
+    const found = running ? undefined : foundTurns(loop);
+    return found?.whole ? found.line : undefined;
+  });
+  const known = running ?? kept;
   const [line, setLine] = useState(known);
   const [stage, setStage] = useState<GuideStage>(running ? 'running' : known ? 'ready' : 'reading');
-  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<TurnStep>('turns');
   const [problem, setProblem] = useState<string>();
   const [state, setState] = useState<GuidedState>({ phase: 'waiting' });
   const [earbuds, setEarbuds] = useState(true);
@@ -63,53 +55,18 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
 
   useEffect(() => {
     if (known) return;
-    let current = true;
-    // The gate of the whole app: one request per second. After the limit or on closing nothing more goes out.
-    const gated = <T,>(job: () => Promise<T>) => routeGate<T | { ok: false; reason: 'none' }>(job, () => (current ? undefined : { ok: false, reason: 'none' }));
-    const sources: TurnSource[] = [
-      (route) => guidedLine(route, (vias) => gated(() => brouterTurns(vias, { quiet, timeoutMs: ANSWER_MS }))),
-      (route) => tracedLine(route, (line) => gated(() => valhallaTurns(line, { timeoutMs: ANSWER_MS })), (line) => gated(() => valhallaPaths(line, { timeoutMs: ANSWER_MS }))),
-    ];
-    const roundabouts = fetchRoundabouts(loop);
-    let early = false;
-    const slow = kept && setTimeout(() => {
-      if (!current) return;
-      early = true;
-      setBusy(false);
-      setLine(kept.line);
-      setStage('ready');
-    }, KEPT_AFTER_MS);
-    withTimeout(findTurns(loop, sources, wait, () => current && !early && setBusy(true)), READ_MS)
-      .catch((): TurnAnswer => ({ ok: false, reason: 'busy' }))
-      .then(async (answer) => {
-        const rings = answer.ok ? await roundabouts : undefined;
-        if (!current) return;
-        current = false;
-        clearTimeout(slow);
-        setBusy(false);
-        if (answer.ok) {
-          const line = rings ? withRoundabouts(answer.line, rings) : answer.line;
-          // Without the roundabouts it is good enough for now; the next time asks again.
-          keepFoundTurns(loop, line, !!rings);
-          // You may be running on the line that stands there already.
-          if (early) return;
-          setLine(line);
-          setStage('ready');
-          return setProblem(undefined);
-        }
-        if (early) return;
-        if (kept) {
-          setLine(kept.line);
-          return setStage('ready');
-        }
-        setStage('unread');
-        setProblem(answer.reason === 'offline' || navigator.onLine === false ? guideText.offline : answer.reason === 'busy' ? guideText.busy : guideText.noTurns);
-      });
-    return () => {
-      current = false;
-      clearTimeout(slow);
-    };
-  }, [loop, known, kept, attempt, quiet]);
+    return followTurns(loop, quiet, (now, answer) => {
+      setStep(now);
+      if (!answer) return;
+      if (answer.ok) {
+        setLine(answer.line);
+        setStage('ready');
+        return setProblem(undefined);
+      }
+      setStage('unread');
+      setProblem(answer.reason === 'offline' || isOffline() ? guideText.offline : answer.reason === 'busy' ? guideText.busy : guideText.noTurns);
+    });
+  }, [loop, known, attempt, quiet]);
 
   useEffect(() => {
     if (stage !== 'ready' && stage !== 'reading' && stage !== 'running') return;
@@ -236,11 +193,18 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     setAttempt((n) => n + 1);
   }, []);
 
+  // Back on the network it goes on by itself.
+  useEffect(() => {
+    if (stage !== 'unread' || problem !== guideText.offline) return;
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [stage, problem, retry]);
+
   /** Stopped with the button; the screen stays for what comes after it. */
   const end = useCallback(() => {
     setState({ phase: 'none' });
     setStage('done');
   }, []);
 
-  return { line, cues, stage, busy, problem, state, earbuds, saver, can, logged, start, goOn, retry, end };
+  return { line, cues, stage, step, problem, state, earbuds, saver, can, logged, start, goOn, retry, end };
 }

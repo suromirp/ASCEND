@@ -6,15 +6,13 @@ import type { ExercisePrescription, PlannedSession, SessionLog, SessionTemplate,
 import type { InjuryNote } from '../../models/injury';
 import type { MorningCheckIn } from '../../models/checkIn';
 import { MAX_LEG_EASE_DAYS, type LegEaseChoice, type LegEaseDay, type LegEaseReason } from '../../models/legEase';
-import { addDays, daysBetween, weekdayLongNL } from '../../utils/dates';
+import { daysBetween, weekdayLongNL } from '../../utils/dates';
 import { formatNumberNL } from '../../utils/number';
 import { r1 } from '../../utils/round';
 import { cleanExerciseName } from '../forge/exercises/exerciseMatch';
 import { FATIGUE_BAND, FATIGUE_THRESHOLDS, clampFactor, fatigueEvents, fatigueWord, legFatigueOn, sessionImpulse, type LegFatigueInputs } from './legFatigue';
 import type { LegEaseHow, LegEaseMode } from '../settings/legEaseSettings';
-import { isOpenOn, kindOf } from './injuryKind';
-import { isLegSpot } from './legSpots';
-import { legSorenessList, soreFromNotes, type Soreness } from './legSoreness';
+import { legPainOpen, legSorenessList, soreFromNotes, type Soreness } from './legSoreness';
 import { isHardRun, isLegHeavyTemplate } from '../planning/scheduler';
 import { logSport } from '../history/sports';
 import { exerciseKey, HARD_RUN_MINUTES, HARD_RUN_RPE } from '../forge/program/strengthHistory';
@@ -165,11 +163,6 @@ export function legDaySignals(date: string, deps: SignalDeps, excludeId?: string
   const earlier = earlierTodayPoints(date, { logs: deps.logs, templates: deps.templates, plannedSessions: deps.plannedSessions, program: deps.program, bodyKg: deps.bodyKg, places: deps.places, excludeId }, SAME_DAY_HOURS);
   const sore = soreFromNotes(deps.injuries, deps.checkIns, date);
   return combineSignals({ date, sore, earlier, baseIndex, pain: legPainOpen(deps.injuries, date) });
-}
-
-// An open report of pain on a leg spot in the last 14 days.
-function legPainOpen(injuries: InjuryNote[], date: string): boolean {
-  return injuries.some((n) => kindOf(n) === 'pijn' && isLegSpot(n.bodyPart) && isOpenOn(n, date) && n.date <= date && n.date >= addDays(date, -14));
 }
 
 /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import search from './search/useRouteSearch.ts?raw';
 import panel from './RoutePanel.tsx?raw';
 import briefing from '../today/briefing/TrainingBriefing.tsx?raw';
-import searching from './RouteSearching.tsx?raw';
+import timedBar from './useTimedBar.ts?raw';
 import map from './RouteMap.tsx?raw';
 
 // The whole folder, for what may be nowhere.
@@ -55,7 +55,7 @@ describe('Start bij in the direction and on the screen', () => {
     expect(briefing).toContain('{byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}');
   });
   it('the bar stops its frames after twice the limit', () => {
-    expect(searching).toContain('BAR_STOP_FACTOR * limitMs) frame = requestAnimationFrame(tick)');
+    expect(timedBar).toContain('BAR_STOP_FACTOR * limitMs) frame = requestAnimationFrame(tick)');
   });
   it('the attribution under the map has a hit area of 44 px', () => {
     expect(map).toContain('inline-flex min-h-[44px] min-w-[44px] max-w-[85%] items-end justify-end');

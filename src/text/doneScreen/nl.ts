@@ -186,6 +186,8 @@ export const nl = {
     go: 'Je kunt morgen gewoon trainen.',
     easy: 'Je kunt morgen trainen, maar houd het rustig.',
     notFresh: 'Je benen zijn morgen nog niet fris.',
+    raceNotFresh: 'Je benen zijn morgen nog niet fris genoeg voor je wedstrijd.',
+    shortRest: 'Je benen krijgen weinig rust tot morgen.',
     standsThen: (name: string) => `Dan staat ${name} klaar.`,
     rest: 'Morgen heb je rust.',
     next: (name: string, day: string) => `${capital(day)} staat ${name} klaar.`,

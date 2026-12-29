@@ -6,7 +6,9 @@ import { createGuideMapView, type GuideMapLib } from './guideMapView';
 const M = 1 / 111_195;
 const LINE = [{ lat: 52, lon: 5 }, { lat: 52 + 100 * M, lon: 5 }, { lat: 52 + 100 * M, lon: 5 + (100 * M) / Math.cos((52 * Math.PI) / 180) }];
 
-function setup(still = false) {
+function setup(still = false, size?: number) {
+  const hand = { zoom: 16 };
+  const onSize = vi.fn();
   vi.stubGlobal('document', { createElement: () => ({ style: {} }) });
   const eases: Record<string, unknown>[] = [];
   const data: Record<string, { features: { geometry: { coordinates: number[][] } }[] }> = {};
@@ -16,6 +18,7 @@ function setup(still = false) {
     on(type: string, listener: (e?: object) => void) { on[type] = listener; }
     getSource(id: string) { return { setData: (d: never) => { data[id] = d; } }; }
     easeTo(o: Record<string, unknown>) { eases.push(o); }
+    getZoom() { return hand.zoom; }
     jumpTo() {}
     remove() {}
   }
@@ -27,8 +30,8 @@ function setup(still = false) {
   }
   const onFree = vi.fn();
   const onTiles = vi.fn();
-  const view = createGuideMapView({ clientHeight: 800, clientWidth: 400 } as HTMLElement, LINE, { Map, Marker } as unknown as GuideMapLib, { colors: guideColors(false, () => ''), still: () => still, onFree, onReady: () => undefined, onTiles });
-  return { view, eases, data, on, shown, onFree, onTiles, coordinates: (id: string) => data[id].features[0]?.geometry.coordinates };
+  const view = createGuideMapView({ clientHeight: 800, clientWidth: 400 } as HTMLElement, LINE, { Map, Marker } as unknown as GuideMapLib, { colors: guideColors(false, () => ''), still: () => still, size, onSize, onFree, onReady: () => undefined, onTiles });
+  return { view, hand, onSize, eases, data, on, shown, onFree, onTiles, coordinates: (id: string) => data[id].features[0]?.geometry.coordinates };
 }
 
 it('splits the line where you are, draws the turn and looks the way you run', () => {
@@ -45,9 +48,9 @@ it('splits the line where you are, draws the turn and looks the way you run', ()
 it('stands still after you move the map, until you ask for your place again', () => {
   const { view, eases, on, onFree } = setup();
   view.camera('follow');
-  on.zoomstart({});
+  on.dragstart({});
   expect(onFree).not.toHaveBeenCalled();
-  on.zoomstart({ originalEvent: {} });
+  on.dragstart({ originalEvent: { touches: { length: 1 } } });
   expect(onFree).toHaveBeenCalledOnce();
   const before = eases.length;
   view.show({ alongM: 60, off: false, found: true });
@@ -111,4 +114,69 @@ it('puts another line under the same map, and shows the other ways with a button
   expect(shown.size).toBeLessThan(before + 1);
   view.route([LINE[0], LINE[1], ...way.slice(1)]);
   expect(coordinates(GUIDE_SOURCES.ahead).at(-1)).toEqual([5, way[1].lat]);
+});
+
+it('keeps the size you choose: near a turn, off the route, and for the next run', () => {
+  const { view, eases, onSize } = setup();
+  view.camera('follow');
+  view.show({ alongM: 0, off: false, found: true });
+  const own = eases.at(-1)!.zoom as number;
+  view.resize(-1);
+  const chosen = eases.at(-1)!.zoom as number;
+  expect(chosen).toBeLessThan(own - 0.5);
+  expect(onSize).toHaveBeenLastCalledWith(chosen);
+  for (const place of [{ alongM: 60, off: false, turnM: 100 }, { alongM: 60, off: true, me: { lat: 52, lon: 5.004 } }, { alongM: 95, off: false, turnM: 100 }]) {
+    view.show({ found: true, ...place });
+    expect(eases.at(-1)).toMatchObject({ zoom: chosen });
+  }
+  view.camera('whole');
+  view.camera('follow');
+  expect(eases.at(-1)).toMatchObject({ zoom: chosen });
+  const next = setup(false, chosen);
+  next.view.camera('follow');
+  expect(next.eases.at(-1)).toMatchObject({ zoom: chosen });
+});
+
+it('takes the size of two fingers and goes on following you, without pulling against them', () => {
+  const { view, eases, on, hand, onSize, onFree } = setup();
+  view.camera('follow');
+  view.show({ alongM: 40, off: false, found: true });
+  on.zoomstart({ originalEvent: { touches: { length: 2 } } });
+  on.dragstart({ originalEvent: { touches: { length: 2 } } });
+  const before = eases.length;
+  view.show({ alongM: 45, off: false, found: true });
+  expect(eases).toHaveLength(before);
+  hand.zoom = 14.4;
+  on.zoomend({});
+  expect(onSize).toHaveBeenCalledWith(14.4);
+  expect(onFree).not.toHaveBeenCalled();
+  view.show({ alongM: 50, off: false, found: true });
+  expect(eases.at(-1)).toMatchObject({ zoom: 14.4 });
+  // Its own movements are no choice.
+  on.zoomstart({});
+  on.zoomend({});
+  expect(onSize).toHaveBeenCalledOnce();
+});
+
+it('changes the size where you look, and stops at the ends', () => {
+  const { view, eases, on, hand } = setup();
+  view.camera('follow');
+  on.dragstart({ originalEvent: {} });
+  view.resize(1);
+  expect(eases.at(-1)).toEqual({ zoom: 16.7, duration: 400 });
+  hand.zoom = 18.4;
+  view.resize(1);
+  expect(eases.at(-1)).toMatchObject({ zoom: 18.5 });
+  hand.zoom = 13.1;
+  view.resize(-1);
+  expect(eases.at(-1)).toMatchObject({ zoom: 13 });
+});
+
+it('off the route minus shows more than you saw, never less', () => {
+  const { view, eases } = setup();
+  view.camera('follow');
+  view.show({ alongM: 60, off: true, found: true, me: { lat: 52, lon: 5.006 } });
+  const seen = eases.at(-1)!.zoom as number;
+  view.resize(-1);
+  expect(eases.at(-1)!.zoom).toBeCloseTo(seen - 0.7, 5);
 });

@@ -29,6 +29,23 @@ The voice of the phone says the turn and the metres in tens (`SpokenMetres.java`
 too close means only the turn. The first cue of a run never has metres, because the voice has not shown yet how fast it starts.
 `src/components/route/guide/CueLegend.tsx` shows what each cue means and `src/components/route/guide/playCue.ts` lets you hear one.
 
+## Before the start
+
+The turns come from a free service that takes two to ten seconds and can be busy, so `src/state/routeTurns.ts` begins once you look at a
+route for two seconds in the Briefing or on the route screen (`TurnsAhead.tsx`, only in the app that can guide). The start of the run
+joins that same search and never asks twice. When you go to another route or close the screen nothing more goes out. While it is
+searching the place of Start fills up and says what is fetched (`TurnsLoading.tsx`); the bar slows down and never seems finished. Kept
+turns without roundabouts ask only for the roundabouts, for six seconds at most. Without a network it goes on by itself once there is one.
+Trap: with a first loop on the screen the stage is `plans` while the search still runs (`model.more`), and nothing else may use the route gate then.
+After a refusal nothing is fetched ahead for a minute; the start itself still asks.
+
+## The size of the map
+
+Until you choose, the map finds its own size with the next turn in sight (`zoomFor`). Plus, minus or two fingers choose one: from then on
+the map follows and turns but keeps that size, also near a turn, off the route and in the next run (`storage/route/guideZoom.ts`).
+One finger looks elsewhere, as before. During a pinch the camera waits, or it would pull against your fingers. The whole loop, with the
+graph open, does not touch the choice.
+
 ## When a cue sounds
 
 `RouteFollower.java#leadM` starts from the lead you chose and adds up to 30 m: the width of a street, what you run while the

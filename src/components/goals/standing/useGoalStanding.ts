@@ -18,7 +18,7 @@ import { useStrengthViews } from './useStrengthViews';
 
 /** Collects what the one answer of "Je stand" reads. The choice itself is engine/goals/standing/goalStanding.ts. */
 export function useGoalStanding(d: ReturnType<typeof useStandingData>): GoalStanding {
-  const { trainingGoals, goalMilestones, program, plannedSessions, sessionLogs, templates, settings, injuryNotes, advice } = useAppData();
+  const { trainingGoals, goalMilestones, program, plannedSessions, sessionLogs, templates, settings, injuryNotes, advice, planChangeLog, openDraftId } = useAppData();
   const { today } = d;
   const ladder = useMemo(() => new Set(goalMilestones.map((m) => m.goalId)), [goalMilestones]);
   const listed = useMemo(() => standingGoals(trainingGoals, ladder, today, settings), [trainingGoals, ladder, today, settings]);
@@ -42,6 +42,6 @@ export function useGoalStanding(d: ReturnType<typeof useStandingData>): GoalStan
     today, program, plannedSessions, logs: sessionLogs, templates, goal, closing: trainingGoals.find((g) => awaitsClosing(g, today)),
     direction, adherence, readiness, expected, lifts, strengthOn: strengthTrainingOn(settings),
     legs: { level: leg.level, warn: standingWarnings({ legsWord: leg.word, legsLevel: leg.level, load: jump }).benen },
-    restWeek, advice, injuries: injuryNotes, illness: settings.illnessEpisodes, leave: settings.leavePeriods, reentryWeeks: settings.reentryWeeks, gapShown: resolveGapMoments(settings.gapMoments) !== 'never',
-  }), [today, program, plannedSessions, sessionLogs, templates, goal, trainingGoals, direction, adherence, readiness, expected, lifts, settings, leg, jump, restWeek, advice, injuryNotes]);
+    restWeek, advice, injuries: injuryNotes, illness: settings.illnessEpisodes, leave: settings.leavePeriods, planChangeLog, openDraft: openDraftId, reentryWeeks: settings.reentryWeeks, gapShown: resolveGapMoments(settings.gapMoments) !== 'never',
+  }), [today, program, plannedSessions, sessionLogs, templates, goal, trainingGoals, direction, adherence, readiness, expected, lifts, settings, leg, jump, restWeek, advice, injuryNotes, planChangeLog, openDraftId]);
 }

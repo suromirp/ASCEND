@@ -60,6 +60,8 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
       <span className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px]" style={{ left: percent(m / totalM), top: percent(yOf(m)), width: size, height: size, background: color, borderColor: edge }} />
     </>
   );
+  // Before the start a flat loop has nothing to say above the graph; while running the room stays, so nothing jumps.
+  const head = alongM !== undefined || climbs.length > 0;
   const share = markM === undefined ? 0 : markM / totalM;
 
   const levels = (highM - lowM) / span >= LEAST_BETWEEN ? [highM, lowM] : [highM];
@@ -67,7 +69,7 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
   return (
     <div className="flex gap-2">
       <div className="min-w-0 flex-1">
-        <div className="relative h-5 text-[13px] font-semibold leading-5 tabular-nums" aria-hidden={markM !== undefined}>
+        <div className={`relative ${head ? 'h-5' : 'h-1'} text-[13px] font-semibold leading-5 tabular-nums`} aria-hidden={markM !== undefined}>
           {markM === undefined && climbs.map((c) => (
             <span key={c.fromM} className="absolute -translate-x-1/2" style={{ left: percent(c.at), color: alongM !== undefined && alongM >= c.toM ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
               {percentText(c.grade)}%
@@ -109,7 +111,7 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
         </div>
         {children}
       </div>
-      <div className="shrink-0 pt-5 text-[13px] leading-4 tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+      <div className={`shrink-0 ${head ? 'pt-5' : 'pt-1'} text-[13px] leading-4 tabular-nums`} style={{ color: 'var(--color-ink-dim)' }}>
         <div className="guide-size relative" style={{ height }}>
           {levels.map((m) => <span key={m} className="absolute left-0 -translate-y-1/2 whitespace-nowrap" style={{ top: percent(yFrom(m)) }}>{wholeText(m)} m</span>)}
         </div>

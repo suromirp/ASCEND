@@ -41,7 +41,7 @@ function inputs(logs: SessionLog[], logIds: string[], over: Partial<CompletionIn
   const plannedSessions = over.plannedSessions ?? week;
   return {
     logs, logIds, templates, plannedSessions, goals: [tenK, trek], goalMilestones: ladder, goalMilestoneProgress: [],
-    legs: { logs, plannedSessions, templates, today: TODAY }, today: TODAY, ...over,
+    legs: { logs, plannedSessions, templates, today: TODAY }, today: TODAY, counting: { program: null, planChangeLog: [], illnessEpisodes: undefined, leavePeriods: undefined, openDraft: undefined }, ...over,
   };
 }
 
@@ -128,12 +128,21 @@ describe('the three lines', () => {
     expect(line.text).toBe('Je week is rond: je training is gedaan.');
   });
 
-  it('week: a skipped training does not count, an extra training says so', () => {
+  it('week: a skipped training counts as planned and not done, an extra training says so', () => {
     const extra = log('tpl_easy_run');
     const ps = [planned('p1', 'tpl_easy_run', TODAY), planned('p2', 'tpl_upper_b', '2026-10-22', { status: 'skipped' })];
     const line = completionSummary(inputs([extra], [extra.id], { plannedSessions: ps })).lines.find((l) => l.id === 'week')!;
-    expect(line.text).toBe('0 van 1 training deze week gedaan.');
+    expect(line.text).toBe('0 van 2 trainingen deze week gedaan.');
     expect(line.note).toBe('Deze training stond niet in je planning.');
+  });
+
+  it('week: a skipped training is never what comes next, and the week is not round without it', () => {
+    const ps = [planned('p1', 'tpl_easy_run', TODAY), planned('p2', 'tpl_upper_b', '2026-10-22', { status: 'skipped' }), planned('p3', 'tpl_long_run', '2026-10-24')];
+    const a = log('tpl_easy_run', { plannedSessionId: 'p1' });
+    const c = log('tpl_long_run', { plannedSessionId: 'p3' });
+    const weekOf = (logs: SessionLog[]) => completionSummary(inputs(logs, [a.id], { plannedSessions: ps })).lines.find((l) => l.id === 'week');
+    expect(weekOf([a])?.note).toContain(nameOf('tpl_long_run'));
+    expect(weekOf([a, c])?.text).toBe('2 van 3 trainingen deze week gedaan.');
   });
 
   it('legs: tomorrow with the name of what is there and the leg index with help', () => {

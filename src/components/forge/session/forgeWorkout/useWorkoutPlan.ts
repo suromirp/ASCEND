@@ -16,6 +16,7 @@ import type { ExercisePrescription, SessionTemplate } from '../../../../models/t
 import { useLegEase } from '../../../body/useLegEase';
 import { decisionFor, easeBecause, easeSlots } from '../../../../engine/body/legDayEase';
 import { resolveLegEaseHow } from '../../../../engine/settings/legEaseSettings';
+import { todayISO } from '../../../../utils/dates';
 import { makeId } from '../../../../utils/id';
 import { otherDraftHasCalibration } from '../../../../utils/forgeSessionStore';
 import { calAcceptedOf, initialForgeLog } from '../forgeDraft';
@@ -66,7 +67,7 @@ export function useWorkoutPlan({ key, session, template, plannedSessionId, progr
   // the build-up, or another gym.
   // The build-up reads `capped.slots`, by importance: at equal sets the last one gives a set, so the order you do them
   // in (`slots`) would take it from another exercise.
-  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date, program), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date, program, template.id, session.capped.slots) }));
+  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, today: todayISO(), modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date, program), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date, program, template.id, session.capped.slots) }));
   // The week number of the build-up for the line above the training, fixed when it opens like `baseCtx`.
   const [rampWeekNo, setRampWeekNo] = useState(() => rampOn({ model: settings.strengthModel, strategyId, logs: sessionLogs, date, program })?.week);
   // All sets again in a light week: the build-up of the block, which gives way to a light week, counts again.

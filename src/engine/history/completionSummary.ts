@@ -21,6 +21,7 @@ import { kgLabel } from '../../utils/kg';
 import { joinNL } from '../../utils/joinNL';
 import { leftOutText } from '../../text/leftOut';
 import { weekText } from '../../text/week';
+import { plannedWeekCount, type WeekCountContext } from '../week/plannedWeek';
 
 export interface CompletionLine {
   id: 'goal' | 'week' | 'legs';
@@ -73,6 +74,7 @@ export interface CompletionInputs {
   goalMilestoneProgress: GoalMilestoneProgress[];
   legs: LegFatigueInputs;
   today: string;
+  counting: WeekCountContext;
   // The milestone this moment reached, if any.
   milestoneTitle?: string;
 }
@@ -210,12 +212,17 @@ export function looseSportName(log: SessionLog): string | undefined {
   return countedSport ? anySportDefinition(countedSport).label : undefined;
 }
 
-/** The planned trainings of the week of `date` without rest, and how many of them are done. */
-export function weekCount({ plannedSessions, templates, logs }: Pick<CompletionInputs, 'plannedSessions' | 'templates' | 'logs'>, date: string): { week: PlannedSession[]; done: number } {
-  const monday = mondayOfWeek(date);
-  const isRecovery = (s: PlannedSession) => templates.find((t) => t.id === s.templateId)?.type === 'recovery';
-  const week = plannedSessions.filter((s) => mondayOfWeek(s.scheduledDate) === monday && s.status !== 'skipped' && !isRecovery(s));
-  return { week, done: week.filter((s) => deriveSessionStatus(s, logs).status === 'completed').length };
+/** The planned trainings of the week of `date` that count, and how many of them are done: the count of the weekly review. */
+export function weekCount({ plannedSessions, templates, logs, today, counting }: Pick<CompletionInputs, 'plannedSessions' | 'templates' | 'logs' | 'today' | 'counting'>, date: string): { week: PlannedSession[]; done: number } {
+  return plannedWeekCount({ plannedSessions, templates, logs, asOf: today, ...counting }, mondayOfWeek(date));
+}
+
+const NOT_IN_PLAN = 'Deze training stond niet in je planning.';
+
+/** Whether anything but rest stood in the week of `date`, also what does not count, such as a day you were ill. */
+export function anythingPlanned({ plannedSessions, templates }: Pick<CompletionInputs, 'plannedSessions' | 'templates'>, date: string): boolean {
+  const rest = new Set(templates.filter((t) => t.type === 'recovery').map((t) => t.id));
+  return plannedSessions.some((s) => mondayOfWeek(s.scheduledDate) === mondayOfWeek(date) && !rest.has(s.templateId));
 }
 
 function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLine | undefined {
@@ -234,14 +241,16 @@ function weekLine(inputs: CompletionInputs, newLogs: SessionLog[]): CompletionLi
     return { id: 'week', text: `${who} ${distinct.length === 1 ? 'telt' : 'tellen'} niet mee in je geplande trainingen.` };
   }
 
+  if (week.length === 0 && !unlinked) return undefined;
+  if (week.length === 0 && anythingPlanned(inputs, ref)) return { id: 'week', text: NOT_IN_PLAN };
   if (week.length === 0) return { id: 'week', text: `Er stond ${whose} niets gepland, dit is een extra training.` };
   if (done >= week.length) return { id: 'week', text: weekText.allDone(week.length) };
 
   const next = week
-    .filter((s) => deriveSessionStatus(s, logs).status !== 'completed' && s.scheduledDate >= today)
+    .filter((s) => deriveSessionStatus(s, logs).status !== 'completed' && s.status !== 'skipped' && s.scheduledDate >= today)
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order)[0];
   const nextName = next ? templates.find((t) => t.id === next.templateId)?.name : undefined;
-  const note = unlinked ? 'Deze training stond niet in je planning.' : next && nextName ? `Daarna ${nextName}, ${dayWord(next.scheduledDate, today)}.` : undefined;
+  const note = unlinked ? NOT_IN_PLAN : next && nextName ? `Daarna ${nextName}, ${dayWord(next.scheduledDate, today)}.` : undefined;
   return { id: 'week', text: `${done} van ${week.length} ${week.length === 1 ? 'training' : 'trainingen'} ${whose} gedaan.`, note };
 }
 

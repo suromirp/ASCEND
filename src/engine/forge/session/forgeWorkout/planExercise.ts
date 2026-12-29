@@ -219,6 +219,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
   // prescription changes; nothing is filled in here yet.
   const cross = rx && history ? crossFor(exercise, found.key, history, ctx, state) : undefined;
   let crossNote: string | undefined;
+  let crossLighter = false;
   const crossAdjust = (r: Prescription, weightKg: number | undefined, reps: number, target: RowTarget) =>
     cross && weightKg !== undefined
       ? adjustFirstSet({ weightKg, reps, target }, r.strengthKg, cross.factor, (kg) => loadFromExternal(exercise, kg, ctx.bodyKg, dumbbellTotal), gymCandidates(exercise, ctx.settings.profile, { bodyKg: ctx.bodyKg, lastExternalKg: weightKg, usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal }))
@@ -229,6 +230,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
     const made = first ? crossAdjust(rx, first.weightKg, first.reps ?? 0, first.target) : undefined;
     if (first && made && first.weightKg !== undefined) {
       const lighter = made.weightKg < first.weightKg - 1e-9;
+      crossLighter = lighter;
       crossNote = crossLine(cross, { lighter, fewerReps: (first.reps ?? 0) - made.reps });
       rows[fi] = { ...first, weightKg: made.weightKg, target: { ...first.target, weightKg: made.weightKg }, reps: made.reps, forgeReps: made.reps };
       if (lighter) {
@@ -270,6 +272,9 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
   let raise: WorkoutExercise['raise'];
   const raisedBy = fromProgram?.raised ?? rx?.raised;
   if (raisedBy && history) {
+    // Fatigue between exercises can take part of the step away, or all of it: then the line says that instead.
+    const firstKg = rows.find((r) => r.kind === 'work')?.weightKg;
+    const stepLeft = crossLighter && firstKg !== undefined ? firstKg - raisedBy.fromKg : raisedBy.stepKg;
     const back = prescribe({ ...rxInput!, settings: { ...ctx.settings, reckon: false } });
     if (back) {
       const backProgram = targets ? programWeights(back, targets, exercise, { ...ctx, settings: { ...ctx.settings, reckon: false } }, lastTop?.weightKg, tired, warmKind, learned, dumbbellTotal, lastFirst, false) : undefined;
@@ -280,10 +285,12 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
         return { rowId: `${slot.id}:s${i}`, ...(made.target.weightKg !== undefined ? { weightKg: made.target.weightKg } : {}), reps: made.reps, target: made.target };
       });
       let backNote: string | undefined;
+      let backLighter = false;
       const b0 = backSets[0];
       const eased = b0 ? crossAdjust(back, b0.weightKg, b0.reps, b0.target) : undefined;
       if (b0 && eased && b0.weightKg !== undefined) {
         const lighter = eased.weightKg < b0.weightKg - 1e-9;
+        backLighter = lighter;
         backNote = crossLine(cross!, { lighter, fewerReps: b0.reps - eased.reps });
         backSets[0] = { ...b0, weightKg: eased.weightKg, reps: eased.reps };
         for (let k = 1; k < backSets.length; k++) {
@@ -295,9 +302,9 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       const lightBack = ctx.light;
       const keptIds = new Set(rows.filter((r) => r.kind === 'work').map((r) => r.id));
       const backRows = lightBack ? backSets.filter((b) => keptIds.has(b.rowId)).map((b) => ({ ...b, reps: Math.max(1, b.reps - lightBack.rirExtra) })) : backSets;
-      const backReason = backProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : back.reason;
+      const backReason = backProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : reasonBeside(back, backLighter);
       raise = {
-        line: raisedText(raisedBy, exercise?.resistance === 'assisted_bodyweight'),
+        line: crossNote && stepLeft <= 1e-6 ? crossNote : raisedText({ ...raisedBy, stepKg: stepLeft }, exercise?.resistance === 'assisted_bodyweight'),
         reason: backNote ? (backReason ? `${backNote} ${backReason}` : backNote) : backReason,
         back: backRows.map(({ target: _t, ...b }) => {
           void _t;
@@ -308,7 +315,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
   }
   const repsHigh = rows.find((r) => r.kind === 'work')?.target.repsHigh;
   const programRest = targets?.find((x) => x.restSec !== undefined)?.restSec;
-  const why = rx ? (fromProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : related ? undefined : rx.reason) : undefined;
+  const why = rx ? (fromProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : related ? undefined : reasonBeside(rx, crossLighter)) : undefined;
   // A start from a related exercise has no last time, so the sentences about one stay away; `gymLine` tells it.
   // The warning is apart from the reason, because the reason hides behind an icon while the warning stays visible.
   const reason = crossNote ? (why ? `${crossNote} ${why}` : crossNote) : why;
@@ -335,6 +342,12 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
     ...(swapTo ? { swappedFrom: cleanExerciseName(slot.exerciseName) } : {}),
     ...(warmSource ? { warmFrom: warmSource.name, ...(warmSource.slot ? { warmFromSlot: warmSource.slot } : {}) } : {}),
   };
+}
+
+// "Eerste set iets lichter" by fatigue between exercises, next to "zelfde gewicht" or "een stap zwaarder", says two
+// things about one weight. Then only a reason that goes down too, or starts again after a pause, stays.
+function reasonBeside(rx: Prescription, lighter: boolean): string | undefined {
+  return !lighter || rx.kind === 'down' || rx.kind === 'two_under' || rx.kind === 'pause' ? rx.reason : undefined;
 }
 
 // The reserve the plan asks for, else the default.

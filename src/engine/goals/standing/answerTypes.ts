@@ -4,6 +4,7 @@ import type { TrainingGoal } from '../../../models/goals';
 import type { IllnessEpisode } from '../../../models/illness';
 import type { InjuryNote } from '../../../models/injury';
 import type { LeavePeriod } from '../../../models/leave';
+import type { PlanChangeProposal } from '../../../models/planChange';
 import type { Program } from '../../../models/program';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
 import type { Advice } from '../../today/adviceShared';
@@ -101,6 +102,8 @@ export interface StandingInputs {
   injuries: readonly InjuryNote[];
   illness?: IllnessEpisode[];
   leave?: LeavePeriod[];
+  planChangeLog: readonly PlanChangeProposal[];
+  openDraft?: string;
   reentryWeeks?: unknown;
   /** False when you never want to hear about the gap to your goal time. */
   gapShown?: boolean;
