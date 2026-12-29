@@ -51,7 +51,7 @@ public class ForgeLockPlugin extends Plugin {
             // out of sight; when it did not lock after all, the screen going on says so.
             // Just after the code Android can still call the phone locked, so then its word counts, not the question.
             String what = intent.getAction();
-            tell(Intent.ACTION_SCREEN_OFF.equals(what) || (!Intent.ACTION_USER_PRESENT.equals(what) && locked()));
+            tell(Intent.ACTION_SCREEN_OFF.equals(what) || (!(Intent.ACTION_USER_PRESENT.equals(what) && interactive()) && locked()));
             // The timer below stands still while the phone sleeps. Only then: a notification you swiped away stays away.
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) && resting && restLeft() <= 0) post();
         }
@@ -72,6 +72,7 @@ public class ForgeLockPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         getContext().unregisterReceiver(phone);
+        main.removeCallbacks(lookAgain);
         clear();
     }
 
