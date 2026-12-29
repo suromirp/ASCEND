@@ -403,9 +403,9 @@ export function mapRoundabouts(raw: unknown): Roundabout[] {
 }
 
 /** Undefined when nobody answers in time; an empty list means there are none. Never throws. */
-export async function fetchRoundabouts(points: readonly { lat: number; lon: number }[], options: { fetchImpl?: typeof fetch } = {}): Promise<Roundabout[] | undefined> {
+export async function fetchRoundabouts(points: readonly { lat: number; lon: number }[], options: { fetchImpl?: typeof fetch; automatic?: boolean } = {}): Promise<Roundabout[] | undefined> {
   const query = points.length > 1 ? roundaboutQuery(points) : undefined;
   if (!query) return undefined;
-  const answer = await askOverpass(query, mapRoundabouts, options.fetchImpl ?? fetch, () => new Date(), RINGS_TIMEOUT_MS);
+  const answer = await askOverpass(query, mapRoundabouts, options.fetchImpl ?? fetch, () => new Date(), RINGS_TIMEOUT_MS, options.automatic);
   return answer.ok ? answer.value : undefined;
 }

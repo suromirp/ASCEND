@@ -33,6 +33,18 @@ export function bothCamera(me: RoutePoint, line: RoutePoint, room: number): { ce
   return { center: { lat: (me.lat + line.lat) / 2, lon: (me.lon + line.lon) / 2 }, zoom: Math.min(CLOSE, zoom) };
 }
 
+// By hand: from a whole village in the picture to a single crossing.
+const NEAREST = 18.5;
+const FARTHEST = 13;
+const STEP = 0.7;
+
+/** A size that you choose yourself, kept within what the map can show. */
+export const chosenZoom = (zoom: number): number => Math.max(FARTHEST, Math.min(NEAREST, zoom));
+/** 1: it cannot come closer, -1: not further away. */
+export const zoomEnd = (zoom: number | undefined): 1 | -1 | 0 => (zoom === undefined ? 0 : zoom >= NEAREST ? 1 : zoom <= FARTHEST ? -1 : 0);
+/** One tap on plus (1) or minus (-1). */
+export const stepZoom = (zoom: number, step: 1 | -1): number => chosenZoom(zoom + step * STEP);
+
 /** `abovePx`: the open map ahead of you. `turnM`: how far the next turn is. */
 export function zoomFor(lat: number, abovePx: number, turnM: number | undefined): number {
   if (turnM === undefined || turnM > LOOK_AHEAD_M || abovePx <= 0) return CLOSE;
