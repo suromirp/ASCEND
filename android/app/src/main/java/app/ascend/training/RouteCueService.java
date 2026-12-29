@@ -346,10 +346,12 @@ public class RouteCueService extends Service implements LocationListener {
             fresh.route(next.lat, next.lon, next.cues, next.leadSec);
             openLog = fresh.name;
             log = fresh;
+            HeartLog.open(fresh, startedMs);
             logSounds();
         } catch (IOException | RuntimeException e) {
             // Without a log the run goes on; the screen says that nothing is kept.
             log = null;
+            HeartLog.close();
         }
         state.log = logState(next);
     }
@@ -718,6 +720,7 @@ public class RouteCueService extends Service implements LocationListener {
     }
 
     private synchronized void end() {
+        HeartLog.close();
         if (log != null) {
             State last = state;
             boolean itself = last != null && (last.phase.equals("done") || last.phase.equals("stopped"));

@@ -85,6 +85,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("saver", power != null && power.isPowerSaveMode());
         // What an app from before these parts leaves out.
         out.put("testMode", true);
+        out.put("heartLog", true);
         out.put("spokenMetres", true);
         out.put("changeSound", true);
         out.put("roundabouts", true);

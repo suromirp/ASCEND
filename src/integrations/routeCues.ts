@@ -1,6 +1,6 @@
 // A guided run on Android: RouteCueService.java follows your place, also with the screen off, and plays the cues. The
-// place stays on the phone, in memory, and is gone when the run stops; only the test mode keeps it, in a file on the
-// phone that nobody sees until you share it. The line, the cues, the sounds and the texts go
+// place stays on the phone, in memory, and is gone when the run stops; only the test mode keeps it, with the heart rate
+// of a chest strap, in a file on the phone that nobody sees until you share it. The line, the cues, the sounds and the texts go
 // from here to there, so they change without a new APK. An older app does not have this part.
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -27,6 +27,8 @@ interface RouteCuesCheck {
   earbuds: boolean;
   /** Left out by an installed app from before these parts. */
   testMode?: boolean;
+  /** The test mode also keeps the heart rate of a chest strap. */
+  heartLog?: boolean;
   spokenMetres?: boolean;
   changeSound?: boolean;
   /** Knows the cues for a roundabout. */

@@ -12,6 +12,10 @@ the settings.
 
 - The file is in no backup, goes after two weeks, and leaves the phone only through the share sheet. The app never reads it.
 - A real log never comes into this repository, a test, a commit or a pull request: it shows where somebody lives.
+- With a paired chest strap every message of it stands in the same file (`heart`, one a second, 0 without a number, `loose`
+  without skin), and `strap …` when it comes, drops out or is searched again. A gap stays a gap. `zones` on top holds the first beat
+  of zone 1 to 5; a beat on the border counts in the lower zone. `HeartLog.java` stands between the two: the strap never sees the
+  run or its lock. An app from before this leaves `heartLog` out of `check()`, and then the screen does not promise it.
 - The log never stops or delays a cue. When it fails the run goes on and the screen says so.
 - The file is closed some seconds after the finish, when the last sound is over: until then `open` is true and nobody shares it.
 - `stop()` sets the static `state` of `RouteCueService.java` to null on the main thread, without the lock. On the thread of the run
@@ -126,7 +130,7 @@ the zone you are in, the rim is the zone of the training. Every other moment it 
 without a pace to aim for a strap that dropped out keeps its place with an empty bar, so that the map does not jump.
 
 - The strap may never touch a cue, the gps or the start: the sheet of a running run asks for it, so never before the start, and
-  `RouteCueService.java` does not know it. An exception in the same app would stop the cues too, so `HeartStrap.java` lets none out.
+  `RouteCueService.java` only says which log is open (`HeartLog.java`). An exception in the same app would stop the cues too, so `HeartStrap.java` lets none out.
 - The sheet reads the strap and not the screen: a beat every second would draw the map again.
 - After three failed searches it searches calmly, because the same radio brings the cues to the earbuds.
 - An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
