@@ -2,8 +2,7 @@ import type { ForgeLockText } from './nl';
 
 export const en: ForgeLockText = {
   screen: 'Forge on your lock screen',
-  locked: 'Locked',
-  unlock: 'Locked, tap to unlock',
+  unlock: 'Open ASCEND',
   count: (done, total) => `${done} of ${total}`,
   set: (n, of) => `Set ${n} of ${of}`,
   warmup: (n, of) => (of > 1 ? `Warm-up ${n} of ${of}` : 'Warm-up'),
@@ -26,6 +25,8 @@ export const en: ForgeLockText = {
   kgHelp: (kg) => `${kg} of help`,
   done: 'Set done',
   rest: 'Rest',
+  restOver: 'Rest over',
+  overTime: 'overtime',
   restOf: (time) => `rest of ${time}`,
   shorter: '15 seconds shorter',
   longer: '30 seconds longer',
