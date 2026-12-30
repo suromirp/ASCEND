@@ -25,6 +25,7 @@ export const en: OfflineText = {
     keepHere: (name) => `Keep map of ${name}`,
     here: 'The map of this place is already on your phone.',
     choose: 'Choose a place',
+    ready: 'Ready',
     busy: (name) => `The map of ${name} is coming in.`,
     half: 'Not all in yet',
     room: 'Your phone has too little room for this map. Make room and try again.',
@@ -33,7 +34,7 @@ export const en: OfflineText = {
   thisPlace: 'this place',
   routes: {
     title: 'Routes in the Netherlands',
-    what: 'New routes and every turn',
+    what: 'Finds your route and turns without internet',
     ready: 'Ready to use',
     from: (day) => `Roads and paths of ${day}`,
     fresh: (day) => `There is a newer version, of ${day}.`,

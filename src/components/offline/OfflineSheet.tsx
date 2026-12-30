@@ -69,18 +69,20 @@ function NoWifi({ mb, onAnyway, onNo }: { mb: number; onAnyway: () => void; onNo
     <div role="alert" className="flex flex-col gap-2">
       <p className="text-sm leading-snug" style={amber}>{text.noWifi(mb)}</p>
       <div className="flex gap-2">
-        <SecondaryButton onClick={onNo}>{text.notNow}</SecondaryButton>
+        <SecondaryButton tone="ink" onClick={onNo}>{text.notNow}</SecondaryButton>
         <SecondaryButton tone="ink" onClick={onAnyway}>{text.anyway}</SecondaryButton>
       </div>
     </div>
   );
 }
 
-function Remove({ label, onRemove }: { label: string; onRemove: () => Promise<void> }) {
+// Cancel comes where the first tap was, so a double tap removes nothing.
+function Remove({ label, onRemove, beside }: { label: string; onRemove: () => Promise<void>; /** Stands left of it, and makes room for the question. */ beside?: ReactNode }) {
   const [asked, setAsked] = useState<'sure' | 'busy'>();
-  if (!asked) return <TextButton tone="dim" aria-label={label} onClick={() => setAsked('sure')}>{text.remove}</TextButton>;
+  const right = beside !== undefined;
+  if (!asked) return <span className="flex items-center gap-4">{beside}<TextButton tone="dim" aria-label={label} onClick={() => setAsked('sure')}>{text.remove}</TextButton></span>;
   return (
-    <span className="flex items-center gap-3">
+    <span className={`flex items-center gap-5 ${right ? 'flex-row-reverse' : ''}`}>
       <TextButton tone="dim" disabled={asked === 'busy'} onClick={() => setAsked(undefined)}>{text.cancel}</TextButton>
       <TextButton tone="danger" disabled={asked === 'busy'} aria-label={`${label}. ${text.removeSure}`} onClick={() => { setAsked('busy'); void onRemove().finally(() => setAsked(undefined)); }}>{text.remove}</TextButton>
     </span>
@@ -99,21 +101,18 @@ function MapPart({ maps, place }: { maps: MapsState; place?: Spot }) {
   };
   const saved = store?.places ?? [];
   const here = place && areaAt(areas, place);
+  // What you began is the next step.
+  const half = place ? undefined : areas.find((a) => !a.whole);
   return (
     <Part picture={<MapPicture />} title={text.map.title} what={text.map.what} size={text.about(MAP_MB)}>
       {areas.length > 0 && (
         <ul className="flex flex-col">
           {areas.map((a) => (
             <li key={a.id} className="border-t py-2 first:border-t-0 first:pt-0" style={{ borderColor: 'var(--color-card-border)' }}>
-              <p className="truncate text-sm first-letter:uppercase" style={ink}>{a.name}</p>
+              <p className="flex items-baseline justify-between gap-3 text-sm" style={ink}><span className="min-w-0 truncate first-letter:uppercase">{a.name}</span>{a.whole && <span style={{ color: 'var(--color-status)' }}>{text.map.ready}</span>}</p>
               <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <p className="text-[13px] leading-[18px] tabular-nums" style={a.whole || busy?.id === a.id ? dim : amber}>{a.whole ? `${text.mb(megabytes(a.bytes))}, ${formatDayMonthNL(localDateOf(a.at))}` : busy?.id === a.id ? '' : text.map.half}</p>
-                {!busy && (
-                  <span className="flex items-center gap-4">
-                    <TextButton tone="ink" onClick={() => get(a, a.whole)}>{a.whole ? text.renew : text.goOn}</TextButton>
-                    <Remove label={`${text.remove}: ${a.name}`} onRemove={() => dropMap(a.id)} />
-                  </span>
-                )}
+                {!busy && <Remove label={`${text.remove}: ${a.name}`} onRemove={() => dropMap(a.id)} beside={a === half ? null : <TextButton tone="ink" onClick={() => get(a, a.whole)}>{a.whole ? text.renew : text.goOn}</TextButton>} />}
               </div>
             </li>
           ))}
@@ -124,13 +123,15 @@ function MapPart({ maps, place }: { maps: MapsState; place?: Spot }) {
       {busy ? <Coming line={text.map.busy(busy.name)} value={busy.share} count={text.mb(megabytes(busy.bytes))} onStop={stopMap} />
         : waiting ? <NoWifi mb={MAP_MB} onNo={() => setWaiting(undefined)} onAnyway={() => { setWaiting(undefined); startMap(waiting.spot, waiting.anew); }} />
           : (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-2">
               {place && !here && <PrimaryButton onClick={() => get(place)}>{text.map.keepHere(place.name)}</PrimaryButton>}
-              {!place && <PrimaryButton onClick={() => setChoosing(true)}>{text.map.choose}</PrimaryButton>}
+              {half && <PrimaryButton onClick={() => get(half)}>{text.goOn}</PrimaryButton>}
+              {!place && (half ? <SecondaryButton tone="ink" onClick={() => setChoosing(true)}>{text.map.choose}</SecondaryButton> : <PrimaryButton onClick={() => setChoosing(true)}>{text.map.choose}</PrimaryButton>)}
             </div>
           )}
       {choosing && (
         <NewPlaceSheet
+          heading={{ eyebrow: text.title, title: text.map.choose }}
           saved={saved.map((p) => ({ kind: 'place' as const, label: p.name, placeId: p.id }))}
           onPickSaved={(chip) => {
             const p = saved.find((s) => s.id === chip.placeId);

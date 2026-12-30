@@ -105,6 +105,7 @@ try {
   await p.getByRole('button', { name: /Surhuisterveen/ }).first().click({ timeout: 12000 }).catch(async (e) => log('no place', e.message.slice(0, 100), (await text()).slice(-400))); await sleep(500);
   if (/Toch ophalen/.test(await text())) await click('Toch ophalen', 100);
   check('the map around a place is kept', !!(await says(/Vernieuwen/, 180000)), (await text()).slice(-500)); png('o6-map');
+  log('where', sh(`run-as ${PKG} sh -c 'du -k app_webview | sort -rn | head -14'`).trim().replace(/\n/g, ' | '));
   await flight(true);
   check('the page knows there is no internet', await p.evaluate(() => !navigator.onLine));
   const ms = []; let good = 0;

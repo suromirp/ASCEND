@@ -345,7 +345,7 @@ const PATHS = {
   // A route without a map: a status and not a warning.
   zonderKaart: <path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2ZM9 4.5v13M15 6.5v13M3 3l18 18" />,
   // Keep on this phone, for without internet.
-  ophalen: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
+  ophalen: <path d="M8.5 3h7A1.5 1.5 0 0 1 17 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5v-15A1.5 1.5 0 0 1 8.5 3zM12 7.5V14M9.7 11.8 12 14l2.3-2.2" />,
   // The map at full height.
   groter: <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />,
   eten: <path d="M5 6c.5 7.5 5 12.5 13.5 13 .9 0 1.3-1 .7-1.7C14 15 10.5 11.5 9 5.3 8.7 4 5 4.5 5 6zM9 5.3 8.5 3.5" />,

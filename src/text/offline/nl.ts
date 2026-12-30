@@ -25,6 +25,7 @@ export const nl = {
     keepHere: (name: string) => `Bewaar kaart van ${name}`,
     here: 'De kaart van deze plek staat al op je telefoon.',
     choose: 'Plek kiezen',
+    ready: 'Klaar',
     busy: (name: string) => `De kaart van ${name} komt binnen.`,
     half: 'Nog niet helemaal binnen',
     room: 'Je telefoon heeft te weinig ruimte voor deze kaart. Maak ruimte en probeer het opnieuw.',
@@ -33,7 +34,7 @@ export const nl = {
   thisPlace: 'deze plek',
   routes: {
     title: 'Routes in Nederland',
-    what: 'Nieuwe routes en alle afslagen',
+    what: 'Zoekt je route en afslagen zonder internet',
     ready: 'Klaar voor gebruik',
     from: (day: string) => `Wegen en paden van ${day}`,
     fresh: (day: string) => `Er is een nieuwere versie, van ${day}.`,
