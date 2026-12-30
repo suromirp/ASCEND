@@ -113,6 +113,10 @@ export const nl = {
   },
   // A strength training with less time: `less` when even the core does not fit.
   shorterCore: (core: string, rest: string | undefined, less: boolean) => `Je doet de kernoefeningen${less ? ', met een set minder per oefening' : ''}: ${core}.${rest ? ` ${rest} laat je vandaag liggen.` : ''}`,
+  // After a training with a set under its range: which exercise and which set.
+  lastSets: (before: string, last: string) => `${before} en ${last}`,
+  setOf: (exercise: string, numbers: string) => `${exercise}, set ${numbers}`,
+  underRange: (list: string, more: number) => `Je training is opgeslagen. Deze sets waren te zwaar: ${list}${more > 0 ? `; en nog ${more} ${more === 1 ? 'oefening' : 'oefeningen'}` : ''}.`,
 };
 
 export type CoachText = typeof nl;

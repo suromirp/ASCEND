@@ -137,5 +137,11 @@ export function withoutAddedSlot<M extends { addedExercises?: AddedExercises }>(
  * The action itself checks this too.
  */
 export function canSwap(slots: readonly ExercisePrescription[], ex: Pick<WorkoutExercise, 'slot' | 'rows'>): boolean {
-  return !ex.rows.some((r) => r.done) && !!sessionPrescription(slots, ex);
+  return !swapBlock(slots, ex);
+}
+
+/** Why an exercise cannot be swapped, so that the menu can say it. Undefined when it can. */
+export function swapBlock(slots: readonly ExercisePrescription[], ex: Pick<WorkoutExercise, 'slot' | 'rows'>): 'ticked' | 'unknown' | undefined {
+  if (ex.rows.some((r) => r.done)) return 'ticked';
+  return sessionPrescription(slots, ex) ? undefined : 'unknown';
 }

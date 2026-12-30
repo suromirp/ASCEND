@@ -104,7 +104,7 @@ describe('the callers count the same', () => {
   // Every caller of `forgeSlotsFor` passes the row or is listed here with a reason, so a new caller without a choice
   // fails.
   it('scan: every caller of forgeSlotsFor chooses', () => {
-    const ROW = ['src/engine/forge/session/forgeShown.ts', 'src/engine/forge/program/budgetShadow.ts#plannedThisWeek', 'src/components/forge/muscles/useMuscleWeek.ts', 'src/engine/forge/session/forgeShortfall.ts#dayValue'];
+    const ROW = ['src/engine/forge/session/forgeShown.ts', 'src/engine/forge/program/budgetShadow.ts#plannedThisWeek', 'src/components/forge/muscles/useMuscleWeek.ts', 'src/engine/forge/session/forgeShortfall.ts#dayValue', 'src/engine/history/done/doneRoad.ts'];
     const NEUTRAL: Record<string, string> = {
       // Per template and not per session: these look at what the template gives every week, not at one merged day.
       'src/components/forge/session/StepProposalNotice.tsx': 'per sjabloon',
@@ -136,7 +136,8 @@ describe('the callers count the same', () => {
     expect(readFileSync('src/engine/forge/program/budgetShadow.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*row: s, templateOf/);
     expect(readFileSync('src/components/forge/muscles/useMuscleWeek.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*row: s, templateOf/);
     expect(readFileSync('src/engine/forge/session/forgeShortfall.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*row: s, templateOf/);
-    expect(ROW).toHaveLength(4);
+    expect(readFileSync('src/engine/history/done/doneRoad.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*row: s, templateOf/);
+    expect(ROW).toHaveLength(5);
     const users = Object.entries(SOURCES).filter(([f, src]) => src.includes('forgeSlotsFor(') && !/\.test\./.test(f) && f !== '/src/engine/forge/session/forgeSlots.ts').map(([f]) => f.slice(1));
     const known = new Set([...ROW, ...Object.keys(NEUTRAL)].map((k) => k.split('#')[0]));
     expect(users.filter((f) => !known.has(f))).toEqual([]);

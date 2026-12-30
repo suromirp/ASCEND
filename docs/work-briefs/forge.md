@@ -148,7 +148,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
   event. The set that caused `meegerekend` gets no such line itself.
 - A new mark on a course line goes into `lineMarks`, `SHAPE` in `components/forge/session/ForgeLogMarks.tsx` and
   `LEGEND_ORDER`, with a test. `reason` stays filled for the screen reader.
-- After Afronden with a set `onder` the message is `engine/today/coach.ts#UNDER_RANGE_TEXT`, never "Gedaan zoals gepland".
+- After Afronden with a set `onder` the message is `engine/today/coach.ts#underRangeText`, never "Gedaan zoals gepland".
 - Shortening a `note` in `engine/settings/settingsDefs/forge/` also removes search hits: read the snapshot diff.
 
 ### Rest and sound
