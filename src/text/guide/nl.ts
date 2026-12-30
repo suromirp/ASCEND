@@ -108,6 +108,12 @@ export const nl = {
   newRoute: 'Nieuwe route',
   newRouteLonger: (far: string) => `Nieuwe route, ${far} langer`,
   newRouteShorter: (far: string) => `Nieuwe route, ${far} korter`,
+  /** With "{m}" for the metres. */
+  newRouteSaid: {
+    longer: { say: 'Je nieuwe route is een stuk langer.', sayAt: 'Je nieuwe route is {m} meter langer.' },
+    aroundLonger: { say: 'Keer om. Je nieuwe route is een stuk langer.', sayAt: 'Keer om. Je nieuwe route is {m} meter langer.' },
+    aroundBack: { say: 'Keer om, dan ben je zo weer op je route.', sayAt: 'Keer om. Over {m} meter ben je weer op je route.' },
+  },
   newRouteBusy: 'Nieuwe route zoeken',
   newRouteFailed: 'Een andere route lukt nu niet.',
   followNew: 'Volg de lijn',
@@ -183,6 +189,21 @@ export const nl = {
   overKm: 'over {km} km',
   leftKm: 'Nog {km} km',
   backAt: 'terug om {time}',
+  steps: {
+    of: (n: number, all: number) => `stap ${n} van ${all}`,
+    next: 'Straks',
+    last: 'Daarna ben je klaar',
+    skip: 'Nu beginnen',
+    done: 'Klaar',
+    over: 'Je training zit erop',
+    aimAt: 'Mik op',
+    bar: 'Je training in stappen',
+    parts: { warmup: 'Inlopen', easy: 'Rustig lopen', steady: 'Stevig lopen', work: 'Snel lopen', recover: 'Herstel', walk: 'Wandelen', cooldown: 'Uitlopen', test: 'Test: gelijk tempo', stand: 'Rechtop stilstaan', race: 'Testloop' },
+    said: { warmup: 'Loop rustig in', easy: 'Loop nu rustig', steady: 'Loop nu stevig door', work: 'Loop nu snel', recover: 'Herstel nu', walk: 'Wandel nu', cooldown: 'Loop nu rustig uit', test: 'Nu de test. Loop gelijk', stand: 'Sta nu rechtop stil', race: 'Nu je testloop. Tik als je klaar bent' },
+    minutes: (n: number) => (n === 1 ? '1 minuut' : `${n} minuten`),
+    seconds: (n: number) => (n === 1 ? '1 seconde' : `${n} seconden`),
+    pace: (minutes: string, seconds: number) => `op ${minutes}${seconds > 0 ? ` ${seconds}` : ''} per kilometer`,
+  },
   mapFailed: 'De kaart laadt niet. Je krijgt je seintjes gewoon.',
 };
 

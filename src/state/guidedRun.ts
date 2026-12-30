@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import type { RoutePoint } from '../models/route';
 import type { TurnLine } from '../models/turnCue';
+import type { RunStep } from '../engine/running/runSteps';
 
 const KEY = 'ascend.guidedRun';
 
@@ -13,9 +14,13 @@ export interface GuidedLoop {
   line?: TurnLine;
   /** The training it is for: your pace is held against what that asks. */
   templateId?: string;
+  /** The planned training, for its steps. */
+  sessionId?: string;
+  /** The steps that the phone keeps the clock of, when the run was already going. */
+  steps?: RunStep[];
 }
 
-export type KeptLine = TurnLine & Pick<GuidedLoop, 'templateId'>;
+export type KeptLine = TurnLine & Pick<GuidedLoop, 'templateId' | 'steps'>;
 
 let open: GuidedLoop | undefined;
 const listeners = new Set<() => void>();
@@ -25,8 +30,8 @@ function set(next: GuidedLoop | undefined): void {
   listeners.forEach((listener) => listener());
 }
 
-export const openGuidedRun = (loop: readonly RoutePoint[], templateId?: string): void => set({ loop, templateId });
-export const reopenGuidedRun = ({ templateId, ...line }: KeptLine): void => set({ loop: line.points, line, templateId });
+export const openGuidedRun = (loop: readonly RoutePoint[], templateId?: string, sessionId?: string): void => set({ loop, templateId, sessionId });
+export const reopenGuidedRun = ({ templateId, steps, ...line }: KeptLine): void => set({ loop: line.points, line, templateId, ...(Array.isArray(steps) ? { steps } : {}) });
 export const closeGuidedRun = (): void => set(undefined);
 
 export function useGuidedLoop(): GuidedLoop | undefined {
@@ -39,9 +44,9 @@ export function useGuidedLoop(): GuidedLoop | undefined {
   );
 }
 
-export function keepRunningLine(line: TurnLine, templateId?: string): void {
+export function keepRunningLine(line: TurnLine, templateId?: string, steps?: RunStep[]): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...line, templateId } satisfies KeptLine));
+    localStorage.setItem(KEY, JSON.stringify({ ...line, templateId, steps } satisfies KeptLine));
   } catch {
     // Without it the cues go on; only the map does not come back by itself.
   }

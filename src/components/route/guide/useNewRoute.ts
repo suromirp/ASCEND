@@ -2,9 +2,10 @@
 // the way to the start stay one tap away for a while. Asks one thing at a time and leaves a busy service alone.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RoutePoint } from '../../../models/route';
 import type { TurnAnswer, TurnLine } from '../../../models/turnCue';
 import { cumulative, metersBetween } from '../../../engine/route/routeGeometry';
-import { newRoute, pieceAhead, placesToJoin, type LeftAt, type NewRoute } from '../../../engine/route/turns/newRoute';
+import { backM, better, isLong, newRoute, pieceAhead, placeBack, placesToCompare, placesToJoin, type LeftAt, type NewRoute } from '../../../engine/route/turns/newRoute';
 import { onLine } from '../../../engine/route/turns/otherWays';
 import { pointAt } from '../../../engine/route/turns/terrain';
 import { brouterTurns } from '../../../integrations/brouter';
@@ -28,11 +29,15 @@ const MOST_REQUESTS = 60;
 // An answer is for the place it was asked from.
 const MOVED_M = 60;
 const OLD_MS = 30_000;
+// You run on while it looks for a shorter one than a long way round.
+const COMPARE_MS = 9_000;
 // So long the two buttons stay.
 const CHOICE_MS = 120_000;
 const FAILED_MS = 8_000;
 
-type Take = (route: Pick<NewRoute, 'line' | 'sameM'>) => Promise<boolean | undefined>;
+/** `backM`: it turns back, so far to where you left your route. */
+type Found = NewRoute & { backM?: number };
+type Take = (route: Pick<NewRoute, 'line' | 'sameM'> & { /** Much longer than your route, so say it aloud. */ longM?: number; backM?: number }) => Promise<boolean | undefined>;
 export interface TakenRoute {
   before: TurnLine;
   sameM: number;
@@ -70,28 +75,47 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
   });
   const along = useMemo(() => (line ? cumulative(line.points) : []), [line]);
 
-  /** The first place that gives a good way there. Undefined: none now. */
-  const search = useCallback(async (on: TurnLine, at: LeftAt, places: readonly number[], goOn: () => boolean): Promise<NewRoute | undefined> => {
-    for (const placeM of places) {
-      if (!goOn() || book.current.requests >= MOST_REQUESTS) return undefined;
-      const target = placeToGo(on, placeM);
-      book.current.requests += 1;
-      const answer = await routeGate(() => brouterTurns([at.me, target], { quiet, timeoutMs: ANSWER_MS })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
-      if (!answer.ok) {
-        if (answer.reason === 'none') continue;
-        // Lasts, also when you are back on the route.
-        const b = book.current;
-        // A tap may ask during the wait: that makes it neither shorter nor longer.
-        if (Date.now() < b.serviceFrom) return undefined;
-        b.serviceFrom = Date.now() + (answer.shut ? b.shutMs : AGAIN_MS);
-        if (answer.shut) b.shutMs *= 2;
-        return undefined;
-      }
-      const route = newRoute(on, at, placeM, answer.line);
-      if (route) return route;
-    }
+  /** One question to the service. Undefined: ask no more now. */
+  const ask = useCallback(async (at: LeftAt, target: RoutePoint, inMs: number | undefined): Promise<TurnAnswer | undefined> => {
+    const b = book.current;
+    if (b.requests >= MOST_REQUESTS) return undefined;
+    b.requests += 1;
+    const answer = await routeGate(() => brouterTurns([at.me, target], { quiet, timeoutMs: inMs ?? ANSWER_MS })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
+    if (answer.ok || answer.reason === 'none') return answer;
+    // Too short a time to answer is no fault of the service. A tap may ask during the wait: that makes it neither shorter nor longer.
+    if ((inMs !== undefined && !answer.shut) || Date.now() < b.serviceFrom) return undefined;
+    // Lasts, also when you are back on the route.
+    b.serviceFrom = Date.now() + (answer.shut ? b.shutMs : AGAIN_MS);
+    if (answer.shut) b.shutMs *= 2;
     return undefined;
   }, [quiet]);
+
+  /** The first place with a good way there. When that is a long one, turning back and a few places further on count too, and
+   * the best is taken. Home is for when there is no other way at all. Undefined: none now. */
+  const search = useCallback(async (on: TurnLine, at: LeftAt, goOn: () => boolean): Promise<Found | undefined> => {
+    const joins = placesToJoin(on, at);
+    const home = at.found ? joins.splice(-1) : [];
+    const back = placeBack(on, at);
+    const isBack = (m: number) => back !== undefined && Math.abs(m - back) < 1;
+    const askedMs = Date.now();
+    let best: Found | undefined;
+    let over = false;
+    const visit = async (places: readonly number[]) => {
+      for (const placeM of places) {
+        const leftMs = COMPARE_MS - (Date.now() - askedMs);
+        over ||= !goOn() || (best !== undefined && (!isLong(best) || leftMs < 1000));
+        if (over) return;
+        const answer = await ask(at, placeToGo(on, placeM), best && Math.min(ANSWER_MS, leftMs));
+        over = !answer;
+        const route = answer?.ok ? newRoute(on, at, placeM, answer.line) : undefined;
+        if (route && better(best, route, at.heading) === route) best = isBack(placeM) ? { ...route, backM: backM(on, at, route, placeM) } : route;
+      }
+    };
+    const near = back === undefined || joins.some(isBack) ? joins : [...joins, back];
+    await visit(near);
+    await visit(best ? placesToCompare(on, at, [...near, ...home]) : home);
+    return best;
+  }, [ask]);
 
   // Every place the phone sends counts, also with the screen off.
   useEffect(() => {
@@ -116,11 +140,11 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
       setBusy(true);
       // Back on the route, or on another line by a tap: nothing to take any more.
       const still = () => latest.current.line === line && latest.current.state.phase === 'off' && !b.left;
-      const route = await search(line, at, placesToJoin(line, at), still);
+      const route = await search(line, at, still);
       // You ran on meanwhile, left the route somewhere else, or the phone let the page sleep.
       const now = leftAt(latest.current.state);
       const old = Date.now() - askedMs > OLD_MS || !now || Math.abs(now.alongM - at.alongM) > 1 || metersBetween(now.me, at.me) > MOVED_M;
-      const went = route !== undefined && !old && still() && (await latest.current.take(route)) === true;
+      const went = route !== undefined && !old && still() && (await latest.current.take(isLong(route) ? { ...route, longM: route.extraM } : route)) === true;
       if (went) {
         // Two in a row: your own route is still the one before the first.
         const was = b.own ?? latest.current.taken;
@@ -185,7 +209,9 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     const at = leftAt(now);
     if (!on || !at) return false;
     const steps = cumulative(on.points);
-    const route = await search(on, at, [steps[steps.length - 1]], () => true);
+    const homeM = steps[steps.length - 1];
+    const answer = await ask(at, placeToGo(on, homeM), undefined);
+    const route = answer?.ok ? newRoute(on, at, homeM, answer.line) : undefined;
     if (!route) return false;
     const went = await latest.current.takeByHand(route);
     if (went) {
@@ -194,7 +220,7 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
       setTurning(true);
     }
     return went;
-  }), [byHand, search]);
+  }), [byHand, ask]);
 
   return { busy, taken, turning, failed, toOld, toStart };
 }
