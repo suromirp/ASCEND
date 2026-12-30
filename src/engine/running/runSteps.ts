@@ -10,7 +10,7 @@ import type { PaceRange, RacePaces } from './racePaces';
 import { shortTestSteps } from './shortTest';
 import { SHORT_TEST_RULES } from './shortTestRules';
 
-export type RunPart = 'warmup' | 'easy' | 'work' | 'recover' | 'walk' | 'cooldown' | 'test' | 'stand' | 'race';
+type RunPart = 'warmup' | 'easy' | 'work' | 'recover' | 'walk' | 'cooldown' | 'test' | 'stand' | 'race';
 
 export interface RunStep {
   part: RunPart;

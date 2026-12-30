@@ -25,7 +25,7 @@ function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: num
         const here = zone === bar.zone && !unsure;
         const asked = zone === asks;
         return (
-          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{zone}</span>
+          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <span className="flex justify-between px-1.5 text-xs leading-6 tabular-nums"><span>{bar.parts[zone - 1].from}</span><span>{bar.parts[zone]?.from}</span></span> : zone}</span>
         );
       })}
       {markAt !== undefined && <span className="absolute inset-y-0 z-[2] w-1 -translate-x-1/2" style={{ left: `${markAt * 100}%`, background: 'var(--color-ink)', boxShadow: '0 0 0 1.5px var(--color-bg)' }} />}
@@ -34,13 +34,13 @@ function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: num
   );
 }
 
-function PaceBar({ aim, pace }: { aim: PaceAim; pace: number | undefined }) {
+function PaceBar({ aim, pace, named }: { aim: PaceAim; pace: number | undefined; /** The band says the pace itself, and not its zone. */ named: boolean }) {
   const band = paceBand(aim.range, pace);
   return (
     <div className="relative mt-3 h-6 rounded-xl text-xs leading-6" aria-hidden="true" style={{ background: 'var(--color-track)', color: 'var(--color-ink-dim)' }}>
       <span className="absolute left-3">{guideText.slower}</span>
       <span className="absolute right-3">{guideText.faster}</span>
-      <span className="absolute inset-y-0 grid place-items-center overflow-hidden whitespace-nowrap rounded-md font-bold" style={{ left: `${band.from * 100}%`, width: `${(band.to - band.from) * 100}%`, background: EFFORT_COLOR[aim.zone], color: 'var(--color-on-status)', boxShadow: RIM }}>{guideText.zone(aim.zone)}</span>
+      <span className="absolute inset-y-0 grid place-items-center overflow-hidden whitespace-nowrap rounded-md font-bold" style={{ left: `${band.from * 100}%`, width: `${(band.to - band.from) * 100}%`, background: EFFORT_COLOR[aim.zone], color: 'var(--color-on-status)', boxShadow: RIM }}>{named ? formatPace((aim.range.fast + aim.range.slow) / 2) : guideText.zone(aim.zone)}</span>
       {band.at !== undefined && <Pin at={band.at} />}
     </div>
   );
@@ -109,7 +109,7 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, 
           </div>
         )}
       </div>
-      {zones && !byPace ? <ZonesNow bar={zones} asks={aim?.zone} markAt={undefined} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} />}
+      {zones && !byPace ? <ZonesNow bar={zones} asks={aim?.zone} markAt={undefined} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} named={byPace === true} />}
     </div>
   );
 }
