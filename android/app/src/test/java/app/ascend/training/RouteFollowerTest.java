@@ -192,7 +192,7 @@ public class RouteFollowerTest {
     }
 
     @Test
-    public void aTurnJustAfterTheNewRouteBeganIsNotSaidBehindIt() {
+    public void aTurnJustAfterTheNewRouteBeganIsAtMostSaidJustPastIt() {
         for (double corner : new double[] {8, 15, 22, 26, 30, 45}) {
             for (double step : new double[] {1.4, SPEED}) {
                 Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
@@ -201,8 +201,35 @@ public class RouteFollowerTest {
                 next.to(0, 1060, corner, 1060).to(corner, 1060, corner, 1200);
                 assertTrue(next.heard.toString(), next.heard.contains("on"));
                 int at = next.heard.indexOf("left");
-                assertTrue(corner + " " + step + " " + next.atM, at < 0 || next.atM.get(at) <= 1060 + corner + 1);
+                assertTrue(corner + " " + step + " " + next.atM, at < 0 || next.atM.get(at) <= 1060 + corner + 26);
             }
+        }
+    }
+
+    @Test
+    public void anUnsurePlaceDoesNotHideTheFirstTurnOfANewRoute() {
+        int silent = 0;
+        for (int seed = 0; seed < 100; seed++) {
+            Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+            Run next = newRoute(left, new double[][] {{0, 0}, {0, 1000}, {0, 1060}, {40, 1060}, {40, 2000}, {2000, 0}}, Collections.singletonList(cue("left", 1100)), left.follower.alongM(), 2);
+            next.noise = 6;
+            next.random.setSeed(seed);
+            // Straight past the corner.
+            next.to(0, 1060, 90, 1060);
+            if (next.heard.contains("on") && !next.heard.contains("left") && !next.follower.isOff()) silent++;
+        }
+        assertTrue("silent " + silent, silent <= 15);
+    }
+
+    @Test
+    public void walkingToTheStartInsteadOfTheNewRouteDoesNotEndTheRun() {
+        for (double[] at : new double[][] {{-160, 0}, {0, -160}, {-110, -110}, {110, -110}}) {
+            Run far = new Run(follower(SQUARE, RIGHTS)).stand(at[0], at[1], 70);
+            double gap = Math.hypot(at[0], at[1]);
+            double way = Math.hypot(at[0], at[1] - 250);
+            Run next = newRoute(far, new double[][] {{0, 0}, at, {0, 250}, {0, 1000}, {1000, 1000}, {1000, 0}, {0, 0}}, Arrays.asList(cue("right", gap + way + 750), cue("right", gap + way + 1750), cue("right", gap + way + 2750)), 0, 1);
+            next.to(at[0], at[1], 0, 0).along(SQUARE);
+            assertEquals(Arrays.toString(at), Arrays.asList("right", "right", "right", "end"), next.heard.subList(Math.max(0, next.heard.size() - 4), next.heard.size()));
         }
     }
 

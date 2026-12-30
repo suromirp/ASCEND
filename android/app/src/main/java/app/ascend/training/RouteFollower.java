@@ -424,7 +424,6 @@ final class RouteFollower {
         }
         if (back(px, py, heading, accuracyM)) {
             boolean said = isOff();
-            boolean begun = !Double.isNaN(seamM);
             seamM = Double.NaN;
             off = false;
             offUnsaid = false;
@@ -437,10 +436,9 @@ final class RouteFollower {
                 half = -1;
             }
             // One word too many does less harm than silence at a turn, so when in doubt it is not behind you yet.
-            // On a new route you ran what lies behind you.
-            skipPassed(0, said && !begun ? PAST_M : 0);
+            skipPassed(0, said ? PAST_M : 0);
             // The way you go is no proof: a path beside the route runs the same way. A few places later you are past it or not.
-            holdUntilMs = said && !begun && maybeTaken(heading) ? nowMs + HOLD_MS : 0;
+            holdUntilMs = said && maybeTaken(heading) ? nowMs + HOLD_MS : 0;
             return said ? ON : cue();
         }
         if (!isOff() && nowMs - awaySinceMs >= OFF_MS && stillMs(nowMs) < STILL_MS) {
@@ -454,8 +452,10 @@ final class RouteFollower {
     }
 
     private String first(double px, double py, double heading, double limit, long nowMs) {
-        double last = !Double.isNaN(seamM) ? totalM() : totalM() > 2 * NOT_THE_END_M ? totalM() - NOT_THE_END_M : totalM() / 2;
+        // Only a new route that is no more than the way to the start may be joined near its end: elsewhere that end is the start of your run.
+        double last = totalM() - seamM <= 2 * NOT_THE_END_M ? totalM() : totalM() > 2 * NOT_THE_END_M ? totalM() - NOT_THE_END_M : totalM() / 2;
         double from = Double.isNaN(seamM) ? 0 : seamM;
+        last = Math.max(last, from);
         Match start = best(px, py, from, Math.min(last, from + START_M), from, 0.01, 30, heading, OTHER_WAY_DEG);
         if (start.distance > limit) start = best(px, py, from, last, from, 0.01, 30, heading, OTHER_WAY_DEG);
         if (start.distance <= limit && !atSeam(start, heading)) {

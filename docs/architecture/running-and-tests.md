@@ -291,7 +291,8 @@ still to come loses its test.
 Decisions: `ascend-admin/docs/decisions/2026-11-18-short-test.md`,
 `ascend-admin/docs/decisions/2026-11-20-short-test-remainder.md`,
 `ascend-admin/docs/decisions/2026-11-20-link-proposal-short-test.md`,
-`ascend-admin/docs/decisions/2026-12-21-short-test-always-says-something.md`.
+`ascend-admin/docs/decisions/2026-12-21-short-test-always-says-something.md`,
+`ascend-admin/docs/decisions/2026-12-30-short-test-runs-on-heart-rate.md`.
 
 ## Route for a run
 `routeTarget.ts#routeTarget` turns a session into distance and climb. The shape follows the kind of session

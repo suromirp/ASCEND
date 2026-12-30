@@ -69,7 +69,7 @@ export interface RunningSettings {
   // Every week a short test at the start of your first easy run, only after Akkoord on the proposal
   // (engine/running/shortTest.ts). Absent = on.
   shortTest?: boolean;
-  // The easy run with that test goes to your watch as a tempo workout. Absent = on.
+  // The easy run with that test goes to your watch with the test as a step. Absent = on.
   shortTestWatch?: boolean;
   // Your answer to that proposal, with the fixed test pace of the series. Cleaned on import
   // (storage/core/migrationsSettings.ts#migrateShortTestSeries).
