@@ -7,6 +7,9 @@ import type { ShortTestSeries } from '../../models/shortTest';
 import { SHORT_TEST_RULES as R } from './shortTestRules';
 import { distancePoints } from './bestEffort';
 import { strapDuring, type NoStrapChoice } from '../body/thresholdEstimate';
+import { distAt, type SeriesPoint } from './seriesPauses';
+import { missingShortTest } from './shortTestMissing';
+import { shortTestText as text } from '../../text/shortTest';
 import { mondayOfWeek } from '../../utils/dates';
 import { isNum } from '../../utils/guards';
 import { seriesPace, SHORT_TEST_RUN_ID, shortTestFits, clockPace } from './shortTest';
@@ -30,27 +33,6 @@ interface ShortTestFacts {
   standRead: boolean;
   stopped: boolean;
   strapSeen: boolean;
-}
-
-interface Point {
-  t: number;
-  d: number;
-}
-
-// Distance at time `t`, linear between two points.
-function distAt(p: Point[], t: number): number | undefined {
-  if (p.length === 0 || t < p[0].t || t > p[p.length - 1].t) return undefined;
-  let lo = 0;
-  let hi = p.length - 1;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (p[mid].t <= t) lo = mid;
-    else hi = mid;
-  }
-  const a = p[lo];
-  const b = p[hi];
-  if (b.t === a.t) return a.d;
-  return a.d + ((b.d - a.d) * (t - a.t)) / (b.t - a.t);
 }
 
 // Mean of valid heart rate in [from, to]; undefined without a point.
@@ -95,7 +77,7 @@ function hrOver(set: StreamSet, from: number, to: number): { avg?: number; gap: 
 }
 
 // Standing still in [from, to]: under a few metres in more than 10 seconds.
-function stopIn(p: Point[], from: number, to: number): boolean {
+function stopIn(p: readonly SeriesPoint[], from: number, to: number): boolean {
   const q = p.filter((x) => x.t >= from && x.t <= to);
   let a = 0;
   for (let i = 1; i < q.length; i++) {
@@ -144,29 +126,6 @@ export function findShortTest(set: StreamSet, targetSecKm: number): ShortTestFac
     startSec, endSec, paceSecKm: pace, ...(hrEnd !== undefined ? { hrEnd } : {}), hrGap: !noHr && last.gap, noHr,
     ...(dropBpm !== undefined ? { dropBpm } : {}), stood, standRead: after !== undefined && atEnd !== undefined, stopped: stopIn(p, startSec, endSec), strapSeen: strapDuring(set, startSec, endSec),
   };
-}
-
-// Where the test sat outside minute 5 to 20, only to say why there is no test; never a result or part of
-// your own median.
-function locateShortTestOutside(set: StreamSet, targetSecKm: number): { startSec: number; paceSecKm: number } | undefined {
-  if (!(targetSecKm > 0)) return undefined;
-  const p = distancePoints(set);
-  if (p.length < 2) return undefined;
-  let best: { startSec: number; paceSecKm: number; off: number } | undefined;
-  for (const point of p) {
-    if (point.t >= R.searchFromSec && point.t <= R.searchToSec) continue;
-    const end = point.t + R.testSec;
-    if (end > p[p.length - 1].t) break;
-    const d = distAt(p, end);
-    if (d === undefined) break;
-    const dist = d - point.d;
-    if (dist <= 0) continue;
-    const pace = R.testSec / (dist / 1000);
-    const off = Math.abs(pace / targetSecKm - 1);
-    if (off > R.foundTolerance) continue;
-    if (!best || off < best.off) best = { startSec: point.t, paceSecKm: pace, off };
-  }
-  return best ? { startSec: best.startSec, paceSecKm: best.paceSecKm } : undefined;
 }
 
 // One test.
@@ -398,15 +357,8 @@ function missingView(input: ShortTestViewInput, pace: number, series: ShortTestS
   if (input.on === false || !expectedTest(input.logs, input.logId, series)) return undefined;
   const set = input.streams.get(input.logId);
   if (!set) return undefined;
-  const outside = locateShortTestOutside(set, pace);
-  let line = 'Geen teststuk gevonden.';
-  if (outside) {
-    const minute = Math.floor(outside.startSec / 60) + 1;
-    line = outside.startSec < R.searchFromSec
-      ? `Je test begon in minuut ${minute}. Loop eerst ${R.warmupSec / 60} minuten in.`
-      : `Je test begon pas in minuut ${minute}. Begin hem tussen minuut ${R.validFromSec / 60} en ${R.validToSec / 60}.`;
-  }
-  return { facts: [], line, headline: line, askStrap: false };
+  const { facts, line } = missingShortTest(set, pace);
+  return { facts, line, headline: line, askStrap: false };
 }
 
 /** What the log sheet of an easy run says about the short test; a run that did not need one says nothing. */
@@ -420,7 +372,7 @@ export function shortTestView(input: ShortTestViewInput): ShortTestView | undefi
   if (!current) return missingView(input, pace, input.series!);
   const f = current.facts;
   const facts = [
-    `Je liep ${clockPace(f.paceSecKm)} per km; je testtempo is ${clockPace(pace)}.`,
+    text.pacedAt(clockPace(f.paceSecKm), clockPace(pace)),
     ...(f.hrEnd !== undefined ? [`Je hartslag in de laatste minuut: ${f.hrEnd}.`] : []),
     f.dropBpm !== undefined ? `Na een minuut stilstaan ${beats(f.dropBpm)} lager.` : f.stood || !f.standRead ? 'De daling na de test is niet te lezen.' : 'Je stond niet stil na de test, dus er is geen daling.',
   ];
