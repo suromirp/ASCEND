@@ -58,7 +58,7 @@ import { useClimbTiles } from './useClimbTiles';
 import { RouteDetails } from './RouteDetails';
 import { WishChips } from './WishChips';
 import { hasOfflineKeeping } from '../../../integrations/deviceShell';
-import { offlineText } from '../../../text/offline';
+import { nameAround } from '../../../state/offline';
 import { OfflineSheet } from '../../offline/OfflineSheet';
 import { SourcesSheet } from './SourcesSheet';
 import { Ground, PreStartCard } from './PreStart';
@@ -205,7 +205,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
   const around = locating || asks ? waitMapCenter({ ...(asks && model.askCenter ? { ask: model.askCenter } : {}), ...(model.homePoint ? { home: model.homePoint } : {}), ...(town ? { town } : {}) }) : undefined;
   const noStart = locating || asks;
   const at = places.cards.find((c) => c.chosen && !c.origin);
-  const offlineName = at?.name ?? offlineText.thisPlace;
+  // The town, so a kept map still says something when you see it in a list.
+  const openOffline = (point: RoutePoint) => void (at ? Promise.resolve(at.name) : nameAround(point)).then((name) => setOffline({ name, lat: point.lat, lon: point.lon }));
   const onMap = asks || (!!start && (showKept || failed || stage === 'plans' || stage === 'searching'));
   const searching = stage === 'searching';
   const beside = searching && besideSearch(shown?.points[0], model.mapStartPoint);
@@ -377,7 +378,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
         <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{why ?? text.noRoute}</p>
         {size !== 'strip' && model.mapRetry && (
           <div className="flex items-center justify-between gap-2">
-            <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{model.mapRetry.line}</p>
+            <p role="status" className="min-w-0 text-sm leading-snug" style={model.mapRetry.calm ? dim : amber}>{model.mapRetry.line}</p>
             <TextButton tone="dim" disabled={model.mapRetry.busy} onClick={model.mapRetry.run}>{text.again}</TextButton>
           </div>
         )}
@@ -484,7 +485,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
                 {...(showKept || places.listed ? {} : { keepName: model.keepName, onKeep: model.keepPlace })}
                 {...(tapActions ? { tapActions } : {})}
                 onInfo={() => setSources(true)}
-                {...(start && hasOfflineKeeping() ? { onOffline: () => setOffline({ name: offlineName, lat: start.lat, lon: start.lon }) } : {})}
+                {...(start && hasOfflineKeeping() ? { onOffline: () => openOffline(start) } : {})}
               />}
             </div>
             <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{size !== 'strip' && tray ? <>{tray}<MoreBelow /></> : tray}</StartTray></div>

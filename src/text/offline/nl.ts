@@ -6,7 +6,7 @@ export const nl = {
   line: 'Zo heb je onderweg een kaart en een route, ook zonder bereik.',
   settingNote: 'Bewaar de kaart rond een plek en de routes van Nederland op je telefoon, voor als je geen bereik hebt.',
   rowLine: 'Kaart en routes op je telefoon',
-  visibleWhen: 'Zichtbaar in de Android-app',
+  visibleWhen: 'Zichtbaar zodra je de nieuwste Android-app hebt',
   helpLead: 'Wat je hier ophaalt, blijft op je telefoon en werkt daarna ook in vliegtuigstand.',
   help: {
     mapHead: 'De kaart rond een plek',

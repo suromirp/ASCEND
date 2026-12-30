@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadOpenHomes, loadOpenPlaces } from '../../data/openPlaces/load';
-import { findHomes, openSpots, withOpenSpots } from './openPlaces';
+import { findHomes, homeAround, openSpots, withOpenSpots } from './openPlaces';
 import { filterForTraining, spotsForTraining, straightKm, TRAINING_FILTERS } from './trainingSpots';
 
 const file = await loadOpenPlaces();
@@ -47,6 +47,8 @@ describe('open places', () => {
   it('finds a town without accents and with the large one first', () => {
     expect(findHomes(homes, 'gron')[0].name).toBe('Groningen');
     expect(findHomes(homes, 'x')).toEqual([]);
+    expect(homeAround(homes, { lat: 52.41, lon: 6.9 })).toBe('Ootmarsum');
+    expect(homeAround(homes, { lat: 46.02, lon: 7.75 })).toBeUndefined();
     for (const name of ['Den Bosch', 's-Hertogen', "'s-Hert"]) expect(findHomes(homes, name)[0]?.name, name).toBe("'s-Hertogenbosch");
     expect(findHomes(homes, "'s-Gravenhage")[0].name).toBe('Den Haag');
     for (const [name] of homes.homes) {

@@ -5,6 +5,9 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { KeptArea } from '../engine/route/keptMap';
 import { hasOfflineKeeping } from '../integrations/deviceShell';
 import { keepMap, keptAreas, onKeptAreas, removeKeptMap, wakeKeptMap, type KeepOutcome } from '../integrations/keptMap';
+import { loadOpenHomes } from '../data/openPlaces/load';
+import { homeAround } from '../engine/route/openPlaces';
+import { offlineText } from '../text/offline';
 import { checkPhoneRoutes, fetchRoutes, hasPhoneRoutes, lookForRoutes, removeRoutes, routesOnline, setRoutesOnline, stopFetching, wakePhoneRoutes, type FetchOutcome, type RouteDataList } from '../integrations/phoneRoutes';
 
 export interface RoutesState {
@@ -57,7 +60,8 @@ async function glance(): Promise<void> {
     // A download of this page tells its own progress; one of a page that is gone runs on in the phone.
     setRoutes({ phase: at.ready ? 'ready' : 'none', ready: at.ready, metered: at.metered, online: routesOnline(), ...(fetching ? {} : { have: at.have, offer: newer(at.coming, at.ready) ?? newer(routes.offer, at.ready), busy: at.fetching }) });
   } catch {
-    setRoutes({ phase: routes.phase === 'looking' ? 'none' : routes.phase, trouble: 'failed' });
+    // Nothing was asked of you yet: the button says what is wrong when you tap it.
+    setRoutes({ phase: routes.phase === 'looking' ? 'none' : routes.phase });
   }
 }
 
@@ -130,6 +134,12 @@ export async function dropMap(id: string): Promise<void> {
   } catch {
     setMaps({ trouble: 'failed' });
   }
+}
+
+/** What to call a place without a name of its own. */
+export async function nameAround(point: { lat: number; lon: number }): Promise<string> {
+  const homes = await loadOpenHomes().catch(() => undefined);
+  return (homes && homeAround(homes, point)) ?? offlineText.thisPlace;
 }
 
 /** At the start of the app, so the first question already knows what is on the phone. */

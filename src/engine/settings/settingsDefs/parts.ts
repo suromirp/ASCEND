@@ -47,7 +47,7 @@ export const B = {
   garminWatch: { ok: (_s, c) => c.garminWatch, reason: watchText.brand.onlyGarmin, parent: 'horloge-merk' },
   androidPhone: { ok: (_s, c) => c.androidPhone, reason: watchText.brand.onlyAndroid, parent: 'garmin' },
   strap: { ok: (_s, c) => c.strap === true, reason: heartStrapText.visibleWhen, parent: 'toestemmingen' },
-  offline: { ok: (_s, c) => c.offline === true, reason: offlineText.visibleWhen, parent: 'bundel-weer' },
+  offline: { ok: (_s, c) => c.offline === true, reason: offlineText.visibleWhen, parent: 'toestemmingen' },
   route: { ok: (s) => s.routeProposal !== false, reason: 'Zichtbaar zodra Route voorstellen aan staat', parent: 'route-voorstel' },
   rideAdvice: { ok: (s) => s.routeDriveFactor !== 'never', reason: 'Zichtbaar zodra de app de rit kan adviseren', parent: 'rijden-advies' },
   watchFields: { ok: (s) => s.watchFieldsShown !== false, reason: 'Zichtbaar zodra Datavelden voor je horloge aan staat', parent: 'datavelden' },

@@ -444,7 +444,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     }
     : undefined;
   const choiceRows = loopChoiceRows(searchedPlans, trainingTarget, advisedPriority, priority);
-  const { showMapRetry, mapRetry } = useMapRetry({ searchKeyNow: key, lat, lon, exactLat, exactLon, terrainLat, terrainLon, mounted, setAttempt, plans, okStyles });
+  const { showMapRetry, mapRetry } = useMapRetry({ searchKeyNow: key, lat, lon, exactLat, exactLon, terrainLat, terrainLon, mounted, setAttempt, plans, okStyles, target });
   const need = template ? placeNeed(template, trainingTarget) : undefined;
   const nearby: NearbyAsk | undefined = need && need.kind !== 'none' && lat !== undefined && lon !== undefined && showHillsNearby(settings.overviews)
     ? { lat, lon, radiusKm: placeReachKm(need), needsClimb: need.kind === 'ascent', relief: settings.adventureRelief !== false, exclude: [...(guide.own ?? []).map((x) => x.name), ...allPlaces.map((x) => x.name)] }

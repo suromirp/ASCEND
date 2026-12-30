@@ -6,7 +6,7 @@ export const en: OfflineText = {
   line: 'This way you have a map and a route with you, also without signal.',
   settingNote: 'Keep the map around a place and the routes of the Netherlands on your phone, for when you have no signal.',
   rowLine: 'Map and routes on your phone',
-  visibleWhen: 'Visible in the Android app',
+  visibleWhen: 'Visible once you have the newest Android app',
   helpLead: 'What you download here stays on your phone and then also works in flight mode.',
   help: {
     mapHead: 'The map around a place',
