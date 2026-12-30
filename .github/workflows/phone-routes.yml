@@ -9,9 +9,6 @@ on:
   schedule:
     - cron: '20 4 3 * *'
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-5u4nnp]
-    paths: ['.github/workflows/phone-routes.yml']
 
 permissions:
   contents: read
