@@ -46,11 +46,19 @@ describe('the steps of a guided run', () => {
     for (const id of ['tpl_long_run', 'tpl_easy_run']) expect(of(id), id).toEqual([expect.objectContaining({ part: 'easy', zone: 2 })]);
   });
 
+  it('zone 3 is steady and not fast', () => {
+    const parts = of('tpl_progression_run')!.map((s) => s.part);
+    expect(parts).toContain('steady');
+    for (const t of templates) for (const s of of(t.id) ?? []) if (s.part === 'work') expect(s.zone, t.id).toBeGreaterThan(3);
+  });
+
   // One source: a second list would tell you something else than your watch.
   it.each(templates.map((t) => t.id))('lasts as long as on the watch: %s', (id) => {
     const watch = buildWatchWorkout(session(id), tpl(id), program, paces, { shortTest });
     const steps = of(id, { shortTest });
-    if (!watch || !steps || steps.some((s) => s.seconds === undefined)) return;
+    // Strength, a walk and a race do not go to the watch.
+    if (!watch || !steps) return expect(['tpl_long_run', 'tpl_easy_run', 'tpl_intervals', 'tpl_tempo_run', 'tpl_progression_run', 'tpl_fartlek', 'tpl_strides_run', 'tpl_test_run']).not.toContain(id);
+    if (steps.some((s) => s.seconds === undefined)) return expect(id).toBe('tpl_test_run');
     expect(steps.reduce((sum, s) => sum + s.seconds!, 0)).toBe(watch.movingTimeSec);
   });
 });

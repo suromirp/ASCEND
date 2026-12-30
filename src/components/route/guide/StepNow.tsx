@@ -54,7 +54,7 @@ export function StepNext({ steps: { all, at, onNext } }: { steps: StepsNow }) {
       <div className="min-w-0 flex-1 text-[15px] leading-5">
         {next ? <><p style={dim}>{text.next} <span className="font-semibold" style={{ color: 'var(--color-ink)' }}>{text.parts[next.part]}</span></p>{about && <p className="tabular-nums" style={dim}>{about}</p>}</> : <p style={dim}>{text.last}</p>}
       </div>
-      <RunButton slim onClick={onNext}>{next ? text.skip : text.skipLast}</RunButton>
+      <RunButton slim onClick={onNext}>{next && all[at].seconds ? text.skip : text.done}</RunButton>
     </div>
   );
 }

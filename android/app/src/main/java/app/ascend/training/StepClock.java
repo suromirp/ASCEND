@@ -6,8 +6,11 @@ final class StepClock {
     /** The key of the sound of step `i`, and of the end of the training. */
     static String key(int i) { return "step" + i; }
 
-    // A turn is worth more than a step: that word waits this long for a turn that just sounded or comes close.
+    static boolean isKey(String key) { return key.startsWith("step"); }
+
+    // A turn is worth more than a step: that word never comes over one that just sounded, and waits for one that comes close.
     static final long AFTER_TURN_MS = 5_000;
+    // Not longer than this, nor than a quarter of the step: the word says how long it takes.
     static final long MOST_WAIT_MS = 15_000;
 
     /** Seconds per step; 0 is a step that ends with a tap. */
@@ -36,7 +39,8 @@ final class StepClock {
     long goneMs(long nowMs) { return Math.max(0, nowMs - sinceMs); }
 
     /**
-     * Gives the sound of a new step, or null. `heardMs` is when a turn last sounded, `soon` that one is about to. A clock
+     * Gives the sound of a new step, or null. `heardMs` is when a turn last sounded, `soon` that one is about to,
+     * or that the voice is not there yet. A clock
      * that stood still for a while goes on in the step where it should be, and says only that one.
      */
     String at(long nowMs, long heardMs, boolean soon) {
@@ -46,8 +50,9 @@ final class StepClock {
             unsaidMs = sinceMs;
         }
         if (unsaidMs < 0) return null;
-        boolean busy = soon || (heardMs > 0 && nowMs - heardMs < AFTER_TURN_MS);
-        if (busy && nowMs - unsaidMs < MOST_WAIT_MS) return null;
+        if (heardMs > 0 && nowMs - heardMs < AFTER_TURN_MS) return null;
+        long most = lastsMs() > 0 ? Math.min(MOST_WAIT_MS, lastsMs() / 4) : MOST_WAIT_MS;
+        if (soon && nowMs - unsaidMs < most) return null;
         unsaidMs = -1;
         return key(index);
     }

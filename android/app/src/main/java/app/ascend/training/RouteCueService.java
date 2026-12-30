@@ -268,7 +268,7 @@ public class RouteCueService extends Service implements LocationListener {
     private void sayStep(Guide now, long ms) {
         if (steps == null) return;
         int before = steps.index();
-        String key = steps.at(ms, heardMs, turnSoon(now, ms));
+        String key = steps.at(ms, heardMs, player.voiceComing() || turnSoon(now, ms));
         if (steps.index() != before) event("step " + steps.index());
         if (key != null) player.play(key, 0);
     }
