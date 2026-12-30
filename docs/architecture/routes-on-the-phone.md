@@ -10,7 +10,7 @@ the neighbours, about 107 MB, heights included. The workflow `phone-routes.yml` 
 the planner of the app (`probe.sh`) and puts it in the release `routes-nl`. That release is never the latest and its tag never starts
 with `apk-`: the app finds its updates through the latest release, and the APK number reads those tags.
 
-`index.json` names the files with their size, checksum and date, the squares, and `format`. An app that meets another format leaves the
+The list, `index` in JSON, names the files with their size, checksum and date, the squares, and `format`. An app that meets another format leaves the
 data alone. The names of the files carry the date, so a phone that is halfway goes on with the version it began.
 
 `PhoneRoutesPlugin.java` fetches, `RouteData.java` keeps: one complete version, and perhaps a newer one coming in. A version counts
@@ -45,6 +45,12 @@ style and the list of pieces come from the network first, for 1.5 s. After one s
 weak reception, where requests hang, the map is there in time. Without internet a piece just outside the square is empty,
 so the map stays a map. The aerial photo and the relief are not kept. Android leaves both the routing data and
 the Cache Storage out of its back-up.
+
+## Traps
+
+- Never put `routeGate` around `brouterTurns`: it takes its own turn when it goes online.
+- Test for internet with `noWaysHere`, never `isOffline`: the phone may know the way itself.
+- Online is not the same as reception: a kept map must also be there when requests hang.
 
 ## What to test
 

@@ -14,7 +14,6 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - `integrations/routeCues.ts` the bridge; `cueSounds.ts`
 - `engine/route/turns/newRoute.ts`, `useNewRoute.ts` a new route when you left yours; `ownPlace.ts` when the dot leaves the line
 - `engine/route/turns/roundabouts.ts` one cue per roundabout; `paceBand.ts` your pace; `PaceNow.tsx` it or zones
-- `integrations/phoneRoutes.ts`, `keptMap.ts` route and map from the phone; `components/offline/`, `state/offline.ts` keeping them
 - `engine/running/runSteps.ts` the steps; `StepClock.java` their clock
 - `storage/route/testMode.ts`; `components/route/guide/CueLegend.tsx` the cues; `useRunSound.ts` another sound on the way
 - Android app: RouteFollower (your place on the loop), RouteCueService (screen off), CuePlayer, RunLog
@@ -45,9 +44,6 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   the earliest wins by a margin, never by rounding.
 - The planner leaves stubs up to 30 m in a loop: test turning back at 12, 15 and 20 m past a junction too.
 - A change in how turns are found raises `VERSION` in `foundTurns.ts`, or the old turns stay in use.
-- Never put `routeGate` around `brouterTurns`: it takes its own turn when it goes online. Test for internet with `noWaysHere`, never
-  `isOffline`: the phone may know the way itself.
-- Online is not the same as reception: a kept map must also be there when requests hang.
 - BRouter's 400 (crowded) and 403 (too many) are busy, not "no turns". Never test against it in a loop.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
 - A sound that does not load: no run.
@@ -74,4 +70,4 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, screen off, a real log: phone, architecture page.
 
 ## Read more
-- `docs/architecture/routes-on-the-phone.md`; `docs/architecture/design-and-tokens.md`; `public/sounds/SOURCES.md`
+- `docs/architecture/routes-on-the-phone.md` (before touching who is asked); `public/sounds/SOURCES.md`
