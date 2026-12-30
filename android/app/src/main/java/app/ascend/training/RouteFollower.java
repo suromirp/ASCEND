@@ -88,6 +88,8 @@ final class RouteFollower {
     private static final double PAST_M = 9;
     // Back on a piece far from where you went off: only crossing it is not running along it.
     private static final double ALONG_DEG = 60;
+    // Nearer than this before your place the end of a road there and back is one spot.
+    private static final double RUN_BACK_M = 60;
 
     // The way you came, from places this far apart, says which way round you run the line; the direction of the phone does not.
     private static final double STEP_M = 10;
@@ -198,6 +200,8 @@ final class RouteFollower {
     private double backHighM = Double.NaN;
     private double homeM = Double.NaN;
     private double againFromM;
+    /** Coming back onto the route skipped a long piece, so what lies before it may not be behind you. */
+    private boolean skipped;
 
     RouteFollower(double[] lat, double[] lon, List<Cue> cues, double leadSec) {
         if (lat.length < 2 || lat.length != lon.length) throw new IllegalArgumentException("line");
@@ -257,6 +261,7 @@ final class RouteFollower {
         calmY = before.calmY;
         firstM = before.firstM;
         againFromM = before.againFromM;
+        skipped = before.skipped;
         backwards = before.backwards;
         turned = before.turned;
         homeM = before.homeM;
@@ -658,15 +663,29 @@ final class RouteFollower {
         Match found = best(px, py, alongM - (off ? SKIP_M : 20), Math.min(reach, alongM + SKIP_M), alongM, 0.02, 30, heading, OTHER_WAY_DEG);
         if (off && found.distance > close) found = best(px, py, 0, reach, alongM, 0.02, 30, heading, ALONG_DEG);
         if (off && found.distance > close && reach < reachM() && backHighM + BACKWARDS_M < reachM()) found = best(px, py, backHighM + BACKWARDS_M, reachM(), alongM, 0.02, 30, heading, ALONG_DEG);
-        if (found.distance > close || comesTowards(found.alongM, heading)) {
+        if (found.distance > close || comesTowards(found.alongM, heading) || runsBack(px, py, found.alongM, heading, close)) {
             backFixes = 0;
             return false;
         }
         backFixes = backFixes > 0 && Math.abs(found.alongM - backAtM) <= SAME_SPOT_M ? backFixes + 1 : 1;
         backAtM = found.alongM;
         if (backFixes < BACK_FIXES) return false;
+        // Turned round on the way out you stand on the way home, but what lies between is still yours to run.
+        if (matched && found.alongM > alongM + SKIP_M) skipped = true;
         alongM = found.alongM;
         return true;
+    }
+
+    /**
+     * On a road you take there and back, the way home already begun: turning round there is running back, and not the way
+     * out once more.
+     */
+    private boolean runsBack(double px, double py, double atM, double heading, double close) {
+        if (!off || skipped || Double.isNaN(heading) || atM >= alongM - RUN_BACK_M) return false;
+        for (int i = firstPiece(atM + RUN_BACK_M); i < x.length && along[i - 1] <= alongM; i++) {
+            if (turnDeg(i, heading) > TOWARDS_DEG && best(px, py, along[i - 1], along[i], along[i], 0, 0, Double.NaN, OTHER_WAY_DEG).distance <= close) return true;
+        }
+        return false;
     }
 
     // At a corner one of the two pieces lies across your heading even when you run the loop the wrong way round.

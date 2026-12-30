@@ -12,6 +12,16 @@ export const nl = {
     advanced: 'Fijn afstellen',
     noBackup: 'Geen back-up',
   },
+  newWay: {
+    title: 'Nieuwe route als je eraf bent',
+    note: 'Raak je tijdens het lopen van je route, dan zoekt de app vanzelf een nieuwe. Het advies is aan.',
+    lead: 'Raak je tijdens het lopen van je route, dan zoekt de app vanzelf een nieuwe die verderop weer op je route komt. Het advies is aan.',
+    points: [
+      { head: 'Aan', text: 'je plek van dat moment gaat naar de routeplanner, zonder je naam. Je oude route blijft daarna twee minuten één tik ver weg.' },
+      { head: 'Uit', text: 'je plek blijft op je telefoon. Een pijl wijst naar het dichtstbijzijnde stuk dat nog voor je ligt.' },
+      { head: 'Zonder netwerk', text: 'komt er geen nieuwe route en wijst de pijl de weg.' },
+    ],
+  },
   runGround: {
     title: 'Ondergrond van je loop',
     note: 'Na een loop met route kijkt ASCEND op de kaart van OpenFreeMap hoeveel verhard en onverhard was, zodat lopen op de weg apart staan van heuvels en trail. De kaart hoort alleen welke vakken nodig zijn, nooit die van je begin en einde. Je route wordt niet bewaard.',

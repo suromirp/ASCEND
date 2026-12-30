@@ -94,6 +94,26 @@ roundabout across the cut, and a planner that puts its points a little aside. Th
 Test choosing one past its crossing while you keep to the old way: you must hear "off". And test waking with a slow first place and with two
 underpasses on a phone that keeps its gps: a gps that comes back proves nothing.
 
+## A new route when you left yours
+
+Off your route, more than 35 m from it and with a sure place, `useNewRoute.ts` asks the route planner a way from where you are to a piece of
+your route further on, and the run goes on on that line by itself. `newRoute.ts#placesToJoin` picks that piece: near you, not behind you, and
+so that the run stays about as long as it was; the end of the route is the last way out. An answer that sends you back or comes onto
+your route the wrong way round is refused. For two minutes "Oude route" and "Naar start" stand under it. After "Oude route" nothing is asked until you are
+on it again. After an answer without a way it asks again in half a minute, after a new route in 25 seconds, and never again in this run when the service shuts the app out.
+The new line is the old one up to where you left it, then a straight piece to where you were, then the answer. Nobody runs that straight
+piece: it is a `jump` of the line, not drawn, and no place to come back to. Each other line made from it must keep its jumps.
+With the screen off the phone sends "off" to the page (`toldOff` in `RouteCuesPlugin.java`), so that a new route also comes in your pocket. That the
+page then really gets an answer from the network is not proven on a phone.
+Your place goes out for this, once per request and never to anyone but the route planner; the setting `route-opnieuw` stops it, and then the arrow shows
+the nearest piece you still have to run, not the place where you left.
+
+A route that runs over the same road out and back has two places for each spot. Turning round on it is not the way on: `RouteFollower.java#runsBack`
+needs 60 m backwards on the line before it says so, and coming back onto the way out is allowed only when you skipped a long piece.
+
+The dot stands on the line while you are on it. Three places in a row clearly beside it, or a little beside it while you run another way,
+and it stands on your own place (`ownPlace.ts`). The cues do not hear of this.
+
 A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
 
 ## Roundabouts

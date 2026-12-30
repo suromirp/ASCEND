@@ -306,6 +306,11 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
       { head: 'Altijd', text: 'loopt er 300 m of meer langs een grote weg, dan zegt een regel bij de route dat.' },
     ],
   },
+  'route-opnieuw': {
+    title: settingsText.newWay.title,
+    lead: settingsText.newWay.lead,
+    points: settingsText.newWay.points,
+  },
   'route-wind': {
     title: 'Wind bepaalt de richting',
     lead: 'Bij een route begin je tegen de wind in en heb je hem op de terugweg mee. Het advies is aan.',

@@ -121,6 +121,77 @@ public class RouteFollowerTest {
         }
     }
 
+    // Off the route a new line comes: as before up to where you left it, straight to where you are, and on from there.
+    private static Run newRoute(Run run, double[][] line, List<RouteFollower.Cue> cues, double sameM) {
+        RouteFollower other = follower(line, cues);
+        other.goOnFrom(run.follower, sameM);
+        Run next = new Run(other);
+        next.now = run.now;
+        return next;
+    }
+
+    @Test
+    public void offTheRouteItGoesOnOnANewOneFromWhereYouAre() {
+        Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+        assertEquals(Arrays.asList("right", "off"), left.heard);
+        double[][] line = {{0, 0}, {0, 1000}, {0, 1060}, {0, 1200}, {500, 1200}, {500, 1000}, {1000, 1000}, {1000, 0}, {0, 0}};
+        List<RouteFollower.Cue> cues = Arrays.asList(cue("right", 1200), cue("right", 1700), cue("left", 1900), cue("right", 2400), cue("right", 3400));
+        Run next = newRoute(left, line, cues, left.follower.alongM());
+        assertTrue(next.follower.isOff());
+        next.along(new double[] {0, 1060}, new double[] {0, 1200}, new double[] {500, 1200}, new double[] {500, 1000}, new double[] {1000, 1000}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("on", "right", "right", "left", "right", "right", "end"), next.heard);
+    }
+
+    @Test
+    public void theNewRouteCanAskYouToTurnRoundFirst() {
+        Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+        double[][] line = {{0, 0}, {0, 1000}, {0, 1060}, {0, 1020}, {500, 1020}, {500, 1000}, {1000, 1000}, {1000, 0}, {0, 0}};
+        Run next = newRoute(left, line, Arrays.asList(cue("right", 1100), cue("right", 1600), cue("left", 1620), cue("right", 2120), cue("right", 3120)), left.follower.alongM());
+        next.to(0, 1060, 0, 1160);
+        assertEquals("running on is not on it", Collections.emptyList(), next.heard);
+        next.to(0, 1160, 0, 1020).to(0, 1020, 200, 1020);
+        assertEquals("on", next.heard.get(0));
+        assertFalse(next.follower.isOff());
+        assertTrue(next.follower.alongM() > 1200);
+    }
+
+    @Test
+    public void aRunThatNeverFoundItsRouteBeginsOnTheNewOne() {
+        Run far = new Run(follower(SQUARE, RIGHTS)).to(1400, 700, 1300, 500);
+        assertEquals(Collections.singletonList("off"), far.heard);
+        double[][] line = {{0, 0}, {1300, 500}, {1000, 500}, {1000, 0}, {0, 0}};
+        double gap = Math.hypot(1300, 500);
+        Run next = newRoute(far, line, Arrays.asList(cue("left", gap + 300), cue("right", gap + 800)), 0);
+        next.along(new double[] {1300, 500}, new double[] {1000, 500}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("on", "left", "right", "end"), next.heard);
+    }
+
+    // Out over a road, a round at its end, and home over the same road.
+    private static final double[][] STEM = {{0, 0}, {0, 1000}, {500, 1000}, {500, 1500}, {0, 1500}, {0, 1000}, {0, 0}};
+    private static final List<RouteFollower.Cue> STEM_CUES = Arrays.asList(cue("right", 1000), cue("left", 1500), cue("left", 2000), cue("left", 2500));
+
+    @Test
+    public void turningRoundOnTheWayHomeIsNotTheWayOutOnceMore() {
+        for (double noise : new double[] {0, 4}) {
+            Run run = new Run(follower(STEM, STEM_CUES));
+            run.noise = noise;
+            run.along(new double[] {0, 0}, new double[] {0, 1000}, new double[] {500, 1000}, new double[] {500, 1500}, new double[] {0, 1500}, new double[] {0, 1000}, new double[] {0, 600});
+            assertEquals(3400, run.follower.alongM(), 20);
+            run.to(0, 600, 0, 900);
+            assertTrue("the way home stays the way home", run.follower.alongM() > 3300);
+            assertTrue(run.follower.isOff());
+            run.to(0, 900, 0, 0);
+            assertEquals(Arrays.asList("right", "left", "left", "left", "off", "on", "end"), run.heard);
+        }
+    }
+
+    @Test
+    public void onTheWayOutTurningRoundTwiceGoesOnWhereYouWere() {
+        Run run = new Run(follower(STEM, STEM_CUES)).to(0, 0, 0, 600).to(0, 600, 0, 300).to(0, 300, 0, 900);
+        assertEquals(900, run.follower.alongM(), 30);
+        assertFalse(run.follower.isOff());
+    }
+
     @Test
     public void aWordYouJustHeardIsNotSaidAgainOnTheOtherWay() {
         double[][] long2 = {{0, 0}, {0, 1000}, {700, 1000}, {700, 0}, {0, 0}};

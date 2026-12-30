@@ -566,3 +566,45 @@ it('goes on on another line only when the phone does', async () => {
   expect(run.line).toBe(way.line);
   expect(runningLine()).toMatchObject({ templateId: 'easy', points: way.line.points });
 });
+
+it('off the route a new one comes by itself, with your old route and the start one tap away', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true });
+  phone.goOn.mockReset().mockResolvedValue(true);
+  await render();
+  expect(text()).toContain('gaat hij naar de routeplanner');
+  await tap('Start');
+  await send({ phase: 'on', found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52 + 380 * M, lon: 5 });
+  phone.turns.mockClear();
+  phone.turns.mockImplementation(async ([from, to]: { lat: number; lon: number }[]) => ({ ok: true, line: { points: [from, { lat: to.lat - 60 * M, lon: from.lon }, { lat: to.lat - 60 * M, lon: to.lon }, to], hints: [] } }));
+  const off: GuidedState = { phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5, bearing: 0 };
+  await send(off);
+  expect(phone.turns).toHaveBeenCalledOnce();
+  expect(phone.goOn.mock.calls[0][0]).toMatchObject({ sameM: 380 });
+  expect(text()).toContain('Nieuwe route');
+  expect(text()).toContain('Volg de lijn');
+  expect(button('Naar start')).toBeDefined();
+  // Another place while you turn onto it asks nothing more.
+  await send({ ...off, lat: 52 + 385 * M });
+  expect(phone.turns).toHaveBeenCalledOnce();
+  await tap('Oude route');
+  expect(phone.goOn.mock.calls[1][0]).toMatchObject({ sameM: 380, points: loop });
+  expect(button('Oude route')).toBeUndefined();
+  expect(text()).toContain('Van de route');
+});
+
+it('an app that cannot go on on another line sends no place and says only the way back', async () => {
+  await render();
+  expect(text()).not.toContain('routeplanner');
+  await tap('Start');
+  phone.turns.mockClear();
+  await send({ phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5 });
+  expect(phone.turns).not.toHaveBeenCalled();
+  expect(text()).toContain('naar de lijn');
+});
+
+it('says before the start how often the route goes back the way it came', async () => {
+  const { keepFoundTurns } = await import('../../../storage/route/foundTurns');
+  keepFoundTurns(loop, { points: loop, hints: [{ at: 10, kind: 'around', angle: 180 }] });
+  await render();
+  expect(text()).toContain('Op deze route keer je één keer om.');
+});

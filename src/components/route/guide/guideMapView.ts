@@ -2,9 +2,13 @@
 // while the graph is open.
 
 import type { RoutePoint } from '../../../models/route';
+import type { Jump } from '../../../models/turnCue';
 import { bearing, cumulative } from '../../../engine/route/routeGeometry';
 import { wayLabelM, type OpenMap } from '../../../engine/route/turns/wayLabel';
 import { bothCamera, chosenZoom, metresPerPx, stepZoom, wholeCamera, zoomFor } from '../../../engine/route/turns/guideCamera';
+import { ON_LINE, ownPlace } from '../../../engine/route/turns/ownPlace';
+import { onLine } from '../../../engine/route/turns/otherWays';
+import { signedAngle } from '../../../engine/route/turns/turnRequest';
 import { pointAt } from '../../../engine/route/turns/terrain';
 import { GUIDE_SOURCES, TILE_SOURCE, guideStyle, lineData, type GuideColors } from '../../../engine/route/turns/guideMap';
 
@@ -37,7 +41,11 @@ interface GuidePlace {
   alongM: number;
   /** Where the phone says you are; on the route the line itself is steadier. */
   me?: RoutePoint;
+  /** How sure the phone is of it. */
+  accuracyM?: number;
   heading?: number;
+  /** Off the route: the piece ahead of you that you go back to. */
+  backM?: number;
   off: boolean;
   /** False before the phone has found you on the line; then the start is marked instead of you. */
   found: boolean;
@@ -64,8 +72,8 @@ interface GuideMapWay {
 }
 
 export interface GuideMapView {
-  /** Another line under the same map. */
-  route(points: readonly RoutePoint[]): void;
+  /** Another line under the same map; its jumps are not drawn. */
+  route(points: readonly RoutePoint[], jumps?: readonly Jump[]): void;
   /** The label waits as long as `onTake` does. */
   ways(ways: readonly GuideMapWay[], onTake: (index: number) => Promise<unknown>): void;
   show(place: GuidePlace): void;
@@ -103,8 +111,19 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
   let points = first;
   let along = cumulative([...points]);
   let total = along[along.length - 1];
+  let jumps: readonly Jump[] = [];
   const cut = (from: number, to: number): RoutePoint[] =>
     to <= from ? [] : [pointAt(points, along, from), ...points.filter((_, i) => along[i] > from && along[i] < to), pointAt(points, along, to)];
+  const pieces = (from: number, to: number): RoutePoint[][] => {
+    const lines: RoutePoint[][] = [];
+    let at = from;
+    for (const j of jumps) {
+      if (j.toM <= at || j.fromM >= to) continue;
+      lines.push(cut(at, j.fromM));
+      at = j.toM;
+    }
+    return [...lines, cut(at, to)];
+  };
   const lineHeading = (m: number) => bearing(pointAt(points, along, Math.max(0, Math.min(total - 1, m) - 2)), pointAt(points, along, Math.min(total, m + AHEAD_M)));
 
   let destroyed = false;
@@ -145,9 +164,21 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
     options.onSize(size);
   };
 
-  const heading = () => (place.off && place.heading !== undefined ? place.heading : lineHeading(place.alongM));
+  let own = ON_LINE;
+  // How far to look along the line for where you really are.
+  const BESIDE_M = 60;
+  function follow(next: GuidePlace) {
+    if (next.off || !next.found || !next.me) own = ON_LINE;
+    else if (next.me.lat !== place.me?.lat || next.me.lon !== place.me?.lon) {
+      const { m, far } = onLine(points, along, next.me, Math.max(0, next.alongM - BESIDE_M), Math.min(total, next.alongM + BESIDE_M));
+      own = ownPlace(own, { farM: far, accuracyM: next.accuracyM, turnDeg: next.heading === undefined ? undefined : Math.abs(signedAngle(lineHeading(m), next.heading)) });
+    }
+  }
+  const mine = () => place.off || own.free;
+  const backAt = () => pointAt(points, along, place.backM ?? place.alongM);
+  const heading = () => (mine() && place.heading !== undefined ? place.heading : lineHeading(place.alongM));
   // Before you are on the line your own place, if there is one.
-  const spot = () => (place.me && (place.off || !place.found) ? place.me : pointAt(points, along, place.alongM));
+  const spot = () => (place.me && (mine() || !place.found) ? place.me : pointAt(points, along, place.alongM));
 
   const nearZoom = () => {
     if (size !== undefined) return size;
@@ -159,7 +190,7 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
   const wayBack = () => {
     if (!place.off || !place.me) return undefined;
     const padding = { top: top + 40, bottom: bottom + 40, left: 72, right: 72 };
-    return { padding, ...bothCamera(place.me, pointAt(points, along, place.alongM), Math.min(container.clientWidth - 144, container.clientHeight - padding.top - padding.bottom)) };
+    return { padding, ...bothCamera(place.me, backAt(), Math.min(container.clientWidth - 144, container.clientHeight - padding.top - padding.bottom)) };
   };
 
   /** On which pixel a place comes to lie once the camera that follows you has come to rest. */
@@ -196,9 +227,9 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
     if (destroyed) return;
     const at = spot();
     if (mode === 'follow') zoom = nearZoom();
-    set(GUIDE_SOURCES.done, cut(0, place.alongM));
-    set(GUIDE_SOURCES.ahead, cut(place.alongM, total));
-    set(GUIDE_SOURCES.gap, place.off && place.me ? [place.me, pointAt(points, along, place.alongM)] : []);
+    set(GUIDE_SOURCES.done, ...pieces(0, place.alongM));
+    set(GUIDE_SOURCES.ahead, ...pieces(place.alongM, total));
+    set(GUIDE_SOURCES.gap, place.off && place.me ? [place.me, backAt()] : []);
     put(puck, !place.ended && (place.found || place.me) ? at : undefined, heading());
     put(begin, place.ended ? points[points.length - 1] : place.found ? undefined : points[0]);
     const turn = mode !== 'whole' && place.found && !place.off ? place.turnM : undefined;
@@ -270,11 +301,14 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
   });
 
   return {
-    route(next) {
-      if (next === points) return;
+    route(next, nextJumps = []) {
+      if (next === points && nextJumps === jumps) return;
+      if (next === points && nextJumps.length === 0 && jumps.length === 0) return;
+      jumps = nextJumps;
       points = next;
       along = cumulative([...points]);
       total = along[along.length - 1];
+      own = ON_LINE;
       draw();
       move();
     },
@@ -304,6 +338,7 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
       draw();
     },
     show(next) {
+      follow(next);
       place = next;
       draw();
       if (mode === 'follow') move();

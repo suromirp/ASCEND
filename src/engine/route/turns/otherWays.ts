@@ -59,7 +59,7 @@ const reach = (hint: TurnHint, along: readonly number[]): [number, number] => {
   const m = along[hint.at];
   return hint.kind === 'roundabout' ? [m, Math.max(m + (hint.untilM ?? RING_M), hint.exit ? along[hint.exit.at] : m)] : [m, m];
 };
-const quiet = (line: TurnLine, along: readonly number[], m: number, room: number): boolean =>
+export const quiet = (line: TurnLine, along: readonly number[], m: number, room: number): boolean =>
   line.hints.every((h) => {
     if (h.kind === 'straight') return true;
     const [from, to] = reach(h, along);
@@ -95,7 +95,7 @@ export function askOtherWay(line: TurnLine, crossingM: number): OtherWayRequest 
 }
 
 /** Where on the line between two distances this point lies: nearest place and how far from it. Only that piece counts. */
-function onLine(points: readonly RoutePoint[], along: readonly number[], p: RoutePoint, fromM: number, toM: number): { m: number; far: number } {
+export function onLine(points: readonly RoutePoint[], along: readonly number[], p: RoutePoint, fromM: number, toM: number): { m: number; far: number } {
   const best = { m: fromM, far: Infinity };
   for (let i = 1; i < points.length; i++) {
     const low = Math.max(fromM, along[i - 1]);
@@ -182,7 +182,8 @@ export function otherWay(line: TurnLine, request: OtherWayRequest, answer: TurnL
   }
   hints.sort((a, b) => a.at - b.at);
   const own = [pointAt(points, along, sameM), ...points.filter((_, i) => along[i] > sameM && along[i] < backM), pointAt(points, along, backM)];
-  return { line: { points: made, hints }, sameM, way, own, extraM };
+  const jumps = line.jumps?.filter((j) => j.toM <= sameM);
+  return { line: { points: made, hints, ...(jumps ? { jumps } : {}) }, sameM, way, own, extraM };
 }
 
 /** After you took one: the route you left is now the other way there, so a wrong tap is one tap back. */

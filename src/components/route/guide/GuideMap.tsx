@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RoutePoint } from '../../../models/route';
+import type { Jump } from '../../../models/turnCue';
 import { guideColors, type GuideColors } from '../../../engine/route/turns/guideMap';
 import { hasWebGL2, loadMapLibre } from '../../../integrations/mapLibre';
 import { guideZoom, keepGuideZoom } from '../../../storage/route/guideZoom';
@@ -13,13 +14,13 @@ const readColors = (night: boolean): GuideColors => {
 };
 
 /** Only the map. `onView` hands over its control; `onFailed` when it cannot draw or gets no answer. */
-export function GuideMap({ points, night, still, onView, onSize, onFree, onFailed }: { points: readonly RoutePoint[]; night: boolean; still: boolean; onView: (view: GuideMapView | undefined) => void; /** Chosen by hand. */ onSize: (zoom: number) => void; onFree: () => void; onFailed: (failed: boolean) => void }) {
+export function GuideMap({ points, jumps, night, still, onView, onSize, onFree, onFailed }: { points: readonly RoutePoint[]; /** Pieces of the line that nobody runs. */ jumps?: readonly Jump[]; night: boolean; still: boolean; onView: (view: GuideMapView | undefined) => void; /** Chosen by hand. */ onSize: (zoom: number) => void; onFree: () => void; onFailed: (failed: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const latest = useRef({ points, still, onView, onSize, onFree, onFailed });
+  const latest = useRef({ points, jumps, still, onView, onSize, onFree, onFailed });
   const shown = useRef<GuideMapView>(undefined);
   useEffect(() => {
-    latest.current = { points, still, onView, onSize, onFree, onFailed };
+    latest.current = { points, jumps, still, onView, onSize, onFree, onFailed };
   });
   useEffect(() => {
     let gone = false;
@@ -48,6 +49,7 @@ export function GuideMap({ points, night, still, onView, onSize, onFree, onFaile
           if (!gone) latest.current.onFailed(!good);
         },
       });
+      view.route(latest.current.points, latest.current.jumps);
       shown.current = view;
       latest.current.onView(view);
     }).catch(fail);
@@ -60,7 +62,7 @@ export function GuideMap({ points, night, still, onView, onSize, onFree, onFaile
     };
   }, [night]);
   // Another way during the run: the same map with another line.
-  useEffect(() => shown.current?.route(points), [points]);
+  useEffect(() => shown.current?.route(points, jumps), [points, jumps]);
   // The style sheet of MapLibre sets `position` on its own box, so the place is on the one around it.
   return (
     <div className="absolute inset-0 transition-opacity duration-300 ease-out" style={{ opacity: ready ? 1 : 0 }}>

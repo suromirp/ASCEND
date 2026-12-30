@@ -174,7 +174,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   }, [line, cues, templateId]);
 
   /** The run goes on on another line; the phone first, so that the map never shows what you do not hear. */
-  const goOn = useCallback(async (way: OtherWay, choice: CueChoice): Promise<boolean> => {
+  const goOn = useCallback(async (way: Pick<OtherWay, 'line' | 'sameM'>, choice: CueChoice): Promise<boolean> => {
     const phone = routeCues();
     if (!phone || phone === 'missing') return false;
     const turns = turnCues(way.line);

@@ -47,11 +47,15 @@ public class RouteCuesPlugin extends Plugin {
     private final Handler main = new Handler(Looper.getMainLooper());
     private CuePlayer preview;
     private boolean visible = true;
+    private boolean toldOff;
     // With the screen off nobody looks; the screen asks for `status` when it is back.
     private final RouteCueService.Listener listener = state -> {
         // The run is over, so the lock screen comes back in front.
         if (!RouteCueService.isRunning()) main.post(() -> overLock(false));
-        if (visible || state == null) notifyListeners("state", describe(state));
+        // Off the route the page asks for a new one, so it hears that too, and once that it is over.
+        boolean off = state != null && "off".equals(state.phase);
+        if (visible || state == null || off || toldOff) notifyListeners("state", describe(state));
+        toldOff = off;
     };
 
     @Override
