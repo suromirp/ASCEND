@@ -152,6 +152,16 @@ export function shortTestWay(place: string | undefined): boolean {
   return (modalitySport(place) ?? 'running') === 'running';
 }
 
+/** The four steps of the run with the test, for the watch and for a screen that shows them. */
+export function shortTestSteps(totalSec: number): { part: 'warmup' | 'test' | 'stand' | 'rest'; seconds: number }[] {
+  return [
+    { part: 'warmup', seconds: R.warmupSec },
+    { part: 'test', seconds: R.testSec },
+    { part: 'stand', seconds: R.standSec },
+    { part: 'rest', seconds: totalSec - R.warmupSec - R.testSec - R.standSec },
+  ];
+}
+
 interface ShortTestBrief {
   title: string;
   steps: string[];
