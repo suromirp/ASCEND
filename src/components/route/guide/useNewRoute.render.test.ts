@@ -106,6 +106,22 @@ it('leaves a busy service alone for a while, and one that shut us out longer eac
   expect(take).toHaveBeenCalledTimes(1);
 });
 
+it('a tap during the wait asks once, and makes the wait neither shorter nor longer', async () => {
+  net.turns.mockResolvedValue({ ok: false, reason: 'busy', shut: true });
+  await show();
+  await act(async () => seen.toStart());
+  expect(net.turns).toHaveBeenCalledTimes(2);
+  net.turns.mockResolvedValue({ ok: false, reason: 'busy' });
+  await act(async () => seen.toStart());
+  expect(net.turns).toHaveBeenCalledTimes(3);
+  vi.setSystemTime(Date.now() + 110_000);
+  await show({ ...at(1100, 0) });
+  expect(net.turns).toHaveBeenCalledTimes(3);
+  vi.setSystemTime(Date.now() + 11_000);
+  await show({ ...at(1110, 0) });
+  expect(net.turns).toHaveBeenCalledTimes(4);
+});
+
 it('takes nothing when you came back while it searched, or when the phone refuses', async () => {
   let answer: (a: unknown) => void = () => undefined;
   net.turns.mockReturnValue(new Promise((resolve) => { answer = resolve; }));

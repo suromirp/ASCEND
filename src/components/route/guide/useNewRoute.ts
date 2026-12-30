@@ -80,8 +80,11 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
       if (!answer.ok) {
         if (answer.reason === 'none') continue;
         // Lasts, also when you are back on the route.
-        book.current.serviceFrom = Date.now() + (answer.shut ? book.current.shutMs : AGAIN_MS);
-        if (answer.shut) book.current.shutMs *= 2;
+        const b = book.current;
+        // A tap may ask during the wait: that makes it neither shorter nor longer.
+        if (Date.now() < b.serviceFrom) return undefined;
+        b.serviceFrom = Date.now() + (answer.shut ? b.shutMs : AGAIN_MS);
+        if (answer.shut) b.shutMs *= 2;
         return undefined;
       }
       const route = newRoute(on, at, placeM, answer.line);
