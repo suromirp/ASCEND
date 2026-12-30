@@ -28,6 +28,7 @@ const SCALE_HEIGHT = 22;
 const MORE_HEIGHT = 86;
 // On a short phone the height goes into the sheet you pull up, so that the map keeps its room.
 const SHORT_PX = 700;
+const NEXT_SEC = 30;
 // The row of numbers above the graph, the margins and the band of the ground.
 const GRAPH_EXTRA = 48;
 
@@ -83,6 +84,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   const [beaten, setBeaten] = useState(false);
   if (strap.bpm !== undefined && !beaten) setBeaten(true);
   const back = backAtMs === undefined ? undefined : formatClock(new Date(backAtMs));
+  // On a short phone what comes next takes the room of the map only when it is near, or when it waits for your tap.
+  const showNext = steps && (!low || open || steps.leftSec === undefined || steps.leftSec <= NEXT_SEC);
   const steer = target !== undefined && (strap.bpm !== undefined || beaten);
   const speed = paceOfSpeed(pace?.speedMps);
   const ground = groundAt(terrain, alongM);
@@ -120,7 +123,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
           <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{locked && <Icon name="slot" size={18} />}{guideText.stop}</RunButton></span>
         </div>
       )}
-      {steps && !asking && !fresh && <StepNext steps={steps} />}
+      {showNext && !asking && !fresh && <StepNext steps={steps} />}
       {fresh && !asking && (
         <div className="mt-2 flex gap-2" data-still>
           <span className="grid flex-1"><RunButton slim disabled={fresh.busy} onClick={fresh.toOld}>{guideText.oldRoute}</RunButton></span>
