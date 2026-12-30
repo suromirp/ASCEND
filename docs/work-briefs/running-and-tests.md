@@ -97,7 +97,7 @@ Test runs and paces, run in detail, zone 2, climb, short test, threshold and the
 - A new `WatchBuildOptions` option also goes in `WatchStatusContext` and `useWatchStatus.ts`. Test that the status
   reads sent after sending.
 - A setting title with "horloge" pushes Garmin out of the first five results for "horloge" (`settingsSearch.test.ts`).
-- Several screens open the watch sheet: change its content through one hook.
+- Several screens open the watch sheet: change it through one hook.
 
 ### Short test
 - Which run gets the test depends on today and the logs: a missed run is not the first of its week. The offer stands
@@ -108,11 +108,11 @@ Test runs and paces, run in detail, zone 2, climb, short test, threshold and the
   its own day; every other log counts on the day of the plan.
 - Briefing and watch read the same conditions (`shortTestFits`, `shortTestWay`). A new condition goes in
   `carriedShortTest` in `watchWorkout.ts` and in `shortTestBriefing`, nowhere else; test each way on both sides.
-- What a link does to the short test: count twice with `countedShortTests`. The log sheet reads the series with `shortTestsFound` too.
+- What a link does to the short test: count twice with `countedShortTests`, on `shortTestsFound`.
 - A sentence that points to a question or card elsewhere is checked against the conditions of that card
   (`engine/week/missedTraining.ts#linkCandidates`). When the card is not always there, the sentence says so.
-- Never search wider in `findShortTest`: that shifts old results. A test piece outside the window gives a reason
-  (`locateShortTestOutside`), never a `ShortTestResult`.
+- Never search wider in `findShortTest`: that shifts old results. A test outside the window or split by a pause
+  gives a reason (`missingShortTest`), never a `ShortTestResult`.
 - `missingView` speaks only for the first planned easy run of the week of at least 25 minutes. A second run or one without
   a planned session stays silent; do not widen that without a decision.
 - Log sheet and moment read the series once, through `components/running/useShortTestView.ts`.
@@ -209,4 +209,5 @@ Test runs and paces, run in detail, zone 2, climb, short test, threshold and the
 - `2026-11-26-routes-and-week-follow-up.md`
 - `2026-12-21-short-test-always-says-something.md`
 - `2026-12-30-short-test-runs-on-heart-rate.md`
+- `2026-12-30-short-test-split-by-a-pause.md`
 - `2026-12-21-one-short-hard-stretch.md`
