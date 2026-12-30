@@ -17,11 +17,11 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - Android app: RouteFollower (your place on the loop), RouteCueService (screen off), CuePlayer, RunLog
 
 ## Never
-- Store or send the place of the run, except in test mode (off by default): a file on the phone, in no backup, that
+- Store or send the place or heart rate of the run, except in test mode (off by default): a file on the phone, in no backup, that
   leaves only through the share sheet. Never a real one in the repository or a test. For roundabouts only the rounded
   corners of the area go out.
-  The loop is kept until the run stops; wiping the start point also
-  wipes the last eight loops with their turns, kept a month (`foundTurns.ts`).
+  The loop is kept until the run stops; wiping the start point wipes
+  the last eight loops with their turns too (`foundTurns.ts`).
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
 - Raise the native level for this: installed apps would stop getting web updates.

@@ -328,7 +328,7 @@ final class HeartStrap {
             lastBpmMs = now;
         } else lastBpmMs = 0;
         show("on");
-        HeartLog.heard(now, reading);
+        if (RouteCueService.isRunning()) HeartLog.heard(now, reading);
     }
 
     private void tick() {
@@ -405,7 +405,8 @@ final class HeartStrap {
         next.lost = phase.equals("searching") && had;
         state = next;
         if (listener != null) guarded(() -> listener.onState(next));
-        HeartLog.phase(SystemClock.elapsedRealtime(), phase);
+        // After the finish the strap is let go, which is no drop-out.
+        if (RouteCueService.isRunning()) HeartLog.phase(SystemClock.elapsedRealtime(), phase);
     }
 
     // --- Finding a strap to choose -------------------------------------------------------------------------------------

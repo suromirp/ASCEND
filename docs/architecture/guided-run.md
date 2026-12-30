@@ -13,8 +13,8 @@ the settings.
 - The file is in no backup, goes after two weeks, and leaves the phone only through the share sheet. The app never reads it.
 - A real log never comes into this repository, a test, a commit or a pull request: it shows where somebody lives.
 - With a paired chest strap every message of it stands in the same file (`heart`, one a second, 0 without a number, `loose`
-  without skin), and `strap …` when it comes, drops out or is searched again. A gap stays a gap. `zones` on top holds the first beat
-  of zone 1 to 5; a beat on the border counts in the lower zone. `HeartLog.java` stands between the two: the strap never sees the
+  without skin), and `strap …` when it comes, drops out or is searched again. A gap stays a gap. `zones` on top holds the lower
+  border of zone 1 to 5; a beat on a border counts in the zone below it, except on that of zone 1. `HeartLog.java` stands between the two: the strap never sees the
   run or its lock. An app from before this leaves `heartLog` out of `check()`, and then the screen does not promise it.
 - The log never stops or delays a cue. When it fails the run goes on and the screen says so.
 - The file is closed some seconds after the finish, when the last sound is over: until then `open` is true and nobody shares it.

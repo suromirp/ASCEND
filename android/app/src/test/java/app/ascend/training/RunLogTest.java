@@ -95,7 +95,7 @@ public class RunLogTest {
         }
         HeartLog.close();
         HeartLog.heard(startedMs + 61_000, message(0x16, 99));
-        log.close(61_000, "app", 88);
+        log.close(100_000, "app", 88);
         HeartLog.open(log, startedMs);
         HeartLog.heard(startedMs + 62_000, message(0x16, 99));
         HeartLog.close();
@@ -107,7 +107,7 @@ public class RunLogTest {
         assertFalse(text, text.contains("\"heart\":99"));
         assertEquals(text, 2, text.split("strap ", -1).length - 1);
         String report = RunReplay.of(file).report();
-        assertTrue(report, report.contains("Heart rate: 29 messages with a number and 1 without, 1 without skin, first 0:01, last 0:59, longest gap 31 s, 1 gaps over 5 s"));
+        assertTrue(report, report.contains("Heart rate: 29 messages with a number and 1 without, 1 without skin, first 0:01, last 0:59, longest gap 41 s, 2 gaps over 5 s"));
         assertFalse(report, report.contains("\"heart\""));
     }
 

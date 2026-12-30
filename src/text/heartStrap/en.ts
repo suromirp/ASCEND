@@ -11,7 +11,7 @@ export const en: HeartStrapText = {
     watchHead: 'Your watch',
     watchText: 'it keeps reading your strap as before when it is connected over ANT+.',
     keepHead: 'Storage',
-    keepText: 'your heart rate is only on the screen. When you run a route in test mode, it stays with your test run on your phone for two weeks.',
+    keepText: 'your heart rate is on your screen. Only in the test mode of a route, with the newest Android app, it stays with your test run on your phone for two weeks.',
     planHead: 'Your plan',
     planText: 'does not change because of it.',
   },

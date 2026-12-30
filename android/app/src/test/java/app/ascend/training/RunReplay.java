@@ -88,7 +88,10 @@ final class RunReplay {
                 sound = follower.tick(at);
             }
             else if (value(row, "heart") != null) heart(at, row);
-            else if (value(row, "end") != null) end = value(row, "end") + ", battery " + value(row, "battery") + "%";
+            else if (value(row, "end") != null) {
+                if (firstBeatMs >= 0) beatGap(at);
+                end = value(row, "end") + ", battery " + value(row, "battery") + "%";
+            }
             else other.add(time(at) + " " + row);
             if (sound != null) now.add(new Sound(at, sound, follower.alongM()));
             reachedM = follower.alongM();
@@ -105,11 +108,14 @@ final class RunReplay {
         }
         beats++;
         if (firstBeatMs < 0) firstBeatMs = at;
-        else {
-            longestBeatGapMs = Math.max(longestBeatGapMs, at - lastBeatMs);
-            if (at - lastBeatMs > StrapTiming.FRESH_MS) beatGaps++;
-        }
+        else beatGap(at);
         lastBeatMs = at;
+    }
+
+    // Also up to the end: a strap that never came back is the longest gap of all.
+    private void beatGap(long at) {
+        longestBeatGapMs = Math.max(longestBeatGapMs, at - lastBeatMs);
+        if (at - lastBeatMs > StrapTiming.FRESH_MS) beatGaps++;
     }
 
     boolean same() { return then.toString().equals(now.toString()); }
