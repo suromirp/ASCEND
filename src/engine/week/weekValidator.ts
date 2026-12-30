@@ -7,7 +7,7 @@ import type { LeavePeriod } from '../../models/leave';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../../models/goalEngineConfig';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek, weekdayOf, weekdayInTextNL } from '../../utils/dates';
 import { isSportLogSession, sportDayTemplate, sportLogDays } from '../history/sportDays';
-import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isLooseLogSession, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
+import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isLooseLogSession, isTestOnly, looseLogId, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
 import { patternSlotOf } from '../planning/programLayout';
 import { FATIGUE_THRESHOLDS } from '../body/legFatigue';
 import { leaveDays, lightDays } from './leave';
@@ -486,24 +486,30 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
   }
 
   // The same across the border of the week, where ONE-LONG does not look. Only for Week, so the planning run moves
-  // nothing for it. A done one counts on the day it was done.
+  // nothing for it. A done one counts on the day it was done and only when it was a full one, also without a planned row.
   if (input.reportYours) {
-    const doneOn = new Map(input.logs.flatMap((l) => (l.plannedSessionId ? [[l.plannedSessionId, l.completedDate] as const] : [])));
+    const logOf = new Map(input.logs.flatMap((l) => (l.plannedSessionId ? [[l.plannedSessionId, l] as const] : [])));
+    const rowIds = new Set(input.sessions.map((s) => s.id));
     const isLong = (s: PlannedSession) => idHasRole(s.templateId, 'long', byId) && !s.plannedMinutes && !leave.inTrek(s);
-    const dateOf = (s: PlannedSession) => doneOn.get(s.id) ?? s.scheduledDate;
-    const longs = all.filter(isLong);
+    const wasFull = (l: SessionLog) => l.variant === 'full' && l.durationMinutes > (byId.get(l.templateId)?.durationVariants.short ?? 0);
+    const longs = [
+      ...all.filter(isLong).flatMap((s) => { const l = logOf.get(s.id); return !l ? [{ id: s.id, date: s.scheduledDate, done: false }] : wasFull(l) ? [{ id: s.id, date: l.completedDate, done: true }] : []; }),
+      ...input.logs.filter((l) => (!l.plannedSessionId || !rowIds.has(l.plannedSessionId)) && idHasRole(l.templateId, 'long', byId) && wasFull(l)).map((l) => ({ id: looseLogId(l.id), date: l.completedDate, done: true })),
+    ];
     const seen = new Set<string>();
     for (const s of active) {
       if (!isLong(s) || s.scheduledDate > until) continue;
+      const own = { id: s.id, date: s.scheduledDate, done: false };
       for (const o of longs) {
-        const apart = Math.abs(daysBetween(dateOf(o), s.scheduledDate));
-        if (o.id === s.id || apart >= LONG_APART_DAYS || mondayOfWeek(dateOf(o)) === mondayOfWeek(s.scheduledDate)) continue;
-        const [first, last] = dateOf(o) < s.scheduledDate ? [o, s] : [s, o];
+        // Two in one week that both still come are ONE-LONG.
+        if (o.id === s.id || Math.abs(daysBetween(o.date, own.date)) >= LONG_APART_DAYS || (!o.done && mondayOfWeek(o.date) === mondayOfWeek(own.date))) continue;
+        const [first, last] = o.date < own.date ? [o, own] : [own, o];
         const pair = `${first.id},${last.id}`;
         if (seen.has(pair)) continue;
         seen.add(pair);
-        const subject = level(last) !== 0 ? last : first;
-        findings.push({ rule: 'LONG-APART', date: subject.scheduledDate, sessionIds: [first.id, last.id], subjectId: subject.id, level: level(subject), longs: { first: dateOf(first), last: dateOf(last) }, message: weekText.longApart.headline });
+        const later = active.find((x) => x.id === last.id);
+        const subject = later && level(later) !== 0 ? later : s;
+        findings.push({ rule: 'LONG-APART', date: subject.scheduledDate, sessionIds: [first.id, last.id], subjectId: subject.id, level: level(subject), longs: { first: first.date, last: last.date }, message: weekText.longApart.headline });
       }
     }
   }

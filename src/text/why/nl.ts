@@ -76,7 +76,7 @@ export const nl = {
       keepHard: 'Wie minder vaak trainde maar even hard, hield zijn conditie vast, met minstens twee harde trainingen per week. Hoeveel dagen je zonder kunt, is niet gemeten.',
       moreBlocks: 'Stap voor stap meer doen is een gewone manier van trainen. Steeds sneller lopen gaf in een onderzoek een hoger drempeltempo, maar op de 5 km evenveel winst als gelijk blijven, en over het aantal blokken vonden we niets.',
       spread: 'Harde trainingen verspreiden of bij elkaar zetten gaf bij jonge langlaufers evenveel winst. Verspreiden geeft je benen wel rust na je lange loop.',
-      testRest: 'Twaalf goed getrainde hardlopers liepen een tweede 5 km na 24 uur rust iets trager dan de eerste, en na 72 uur rust even snel. Hoeveel rust je na een lange duurloop nodig hebt, is niet gemeten, dus de 72 uur is een keuze van ASCEND.',
+      testRest: 'Twaalf hardlopers waren op de 5 km na 24 uur rust iets trager en na 72 uur gemiddeld weer even snel. Na een lange duurloop of beendag is dat niet gemeten, dus hoeveel uur je neemt, blijft een keuze.',
     },
   },
   source: {
@@ -210,9 +210,9 @@ export const nl = {
     },
     testRest: {
       title: 'Rust voor je testloop',
-      said: 'Een tweede 5 km ging na 24 uur rust iets trager en na 72 uur rust even snel. Na anderhalf uur rustig lopen was de sprongkracht een dag later terug.',
+      said: 'Een tweede 5 km ging na 24 uur rust iets trager en na 72 uur rust gemiddeld even snel. Na anderhalf uur rustig lopen was de sprongkracht een dag later terug.',
       who: 'Twaalf goed getrainde hardlopers, en 24 mannen die voor hun plezier trainen.',
-      unknown: 'Hoeveel rust je na een lange duurloop nodig hebt voor een snelle 5 km. De 72 uur is een ruime keuze.',
+      unknown: 'Hoeveel rust je na een lange duurloop of een zware beendag nodig hebt voor een snelle 5 km. De 72 uur is een ruime keuze.',
     },
     day: {
       title: 'De dag in je week',

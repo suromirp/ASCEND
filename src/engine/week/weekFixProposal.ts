@@ -15,7 +15,7 @@ import { isHardRun, isLegHeavyTemplate } from '../planning/scheduler';
 import { hasRole, idHasRole, idIsTestOrRace, isTestOrRace, templateRoles } from '../planning/templateRoles';
 import { templateSport } from '../history/sports';
 import { dayName, weekConcerns, type CheckConcern, type WeekConcern } from './weekConcerns';
-import { lockLevel, validateWeeks, type CheckInput } from './weekValidator';
+import { lockLevel, validateWeeks, type CheckInput, type Finding } from './weekValidator';
 import { BEFORE_TEST_DAYS, findingKey, repairWeeks } from './weekRepair';
 import { capitalize } from '../../utils/capitalize';
 import { planNoGymFix } from '../forge/exercises/noGymGuard';
@@ -34,6 +34,8 @@ const TASK_ROLES: readonly TemplateRole[] = ['long', 'key', 'hard_run', 'hard_lo
 // One change to one training: another day, shorter, or let go. `keeps` is the session with the same role that stays in
 // the week when this one goes. `templateId` is the training it becomes, for HARD-DAYS the easy run.
 interface Change { id: string; from: string; to?: string; removed?: boolean; minutes?: number; keeps?: string; templateId?: string }
+
+const gapOf = (longs: { first: string; last: string }) => daysBetween(longs.first, longs.last);
 
 // A name like "GR5 duurloop" keeps its capitals, and only an ordinary first word goes lower case.
 const lower = (s: string) => (s.charAt(1) && s.charAt(1) !== s.charAt(1).toLowerCase() ? s : `${s.charAt(0).toLowerCase()}${s.slice(1)}`);
@@ -56,7 +58,7 @@ export function weekFixId(concern: WeekConcern, sessions: PlannedSession[]): str
 export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart: string, avoid: ReadonlySet<string> = new Set()): Advice | null {
   // Dutch, whatever the language of the app: the proposal is stored, and so are the words of the concern in it.
   return inDutch(() => {
-    const dutch = concern.rule === 'TWICE' ? weekConcerns(input, weekStart).find((c) => c.key === concern.key) : undefined;
+    const dutch = concern.rule === 'TWICE' || concern.rule === 'LONG-APART' ? weekConcerns(input, weekStart).find((c) => c.key === concern.key) : undefined;
     return planInDutch(input, dutch ?? concern, weekStart, avoid);
   });
 }
@@ -95,7 +97,8 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
         const c = by.get(s.id);
         if (!c) return s;
         const date = c.to ?? s.scheduledDate;
-        return { ...s, scheduledDate: date, weekStartDate: mondayOfWeek(date), ...(c.minutes ? { plannedMinutes: c.minutes } : {}), ...(c.templateId ? { templateId: c.templateId } : {}) };
+        // With the lock Akkoord gives it, because the rest before a test and between leg days read that lock.
+        return { ...s, lock: { by: 'proposal' as const, at: input.today }, scheduledDate: date, weekStartDate: mondayOfWeek(date), ...(c.minutes ? { plannedMinutes: c.minutes } : {}), ...(c.templateId ? { templateId: c.templateId } : {}) };
       }), new Set(by.keys()));
   };
   // A day with no time budget takes a moved session only when it is empty, as in the week check.
@@ -112,7 +115,9 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
     const rows = apply(changes);
     // A length that goes may not count any more.
     const after = withFixedMinutesOf(rows, () => validateWeeks({ ...base, sessions: rows }, weeks));
-    return !after.some((f) => findingKey(f) === concern.key) && after.length < before.length && after.every((f) => beforeKeys.has(findingKey(f)));
+    // Two long trainings that were close already may not come closer.
+    const closer = (f: Finding) => !!f.longs && before.some((b) => b.longs && findingKey(b) === findingKey(f) && gapOf(f.longs!) < gapOf(b.longs));
+    return !after.some((f) => findingKey(f) === concern.key) && after.length < before.length && after.every((f) => beforeKeys.has(findingKey(f)) && !closer(f));
   };
 
   // What the week check would do for these sessions of yours, if it were allowed.
@@ -294,8 +299,8 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
       break;
     }
     case 'LONG-APART': {
-      // Another day for the later one, then for the earlier one, and as the last option the later one shorter.
-      const mine = [...sessions].reverse().filter((s) => (level(s) === 1 || level(s) === 3) && !s.leave);
+      // Another day in this week for the one that still comes, and as the last option that one shorter.
+      const mine = [...sessions].reverse().filter((s) => (level(s) === 1 || level(s) === 3) && !s.leave && !s.raceBlock && mondayOfWeek(s.scheduledDate) === monday);
       for (const s of mine) push(viaScan(s.id));
       const short = mine[0] && templateOf(mine[0])?.durationVariants.short;
       if (short) push([{ id: mine[0].id, from: mine[0].scheduledDate, minutes: short }]);
