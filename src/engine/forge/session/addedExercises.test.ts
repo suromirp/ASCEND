@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseById } from '../../../data/exercises';
-import { addedSlotsFor, canAddExercise, canSwap, sessionPrescription, isAddedSlot, normalizeAddedExercises, withAddedExercise, withoutAddedSlot, workoutWithoutAdded, MAX_ADDED_PER_TEMPLATE, MAX_ADDED_TEMPLATES, type AddedExercises } from './addedExercises';
+import { addedSlotsFor, canAddExercise, canSwap, swapBlock, sessionPrescription, isAddedSlot, normalizeAddedExercises, withAddedExercise, withoutAddedSlot, workoutWithoutAdded, MAX_ADDED_PER_TEMPLATE, MAX_ADDED_TEMPLATES, type AddedExercises } from './addedExercises';
 import type { WorkoutExercise } from './forgeWorkout/workoutRow';
 import { forgeSlotsFor } from './forgeSlots';
 import { exerciseKey } from '../program/strengthHistory';
@@ -85,6 +85,9 @@ describe('added exercises', () => {
     expect(canSwap([], { slot: 'plus:tibialis-raise', rows: [{ id: 'a', kind: 'work', done: true }] } as unknown as WorkoutExercise)).toBe(false);
     expect(canSwap([], { slot: 'plus:tibialis-raise', rows: [{ id: 'a', kind: 'work', done: false }] } as unknown as WorkoutExercise)).toBe(true);
     expect(canSwap([], { slot: 'onbekend', rows: [] } as unknown as WorkoutExercise)).toBe(false);
+    expect(swapBlock(slots, open)).toBeUndefined();
+    expect(swapBlock(slots, ticked)).toBe('ticked');
+    expect(swapBlock([], { slot: 'onbekend', rows: [] } as unknown as WorkoutExercise)).toBe('unknown');
   });
 
   it('becomes a prescription that Forge recognises, after the training', () => {

@@ -186,7 +186,7 @@ export function doneScreen(input: DoneScreenInput): DoneScreen {
     ...(sets.length > 0 ? { sets } : {}),
     next: nextTile(next, input.title, zone),
     nextWaits: line === 'loading' && isRun && !outdated && !pain && (kind === 'blocks' || ((kind === 'easy' || kind === 'long') && zoneTop !== undefined)),
-    road: doneRoad(input),
+    road: doneRoad({ ...input, model: input.settings.strengthModel }),
     tomorrow: doneTomorrow({ ...input, model: input.settings.strengthModel }),
   };
 }

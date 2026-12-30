@@ -59,8 +59,8 @@ The three dots open the sheet of the exercise (`components/forge/session/ForgeMe
 groups Oefening, Sets, Rust and Toestel. "Oefening erbij" adds one to today only
 (`engine/forge/session/sessionExtras.ts`), at most four.
 
-The number pad (`components/forge/session/InputDock.tsx`) stays open from field to field, also with a swipe or a tap on the
-strip. It closes at a tap outside the fields, with the back button and when Forge closes. What keeps it open carries
+The number pad (`components/forge/session/InputDock.tsx`) goes from the weight to the reps of the same set and closes after
+them, so that the tick box is free. It stays open with a swipe or a tap on the strip. It closes at a tap outside the fields, with the back button and when Forge closes. What keeps it open carries
 `data-dock-keep`.
 
 Every exercise shows its role in the training: Kern, Bijwerk or Extra. Once the active time passes the reference (your own cap,

@@ -34,7 +34,7 @@ export interface DockProps {
   // A step up or down gives the value it becomes; the engine reckons and the panel shows.
   onStep: (direction: 1 | -1) => number;
   onSelected: (selected: boolean) => void;
-  // The next field; gets the close function for the end of the training.
+  // The next field; gets the close function for after the last field of a set.
   onNext: (close: () => void) => void;
   onClose: () => void;
   // The pad starts to close (the animation runs), so that a tap on a field in that time gives a new pad.
@@ -226,7 +226,7 @@ export function InputDock(props: DockProps) {
               </Key>
             </div>
             <div className="col-start-4 row-start-4 flex">
-              <Key label={last ? forgeLockText.typed : 'Volgende'} onPress={() => { haptics.tap(); onNext(requestClose); }} className="w-full" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}><Icon name={last ? 'vinkje' : 'pijlrechts'} size={26} /></Key>
+              <Key label={last ? forgeLockText.typed : 'Volgende'} onPress={() => { haptics.tap(); onNext(requestClose); }} className="w-full" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}>{last && !overLock ? <span className="text-base font-semibold">{forgeLockText.typed}</span> : <Icon name={last ? 'vinkje' : 'pijlrechts'} size={26} />}</Key>
             </div>
           </div>
         </div>

@@ -113,22 +113,12 @@ describe('pressKey', () => {
 });
 
 describe('nextField', () => {
-  const w = [ex('a', [row('a1'), row('a2', { done: true }), row('a3')]), ex('b', [row('b1')]), ex('c', [row('c1', { done: true })])];
-  it('from kg to reps of the same set', () => {
-    expect(nextField(w, { slot: 'a', rowId: 'a1', field: 'weightKg' })).toEqual({ slot: 'a', rowId: 'a1', field: 'reps' });
+  it('from kg to reps of the same set, also of a ticked one', () => {
+    expect(nextField({ slot: 'a', rowId: 'a1', field: 'weightKg' })).toEqual({ slot: 'a', rowId: 'a1', field: 'reps' });
   });
-  it('from reps to the next open set, skipping a ticked one', () => {
-    expect(nextField(w, { slot: 'a', rowId: 'a1', field: 'reps' })).toEqual({ slot: 'a', rowId: 'a3', field: 'weightKg' });
-  });
-  it('after the last set of an exercise to the next exercise', () => {
-    expect(nextField(w, { slot: 'a', rowId: 'a3', field: 'reps' })).toEqual({ slot: 'b', rowId: 'b1', field: 'weightKg' });
-  });
-  it('at the end of the training there is no next field', () => {
-    expect(nextField(w, { slot: 'b', rowId: 'b1', field: 'reps' })).toBeUndefined();
-  });
-  it('a timed exercise has no fields', () => {
-    const t = [ex('a', [row('a1')]), ex('plank', [row('p1')], { timed: true }), ex('z', [row('z1')])];
-    expect(nextField(t, { slot: 'a', rowId: 'a1', field: 'reps' })).toEqual({ slot: 'z', rowId: 'z1', field: 'weightKg' });
+  it('after the last field of a set there is none, so the pad closes', () => {
+    expect(nextField({ slot: 'a', rowId: 'a1', field: 'reps' })).toBeUndefined();
+    expect(nextField({ slot: 'h', rowId: 'h1', field: 'seconds' })).toBeUndefined();
   });
 });
 
