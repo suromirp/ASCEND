@@ -14,7 +14,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - `integrations/routeCues.ts` the bridge; `cueSounds.ts`
 - `engine/route/turns/newRoute.ts`, `useNewRoute.ts` a new route when you left yours; `ownPlace.ts` when the dot leaves the line
 - `engine/route/turns/roundabouts.ts` one cue per roundabout; `paceBand.ts` your pace; `PaceNow.tsx` it or zones
-- `engine/running/runSteps.ts` the steps, as on the watch; `StepClock.java` their clock
+- `engine/running/runSteps.ts` the steps; `StepClock.java` their clock
 - `storage/route/testMode.ts`; `components/route/guide/CueLegend.tsx` the cues; `useRunSound.ts` another sound on the way
 - Android app: RouteFollower (your place on the loop), RouteCueService (screen off), CuePlayer, RunLog
 
@@ -46,7 +46,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - A change in how turns are found raises `VERSION` in `foundTurns.ts`, or the old turns stay in use.
 - BRouter's 400 (crowded) and 403 (too many) are busy, not "no turns". Never test against it in a loop.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
-- A sound that does not load: no run (silence means straight on).
+- A sound that does not load: no run.
 - BRouter's roundabout angle is the ring only (`acrossRing`): read as it stands, right sounds as left.
 - Two turns 46 m apart: the second never sounds before you are past the first; test it with noise.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner
