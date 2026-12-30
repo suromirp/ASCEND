@@ -3,6 +3,7 @@
 
 import type { CueKey, CueSound } from '../models/turnCue';
 import { CUE_SOUNDS, cueLabels, cueSide, onlySpoken, toneOf, type CueChoice, type CueTone } from '../engine/route/turns/cueChoice';
+import type { RunStep } from '../engine/running/runSteps';
 import { guideText } from '../text/guide';
 import type { CueAudio, CueSounds } from './routeCues';
 
@@ -73,4 +74,26 @@ export async function cueAudio(choice: CueChoice, key: CueSound, options?: Param
 
 export async function cueSounds(choice: CueChoice, options?: Parameters<typeof toneWav>[2]): Promise<CueSounds> {
   return Object.fromEntries(await Promise.all(CUE_SOUNDS.map(async (key) => [key, await cueAudio(choice, key, options)])));
+}
+
+function said(seconds: number): string {
+  const { minutes, seconds: rest } = guideText.steps;
+  const whole = Math.floor(seconds / 60);
+  return [whole > 0 ? minutes(whole) : '', seconds % 60 > 0 ? rest(Math.round(seconds % 60)) : ''].filter(Boolean).join(' ');
+}
+
+function stepSaid(step: RunStep | undefined): string {
+  if (!step) return guideText.steps.over;
+  const pace = step.pace && Math.round((step.pace.fast + step.pace.slow) / 10) * 5;
+  return [guideText.steps.said[step.part], step.seconds ? said(step.seconds) : '', pace ? guideText.steps.pace(guideText.steps.minutes(Math.floor(pace / 60)), pace % 60) : ''].filter(Boolean).join(', ');
+}
+
+/**
+ * What you hear at each step of the training, and at its end. Also with a tone it is a word: a tone cannot say what to do.
+ * A phone without a voice gives the tone of being on the route.
+ */
+export function stepSounds(choice: CueChoice, steps: readonly RunStep[], sounds: CueSounds): CueSounds {
+  if (choice.kind === 'silent') return {};
+  const wav = sounds.on?.wav;
+  return Object.fromEntries([...steps, undefined].map((step, i) => [`step${i}`, { ...(wav ? { wav } : {}), say: stepSaid(step) }]));
 }

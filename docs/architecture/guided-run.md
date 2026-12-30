@@ -162,6 +162,22 @@ without a pace to aim for a strap that dropped out keeps its place with an empty
 - An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
   repaired and the cues go on. How a watch takes it only a real run can show.
 
+## The steps of your training
+
+`src/engine/running/runSteps.ts` makes the steps from the same plan as the watch (`buildWorkoutPlan`, `carriedShortTest`); never a second list.
+The phone keeps their clock (`StepClock.java`), so they go on with the screen off. It begins with Start. Only an app that reports `steps` in `check()` gets them.
+
+- At each step you hear a word, with a tone chosen too, because a tone cannot say what to do; silence stays silence. The keys are `step0` and on, the last one for the end.
+- A turn goes first: the word never comes over a turn that just sounded, and waits for one that comes close (or for the voice of the phone to start), at most 15 seconds and a quarter of the step. After a clock that stood still only the step you are in is said.
+- "Nu beginnen" goes to the next step before its time; a second tap does not skip one. A distance (the test run) has no time and waits for that tap. After the last step the run goes on until you stop it.
+- The run ends where the route ends, also when the training is not over yet: then the last steps are not said.
+- The steps stand with the kept line, so that they come back with the map, and are fixed from Start on. A new route or another sound leaves the clock alone.
+- A step with a pace has the bar of your pace, also with a chest strap. An easy step, or a training in one piece, has one heart rate to steer on: the middle of the zone
+  (`zoneAim`), as a number and a mark on the bar. Without a strap or without zones it is the bar of the pace.
+- Warming up, recovering, walking and standing have no goal, as on the watch. Zone 3 is "stevig", never "snel".
+- The height is in the sheet you pull up, and on a short phone what comes next stands beside Stoppen when it is near. That sheet has then no legend, because the next turn stays in sight.
+- Nothing that appears may move Stoppen. Going on to the next step needs no code above the lock screen, as looking does; stopping and another route do.
+
 ## Height and slope
 
 `src/engine/route/turns/terrain.ts` makes everything from the heights of the line itself; nothing is fetched. Beside the graph stand
