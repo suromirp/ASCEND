@@ -52,7 +52,7 @@ export const en: OfflineText = {
       failed: 'That did not work. Check that you have internet and try again.',
     },
   },
-  noWifi: (mb) => `You are not on wifi. This uses about ${mb} MB of your data plan.`,
+  noWifi: (mb) => (mb ? `You are not on wifi. This uses about ${mb} MB of your data plan.` : 'You are not on wifi. This uses your data plan.'),
   anyway: 'Download anyway',
   notNow: 'Not now',
   fetch: 'Download',

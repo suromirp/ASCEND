@@ -52,7 +52,7 @@ export const nl = {
       failed: 'Het lukte niet. Kijk of je internet hebt en probeer het opnieuw.',
     },
   },
-  noWifi: (mb: number) => `Je zit niet op wifi. Dit gebruikt ongeveer ${mb} MB van je bundel.`,
+  noWifi: (mb?: number) => (mb ? `Je zit niet op wifi. Dit gebruikt ongeveer ${mb} MB van je bundel.` : 'Je zit niet op wifi. Dit gebruikt je bundel.'),
   anyway: 'Toch ophalen',
   notNow: 'Niet nu',
   fetch: 'Ophalen',

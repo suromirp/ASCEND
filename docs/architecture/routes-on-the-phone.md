@@ -19,14 +19,17 @@ otherwise, and checks the room first. The data stands outside the backup of Andr
 
 `RoutePlanner.java` runs BRouter itself (`android/app/libs/`, made by `brouter-jar.sh`, MIT licence), one question at a time beside the
 screen. The question is the part of the address after the `?`, and the answer is the text brouter.de would give, so
-`integrations/brouter.ts` reads both. The rules and the word list in the app must fit the data: `tagVersion` in the list says which.
+`integrations/brouter.ts` reads both. The rules and the word list in the app must fit the data: `tagVersion` in the list says which,
+and the app checks it before it wipes or uses anything. `phone-routes.yml` makes new data every month and keeps the newest three versions.
 
 ## Who is asked
 
 `integrations/phoneRoutes.ts` knows what is there. `brouterTurns` and `phoneFirst` ask the phone when every point lies in a kept
 square and you did not choose Online. They ask online when the phone does not know, needs too long (1.5 s, for more than 30 km 6 s)
 or ends more than 500 m from where it should: at the border of the data BRouter stops short without a word. Without internet the
-reason of the phone holds. `gateFor` leaves out the second between two questions, which is there to spare a service of volunteers.
+reason of the phone holds. A question to the phone waits for
+nothing; only what goes online takes its turn at `routeGate`, one per second, to spare a service of volunteers. That is decided inside
+`brouterTurns` and nowhere else: a caller that holds the gate around it would wait for itself.
 
 So the search, the turns, another way at a crossing and a new route while running all work without internet, with the same lines as
 online. What still comes from outside: hills, woods and water (Overpass) and the heights of tiles. A search on the phone uses the kept
@@ -38,8 +41,10 @@ for climb shows that in amber.
 `integrations/keptMap.ts` keeps 20 by 20 km down to zoom 14 from OpenFreeMap, 12 to 22 MB, with the styles, letters and signs: at most
 four requests at a time and only after a tap, as its owner asks. It lies in the Cache Storage: one cache per area, one shared.
 `integrations/mapLibre.ts` gives every map of the app the protocol `kept`: a piece comes from the phone first and else from the network; the
-style and the list of pieces come from the network first, for three seconds. Without internet a piece just outside the square is empty,
-so the map stays a map. The aerial photo and the relief are not kept.
+style and the list of pieces come from the network first, for 1.5 s. After one silence they come straight from the phone for 30 s, so on
+weak reception, where requests hang, the map is there in time. Without internet a piece just outside the square is empty,
+so the map stays a map. The aerial photo and the relief are not kept. Android leaves both the routing data and
+the Cache Storage out of its back-up.
 
 ## What to test
 

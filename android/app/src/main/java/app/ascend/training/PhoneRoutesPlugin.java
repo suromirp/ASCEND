@@ -91,7 +91,7 @@ public class PhoneRoutesPlugin extends Plugin {
         if (base == null) return;
         new Thread(() -> {
             try {
-                String index = readIndex(base);
+                String index = readIndex(base, false);
                 if (!fits(index)) throw new IOException("for a newer app");
                 JSObject out = new JSObject();
                 out.put("index", index);
@@ -133,7 +133,7 @@ public class PhoneRoutesPlugin extends Plugin {
     private String bringIn(String base, boolean alsoMetered) throws Exception {
         if (noNetwork()) return "failed";
         if (!alsoMetered && metered()) return "wifi";
-        String index = readIndex(base);
+        String index = readIndex(base, true);
         if (!fits(index)) return "app";
         List<RouteData.Item> items = items(index);
         long total = 0;
@@ -143,7 +143,7 @@ public class PhoneRoutesPlugin extends Plugin {
         final long all = total;
         final long[] told = { -TELL_EVERY_BYTES };
         final boolean[] noWifi = { false };
-        RouteData.Outcome outcome = data.fetch(index, items, (file, skip) -> open(base + file, skip), (in) -> {
+        RouteData.Outcome outcome = data.fetch(index, items, (file, skip) -> open(base + file, skip, true), (in) -> {
             if (in - told[0] >= TELL_EVERY_BYTES || in == all) {
                 told[0] = in;
                 JSObject event = new JSObject();
@@ -271,9 +271,9 @@ public class PhoneRoutesPlugin extends Plugin {
         return null;
     }
 
-    private String readIndex(String base) throws IOException, JSONException {
+    private String readIndex(String base, boolean download) throws IOException, JSONException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (InputStream in = open(base + "index.json", 0)) {
+        try (InputStream in = open(base + "index.json", 0, download)) {
             copy(in, out, MOST_INDEX_BYTES);
         }
         String index = out.toString(StandardCharsets.UTF_8.name());
@@ -292,10 +292,13 @@ public class PhoneRoutesPlugin extends Plugin {
         return items;
     }
 
-    private InputStream open(String address, long from) throws IOException {
+    // `download`: Stoppen breaks it off. Looking what there is goes on after a stop.
+    private InputStream open(String address, long from, boolean download) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
-        busyWith = connection;
-        if (stopped) throw new IOException("stopped");
+        if (download) {
+            busyWith = connection;
+            if (stopped) throw new IOException("stopped");
+        }
         connection.setConnectTimeout(WAIT_MS);
         connection.setReadTimeout(WAIT_MS);
         connection.setRequestProperty("Accept-Encoding", "identity");

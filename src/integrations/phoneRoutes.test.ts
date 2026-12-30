@@ -106,12 +106,33 @@ describe('a route on the phone', () => {
     native.ask.mockResolvedValue({ status: 500, text: 'broken' });
     const at: number[] = [];
     const fetchImpl = vi.fn(async () => { at.push(Date.now()); return new Response('', { status: 503 }); });
-    const mayGoOnline = vi.fn(() => true);
-    await Promise.all([0, 1].map(() => brouter.brouterTurns([A, B], { fetchImpl, mayGoOnline })));
+    const mayGoOnline = () => true;
+    const goesOut = vi.fn();
+    await Promise.all([0, 1].map(() => brouter.brouterTurns([A, B], { fetchImpl, mayGoOnline, goesOut })));
     expect(at[1] - at[0]).toBeGreaterThanOrEqual(990);
-    expect(mayGoOnline).toHaveBeenCalledTimes(2);
+    // Told once per request, though it was asked again after the wait.
+    expect(goesOut).toHaveBeenCalledTimes(2);
     await brouter.brouterTurns([A, B], { fetchImpl, mayGoOnline: () => false });
     expect(at).toHaveLength(2);
+  });
+  it('data that comes in while questions wait never locks the gate', async () => {
+    const { brouter, phone } = await load();
+    let ready: (at: unknown) => void = () => undefined;
+    const good = await native.check();
+    native.check.mockImplementationOnce(() => new Promise((resolve) => { ready = resolve; }));
+    native.ask.mockResolvedValue({ status: 500, text: 'broken' });
+    const fetchImpl = vi.fn(async () => new Response('', { status: 503 }));
+    const waiting = [0, 1].map(() => brouter.brouterTurns([A, B], { fetchImpl }));
+    ready(good);
+    await phone.wakePhoneRoutes();
+    waiting.push(brouter.brouterTurns([A, B], { fetchImpl }));
+    expect(await Promise.all(waiting)).toHaveLength(3);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    // Between two questions to the phone itself nothing waits.
+    native.ask.mockResolvedValue(line(A, B));
+    const began = Date.now();
+    for (let i = 0; i < 3; i++) await brouter.brouterTurns([A, B], { fetchImpl });
+    expect(Date.now() - began).toBeLessThan(500);
   });
   it('asks the phone again when it was too slow at the start', async () => {
     const { phone } = await load();
@@ -128,11 +149,6 @@ describe('a route on the phone', () => {
     expect(await brouter.brouterTurns([A, B])).toEqual({ ok: false, reason: 'none' });
     expect(phone.noWaysHere([A, B])).toBe(false);
     expect(phone.noWaysHere([{ lat: 47.5, lon: 10.5 }])).toBe(true);
-    // No second between two questions to yourself.
-    const began = Date.now();
-    for (let i = 0; i < 3; i++) await phone.gateFor([A])(async () => i);
-    expect(Date.now() - began).toBeLessThan(500);
-    expect(await phone.gateFor([A])<string>(async () => 'asked', () => 'left')).toBe('left');
     vi.unstubAllGlobals();
   });
 });

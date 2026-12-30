@@ -64,7 +64,7 @@ function Coming({ line, value, count, onStop }: { line: string; value: number; c
   );
 }
 
-function NoWifi({ mb, onAnyway, onNo }: { mb: number; onAnyway: () => void; onNo: () => void }) {
+function NoWifi({ mb, onAnyway, onNo }: { mb?: number; onAnyway: () => void; onNo: () => void }) {
   return (
     <div role="alert" className="flex flex-col gap-2">
       <p className="text-sm leading-snug" style={amber}>{text.noWifi(mb)}</p>
@@ -177,7 +177,7 @@ function RoutesPart({ routes }: { routes: RoutesState }) {
       {!busy && !trouble && ready && offer && <p className="text-sm leading-snug" style={ink}>{text.routes.fresh(formatDayMonthNL(offer.made))}</p>}
       {trouble && !busy && <p role="alert" className="text-sm leading-snug" style={amber}>{text.routes.trouble[trouble]}</p>}
       {busy ? <Coming line={text.routes.busy} value={total > 0 ? megabytes(have) / total : 0} count={text.of(megabytes(have), total)} onStop={stopRoutes} />
-        : asking ? <NoWifi mb={Math.max(1, total - megabytes(have))} onNo={() => setAsking(false)} onAnyway={() => { setAsking(false); startRoutes(true); }} />
+        : asking ? <NoWifi mb={total > 0 ? Math.max(1, total - megabytes(have)) : undefined} onNo={() => setAsking(false)} onAnyway={() => { setAsking(false); startRoutes(true); }} />
           : (
             <div className="flex flex-col gap-1">
               {half && <p className="text-[13px] leading-[18px] tabular-nums" style={dim}>{text.of(megabytes(have), total)}</p>}

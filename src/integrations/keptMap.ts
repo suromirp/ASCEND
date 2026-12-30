@@ -175,12 +175,13 @@ export async function keepMap(place: Pick<KeptArea, 'name' | 'lat' | 'lon'>, opt
 let removing: Promise<unknown> = Promise.resolve();
 
 export function removeKeptMap(id: string): Promise<void> {
-  const job = (async () => {
+  // One after the other, or two at once would each put the other back in the list.
+  const job = removing.then(async () => {
     const left = areas.filter((a) => a.id !== id);
     await keepList(left);
     await caches.delete(cacheOf(id));
     if (left.length === 0) await caches.delete(SHARED);
-  })();
+  });
   removing = job.catch(() => undefined);
   return job;
 }

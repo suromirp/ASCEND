@@ -98,7 +98,10 @@ try {
   // The same question online and on the phone, one at a time.
   for (const at of PLACES.slice(0, 3)) {
     const own = await native('ask', { query: question(at), limitMs: 6000 });
-    const net = await p.evaluate(async (q) => (await fetch(`https://brouter.de/brouter?${q}`)).text(), question(at)).catch((e) => e.message); await sleep(4000);
+    const online = () => p.evaluate(async (q) => (await fetch(`https://brouter.de/brouter?${q}`)).text(), question(at)).catch((e) => e.message);
+    let net = await online(); await sleep(5000);
+    // Crowded is no difference.
+    for (let i = 0; i < 2 && /killed|watchdog|overload/i.test(net); i++) { await sleep(15000); net = await online(); }
     check(`the same way as online at ${at}`, Math.abs(metres(own.text) - metres(net)) <= 0.02 * metres(net), `${metres(own.text)} ${metres(net)} ${net.slice(0, 80).replace(/\s+/g, ' ')}`);
   }
   await click('Plek kiezen', 1500); await p.locator('input:visible').first().fill('Surhuisterveen'); await sleep(3000); png('o5-place');

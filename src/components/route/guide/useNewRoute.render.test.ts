@@ -7,7 +7,7 @@ import type { TurnLine } from '../../../models/turnCue';
 
 const net = vi.hoisted(() => ({ turns: vi.fn(), offline: false, phone: false }));
 vi.mock('../../../integrations/brouter', () => ({ brouterTurns: net.turns }));
-vi.mock('../../../integrations/phoneRoutes', () => ({ phoneCovers: () => net.phone, noWaysHere: () => net.offline && !net.phone, gateFor: () => (job: () => unknown) => job() }));
+vi.mock('../../../integrations/phoneRoutes', () => ({ phoneCovers: () => net.phone, noWaysHere: () => net.offline && !net.phone }));
 const { useNewRoute } = await import('./useNewRoute');
 
 const M = 1 / 111_195;

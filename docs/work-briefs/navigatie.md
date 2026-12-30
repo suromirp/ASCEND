@@ -45,7 +45,9 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   the earliest wins by a margin, never by rounding.
 - The planner leaves stubs up to 30 m in a loop: test turning back at 12, 15 and 20 m past a junction too.
 - A change in how turns are found raises `VERSION` in `foundTurns.ts`, or the old turns stay in use.
-- Ask a way through `gateFor`, and test for internet with `noWaysHere`, never `isOffline`: the phone may know the way itself.
+- Never put `routeGate` around `brouterTurns`: it takes its own turn when it goes online. Test for internet with `noWaysHere`, never
+  `isOffline`: the phone may know the way itself.
+- Online is not the same as reception: a kept map must also be there when requests hang.
 - BRouter's 400 (crowded) and 403 (too many) are busy, not "no turns". Never test against it in a loop.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
 - A sound that does not load: no run.

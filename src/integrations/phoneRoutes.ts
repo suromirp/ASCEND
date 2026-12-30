@@ -5,8 +5,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { RoutePoint } from '../models/route';
 import { withTimeout } from '../utils/withTimeout';
-import { isOffline, parseJson, routeGate } from './routing';
-import type { Gate, HttpAnswer } from './routing';
+import { isOffline, parseJson } from './routing';
+import type { HttpAnswer } from './routing';
 
 /** One version of the data: how old it is, how large, and which squares of one degree it covers. */
 export interface RouteDataList {
@@ -135,12 +135,6 @@ export function phoneCovers(points: readonly RoutePoint[]): boolean {
   const { squares } = ready;
   return points.every((p) => squares.some(([lon, lat]) => Math.floor(p.lon) === lon && Math.floor(p.lat) === lat));
 }
-
-/**
- * The gate a question past these points goes through: the phone itself needs no waiting between two questions. When the
- * phone does not know, `brouterTurns` goes online through the gate of the whole app.
- */
-export const gateFor = (points: readonly RoutePoint[]): Gate => (phoneCovers(points) ? async (job, skip) => skip?.() ?? job() : routeGate);
 
 /** Without internet, and the phone does not know the ways here either. */
 export const noWaysHere = (points: readonly RoutePoint[]): boolean => isOffline() && !phoneCovers(points);

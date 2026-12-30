@@ -86,6 +86,14 @@ describe('keepMap', () => {
     expect(kept.keptAreas()).toEqual([]);
     expect(stores.size).toBe(0);
   });
+  it('two at once stay gone', async () => {
+    const { kept } = await keep();
+    const other = { name: 'Elders', lat: 52.41, lon: 6.9 };
+    await kept.keepMap(other, { signal: new AbortController().signal, onProgress: () => undefined });
+    expect(kept.keptAreas()).toHaveLength(2);
+    await Promise.all(kept.keptAreas().map((a) => kept.removeKeptMap(a.id)));
+    expect(kept.keptAreas()).toEqual([]);
+  });
 });
 
 describe('a map that asks', () => {

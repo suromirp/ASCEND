@@ -4,8 +4,8 @@
 
 import type { AvoidArea, RouteAnswer, RouteFn, RoutePoint } from '../models/route';
 import type { TurnAnswer, TurnHint } from '../models/turnCue';
-import { askPhone, phoneCovers, reachesEnds } from './phoneRoutes';
-import { ROUTE_TIMEOUT_MS, parseJson, refusal, requestText, routeGate, type HttpAnswer } from './routing';
+import { askPhone, reachesEnds } from './phoneRoutes';
+import { ROUTE_TIMEOUT_MS, parseJson, refusal, requestText, routeGate, type Gate, type HttpAnswer } from './routing';
 
 const BROUTER_URL = 'https://brouter.de/brouter';
 /** The hiking profile, which prefers paths and unpaved ways to the road. */
@@ -247,19 +247,20 @@ function readTurns(answer: HttpAnswer): TurnAnswer {
 
 /**
  * The phone itself first, when it has the data of this place. Never throws. `mayGoOnline` is asked when the phone does not
- * know a way it should: the question then goes out after all.
+ * know the way: the question then goes out, through the one gate of the whole app. That happens only here, because a caller
+ * that already held the gate would wait for itself. `goesOut` is told just before it does.
  */
-export async function brouterTurns(vias: RoutePoint[], options: { fetchImpl?: typeof fetch; timeoutMs?: number; avoid?: AvoidArea[]; quiet?: boolean; mayGoOnline?: () => boolean } = {}): Promise<TurnAnswer> {
+export async function brouterTurns(vias: RoutePoint[], options: { fetchImpl?: typeof fetch; timeoutMs?: number; avoid?: AvoidArea[]; quiet?: boolean; mayGoOnline?: () => boolean; goesOut?: () => void; gate?: Gate } = {}): Promise<TurnAnswer> {
   if (vias.length < 2) return { ok: false, reason: 'none' };
   const url = turnsUrl(vias, options.avoid, options.quiet);
-  const covered = phoneCovers(vias);
   const near = await askPhone(questionOf(url), vias);
   const own = near && near !== 'timeout' ? readTurns(near) : undefined;
   if (own?.ok && reachesEnds(own.line.points, vias)) return own;
-  if (covered && options.mayGoOnline?.() === false) return { ok: false, reason: 'none' };
-  const go = () => requestText(url, options.timeoutMs ?? ROUTE_TIMEOUT_MS, options.fetchImpl ?? fetch, { headers: { Accept: 'application/json' } });
-  // Whoever asks about a place the phone knows did not wait for a turn.
-  const answer = await (covered ? routeGate(go) : go());
+  const answer = await (options.gate ?? routeGate)<Awaited<ReturnType<typeof requestText>> | 'left'>(() => {
+    options.goesOut?.();
+    return requestText(url, options.timeoutMs ?? ROUTE_TIMEOUT_MS, options.fetchImpl ?? fetch, { headers: { Accept: 'application/json' } });
+  }, () => (options.mayGoOnline?.() === false ? 'left' : undefined));
+  if (answer === 'left') return { ok: false, reason: 'none' };
   // Without internet the answer of the phone holds: there is no way, or it needed too long.
   if (answer === 'offline' && near) return own && !own.ok ? own : { ok: false, reason: near === 'timeout' ? 'busy' : 'none' };
   if (typeof answer === 'string') return { ok: false, reason: answer === 'offline' ? 'offline' : 'busy' };

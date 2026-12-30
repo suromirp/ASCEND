@@ -5,7 +5,7 @@ import type { TurnAnswer, TurnLine } from '../../../models/turnCue';
 import { askOtherWay, crossingsAhead, extraMinutes, otherWay, stillAhead, wayBack, type OtherWay } from '../../../engine/route/turns/otherWays';
 import { brouterTurns } from '../../../integrations/brouter';
 import type { GuidedState } from '../../../integrations/routeCues';
-import { gateFor, noWaysHere } from '../../../integrations/phoneRoutes';
+import { noWaysHere } from '../../../integrations/phoneRoutes';
 
 const ANSWER_MS = 8_000;
 // A busy service is left alone for a while.
@@ -53,7 +53,7 @@ export function useOtherWays(line: TurnLine | undefined, totalM: number, state: 
     if (!request) return void book.done.push(crossingM);
     if (noWaysHere(request.vias)) return;
     book.busy = true;
-    gateFor(request.vias)(() => brouterTurns(request.vias, { quiet, timeoutMs: ANSWER_MS, avoid: request.avoid }))
+    brouterTurns(request.vias, { quiet, timeoutMs: ANSWER_MS, avoid: request.avoid })
       .catch((): TurnAnswer => ({ ok: false, reason: 'busy' }))
       .then((answer) => {
         book.busy = false;

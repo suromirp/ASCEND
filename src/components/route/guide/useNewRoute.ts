@@ -10,7 +10,7 @@ import { onLine } from '../../../engine/route/turns/otherWays';
 import { pointAt } from '../../../engine/route/turns/terrain';
 import { brouterTurns } from '../../../integrations/brouter';
 import type { GuidedState } from '../../../integrations/routeCues';
-import { gateFor, noWaysHere, phoneCovers } from '../../../integrations/phoneRoutes';
+import { noWaysHere, phoneCovers } from '../../../integrations/phoneRoutes';
 
 const ANSWER_MS = 8_000;
 // Nearer than this you are beside your route, and the arrow to it says enough.
@@ -80,9 +80,9 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     const b = book.current;
     const vias = [at.me, target];
     // The phone itself may be asked as often as it takes.
-    const mayGoOnline = () => b.requests < MOST_REQUESTS && ++b.requests > 0;
+    const mayGoOnline = () => b.requests < MOST_REQUESTS;
     if (!phoneCovers(vias) && !mayGoOnline()) return undefined;
-    const answer = await gateFor(vias)(() => brouterTurns(vias, { quiet, timeoutMs: inMs ?? ANSWER_MS, mayGoOnline })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
+    const answer = await brouterTurns(vias, { quiet, timeoutMs: inMs ?? ANSWER_MS, mayGoOnline, goesOut: () => void b.requests++ }).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
     if (answer.ok || answer.reason === 'none') return answer;
     // Too short a time to answer is no fault of the service. A tap may ask during the wait: that makes it neither shorter nor longer.
     if ((inMs !== undefined && !answer.shut) || Date.now() < b.serviceFrom) return undefined;
