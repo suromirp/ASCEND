@@ -44,9 +44,9 @@ it('says each step of the training, also with a tone, and nothing in silence', (
 it('says a much longer new route in words, also with a tone, and nothing in silence', () => {
   const made = longerSounds(resolveCueChoice({ kind: 'tone' }), { on: { wav: 'on' }, around: { wav: 'back' } });
   expect(Object.entries(made).map(([key, s]) => [key, s?.wav, s?.sayAt])).toEqual([
-    ['longer', 'on', 'Je nieuwe route is {m} meter langer. Een kortere is niet gevonden.'],
-    ['aroundLonger', 'back', 'Keer om. Je nieuwe route is {m} meter langer, een kortere is niet gevonden.'],
-    ['aroundBack', 'back', 'Keer om. Over {m} meter ben je weer op je route, dat is het kortst.'],
+    ['longer', 'on', 'Je nieuwe route is {m} meter langer.'],
+    ['aroundLonger', 'back', 'Keer om. Je nieuwe route is {m} meter langer.'],
+    ['aroundBack', 'back', 'Keer om. Over {m} meter ben je weer op je route.'],
   ]);
   expect(longerSounds(resolveCueChoice({ kind: 'silent' }), {})).toEqual({});
 });

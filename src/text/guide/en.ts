@@ -104,9 +104,9 @@ export const en: GuideText = {
   newRouteLonger: (far) => `New route, ${far} longer`,
   newRouteShorter: (far) => `New route, ${far} shorter`,
   newRouteSaid: {
-    longer: { say: 'Your new route is a good deal longer.', sayAt: 'Your new route is {m} metres longer. No shorter one was found.' },
-    aroundLonger: { say: 'Turn around. Your new route is a good deal longer.', sayAt: 'Turn around. Your new route is {m} metres longer, no shorter one was found.' },
-    aroundBack: { say: 'Turn around and you are back on your route soon.', sayAt: 'Turn around. In {m} metres you are back on your route, that is the shortest way.' },
+    longer: { say: 'Your new route is a good deal longer.', sayAt: 'Your new route is {m} metres longer.' },
+    aroundLonger: { say: 'Turn around. Your new route is a good deal longer.', sayAt: 'Turn around. Your new route is {m} metres longer.' },
+    aroundBack: { say: 'Turn around and you are back on your route soon.', sayAt: 'Turn around. In {m} metres you are back on your route.' },
   },
   newRouteBusy: 'Finding a new route',
   newRouteFailed: "Another route isn't possible right now.",
