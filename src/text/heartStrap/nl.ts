@@ -11,7 +11,7 @@ export const nl = {
     watchHead: 'Je horloge',
     watchText: 'dat blijft je band gewoon lezen als het via ANT+ verbonden is.',
     keepHead: 'Bewaren',
-    keepText: 'je hartslag staat alleen op het scherm en wordt niet bewaard.',
+    keepText: 'je hartslag staat op je scherm. Alleen in de testmodus van een route blijft hij met de nieuwste Android-app twee weken bij je testloop op je telefoon.',
     planHead: 'Je planning',
     planText: 'verandert er niet door.',
   },

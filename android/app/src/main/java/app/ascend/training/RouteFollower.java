@@ -88,6 +88,10 @@ final class RouteFollower {
     private static final double PAST_M = 9;
     // Back on a piece far from where you went off: only crossing it is not running along it.
     private static final double ALONG_DEG = 60;
+    // Nearer than this before your place the end of a road there and back is one spot.
+    private static final double RUN_BACK_M = 60;
+    // A new route begins where you were, so standing on its first point says nothing: you have to run it.
+    private static final double BEGUN_M = 25;
 
     // The way you came, from places this far apart, says which way round you run the line; the direction of the phone does not.
     private static final double STEP_M = 10;
@@ -139,6 +143,8 @@ final class RouteFollower {
     private final double[] x;
     private final double[] y;
     private final double[] along;
+    /** The straight pieces of a new route to where you were: nobody runs them. By the point they end at. */
+    private final boolean[] jump;
     private final double lat0;
     private final double lon0;
     private final double kx;
@@ -198,8 +204,14 @@ final class RouteFollower {
     private double backHighM = Double.NaN;
     private double homeM = Double.NaN;
     private double againFromM;
+    /** Coming back onto the route skipped a long piece, so what lies before it may not be behind you. */
+    private boolean skipped;
+    /** Where the new route begins that you are not on yet; NaN otherwise. */
+    private double seamM = Double.NaN;
 
-    RouteFollower(double[] lat, double[] lon, List<Cue> cues, double leadSec) {
+    RouteFollower(double[] lat, double[] lon, List<Cue> cues, double leadSec) { this(lat, lon, cues, leadSec, new int[0]); }
+
+    RouteFollower(double[] lat, double[] lon, List<Cue> cues, double leadSec, int[] jumps) {
         if (lat.length < 2 || lat.length != lon.length) throw new IllegalArgumentException("line");
         lat0 = lat[0];
         lon0 = lon[0];
@@ -207,6 +219,8 @@ final class RouteFollower {
         x = new double[lat.length];
         y = new double[lat.length];
         along = new double[lat.length];
+        jump = new boolean[lat.length];
+        for (int i : jumps) if (i > 0 && i < jump.length) jump[i] = true;
         for (int i = 0; i < lat.length; i++) {
             x[i] = (lon[i] - lon0) * kx;
             y[i] = (lat[i] - lat0) * 111_195;
@@ -252,11 +266,13 @@ final class RouteFollower {
         off = before.off || offUnsaid;
         awaySinceMs = off ? lastFixMs : before.awaySinceMs;
         holdUntilMs = off ? 0 : before.holdUntilMs;
+        for (int i = 1; off && i < jump.length; i++) if (jump[i] && along[i - 1] >= sharedM - 5) seamM = along[i];
         came.addAll(before.came);
         calmX = before.calmX;
         calmY = before.calmY;
         firstM = before.firstM;
         againFromM = before.againFromM;
+        skipped = before.skipped;
         backwards = before.backwards;
         turned = before.turned;
         homeM = before.homeM;
@@ -408,6 +424,7 @@ final class RouteFollower {
         }
         if (back(px, py, heading, accuracyM)) {
             boolean said = isOff();
+            seamM = Double.NaN;
             off = false;
             offUnsaid = false;
             backwards = false;
@@ -435,13 +452,17 @@ final class RouteFollower {
     }
 
     private String first(double px, double py, double heading, double limit, long nowMs) {
-        double last = totalM() > 2 * NOT_THE_END_M ? totalM() - NOT_THE_END_M : totalM() / 2;
-        Match start = best(px, py, 0, Math.min(last, START_M), 0, 0.01, 30, heading, OTHER_WAY_DEG);
-        if (start.distance > limit) start = best(px, py, 0, last, 0, 0.01, 30, heading, OTHER_WAY_DEG);
-        if (start.distance <= limit) {
+        // Only a new route that is no more than the way to the start may be joined near its end: elsewhere that end is the start of your run.
+        double last = totalM() - seamM <= 2 * NOT_THE_END_M ? totalM() : totalM() > 2 * NOT_THE_END_M ? totalM() - NOT_THE_END_M : totalM() / 2;
+        double from = Double.isNaN(seamM) ? 0 : seamM;
+        last = Math.max(last, from);
+        Match start = best(px, py, from, Math.min(last, from + START_M), from, 0.01, 30, heading, OTHER_WAY_DEG);
+        if (start.distance > limit) start = best(px, py, from, last, from, 0.01, 30, heading, OTHER_WAY_DEG);
+        if (start.distance <= limit && !atSeam(start, heading)) {
             boolean said = off;
             matched = true;
             off = false;
+            seamM = Double.NaN;
             alongM = start.alongM;
             firstM = alongM;
             onRoute(nowMs);
@@ -477,6 +498,8 @@ final class RouteFollower {
 
     /** Whether the way you came is the line from its end to its begin, and not also a piece you run there and back. */
     private boolean runsBackwards(double spanM) {
+        // You came another way than the new route goes, which says nothing about the way you run it.
+        if (!Double.isNaN(seamM)) return false;
         // Almost home you do not have to turn round any more.
         if (alongM >= totalM() - END_SURE_M) return false;
         // Your place on the route went on with you: then it is the right way round.
@@ -655,25 +678,48 @@ final class RouteFollower {
         double close = Math.max(BACK_M, accuracyM);
         // The piece you ran backwards from the start is not the last part of your run.
         double reach = Double.isNaN(backLowM) ? reachM() : Math.min(reachM(), backLowM - STEP_M);
-        Match found = best(px, py, alongM - (off ? SKIP_M : 20), Math.min(reach, alongM + SKIP_M), alongM, 0.02, 30, heading, OTHER_WAY_DEG);
-        if (off && found.distance > close) found = best(px, py, 0, reach, alongM, 0.02, 30, heading, ALONG_DEG);
+        // What lies before a new route is behind you.
+        double from = Double.isNaN(seamM) ? 0 : seamM;
+        reach = Math.max(reach, from);
+        Match found = best(px, py, Math.max(from, alongM - (off ? SKIP_M : 20)), Math.min(reach, Math.max(from, alongM) + SKIP_M), alongM, 0.02, 30, heading, OTHER_WAY_DEG);
+        if (off && found.distance > close) found = best(px, py, from, reach, alongM, 0.02, 30, heading, ALONG_DEG);
         if (off && found.distance > close && reach < reachM() && backHighM + BACKWARDS_M < reachM()) found = best(px, py, backHighM + BACKWARDS_M, reachM(), alongM, 0.02, 30, heading, ALONG_DEG);
-        if (found.distance > close || comesTowards(found.alongM, heading)) {
+        if (found.distance > close || atSeam(found, heading) || comesTowards(found.alongM, heading) || runsBack(px, py, found.alongM, heading, close)) {
             backFixes = 0;
             return false;
         }
         backFixes = backFixes > 0 && Math.abs(found.alongM - backAtM) <= SAME_SPOT_M ? backFixes + 1 : 1;
         backAtM = found.alongM;
         if (backFixes < BACK_FIXES) return false;
+        // Turned round on the way out you stand on the way home, but what lies between is still yours to run.
+        if (matched && found.alongM > alongM + SKIP_M) skipped = true;
         alongM = found.alongM;
         return true;
+    }
+
+    /** On the first metres of a new route, or running against it: not on it yet. */
+    private boolean atSeam(Match found, double heading) {
+        if (Double.isNaN(seamM)) return false;
+        return found.alongM < seamM + Math.min(BEGUN_M, (totalM() - seamM) / 2) || comesTowards(found.alongM, heading);
+    }
+
+    /**
+     * On a road you take there and back, the way home already begun: turning round there is running back, and not the way
+     * out once more.
+     */
+    private boolean runsBack(double px, double py, double atM, double heading, double close) {
+        if (!off || skipped || Double.isNaN(heading) || atM >= alongM - RUN_BACK_M) return false;
+        for (int i = firstPiece(atM + RUN_BACK_M); i < x.length && along[i - 1] <= alongM; i++) {
+            if (!jump[i] && turnDeg(i, heading) > TOWARDS_DEG && best(px, py, along[i - 1], along[i], along[i], 0, 0, Double.NaN, OTHER_WAY_DEG).distance <= close) return true;
+        }
+        return false;
     }
 
     // At a corner one of the two pieces lies across your heading even when you run the loop the wrong way round.
     private boolean comesTowards(double atM, double heading) {
         if (Double.isNaN(heading)) return false;
         for (int i = 1; i < x.length; i++) {
-            if (along[i] > along[i - 1] && along[i] >= atM - CORNER_M && along[i - 1] <= atM + CORNER_M && turnDeg(i, heading) > TOWARDS_DEG) return true;
+            if (!jump[i] && along[i] > along[i - 1] && along[i] >= atM - CORNER_M && along[i - 1] <= atM + CORNER_M && turnDeg(i, heading) > TOWARDS_DEG) return true;
         }
         return false;
     }
@@ -737,7 +783,7 @@ final class RouteFollower {
         Match match = new Match();
         for (int i = firstPiece(from); i < x.length && along[i - 1] <= to; i++) {
             double length = along[i] - along[i - 1];
-            if (length <= 0) continue;
+            if (length <= 0 || jump[i]) continue;
             double dx = x[i] - x[i - 1];
             double dy = y[i] - y[i - 1];
             if (!Double.isNaN(heading)) {

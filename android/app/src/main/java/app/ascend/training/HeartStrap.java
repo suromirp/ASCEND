@@ -39,8 +39,8 @@ import java.util.Set;
 import java.util.UUID;
 
 // Reads the heart rate of a chest strap over Bluetooth, for as long as somebody wants it, and connects again by itself
-// after a drop. It works for every strap with the standard heart rate service. The heart rate stays in memory; only which
-// strap is yours is kept, on this phone. Everything here runs on the main thread, except bpmNow.
+// after a drop. It works for every strap with the standard heart rate service. The heart rate stays in memory, except in the
+// test mode of a guided run (HeartLog); which strap is yours is kept on this phone. Everything here runs on the main thread, except bpmNow.
 @SuppressLint("MissingPermission") // Every way in goes through guarded(), which checks first and catches a refusal.
 final class HeartStrap {
     static final class State {
@@ -328,6 +328,7 @@ final class HeartStrap {
             lastBpmMs = now;
         } else lastBpmMs = 0;
         show("on");
+        if (RouteCueService.isRunning()) HeartLog.heard(now, reading);
     }
 
     private void tick() {
@@ -404,6 +405,8 @@ final class HeartStrap {
         next.lost = phase.equals("searching") && had;
         state = next;
         if (listener != null) guarded(() -> listener.onState(next));
+        // After the finish the strap is let go, which is no drop-out.
+        if (RouteCueService.isRunning()) HeartLog.phase(SystemClock.elapsedRealtime(), phase);
     }
 
     // --- Finding a strap to choose -------------------------------------------------------------------------------------

@@ -180,3 +180,34 @@ it('off the route minus shows more than you saw, never less', () => {
   view.resize(-1);
   expect(eases.at(-1)!.zoom).toBeCloseTo(seen - 0.7, 5);
 });
+
+it('does not draw the straight piece of a new route that nobody runs', () => {
+  const { view, data } = setup();
+  view.camera('follow');
+  view.route(LINE.slice(), [{ fromM: 60, toM: 100 }]);
+  view.show({ alongM: 40, off: false, found: true });
+  const ahead = data[GUIDE_SOURCES.ahead].features.map((f) => f.geometry.coordinates);
+  expect(ahead).toHaveLength(2);
+  expect(ahead[0].at(-1)![1]).toBeCloseTo(52 + 60 * M, 7);
+  expect(ahead[1][0][1]).toBeCloseTo(52 + 100 * M, 7);
+  view.show({ alongM: 150, off: false, found: true });
+  expect(data[GUIDE_SOURCES.done].features).toHaveLength(2);
+  expect(data[GUIDE_SOURCES.ahead].features).toHaveLength(1);
+});
+
+it('lets the dot go with you when you are clearly beside the route, and back onto the line after', () => {
+  const { view, eases } = setup();
+  view.camera('follow');
+  const east = (m: number) => 5 + (m * M) / Math.cos((52 * Math.PI) / 180);
+  const run = (m: number, beside: number) => {
+    view.show({ alongM: m, me: { lat: 52 + m * M, lon: east(beside) }, accuracyM: 5, heading: 0, off: false, found: true });
+    return (eases.at(-1)!.center as number[])[0];
+  };
+  expect(run(20, 8)).toBeCloseTo(5, 6);
+  run(25, 28);
+  run(30, 28);
+  expect(run(35, 28)).toBeCloseTo(east(28), 6);
+  run(40, 3);
+  run(45, 3);
+  expect(run(50, 3)).toBeCloseTo(5, 6);
+});

@@ -36,6 +36,7 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
         ['route-voorstel', s.routeProposal !== false],
         ['loop-ondergrond', s.runGround !== false],
         ['route-grote-wegen', s.routeAvoidBigRoads !== false],
+        ['route-opnieuw', s.routeNewWay !== false],
         ['route-wind', s.routeWind !== false],
         ['plek-onthouden', s.rememberStartPlace !== false],
         ['route-bij-plek', s.routeAtPlace !== false],
@@ -101,6 +102,8 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
       return { checked: s.runGround !== false };
     case 'route-grote-wegen':
       return { checked: s.routeAvoidBigRoads !== false };
+    case 'route-opnieuw':
+      return { checked: s.routeNewWay !== false };
     case 'route-wind':
       return { checked: s.routeWind !== false };
     case 'route-donker':

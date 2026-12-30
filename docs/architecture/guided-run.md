@@ -12,6 +12,10 @@ the settings.
 
 - The file is in no backup, goes after two weeks, and leaves the phone only through the share sheet. The app never reads it.
 - A real log never comes into this repository, a test, a commit or a pull request: it shows where somebody lives.
+- With a paired chest strap every message of it stands in the same file (`heart`, one a second, 0 without a number, `loose`
+  without skin), and `strap …` when it comes, drops out or is searched again. A gap stays a gap. `zones` on top holds the lower
+  border of zone 1 to 5; a beat on a border counts in the zone below it, except on that of zone 1. `HeartLog.java` stands between the two: the strap never sees the
+  run or its lock. An app from before this leaves `heartLog` out of `check()`, and then the screen does not promise it.
 - The log never stops or delays a cue. When it fails the run goes on and the screen says so.
 - The file is closed some seconds after the finish, when the last sound is over: until then `open` is true and nobody shares it.
 - `stop()` sets the static `state` of `RouteCueService.java` to null on the main thread, without the lock. On the thread of the run
@@ -90,6 +94,36 @@ roundabout across the cut, and a planner that puts its points a little aside. Th
 Test choosing one past its crossing while you keep to the old way: you must hear "off". And test waking with a slow first place and with two
 underpasses on a phone that keeps its gps: a gps that comes back proves nothing.
 
+## A new route when you left yours
+
+Off your route, more than 35 m from it and with a sure place, `useNewRoute.ts` asks the route planner a way from where you are to a piece of
+your route further on, and the run goes on on that line by itself. `newRoute.ts#placesToJoin` picks that piece: near you, not behind you, and
+so that the run stays about as long as it was; the end of the route is the last way out. An answer that turns back halfway or comes onto
+your route the wrong way round is refused; one that begins behind you says "turn around" at once (`say` of `goOn`),
+judged by the way you run at that moment. Before you began, the end is never the way out: that would throw the run away. Only an app that reports `newRoute` gets this. For two minutes "Oude route" and "Naar start" stand under it. After "Oude route" nothing is asked until you are
+on it again. After an answer without a way it asks again in half a minute, after a new route in 25 seconds, each time twice as long until you are on a route, at most
+60 requests a run, and after the service shuts the app out only two minutes later, each time twice as late (a tap on Naar start still asks, and leaves that wait as it is). An answer counts only for the place it was asked from: 60 m further, or half a minute later,
+it is asked again. With two new routes in a row "Oude route" is still your own.
+The new line is the old one up to where you left it, then a straight piece to where you were, then the answer. Nobody runs that straight
+piece: it is a `jump` of the line, not drawn, and no place to come back to, also not for the phone (`jumps` of `goOn`). Each other line made from it must keep its jumps.
+You are on the new route only after 25 m of it (`atSeam`): standing on its first point says nothing, and "on" while you run on would mean straight on. Test an answer
+that begins at 90, 120 and 180 degrees, crossing a jump, and starting beside one.
+A way that makes the run more than 500 m longer (`isLong`), over a bridge far off for example, is not taken at once: within nine seconds turning back to where
+you left (`placeBack`) and a few other places are asked, and the one that changes your run least is taken. Turning round has to save 300 m. The way home and a cut of more than
+500 m never win from a long way round: home is only for when no other place has a way. The phone says in words with the metres that the route is long or why you
+turn round, with a tone chosen too (`longer`, `aroundLonger`, `aroundBack`; only an app that reports `saysLonger`).
+With the screen off the phone sends "off" to the page (`toldOff` in `RouteCuesPlugin.java`), so that a new route also comes in your pocket. On
+the emulator the page then got its answer in 25 seconds; on a real phone that is not proven.
+Your place goes out for this, once per request and never to anyone but the route planner; the setting `route-opnieuw` stops it, and so does "Ongeveer" as your start,
+because then the exact place never leaves the phone. Then the arrow shows
+the nearest piece you still have to run, not the place where you left.
+
+A route that runs over the same road out and back has two places for each spot. Turning round on it is not the way on: `RouteFollower.java#runsBack`
+needs 60 m backwards on the line before it says so, and coming back onto the way out is allowed only when you skipped a long piece.
+
+The dot stands on the line while you are on it. Three places in a row clearly beside it, or a little beside it while you run another way,
+and it stands on your own place (`ownPlace.ts`). The cues do not hear of this.
+
 A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
 
 ## Roundabouts
@@ -126,11 +160,27 @@ the zone you are in, the rim is the zone of the training. Every other moment it 
 without a pace to aim for a strap that dropped out keeps its place with an empty bar, so that the map does not jump.
 
 - The strap may never touch a cue, the gps or the start: the sheet of a running run asks for it, so never before the start, and
-  `RouteCueService.java` does not know it. An exception in the same app would stop the cues too, so `HeartStrap.java` lets none out.
+  `RouteCueService.java` only says which log is open (`HeartLog.java`). An exception in the same app would stop the cues too, so `HeartStrap.java` lets none out.
 - The sheet reads the strap and not the screen: a beat every second would draw the map again.
 - After three failed searches it searches calmly, because the same radio brings the cues to the earbuds.
 - An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
   repaired and the cues go on. How a watch takes it only a real run can show.
+
+## The steps of your training
+
+`src/engine/running/runSteps.ts` makes the steps from the same plan as the watch (`buildWorkoutPlan`, `carriedShortTest`); never a second list.
+The phone keeps their clock (`StepClock.java`), so they go on with the screen off. It begins with Start. Only an app that reports `steps` in `check()` gets them.
+
+- At each step you hear a word, with a tone chosen too, because a tone cannot say what to do; silence stays silence. The keys are `step0` and on, the last one for the end.
+- A turn goes first: the word never comes over a turn that just sounded, and waits for one that comes close (or for the voice of the phone to start), at most 15 seconds and a quarter of the step. After a clock that stood still only the step you are in is said.
+- "Nu beginnen" goes to the next step before its time; a second tap does not skip one. A distance (the test run) has no time and waits for that tap. After the last step the run goes on until you stop it.
+- The run ends where the route ends, also when the training is not over yet: then the last steps are not said.
+- The steps stand with the kept line, so that they come back with the map, and are fixed from Start on. A new route or another sound leaves the clock alone.
+- A step with a pace has the bar of your pace, also with a chest strap. An easy step, or a training in one piece, has one heart rate to steer on: the middle of the zone
+  (`zoneAim`), as a number and a mark on the bar. Without a strap or without zones it is the bar of the pace.
+- Warming up, recovering, walking and standing have no goal, as on the watch. Zone 3 is "stevig", never "snel".
+- The height is in the sheet you pull up, and on a short phone what comes next stands beside Stoppen when it is near. That sheet has then no legend, because the next turn stays in sight.
+- Nothing that appears may move Stoppen. Going on to the next step needs no code above the lock screen, as looking does; stopping and another route do.
 
 ## Height and slope
 

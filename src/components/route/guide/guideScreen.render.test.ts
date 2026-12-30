@@ -2,13 +2,15 @@
 import { act, createElement, StrictMode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cumulative } from '../../../engine/route/routeGeometry';
 import type { GuidedState } from '../../../integrations/routeCues';
+import type { RunStep } from '../../../engine/running/runSteps';
 
-const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), goOn: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
+const phone = vi.hoisted(() => ({ nextStep: vi.fn(), from: undefined as string | undefined, send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), goOn: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
 const strap = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, follow: vi.fn(), stop: vi.fn(), there: false }));
 const updateSettings = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../../../integrations/heartStrap', () => ({ heartStrap: () => (strap.there ? { follow: strap.follow } : null) }));
-vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: { heartRate: { lthr: 170, maxHr: 190 } }, sessionLogs: [], templates: [], updateSettings }) }));
+vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: { heartRate: { lthr: 170, maxHr: 190 }, routeStart: phone.from }, sessionLogs: [], templates: [], plannedSessions: [], updateSettings }) }));
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: {}, sessionLogs: [], templates: [], updateSettings }) }));
 vi.mock('../../../integrations/mapLibre', () => ({ hasWebGL2: () => false, loadMapLibre: vi.fn() }));
 vi.mock('../../../integrations/brouter', () => ({ brouterTurns: phone.turns }));
@@ -16,7 +18,7 @@ vi.mock('../../../integrations/overpass', () => ({ fetchRoundabouts: phone.rings
 vi.mock('../../../integrations/valhalla', () => ({ valhallaTurns: phone.traced, valhallaPaths: phone.paths }));
 // The gate itself, without the second between two requests.
 vi.mock('../../../integrations/routing', () => ({ isOffline: () => navigator.onLine === false, routeGate: async (job: () => unknown, skip?: () => unknown) => { const skipped = skip?.(); return skipped === undefined ? job() : skipped; } }));
-vi.mock('../../../integrations/cueSounds', () => ({ cueSounds: phone.sounds, cueAudio: async () => ({ wav: 'x' }) }));
+vi.mock('../../../integrations/cueSounds', () => ({ cueSounds: phone.sounds, cueAudio: async () => ({ wav: 'x' }), longerSounds: () => ({ longer: { say: 'langer' }, aroundLonger: { say: 'keer om, langer' } }), stepSounds: (_: unknown, steps: unknown[]) => Object.fromEntries([...steps, 0].map((_s, i) => [`step${i}`, { say: `stap ${i}` }])) }));
 vi.mock('../../../integrations/geolocation', () => ({ requestFineAppLocationPermission: async () => phone.place }));
 vi.mock('../../../integrations/notifications', () => ({ notificationPort: () => ({ requestNotifications: async () => 'granted' }) }));
 vi.mock('../../../integrations/routeCues', () => ({ routeCues: () => ({ ...phone, onState: (l: (s: unknown) => void) => { phone.send = l; return () => undefined; } }) }));
@@ -37,7 +39,7 @@ const text = () => document.body.textContent ?? '';
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === name || b.getAttribute('aria-label') === name);
 const tap = (name: string) => act(async () => button(name)!.click());
 const send = (s: GuidedState) => act(async () => phone.send(s));
-const render = (running?: object) => act(async () => root.render(createElement(StrictMode, null, createElement(GuideScreen, { loop, running: running as never, onClose }))));
+const render = (running?: object, kept?: RunStep[]) => act(async () => root.render(createElement(StrictMode, null, createElement(GuideScreen, { loop, running: running as never, kept, onClose }))));
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -335,6 +337,17 @@ it('keeps a run only in the test mode, says so while running, and shares it afte
   expect(phone.start).toHaveBeenCalledTimes(2);
 });
 
+it('promises to keep the heart rate only when the app can, and gives the zones along', async () => {
+  phone.check.mockResolvedValue({ ...NEW_APP, heartLog: true });
+  await render();
+  await tap('Testmodus');
+  expect(text()).toContain('de hartslag van je borstband');
+  await tap('Start');
+  const { zones } = phone.start.mock.calls[0][0].log as { zones?: number[] };
+  expect(zones).toHaveLength(5);
+  expect([...zones!].sort((x, y) => x - y)).toEqual(zones);
+});
+
 it('waits with sharing until the phone has closed the file', async () => {
   phone.check.mockResolvedValue(NEW_APP);
   await render({ points: loop, hints });
@@ -554,4 +567,203 @@ it('goes on on another line only when the phone does', async () => {
   expect(phone.goOn).toHaveBeenLastCalledWith({ points: way.line.points, cues: [], leadSec: 8, sameM: 400 });
   expect(run.line).toBe(way.line);
   expect(runningLine()).toMatchObject({ templateId: 'easy', points: way.line.points });
+});
+
+it('off the route a new one comes by itself, with your old route and the start one tap away', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true, newRoute: true });
+  phone.goOn.mockReset().mockResolvedValue(true);
+  await render();
+  expect(text()).toContain('naar de routeplanner als je van je route raakt');
+  await tap('Start');
+  await send({ phase: 'on', found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52 + 380 * M, lon: 5 });
+  phone.turns.mockClear();
+  phone.turns.mockImplementation(async ([from, to]: { lat: number; lon: number }[]) => ({ ok: true, line: { points: [from, { lat: to.lat - 60 * M, lon: from.lon }, { lat: to.lat - 60 * M, lon: to.lon }, to], hints: [] } }));
+  const off: GuidedState = { phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5, bearing: 0 };
+  await send(off);
+  expect(phone.turns).toHaveBeenCalledOnce();
+  expect(phone.goOn.mock.calls[0][0]).toMatchObject({ sameM: 380, jumps: [expect.any(Number)] });
+  expect(text()).toContain('Nieuwe route');
+  expect(phone.goOn.mock.calls[0][0].say).toBeUndefined();
+  expect(text()).toContain('Volg de lijn');
+  expect(button('Naar start')).toBeDefined();
+  // Another place while you turn onto it asks nothing more.
+  await send({ ...off, lat: 52 + 385 * M });
+  expect(phone.turns).toHaveBeenCalledOnce();
+  await tap('Oude route');
+  expect(phone.goOn.mock.calls[1][0]).toMatchObject({ sameM: 380, points: loop });
+  expect(button('Oude route')).toBeUndefined();
+  expect(text()).toContain('Van de route');
+});
+
+it('an app that cannot go on on another line sends no place and says only the way back', async () => {
+  // As the apps from before: they change to another way, but do not know when you are on a new route.
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true });
+  await render();
+  expect(text()).not.toContain('routeplanner');
+  await tap('Start');
+  phone.turns.mockClear();
+  await send({ phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5 });
+  expect(phone.turns).not.toHaveBeenCalled();
+  expect(text()).toContain('naar de lijn');
+});
+
+it('says turn round by the way you run when the new route comes, not when it was asked', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true, newRoute: true });
+  phone.goOn.mockReset().mockResolvedValue(true);
+  const off: GuidedState = { phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5 };
+  for (const [asked, now, say] of [[0, 180, 'around'], [180, 0, undefined]] as const) {
+    await render();
+    await tap('Start');
+    let answer: () => void = () => undefined;
+    phone.turns.mockImplementation(([from, to]: { lat: number; lon: number }[]) => new Promise((done) => { answer = () => done({ ok: true, line: { points: [from, { lat: to.lat - 60 * M, lon: from.lon }, { lat: to.lat - 60 * M, lon: to.lon }, to], hints: [] } }); }));
+    await send({ ...off, bearing: asked });
+    await send({ ...off, bearing: now });
+    await act(async () => answer());
+    expect(phone.goOn.mock.calls.at(-1)![0].say).toBe(say);
+    act(() => root.unmount());
+    root = createRoot(document.body.appendChild(document.createElement('div')));
+  }
+});
+
+it('with Ongeveer as the start your exact place stays on the phone, also off the route', async () => {
+  phone.from = 'approx';
+  try {
+    phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true, newRoute: true });
+    await render();
+    expect(text()).not.toContain('routeplanner');
+    await tap('Start');
+    phone.turns.mockClear();
+    await send({ phase: 'off', found: false, alongM: 0, lat: 52 - 600 * M, lon: 5, accuracyM: 5 });
+    expect(phone.turns).not.toHaveBeenCalled();
+  } finally {
+    phone.from = undefined;
+  }
+});
+
+it('says before the start how often the route goes back the way it came', async () => {
+  const { keepFoundTurns } = await import('../../../storage/route/foundTurns');
+  keepFoundTurns(loop, { points: loop, hints: [{ at: 10, kind: 'around', angle: 180 }] });
+  await render();
+  expect(text()).toContain('Op deze route keer je één keer om.');
+});
+
+const STEPS: RunStep[] = [
+  { part: 'warmup', seconds: 600, zone: 1, free: true },
+  { part: 'test', seconds: 240, zone: 3, pace: { fast: 343, slow: 357 }, free: true },
+  { part: 'stand', seconds: 60, zone: 1, free: true },
+  { part: 'easy', seconds: 1200, zone: 2 },
+];
+const ON: GuidedState = { phase: 'on', found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52, lon: 5, speedMps: 2.857 };
+
+it('gives the phone the clock of the steps with a word for each, and says what you do, how long still and what comes next', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  await render(undefined, STEPS);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0]).toMatchObject({ steps: [600, 240, 60, 1200], sounds: { step0: { say: 'stap 0' }, step4: { say: 'stap 4' } } });
+  expect(runningLine()?.steps).toEqual(STEPS);
+  await send({ ...ON, step: 1, stepLeftSec: 155, stepSec: 85 });
+  expect(text()).toContain('Test: gelijk tempo2:35');
+  expect(document.querySelector('[aria-label="stap 2 van 4, 2:35"]')).not.toBeNull();
+  expect(text()).toContain('5:45 tot 5:55');
+  expect(text()).toContain('Straks Rechtop stilstaan1:00');
+  await tap('Nu beginnen');
+  expect(phone.nextStep).toHaveBeenCalledWith(1);
+  await send({ ...ON, step: 3, stepLeftSec: 1050, stepSec: 150 });
+  expect(text()).toContain('Rustig lopen17:30');
+  expect(text()).toContain('Daarna ben je klaar');
+  await send({ ...ON, step: 4 });
+  expect(text()).toContain('Je training zit erop');
+  expect(button('Klaar')).toBeUndefined();
+  expect(button('Stoppen')).toBeDefined();
+});
+
+it('an app that keeps no clock gets no steps and shows none', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true });
+  await render(undefined, STEPS);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].steps).toBeUndefined();
+  expect(phone.start.mock.calls[0][0].sounds).toEqual(ALL);
+  await send(ON);
+  expect(text()).not.toContain('Straks');
+});
+
+it('one heart rate to steer on with a strap, in an easy piece and not in the test', async () => {
+  strap.there = true;
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  await render(undefined, STEPS);
+  await tap('Start');
+  await send({ ...ON, step: 3, stepLeftSec: 1050 });
+  expect(text()).not.toContain('Mik op');
+  await act(async () => strap.send({ phase: 'on', bpm: 148 }));
+  expect(text()).toMatch(/Hartslag148Mik op1\d\d/);
+  expect(text()).toContain('Tempo nu5:50/km');
+  await send({ ...ON, step: 1, stepLeftSec: 100 });
+  expect(text()).not.toContain('Mik op');
+  expect(text()).toContain('148');
+  // A training in one piece has the same heart rate, also without steps.
+  await act(async () => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await render(undefined, [STEPS[3]]);
+  await tap('Start');
+  await send(ON);
+  await act(async () => strap.send({ phase: 'on', bpm: 148 }));
+  expect(text()).toContain('Mik op');
+  expect(text()).not.toContain('Straks');
+});
+
+it('another sound keeps the words of the steps, and silence is silence there too', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  phone.change.mockReset().mockResolvedValue(undefined);
+  await render(undefined, STEPS);
+  await tap('Start');
+  await send({ ...ON, step: 1, stepLeftSec: 155 });
+  await tap('Geluid wisselen');
+  await tap('Stem');
+  expect(phone.change.mock.calls.at(-1)![0].sounds).toMatchObject({ step1: { say: 'stap 1' }, step4: { say: 'stap 4' } });
+  await tap('Geluid wisselen');
+  await tap('Stil');
+  expect(phone.change.mock.calls.at(-1)![0].sounds).toEqual({});
+});
+
+it('a distance ends with your tap, so that button stays beside a new route', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  await render(undefined, [STEPS[0], { part: 'race', zone: 4, free: true }, { ...STEPS[3], part: 'cooldown' }]);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].steps).toEqual([600, 0, 1200]);
+  await send({ ...ON, step: 1, stepSec: 90 });
+  expect(text()).toContain('Testloop1:30');
+  await tap('Klaar');
+  expect(phone.nextStep).toHaveBeenLastCalledWith(1);
+});
+
+it('says aloud that the new route is a long way round, and only in an app that keeps that apart from the turns', async () => {
+  const { useGuidedRun } = await import('./useGuidedRun');
+  const choice = { kind: 'tone', tone: 'marimba', vibrate: true, moment: 'normal' } as const;
+  // Leaves the line at 400 m and begins there, going back south.
+  const back = [...loop.slice(0, 9), ...[0, 1, 2, 3].map((i) => ({ lat: 52 + (400 - i * 20) * M, lon: 5.001 }))];
+  const way = { line: { points: back, hints: [], jumps: [{ fromM: 400, toM: cumulative(back)[9] }] }, sameM: 400, longM: 1234 };
+  for (const [saysLonger, bearing, said] of [[true, 180, 'longer'], [true, 0, 'aroundLonger'], [false, 0, 'around'], [false, 180, undefined]] as const) {
+    phone.check.mockResolvedValue({ ...FULL_APP, saysLonger });
+    phone.goOn.mockReset().mockResolvedValue(true);
+    phone.start.mockClear();
+    let run!: ReturnType<typeof useGuidedRun>;
+    const Probe = () => {
+      const now = useGuidedRun(loop, undefined, true, 'easy');
+      useEffect(() => {
+        run = now;
+      });
+      return null;
+    };
+    await act(async () => root.render(createElement(Probe, { key: `${saysLonger}${bearing}` })));
+    await act(async () => run.start(choice, false, undefined));
+    expect('longer' in phone.start.mock.calls[0][0].sounds).toBe(saysLonger);
+    await send({ ...HERE, bearing });
+    await act(async () => void (await run.goOn(way, choice)));
+    expect(phone.goOn.mock.calls[0][0].say).toBe(said);
+    expect(phone.goOn.mock.calls[0][0].sayM).toBe(saysLonger ? 1250 : undefined);
+    if (bearing !== 0) continue;
+    // Turning back says how far your route is, also when that is a long way.
+    await act(async () => void (await run.goOn({ ...way, sameM: 400, backM: 210 }, choice)));
+    expect(phone.goOn.mock.calls[1][0]).toMatchObject(saysLonger ? { say: 'aroundBack', sayM: 200 } : { say: 'around' });
+  }
 });
