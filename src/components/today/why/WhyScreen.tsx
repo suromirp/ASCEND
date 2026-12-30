@@ -70,7 +70,7 @@ export function WhyScreen({ why, start, onClose }: { why: WhyOfTraining; start?:
       >
         <StatusStrip />
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pb-8 pt-3" style={{ color: 'var(--color-ink)' }}>
+          <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-3" style={{ color: 'var(--color-ink)', paddingBottom: 'calc(var(--edge-bottom) + 32px)' }}>
             <div className="-ml-3 flex items-start">
               <button type="button" onClick={back} aria-label={page === 'why' ? text.close : text.back} className="flex h-11 w-11 shrink-0 items-center justify-center">
                 <Icon name="terug" size={22} />

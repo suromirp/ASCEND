@@ -105,7 +105,7 @@ import { Facts } from '../../route/start/RouteBlock';
 import { useWithoutRoute } from './useWithoutRoute';
 import { HowSheet, WithoutRouteGround } from './WithoutRoute';
 import { IndoorGround, MapGround, PlainGround, WeatherChips } from './BriefingGround';
-import { EffortCard, FiguresRow, PanelCard, StopTile, TileGrid } from './PanelParts';
+import { EffortCard, FiguresRow, NoBar, PanelCard, StopTile, TileGrid } from './PanelParts';
 import { RouteNotes } from './RouteNotes';
 import { StartTile } from './StartTile';
 import { IndoorHow, IndoorNumbers } from './IndoorProgramme';
@@ -548,6 +548,7 @@ export function TrainingBriefing({
             </div>
           </div>
         )}
+        {!footer && <NoBar panel={!!ground} />}
       </div>
 
       {sheet === 'menu' && (
