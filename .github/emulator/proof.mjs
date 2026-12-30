@@ -66,37 +66,33 @@ const json = () => rows().map((l) => { try { return JSON.parse(l); } catch { ret
 const routes = () => json().filter((r) => r.line);
 const heard = (n) => json().slice(n).filter((r) => r.cue || r.heard || r.event).map((r) => `${Math.round(r.ms / 1000)}s ${r.cue ?? r.heard ?? r.event}`);
 const display = () => /Display Power: state=(\w+)/.exec(sh('dumpsys power | grep "Display Power"'))?.[1] ?? /mScreenState=(\w+)/.exec(sh('dumpsys display | grep mScreenState='))?.[1];
-const start = async () => { geo(START); await sleep(1500); const out = await p.evaluate(async (line) => { try { const o = await window.Capacitor.nativePromise('RouteCues', 'start', { line: line.points.map((a) => [a.lat, a.lon]), cues: [], sounds: {}, vibrate: true, leadSec: 8, language: 'nl-NL', log: { proof: 'new route' }, texts: { channel: 'Proef', stop: 'Stoppen', waiting: 'Wacht', testMode: 'Test', distance: '{m} m', distanceKm: '{km} km', left: '{km} km', back: '{time}', saver: 'Spaarstand', labels: { left: 'Links', right: 'Rechts' } }, signs: {} }); localStorage.setItem('ascend.guidedRun', JSON.stringify(line)); location.reload(); return JSON.stringify(o ?? {}); } catch (e) { return 'refused ' + e.message; } }, LINE).catch((e) => e.message.slice(0, 80)); log('start', out); await sleep(9000); await attach().catch((e) => log('attach', e.message.slice(0, 100))); await sleep(4000); };
+const SEC = [20, 25, 0, 40];
+const PARTS = [['warmup', 1], ['test', 3], ['race', 3], ['easy', 2]];
+const start = async () => { geo(START); await sleep(1500); const out = await p.evaluate(async ({ line, sec, parts }) => { try { const say = Object.fromEntries([0, 1, 2, 3, 4].map((i) => ['step' + i, { say: 'Stap ' + i }])); const c = await window.Capacitor.nativePromise('RouteCues', 'check', {}); await window.Capacitor.nativePromise('RouteCues', 'start', { line: line.points.map((a) => [a.lat, a.lon]), cues: [], sounds: say, steps: sec, vibrate: true, leadSec: 8, language: 'nl-NL', log: { proof: 'steps' }, texts: { channel: 'Proef', stop: 'Stoppen', waiting: 'Wacht', testMode: 'Test', distance: '{m} m', distanceKm: '{km} km', left: '{km} km', back: '{time}', saver: 'Spaarstand', labels: { left: 'Links', right: 'Rechts' } }, signs: {} }); localStorage.setItem('ascend.guidedRun', JSON.stringify({ ...line, steps: parts.map(([part, zone], i) => ({ part, zone, ...(sec[i] ? { seconds: sec[i] } : {}) })) })); location.reload(); return JSON.stringify(c); } catch (e) { return 'refused ' + e.message; } }, { line: LINE, sec: SEC, parts: PARTS }).catch((e) => e.message.slice(0, 80)); log('start', out); };
+const steps = () => json().filter((r) => /^step/.test(r.heard ?? r.event ?? '')).map((r) => `${(r.ms / 1000).toFixed(1)}s ${r.heard ? 'heard ' + r.heard + ' ' + r.how : r.event}`);
+const status = () => p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'status', {})).catch((e) => ({ error: e.message }));
 try {
   for (const r of ['COARSE', 'FINE']) sh(`pm grant ${PKG} android.permission.ACCESS_${r}_LOCATION`);
   sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh('settings put system screen_off_timeout 1800000');
   sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(9000); await attach(); await sleep(3000);
-  await start(); check('the run goes', running(), (await text()).slice(0, 200)); png('n1-start');
-  await run(LINE.points, 0, 880); log('screen', (await text()).slice(0, 200)); png('n2-on');
-  await lockOn(); sh('settings put global stay_on_while_plugged_in 0'); sh('input keyevent KEYCODE_SLEEP'); await sleep(3000);
+  await start(); await sleep(1500);
+  sh('settings put global stay_on_while_plugged_in 0'); await lockOn(); sh('input keyevent KEYCODE_SLEEP'); await sleep(1000);
   check('the screen is off', awake() !== 'Awake', `${awake()} ${display()}`);
-  // Off the route: straight away from it, and on in that direction.
-  const a = onto(LINE.points, 880); const k = Math.cos(a.lat * R); const b = { lat: a.lat + 60 / 111195, lon: a.lon + 90 / 111195 / k };
-  let n = json().length; await run([a, b], 0, far(a, b));
-  let made; for (let i = 0; i < 70 && !(made = routes()[1]); i++) await step({ lat: b.lat + ((i % 4) * 1.5) / 111195, lon: b.lon });
-  check('a new route with the screen off, from the network', !!made, `${heard(n).join(' ; ')} ${awake()} ${display()}`);
-  if (!made) {
-    const u = `https://brouter.de/brouter?lonlats=${b.lon.toFixed(6)},${b.lat.toFixed(6)}|${(b.lon + 0.002).toFixed(6)},${(b.lat + 0.002).toFixed(6)}&profile=trekking&alternativeidx=0&format=geojson`;
-    log('page', await p.evaluate(async (url) => { const t = Date.now(); const s = await Promise.race([fetch(url).then((r) => r.status, (e) => e.message), new Promise((r) => setTimeout(() => r('nothing in 15 s'), 15000))]); return JSON.stringify({ hidden: document.visibilityState, online: navigator.onLine, s, ms: Date.now() - t, lone: localStorage.length }); }, u).catch((e) => e.message.slice(0, 200)));
-    log('text', (await text()).slice(0, 300));
-    sh('input keyevent KEYCODE_WAKEUP'); log('woken');
-    for (let i = 0; i < 70 && !routes()[1]; i++) await step({ lat: b.lat + ((i % 4) * 1.5) / 111195, lon: b.lon });
-    log('awake new route', String(!!routes()[1]), (await text()).slice(0, 300)); png('n4-woken');
-  }
-  check('still off', awake() !== 'Awake', `${awake()} ${display()}`);
-  if (made) {
-    const pts = made.line.map(([lat, lon]) => ({ lat, lon })); const i = made.jumps?.[0]; log('from', made.sameM, 'jump', String(i), 'cues', made.cues.length, 'points', pts.length);
-    n = json().length; const ahead = pts.slice(i); await run(ahead, 0, 450);
-    const later = heard(n); check('the phone follows it, screen off', later.some((l) => / on$/.test(l)) && !later.some((l) => / off$/.test(l)), later.join(' ; '));
-    check('with cues of the new route', later.some((l) => /left|right|around|round/i.test(l)), later.join(' ; '));
-    check('only one new route asked', routes().length === 2, String(routes().length));
-    sh('input keyevent KEYCODE_WAKEUP'); await sleep(3000); png('n3-lock'); log('screen', (await text()).slice(0, 300));
-  }
+  await run(LINE.points, 0, 180);
+  log('steps', steps().join(' ; '));
+  const at = (k) => json().find((r) => r.heard === k)?.ms / 1000;
+  check('step 1 on time with the screen off', Math.abs(at('step1') - 20) < 3, String(at('step1')));
+  check('step 2 on time with the screen off', Math.abs(at('step2') - 45) < 3, String(at('step2')));
+  check('a step without a time waits', at('step3') === undefined || Number.isNaN(at('step3')));
+  check('still off', awake() !== 'Awake', awake());
+  sh('input keyevent KEYCODE_WAKEUP'); await sleep(2500); await attach().catch((e) => log('attach', e.message.slice(0, 100))); await sleep(2500);
+  const s = await status(); log('status', JSON.stringify({ step: s.step, left: s.stepLeftSec, gone: s.stepSec }));
+  check('the screen knows the step', s.step === 2 && s.stepLeftSec === undefined); png('n1-step'); log('screen', (await text()).slice(-400));
+  await click('Nu beginnen', 1500); let u = await status(); check('a tap goes on above the lock', u.step === 3, JSON.stringify(u.step)); png('n2-tapped');
+  sh('input keyevent KEYCODE_SLEEP'); await run(LINE.points, 180, 320); log('steps', steps().join(' ; '));
+  check('the last step and the end are said', at('step3') > 0 && Math.abs(at('step4') - at('step3') - 40) < 4, `${at('step3')} ${at('step4')}`);
+  check('the run goes on after it', running()); 
+  sh('input keyevent KEYCODE_WAKEUP'); await sleep(2500); u = await status(); check('over', u.step === 4, JSON.stringify(u.step)); png('n3-over');
   fs.writeFileSync(`${OUT}/run-log.txt`, rows().join('\n') + '\n');
   await p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'stop', {})); await lockOff();
 } catch (e) { check('the walk came to its end', false, e.message.slice(0, 400)); png('x-error'); }
