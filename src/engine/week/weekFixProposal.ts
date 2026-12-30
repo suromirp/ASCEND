@@ -35,7 +35,7 @@ const TASK_ROLES: readonly TemplateRole[] = ['long', 'key', 'hard_run', 'hard_lo
 // the week when this one goes. `templateId` is the training it becomes, for HARD-DAYS the easy run.
 interface Change { id: string; from: string; to?: string; removed?: boolean; minutes?: number; keeps?: string; templateId?: string }
 
-const gapOf = (longs: { first: string; last: string }) => daysBetween(longs.first, longs.last);
+const gapOf = ({ longs }: Finding) => (longs ? daysBetween(longs.first, longs.last) : 0);
 
 // A name like "GR5 duurloop" keeps its capitals, and only an ordinary first word goes lower case.
 const lower = (s: string) => (s.charAt(1) && s.charAt(1) !== s.charAt(1).toLowerCase() ? s : `${s.charAt(0).toLowerCase()}${s.slice(1)}`);
@@ -116,7 +116,7 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
     // A length that goes may not count any more.
     const after = withFixedMinutesOf(rows, () => validateWeeks({ ...base, sessions: rows }, weeks));
     // Two long trainings that were close already may not come closer.
-    const closer = (f: Finding) => !!f.longs && before.some((b) => b.longs && findingKey(b) === findingKey(f) && gapOf(f.longs!) < gapOf(b.longs));
+    const closer = (f: Finding) => before.some((b) => findingKey(b) === findingKey(f) && gapOf(f) < gapOf(b));
     return !after.some((f) => findingKey(f) === concern.key) && after.length < before.length && after.every((f) => beforeKeys.has(findingKey(f)) && !closer(f));
   };
 
