@@ -17,6 +17,11 @@ const Pin = ({ at }: { at: number }) => (
   <svg width="18" height="14" viewBox="0 0 18 14" className="guide-pin absolute -top-3 z-[2] -translate-x-1/2" style={{ left: `${Math.max(3, Math.min(97, at * 100))}%` }}><path d="M2 1.5h14L9 12.500z" fill="var(--color-ink)" stroke="var(--color-bg)" strokeWidth="2" strokeLinejoin="round" paintOrder="stroke" /></svg>
 );
 
+/** With large letters there is no room beside the mark: then they fall on a second line, which is cut off, and the mark stays. */
+const ZoneEdges = ({ from, to }: { from: number | undefined; to: number | undefined }) => (
+  <span className="flex h-6 flex-wrap overflow-hidden px-0.5 text-xs leading-6 tabular-nums"><span className="h-6 w-px" /><span className="flex grow justify-between gap-[9px]"><span>{from}</span><span>{to}</span></span></span>
+);
+
 /** Five parts of one width: the one you are in is lit, the one of your training has the rim. */
 function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: number | undefined; /** The one heart rate to steer on, as a share of the bar. */ markAt: number | undefined; unsure: boolean; away: boolean }) {
   return (
@@ -25,7 +30,7 @@ function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: num
         const here = zone === bar.zone && !unsure;
         const asked = zone === asks;
         return (
-          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <span className="flex justify-between px-[3px] text-xs leading-6 tabular-nums"><span>{bar.parts[zone - 1].from}</span><span>{bar.parts[zone]?.from}</span></span> : zone}</span>
+          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <ZoneEdges from={bar.parts[zone - 1].from} to={bar.parts[zone]?.from} /> : zone}</span>
         );
       })}
       {markAt !== undefined && <span className="absolute inset-y-0 z-[2] w-[3px] -translate-x-1/2" style={{ left: `${markAt * 100}%`, background: 'var(--color-ink)', boxShadow: '0 0 0 1.5px var(--color-bg)' }} />}

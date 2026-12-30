@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../../models/route';
 import type { TurnHint, TurnLine } from '../../../models/turnCue';
 import { cumulative, metersBetween } from '../routeGeometry';
-import { beginsBehind, jumpEnds, newRoute, pastJump, pieceAhead, placesToJoin, type LeftAt } from './newRoute';
+import { backM, beginsBehind, better, jumpEnds, newRoute, pastJump, pieceAhead, placeBack, placesToJoin, type LeftAt } from './newRoute';
 import { pointAt } from './terrain';
 import { turnCues } from './turnCues';
 
@@ -66,6 +66,32 @@ describe('placesToJoin', () => {
   });
   it('near the end only home is left', () => {
     expect(placesToJoin(line, { me: at(100, 60), heading: 180, alongM: 3930, found: true })).toEqual([total(line)]);
+  });
+});
+
+describe('better', () => {
+  const of = (extraM: number) => ({ line, sameM: 0, extraM, wayM: 0 });
+  const best = (a: number, b: number) => better(of(a), of(b)).extraM;
+  it('is the least change, and never a large cut in place of a long way round', () => {
+    expect(best(900, 600)).toBe(600);
+    expect(best(900, -400)).toBe(-400);
+    expect(best(900, -2000)).toBe(900);
+    expect(better(undefined, of(-2000)).extraM).toBe(-2000);
+  });
+  it('turns you round only when that is clearly shorter', () => {
+    // From where you missed the turn, back to it.
+    const back = path([1150, 0], [1000, 0], [1000, 120]);
+    const placeM = placeBack(line, missed)!;
+    expect(placeM).toBeCloseTo(1120, 0);
+    const round = newRoute(line, missed, placeM, { points: back, hints: [] })!;
+    expect(backM(line, missed, round, placeM)).toBeCloseTo(150, 0);
+    expect(round.extraM).toBeCloseTo(150, 0);
+    expect(better(of(400), round, 90).extraM).toBe(400);
+    expect(better(of(500), round, 90)).toBe(round);
+    // You already turned.
+    expect(better(of(400), round, 270)).toBe(round);
+    expect(placeBack(line, { ...missed, found: false })).toBeUndefined();
+    expect(placeBack(line, { ...missed, alongM: 3950 })).toBeUndefined();
   });
 });
 

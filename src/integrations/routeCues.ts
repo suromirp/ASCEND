@@ -17,7 +17,9 @@ export interface CueAudio {
   pan?: number;
 }
 
-export type CueSounds = Partial<Record<CueSound | `step${number}`, CueAudio>>;
+/** Said with the metres when you go on on a new route: a much longer one, one that turns you round too, or turning back. */
+type LongerSound = 'longer' | 'aroundLonger' | 'aroundBack';
+export type CueSounds = Partial<Record<CueSound | LongerSound | `step${number}`, CueAudio>>;
 
 /** What is needed before a run can start. */
 interface RouteCuesCheck {
@@ -41,6 +43,8 @@ interface RouteCuesCheck {
   newRoute?: boolean;
   /** It keeps the clock of the steps of your training, and says each one. */
   steps?: boolean;
+  /** Words that are no turn do not change when a turn sounds. */
+  saysLonger?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -92,7 +96,7 @@ export interface GuidedState {
   /** The phone is locked and shows the run above its lock screen. */
   locked?: boolean;
   /** The last cue that sounded, and how long ago. */
-  heardKey?: CueSound;
+  heardKey?: CueSound | LongerSound;
   heardSec?: number;
   /** The phone saves power. */
   saver?: boolean;
@@ -111,7 +115,7 @@ interface RouteCuesPlugin {
   check(): Promise<RouteCuesCheck>;
   start(options: Omit<GuidedRun, 'points'> & { line: [number, number][] }): Promise<void>;
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
-  goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number; jumps?: number[]; say?: CueSound }): Promise<void>;
+  goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number; jumps?: number[]; say?: CueSound | LongerSound; sayM?: number }): Promise<void>;
   nextStep(options: { from: number }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
@@ -132,7 +136,7 @@ export interface RouteCues {
   /** Another sound while you run. Empty sounds without vibration are silence. */
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
   /** The run goes on on this line, the same as the one before up to `sameM`. False when the phone stays on the old one. `jumps` are the points that end a straight piece nobody runs, `say` is heard at once; an older app reads neither. */
-  goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number; jumps?: number[]; say?: CueSound }): Promise<boolean>;
+  goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number; jumps?: number[]; say?: CueSound | LongerSound; sayM?: number }): Promise<boolean>;
   /** On to the step after `from`, before its time. False when you were already further. */
   nextStep(from: number): Promise<boolean>;
   stop(): Promise<void>;

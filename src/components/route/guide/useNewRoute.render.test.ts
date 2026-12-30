@@ -223,3 +223,76 @@ it('is calm only until you should have turned onto the new route', async () => {
   expect(seen.turning).toBe(false);
   expect(seen.taken).toBeDefined();
 });
+
+// As the planner, but over a far point first, so that the way is about `m` metres longer.
+const over = (m: number): typeof planner => async ([from, to]) => {
+  const { line: straight } = await planner([from, to]);
+  return { ok: true, line: { points: [from, { lat: from.lat - (m / 2) * M, lon: from.lon }, ...straight.points], hints: [] } };
+};
+
+it('a long way round is compared with places further on, and the one that adds least is taken without a word', async () => {
+  net.turns.mockImplementationOnce(over(2000)).mockImplementationOnce(over(1500));
+  await show();
+  expect(net.turns).toHaveBeenCalledTimes(3);
+  const places = net.turns.mock.calls.map(([[, to]]) => JSON.stringify(to));
+  expect(new Set(places).size).toBe(3);
+  expect(take).toHaveBeenCalledTimes(1);
+  expect(take.mock.calls[0][0].longM).toBeUndefined();
+  expect(seen.taken!.extraM).toBeLessThan(500);
+});
+
+it('when every way is long it takes the least long one and says so; the short way home does not win from your training', async () => {
+  let n = 0;
+  net.turns.mockImplementation((points: { lat: number; lon: number }[]) => (Math.abs(points[1].lat - 54) < 1e-9 && Math.abs(points[1].lon - 4) < 1e-9 ? planner(points) : over([3000, 1200, 2500, 2800][n++] ?? 2800)(points)));
+  const long = { points: path([0, 0], [6000, 0], [6000, 6000], [0, 6000], [0, 0]), hints: [] } as TurnLine;
+  await show(at(1080, -600), { line: long });
+  expect(net.turns.mock.calls.length).toBeGreaterThan(3);
+  expect(net.turns.mock.calls.length).toBeLessThanOrEqual(5);
+  expect(take.mock.calls[0][0].longM).toBeGreaterThan(500);
+  expect(seen.taken!.extraM).toBeGreaterThan(500);
+  expect(seen.taken!.extraM).toBeLessThan(1500);
+});
+
+it('comparing stops in time, and at a refusal, with the best so far', async () => {
+  net.turns.mockImplementation(async (points: { lat: number; lon: number }[]) => {
+    vi.setSystemTime(Date.now() + 5_000);
+    return over(2000)(points);
+  });
+  await show();
+  expect(net.turns).toHaveBeenCalledTimes(2);
+  expect(net.turns.mock.calls[1][1].timeoutMs).toBeLessThan(5_000);
+  expect(take).toHaveBeenCalledTimes(1);
+  take.mockClear();
+  net.turns.mockReset().mockImplementationOnce(over(2000)).mockResolvedValue({ ok: false, reason: 'busy', shut: true });
+  vi.setSystemTime(Date.now() + 400_000);
+  await show({ ...at(1300, 0) });
+  expect(net.turns).toHaveBeenCalledTimes(2);
+  expect(take.mock.calls[0][0].longM).toBeGreaterThan(500);
+});
+
+it('the way home and a large cut never win from a long way round, and home stays the way out when nothing else answers', async () => {
+  const home = (to: { lat: number; lon: number }) => Math.abs(to.lat - 54) < 1e-9 && Math.abs(to.lon - 4) < 1e-9;
+  // Three km still to go; home is some 1.9 km shorter.
+  net.turns.mockImplementation((points: { lat: number; lon: number }[]) => (home(points[1]) ? planner(points) : over(1800)(points)));
+  await show();
+  expect(net.turns.mock.calls.some(([[, to]]) => home(to))).toBe(false);
+  expect(take.mock.calls[0][0].longM).toBeGreaterThan(500);
+  take.mockClear();
+  net.turns.mockReset().mockImplementation(async (points: { lat: number; lon: number }[]) => (home(points[1]) ? planner(points) : { ok: false, reason: 'none' }));
+  vi.setSystemTime(Date.now() + 400_000);
+  await show({ ...at(1300, 0) });
+  expect(take.mock.calls[0][0].extraM).toBeLessThan(-1000);
+});
+
+it('turns back when every way on is a long one, and says how far that is', async () => {
+  // Missed the turn at 1000 m and ran 200 m on. Only the way back is short.
+  net.turns.mockImplementation(async (points: { lat: number; lon: number }[]) => {
+    const back = points[1].lat < 54 + 200 * M && points[1].lon > 4 + 900 * LON;
+    return back ? { ok: true, line: { points: [points[0], at(1000, 0), points[1]], hints: [] } } : over(3000)(points);
+  });
+  await show(at(1200, 0));
+  const route = take.mock.calls[0][0];
+  expect(route.backM).toBeGreaterThan(190);
+  expect(route.backM).toBeLessThan(210);
+  expect(route.longM).toBeUndefined();
+});

@@ -10,7 +10,7 @@ import { beginsBehind, jumpEnds } from '../../../engine/route/turns/newRoute';
 import type { OtherWay } from '../../../engine/route/turns/otherWays';
 import { turnCues, withoutRounds } from '../../../engine/route/turns/turnCues';
 import type { RunStep } from '../../../engine/running/runSteps';
-import { cueSounds, stepSounds } from '../../../integrations/cueSounds';
+import { cueSounds, longerSounds, stepSounds } from '../../../integrations/cueSounds';
 import { requestFineAppLocationPermission } from '../../../integrations/geolocation';
 import { notificationPort } from '../../../integrations/notifications';
 import { isOffline } from '../../../integrations/routing';
@@ -42,7 +42,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   const [state, setState] = useState<GuidedState>({ phase: 'waiting' });
   const [earbuds, setEarbuds] = useState(true);
   // What the installed app can do; an older one leaves both out.
-  const [can, setCan] = useState<{ testMode: boolean; heartLog: boolean; spokenMetres: boolean; changeSound: boolean; otherWay: boolean; newRoute: boolean; roundabouts: boolean; steps: boolean }>();
+  const [can, setCan] = useState<{ testMode: boolean; heartLog: boolean; spokenMetres: boolean; changeSound: boolean; otherWay: boolean; newRoute: boolean; roundabouts: boolean; steps: boolean; saysLonger: boolean }>();
   const [saver, setSaver] = useState(false);
   // The phone kept this run, so there is something to share afterwards.
   const [logged, setLogged] = useState(false);
@@ -87,7 +87,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         if (!alive.current) return;
         setEarbuds(c.earbuds);
         setSaver(c.saver === true);
-        setCan({ testMode: c.testMode === true, heartLog: c.heartLog === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true, otherWay: c.otherWay === true, newRoute: c.newRoute === true, roundabouts: c.roundabouts === true, steps: c.steps === true });
+        setCan({ testMode: c.testMode === true, heartLog: c.heartLog === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true, otherWay: c.otherWay === true, newRoute: c.newRoute === true, roundabouts: c.roundabouts === true, steps: c.steps === true, saysLonger: c.saysLonger === true });
       }, () => undefined);
     };
     look();
@@ -158,7 +158,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         phone.start({
           points: line.points,
           cues: phoneCan.roundabouts ? cues : withoutRounds(cues),
-          sounds: withSteps ? { ...sounds, ...stepSounds(choice, withSteps, sounds) } : sounds,
+          sounds: { ...sounds, ...(withSteps ? stepSounds(choice, withSteps, sounds) : {}), ...(phoneCan.saysLonger ? longerSounds(choice, sounds) : {}) },
           ...(withSteps ? { steps: withSteps.map((s) => s.seconds ?? 0) } : {}),
           vibrate: choice.vibrate,
           leadSec: LEAD_SEC[choice.moment],
@@ -183,12 +183,16 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   }, [line, cues, templateId, steps]);
 
   /** The run goes on on another line; the phone first, so that the map never shows what you do not hear. */
-  const goOn = useCallback(async (way: Pick<OtherWay, 'line' | 'sameM'>, choice: CueChoice): Promise<boolean> => {
+  const goOn = useCallback(async (way: Pick<OtherWay, 'line' | 'sameM'> & { longM?: number; backM?: number }, choice: CueChoice): Promise<boolean> => {
     const phone = routeCues();
     if (!phone || phone === 'missing') return false;
     const turns = turnCues(way.line);
     const jumps = jumpEnds(way.line);
-    const asked = phone.goOn({ points: way.line.points, cues: can?.roundabouts ? turns : withoutRounds(turns), leadSec: LEAD_SEC[choice.moment], sameM: way.sameM, ...(jumps.length > 0 ? { jumps } : {}), ...(beginsBehind(way.line, way.sameM, heading.current) ? { say: 'around' } : {}) });
+    const behind = beginsBehind(way.line, way.sameM, heading.current);
+    // With the phone in your pocket you do not see why it turns you round, or that it is a long way.
+    const why = !can?.saysLonger ? undefined : behind && way.backM !== undefined ? ({ say: 'aroundBack', sayM: way.backM } as const) : way.longM !== undefined ? ({ say: behind ? 'aroundLonger' : 'longer', sayM: way.longM } as const) : undefined;
+    const say = why ? { say: why.say, sayM: Math.round(why.sayM / 50) * 50 } : behind ? { say: 'around' as const } : {};
+    const asked = phone.goOn({ points: way.line.points, cues: can?.roundabouts ? turns : withoutRounds(turns), leadSec: LEAD_SEC[choice.moment], sameM: way.sameM, ...(jumps.length > 0 ? { jumps } : {}), ...say });
     // Also when the answer comes after the limit: the map shows what the phone runs.
     const follow = asked.then((taken) => {
       if (!taken) return false;

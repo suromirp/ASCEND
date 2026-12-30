@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { resolveCueChoice } from '../engine/route/turns/cueChoice';
-import { cueAudio, cueSounds, wavOf } from './cueSounds';
+import { cueAudio, cueSounds, longerSounds, stepSounds, wavOf } from './cueSounds';
 
 const fetchImpl = (async () => new Response(new Uint8Array(4))) as typeof fetch;
 const decode = async () => ({ numberOfChannels: 1, length: 2, getChannelData: () => new Float32Array([0, 2]) });
@@ -25,4 +25,28 @@ it('gives a tone, a word in the ear of that side with the tone behind it, or not
 
 it('a missing file has no wav, so that the start can refuse it', async () => {
   expect(await cueAudio(resolveCueChoice(undefined), 'left', { fetchImpl: async () => new Response('', { status: 404 }), decode })).toEqual({});
+});
+
+it('says each step of the training, also with a tone, and nothing in silence', () => {
+  const steps = [{ part: 'warmup', seconds: 600, zone: 1 }, { part: 'test', seconds: 240, zone: 3, pace: { fast: 372, slow: 388 } }, { part: 'work', seconds: 90, zone: 4 }, { part: 'race', zone: 4 }] as const;
+  const made = stepSounds(resolveCueChoice({ kind: 'tone' }), steps, { on: { wav: 'x' } });
+  expect(Object.values(made).map((s) => s?.say)).toEqual([
+    'Loop rustig in, 10 minuten',
+    'Nu de test. Loop gelijk, 4 minuten, op 6 minuten 20 per kilometer',
+    'Loop nu snel, 1 minuut 30 seconden',
+    'Nu je testloop. Tik als je klaar bent',
+    'Je training zit erop',
+  ]);
+  expect(made.step0?.wav).toBe('x');
+  expect(stepSounds(resolveCueChoice({ kind: 'silent' }), steps, {})).toEqual({});
+});
+
+it('says a much longer new route in words, also with a tone, and nothing in silence', () => {
+  const made = longerSounds(resolveCueChoice({ kind: 'tone' }), { on: { wav: 'on' }, around: { wav: 'back' } });
+  expect(Object.entries(made).map(([key, s]) => [key, s?.wav, s?.sayAt])).toEqual([
+    ['longer', 'on', 'Je nieuwe route is {m} meter langer.'],
+    ['aroundLonger', 'back', 'Keer om. Je nieuwe route is {m} meter langer.'],
+    ['aroundBack', 'back', 'Keer om. Over {m} meter ben je weer op je route.'],
+  ]);
+  expect(longerSounds(resolveCueChoice({ kind: 'silent' }), {})).toEqual({});
 });
