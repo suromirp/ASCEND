@@ -25,10 +25,10 @@ function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: num
         const here = zone === bar.zone && !unsure;
         const asked = zone === asks;
         return (
-          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <span className="flex justify-between px-1.5 text-xs leading-6 tabular-nums"><span>{bar.parts[zone - 1].from}</span><span>{bar.parts[zone]?.from}</span></span> : zone}</span>
+          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <span className="flex justify-between px-[3px] text-xs leading-6 tabular-nums"><span>{bar.parts[zone - 1].from}</span><span>{bar.parts[zone]?.from}</span></span> : zone}</span>
         );
       })}
-      {markAt !== undefined && <span className="absolute inset-y-0 z-[2] w-1 -translate-x-1/2" style={{ left: `${markAt * 100}%`, background: 'var(--color-ink)', boxShadow: '0 0 0 1.5px var(--color-bg)' }} />}
+      {markAt !== undefined && <span className="absolute inset-y-0 z-[2] w-[3px] -translate-x-1/2" style={{ left: `${markAt * 100}%`, background: 'var(--color-ink)', boxShadow: '0 0 0 1.5px var(--color-bg)' }} />}
       {!away && <Pin at={bar.evenAt} />}
     </div>
   );

@@ -162,6 +162,20 @@ without a pace to aim for a strap that dropped out keeps its place with an empty
 - An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
   repaired and the cues go on. How a watch takes it only a real run can show.
 
+## The steps of your training
+
+`src/engine/running/runSteps.ts` makes the steps from the same plan as the watch (`buildWorkoutPlan`, `carriedShortTest`); never a second list.
+The phone keeps their clock (`StepClock.java`), so they go on with the screen off. It begins with Start. Only an app that reports `steps` in `check()` gets them.
+
+- At each step you hear a word, with a tone chosen too, because a tone cannot say what to do; silence stays silence. The keys are `step0` and on, the last one for the end.
+- A turn goes first: the word waits while a turn sounds or comes close, at most 15 seconds. After a clock that stood still only the step you are in is said.
+- "Nu beginnen" goes to the next step before its time; a second tap does not skip one. A distance (the test run) has no time and waits for that tap. After the last step the run goes on until you stop it.
+- The steps stand with the kept line, so that they come back with the map. A new route or another sound leaves the clock alone.
+- A step with a pace has the bar of your pace, also with a chest strap. An easy step, or a training in one piece, has one heart rate to steer on: the middle of the zone
+  (`zoneAim`), as a number and a mark on the bar. Without a strap or without zones it is the bar of the pace.
+- Warming up, recovering, walking and standing have no goal, as on the watch.
+- The height is in the sheet you pull up, and on a short phone what comes next shows only when it is near.
+
 ## Height and slope
 
 `src/engine/route/turns/terrain.ts` makes everything from the heights of the line itself; nothing is fetched. Beside the graph stand
