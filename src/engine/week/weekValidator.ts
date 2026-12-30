@@ -491,16 +491,19 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
     const logOf = new Map(input.logs.flatMap((l) => (l.plannedSessionId ? [[l.plannedSessionId, l] as const] : [])));
     const rowIds = new Set(input.sessions.map((s) => s.id));
     const isLong = (s: PlannedSession) => idHasRole(s.templateId, 'long', byId) && !s.plannedMinutes && !leave.inTrek(s);
-    const wasFull = (l: SessionLog) => l.variant === 'full' && l.durationMinutes > (byId.get(l.templateId)?.durationVariants.short ?? 0);
+    const wasFull = (l: SessionLog) => l.variant !== 'short' && l.variant !== 'minimum' && l.durationMinutes > (byId.get(l.templateId)?.durationVariants.short ?? 0);
     const longs = [
       ...all.filter(isLong).flatMap((s) => { const l = logOf.get(s.id); return !l ? [{ id: s.id, date: s.scheduledDate, done: false }] : wasFull(l) ? [{ id: s.id, date: l.completedDate, done: true }] : []; }),
-      ...input.logs.filter((l) => (!l.plannedSessionId || !rowIds.has(l.plannedSessionId)) && idHasRole(l.templateId, 'long', byId) && wasFull(l)).map((l) => ({ id: looseLogId(l.id), date: l.completedDate, done: true })),
+      ...input.logs.filter((l) => (!l.plannedSessionId || !rowIds.has(l.plannedSessionId)) && idHasRole(l.templateId, 'long', byId) && wasFull(l) && leave.days.get(l.completedDate)?.kind !== 'trek').map((l) => ({ id: looseLogId(l.id), date: l.completedDate, done: true })),
     ];
+    // The same run twice in the log, linked and as a loose import, is one long run.
+    const doneDays = new Set<string>();
+    const once = longs.filter((l) => !l.done || (!doneDays.has(l.date) && !!doneDays.add(l.date)));
     const seen = new Set<string>();
     for (const s of active) {
       if (!isLong(s) || s.scheduledDate > until) continue;
       const own = { id: s.id, date: s.scheduledDate, done: false };
-      for (const o of longs) {
+      for (const o of once) {
         // Two in one week that both still come are ONE-LONG.
         if (o.id === s.id || Math.abs(daysBetween(o.date, own.date)) >= LONG_APART_DAYS || (!o.done && mondayOfWeek(o.date) === mondayOfWeek(own.date))) continue;
         const [first, last] = o.date < own.date ? [o, own] : [own, o];

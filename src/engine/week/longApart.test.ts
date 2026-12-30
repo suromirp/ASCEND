@@ -29,7 +29,7 @@ describe('LONG-APART: two long runs across the border of the week', () => {
   it('names two long runs up to three days apart, and four days is fine', () => {
     expect(apart(input(pair('2027-04-13')))[0]).toMatchObject({
       headline: 'Twee lange trainingen staan dicht op elkaar.',
-      fact: 'Lange duurloop staat op zondag 11 en op dinsdag 13, 2 dagen later. Liefst zitten er vier dagen tussen.',
+      fact: 'Lange duurloop staat op zondag 11 en op dinsdag 13, 2 dagen later. Liefst is dat minstens vier dagen later.',
     });
     expect(apart(input(pair('2027-04-14')))).toHaveLength(1);
     expect(apart(input(pair('2027-04-15')))).toEqual([]);
@@ -48,6 +48,12 @@ describe('LONG-APART: two long runs across the border of the week', () => {
     expect(apart(input(pair('2027-04-14'), { ...monday, logs: [log('2027-04-11', { durationMinutes: 30 })] }))).toEqual([]);
     const loose = apart(input([row('l2', 'tpl_long_run', '2027-04-13')], { ...monday, logs: [log('2027-04-11', { plannedSessionId: undefined })] }));
     expect(loose[0].fact).toContain('Lange duurloop staat op zondag 11 en op dinsdag 13');
+  });
+
+  it('counts an import from a watch, and the same run twice in the log once', () => {
+    const watch = log('2027-04-11', { variant: 'custom' });
+    const copy = log('2027-04-11', { id: 'copy', variant: 'custom', plannedSessionId: undefined });
+    for (const logs of [[watch], [copy], [watch, copy], [copy, watch]]) expect(apart(input(pair('2027-04-13'), { today: '2027-04-12', logs }))).toHaveLength(1);
   });
 
   it('counts a long run of last week that was done in this one', () => {
@@ -122,11 +128,11 @@ describe('a test two days after the long run, in a full week', () => {
 
   it('keeps the long run away from one that was logged without a planned row', () => {
     const rows = plan().filter((s) => s.id !== 'before').map((s) => (s.id === 'long' || s.id === 'test' ? s : { ...s, lock }));
-    const loose = input(rows, { today: '2027-04-12', logs: [log('2027-04-11', { plannedSessionId: undefined })] });
+    const loose = input(rows, { today: '2027-04-12', logs: [log('2027-04-11', { variant: 'custom', plannedSessionId: undefined })] });
     const concern = weekConcerns(loose, MON).find((c) => c.rule === 'TEST-REST')!;
     const fix = planWeekFix(loose, concern, MON);
     const changes = fix ? [fix.proposal!, ...(fix.options ?? []).map((o) => o.proposal)].flatMap((p) => p.changes) : [];
-    expect(changes.filter((c) => c.plannedSessionId === 'long' && c.toDate! < '2027-04-15')).toEqual([]);
+    expect(changes.filter((c) => c.plannedSessionId === 'long' && (c.toDate ?? '') < '2027-04-15')).toEqual([]);
   });
 
   it('never offers the trade that puts two long runs in three days, also when nothing else fits', () => {

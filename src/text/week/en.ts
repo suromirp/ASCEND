@@ -61,7 +61,7 @@ export const en: WeekText = {
   longApart: {
     reason: 'enough days between your long trainings',
     headline: 'Two long trainings are close together.',
-    fact: (first, from, last, to, days) => `${first === last ? `${first} is on ${from} and on ${to}` : `${first} is on ${from} and ${last} on ${to}`}, ${days === 1 ? 'the day after' : `${days} days later`}. Four days between them is better.`,
+    fact: (first, from, last, to, days) => `${first === last ? `${first} is on ${from} and on ${to}` : `${first} is on ${from} and ${last} on ${to}`}, ${days === 1 ? 'the day after' : `${days} days later`}. At least four days later is better.`,
     title: 'More days between your long trainings',
     why: 'Spread over your weeks, every long training leaves you time to recover. How many days are best was not studied, so four days is a choice of ASCEND.',
     note: 'little rest between',

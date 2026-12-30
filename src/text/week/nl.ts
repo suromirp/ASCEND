@@ -66,7 +66,7 @@ export const nl = {
   longApart: {
     reason: 'genoeg dagen tussen je lange trainingen',
     headline: 'Twee lange trainingen staan dicht op elkaar.',
-    fact: (first: string, from: string, last: string, to: string, days: number) => `${first === last ? `${first} staat op ${from} en op ${to}` : `${first} staat op ${from} en ${last} op ${to}`}, ${days === 1 ? 'de dag erna' : `${days} dagen later`}. Liefst zitten er vier dagen tussen.`,
+    fact: (first: string, from: string, last: string, to: string, days: number) => `${first === last ? `${first} staat op ${from} en op ${to}` : `${first} staat op ${from} en ${last} op ${to}`}, ${days === 1 ? 'de dag erna' : `${days} dagen later`}. Liefst is dat minstens vier dagen later.`,
     title: 'Meer dagen tussen je lange trainingen',
     why: 'Verspreid over je weken houd je na elke lange training tijd om te herstellen. Hoeveel dagen het beste zijn, is niet onderzocht, dus vier dagen is een keuze van ASCEND.',
     note: 'weinig rust ertussen',
