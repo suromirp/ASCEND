@@ -5,9 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GuidedState } from '../../../integrations/routeCues';
 import type { TurnLine } from '../../../models/turnCue';
 
-const net = vi.hoisted(() => ({ turns: vi.fn(), offline: false }));
+const net = vi.hoisted(() => ({ turns: vi.fn(), offline: false, phone: false }));
 vi.mock('../../../integrations/brouter', () => ({ brouterTurns: net.turns }));
-vi.mock('../../../integrations/routing', () => ({ isOffline: () => net.offline, routeGate: (job: () => unknown) => job() }));
+vi.mock('../../../integrations/phoneRoutes', () => ({ phoneCovers: () => net.phone, noWaysHere: () => net.offline && !net.phone }));
 const { useNewRoute } = await import('./useNewRoute');
 
 const M = 1 / 111_195;
@@ -38,6 +38,7 @@ const show = (state: Partial<GuidedState> = {}, options: { can?: boolean; wanted
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ now: 1_000_000 });
+  net.phone = false;
   net.offline = false;
   net.turns.mockReset().mockImplementation(planner);
   take.mockReset().mockResolvedValue(true);
@@ -77,6 +78,13 @@ it('asks nothing on the route, beside it, with the setting off, in an older app,
   net.offline = false;
   await show();
   expect(net.turns).toHaveBeenCalledTimes(1);
+});
+
+it('asks without a network when the phone itself knows the ways here', async () => {
+  net.offline = true;
+  net.phone = true;
+  await show();
+  expect(net.turns).toHaveBeenCalled();
 });
 
 it('leaves a busy service alone for a while, and one that shut us out longer each time', async () => {

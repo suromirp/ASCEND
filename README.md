@@ -31,6 +31,7 @@ stronger body, or a multi-day trek through the Alps with a pack on your back.
 - **History stays history.** A log is what really happened. Changing the plan never rewrites it.
 - **Your data stays with you.** No account and no ASCEND server. Everything is stored on your device and exports to readable JSON.
   Features such as weather, maps and routes do ask outside services, and those receive the location or route involved.
+  The Android app can keep the routes of the Netherlands and the map around a place on your phone, and then finds a route and its turns without internet.
 - **Honest numbers.** An estimate is called an estimate, and too little data is called too little data.
 
 ## Run it

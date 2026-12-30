@@ -23,6 +23,8 @@ import { RouteStartFooter } from './RouteStartFooter';
 import { BundleSheet } from './BundleSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
 import { ShownPointer } from '../ShownPointer';
+import { offlineText } from '../../../text/offline';
+import { OfflineSheet } from '../../offline/OfflineSheet';
 import { SummaryRow } from './SummaryRow';
 import { rowShown } from './rowShown';
 import { resolveMorningNotice } from '../../../engine/body/morningNotice';
@@ -97,6 +99,7 @@ export function TodayGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       <SettingsSection title="Weer">
         <SummaryRow id="weerplaats" title="Plaats" facts={facts} onClick={() => setSheet('weerplaats')} />
         <SummaryRow id="bundel-weer" title="Weer, routes en kleding" facts={facts} onClick={() => setSheet('bundel-weer')} />
+        <SummaryRow id="zonder-internet" title={offlineText.title} facts={facts} onClick={() => setSheet('zonder-internet')} />
       </SettingsSection>
 
       <SettingsSection title="Uiterlijk en geluid">
@@ -104,6 +107,7 @@ export function TodayGroup({ facts, reload, sheet, setSheet }: GroupProps) {
         <SummaryRow id="bundel-gevoel" title="Geluid en gevoel" facts={facts} onClick={() => setSheet('bundel-gevoel')} />
       </SettingsSection>
 
+      {sheet === 'zonder-internet' && <OfflineSheet onClose={close} />}
       {sheet === 'bundel-gevoel' && (
         <BundleSheet eyebrow="De app" title="Geluid en gevoel" line="Hoe de app beweegt, trilt en klinkt." onClose={close}>
           <SummaryRow id="beweging" title="Beweging" facts={facts} onClick={() => setInner('beweging')} />

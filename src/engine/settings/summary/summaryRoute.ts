@@ -1,5 +1,6 @@
 // What the rows of the weather and routes say.
 
+import { offlineText } from '../../../text/offline';
 import { choiceShort } from '../../../data/settingsChoices';
 import { resolveRouteStyle } from '../../route/routeTarget';
 import { resolveDriveFactor } from '../../route/placeAdvice';
@@ -25,6 +26,8 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
   const follows = isMyLocation(place) && o.weatherFollowsLocation;
 
   switch (rowId) {
+    case 'zonder-internet':
+      return { sub: offlineText.rowLine };
     case 'bundel-weer': {
       // A switch that is out of sight does not count in "x van y" (fixedSettings.ts).
       const switches: [string, boolean][] = [

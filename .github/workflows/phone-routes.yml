@@ -1,0 +1,82 @@
+name: Routes for the phone
+
+# Makes the routing data of the Netherlands that the Android app can keep, so it finds a route without internet
+# (docs/architecture/routes-on-the-phone.md). Monthly, because roads and paths change. Two jobs: `make` cuts the data and
+# asks it eight routes with the planner of the app itself, and may only read; `publish` puts it in the release `routes-nl`
+# and runs nothing from the repo. That release is never the latest one, because the app finds its updates there.
+
+on:
+  schedule:
+    - cron: '20 4 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-routes
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cut the squares out of the data of BRouter
+        run: node scripts/phone-routes/make-data.mjs "$RUNNER_TEMP/data"
+
+      - name: Ask it eight routes with the planner of the app
+        run: scripts/phone-routes/probe.sh "$RUNNER_TEMP/data"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routes-nl
+          path: ${{ runner.temp }}/data
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: make
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: routes-nl
+          path: data
+
+      # The list goes last: whoever reads it finds the files it names. The files of the two versions before stay, for a
+      # phone that is halfway.
+      - name: Put the data in its own release
+        run: |
+          MADE="$(jq -r .made data/index.json)"
+          if ! gh release view routes-nl > /dev/null 2>&1; then
+            gh release create routes-nl --prerelease --latest=false --title 'Routes of the Netherlands for the phone' --notes 'Routing data for the Android app, which fetches it by itself after you ask for it in the app. Nothing to install. Contains map data © OpenStreetMap contributors, under the Open Database License (ODbL), cut from the routing files of BRouter.'
+          fi
+          if gh release download routes-nl --pattern index.json --output now.json 2> /dev/null && cmp -s now.json data/index.json; then
+            echo "The data of $MADE is there already."
+            exit 0
+          fi
+          gh release upload routes-nl data/*-"$MADE".rd5 --clobber
+          gh release upload routes-nl data/index.json --clobber
+          gh release view routes-nl --json assets -q '.assets[].name' | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | sort -ru | tail -n +4 | while read -r OLD; do
+            gh release delete-asset routes-nl "E0_N50-$OLD.rd5" --yes
+            gh release delete-asset routes-nl "E5_N50-$OLD.rd5" --yes
+          done

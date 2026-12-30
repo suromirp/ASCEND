@@ -92,6 +92,19 @@ function matchOf(name: string, q: string): number {
   return name.includes(` ${q}`) ? 2 : 3;
 }
 
+// Further away, a town no longer says where you are.
+const HOME_NEAR_KM = 6;
+
+/** The town around a point, or the nearest one; none far from every town of the list. */
+export function homeAround(file: OpenHomesFile, at: { lat: number; lon: number }): string | undefined {
+  let best: { name: string; km: number } | undefined;
+  for (const [name, , lat, lon] of file.homes) {
+    const km = straightKm(at, { lat: lat / 100, lon: lon / 100 });
+    if (km <= HOME_NEAR_KM && (!best || km < best.km)) best = { name, km };
+  }
+  return best?.name;
+}
+
 /** Towns with the text at the start of their name first, then those with it further on; the large ones first. */
 export function findHomes(file: OpenHomesFile, text: string, max = 5): HomeLocation[] {
   const q = plain(text);

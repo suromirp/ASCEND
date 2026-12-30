@@ -22,12 +22,14 @@ Not in the index: `docs/app-map/` (the text map of the app, `npm run app-map`), 
 - [android-signing-key.md](../android-signing-key.md): The Android app is always signed with the same key, or a new version cannot install over the old one; this says how the workflow does that.
 - [architecture/guided-run.md](../architecture/guided-run.md): The guided run in full: what the test mode keeps and how a log runs again on a computer, when a cue sounds and when the voice says metres, roundabouts, power saving, the lock screen, and how turns are found.
 - [architecture/integrations-and-data.md](../architecture/integrations-and-data.md): How data from outside reaches ASCEND, what is stored and sent, the backup, routes and maps, and what the app learns from the watch.
+- [architecture/routes-on-the-phone.md](../architecture/routes-on-the-phone.md): Routes and a map without internet on Android: how the routing data is made and kept, when the phone is asked instead of the network, and the kept map around a place.
 
 ## Running and tests
 
 - Work brief: [work-briefs/running-and-tests.md](../work-briefs/running-and-tests.md)
 - [architecture/guided-run.md](../architecture/guided-run.md): The guided run in full: what the test mode keeps and how a log runs again on a computer, when a cue sounds and when the voice says metres, roundabouts, power saving, the lock screen, and how turns are found.
 - [architecture/reasons.md](../architecture/reasons.md): Why a training is what it is: the register of rules with their sources, the three marks and what a sentence may claim.
+- [architecture/routes-on-the-phone.md](../architecture/routes-on-the-phone.md): Routes and a map without internet on Android: how the routing data is made and kept, when the phone is asked instead of the network, and the kept map around a place.
 - [architecture/running-and-tests.md](../architecture/running-and-tests.md): How a run is read, how a test sets the paces, how climb is counted and how the route for a run is chosen.
 - [work-briefs/navigatie.md](../work-briefs/navigatie.md): Work brief: a guided run, with cues at a turn, the full map, the height graph and the Android part.
 

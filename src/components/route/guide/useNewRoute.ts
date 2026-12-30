@@ -10,7 +10,7 @@ import { onLine } from '../../../engine/route/turns/otherWays';
 import { pointAt } from '../../../engine/route/turns/terrain';
 import { brouterTurns } from '../../../integrations/brouter';
 import type { GuidedState } from '../../../integrations/routeCues';
-import { isOffline, routeGate } from '../../../integrations/routing';
+import { noWaysHere, phoneCovers } from '../../../integrations/phoneRoutes';
 
 const ANSWER_MS = 8_000;
 // Nearer than this you are beside your route, and the arrow to it says enough.
@@ -78,9 +78,11 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
   /** One question to the service. Undefined: ask no more now. */
   const ask = useCallback(async (at: LeftAt, target: RoutePoint, inMs: number | undefined): Promise<TurnAnswer | undefined> => {
     const b = book.current;
-    if (b.requests >= MOST_REQUESTS) return undefined;
-    b.requests += 1;
-    const answer = await routeGate(() => brouterTurns([at.me, target], { quiet, timeoutMs: inMs ?? ANSWER_MS })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
+    const vias = [at.me, target];
+    // The phone itself may be asked as often as it takes.
+    const mayGoOnline = () => b.requests < MOST_REQUESTS;
+    if (!phoneCovers(vias) && !mayGoOnline()) return undefined;
+    const answer = await brouterTurns(vias, { quiet, timeoutMs: inMs ?? ANSWER_MS, mayGoOnline, goesOut: () => void b.requests++ }).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
     if (answer.ok || answer.reason === 'none') return answer;
     // Too short a time to answer is no fault of the service. A tap may ask during the wait: that makes it neither shorter nor longer.
     if ((inMs !== undefined && !answer.shut) || Date.now() < b.serviceFrom) return undefined;
@@ -132,8 +134,8 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
       b.own = undefined;
       return;
     }
-    if (!can || !wanted || !line || state.phase !== 'off' || b.left || b.asking || Date.now() < Math.max(b.notBefore, b.serviceFrom) || b.requests >= MOST_REQUESTS || !at) return;
-    if (beside || isOffline()) return;
+    if (!can || !wanted || !line || state.phase !== 'off' || b.left || b.asking || Date.now() < Math.max(b.notBefore, b.serviceFrom) || !at) return;
+    if (beside || noWaysHere([at.me]) || (b.requests >= MOST_REQUESTS && !phoneCovers([at.me]))) return;
     b.asking = true;
     const askedMs = Date.now();
     void (async () => {

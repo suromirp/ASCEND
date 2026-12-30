@@ -4,7 +4,8 @@
 
 import type { AvoidArea, RouteAnswer, RouteFn, RoutePoint } from '../models/route';
 import type { TurnAnswer, TurnHint } from '../models/turnCue';
-import { ROUTE_TIMEOUT_MS, parseJson, refusal, requestText } from './routing';
+import { askPhone, reachesEnds } from './phoneRoutes';
+import { ROUTE_TIMEOUT_MS, isOffline, parseJson, refusal, requestText, routeGate, type Gate, type HttpAnswer } from './routing';
 
 const BROUTER_URL = 'https://brouter.de/brouter';
 /** The hiking profile, which prefers paths and unpaved ways to the road. */
@@ -149,17 +150,38 @@ export function unmappedWaypoint(text: string, count: number): number | undefine
   return Number(m[2]);
 }
 
+function readRoute(answer: HttpAnswer, asked: number): RouteAnswer {
+  if (answer.status !== 200) {
+    if (/not mapped/.test(answer.text)) return { ok: false, reason: 'unmapped', waypoint: unmappedWaypoint(answer.text, asked) };
+    return { ok: false, reason: 'error' };
+  }
+  const points = mapBrouter(parseJson(answer.text));
+  return points ? { ok: true, line: { source: 'brouter', points } } : { ok: false, reason: 'error' };
+}
+
 export function brouterRoute(options: { fetchImpl?: typeof fetch; timeoutMs?: number; quiet?: boolean } = {}): RouteFn {
   return async (waypoints, routeOptions): Promise<RouteAnswer> => {
     if (waypoints.length < 2) return { ok: false, reason: 'error' };
     const answer = await requestText(brouterUrl(waypoints, BROUTER_PROFILE, routeOptions?.avoid, options.quiet ?? true), options.timeoutMs ?? ROUTE_TIMEOUT_MS, options.fetchImpl ?? fetch, { headers: { Accept: 'application/json' } });
-    if (typeof answer === 'string') return { ok: false, reason: answer };
-    if (answer.status !== 200) {
-      if (/not mapped/.test(answer.text)) return { ok: false, reason: 'unmapped', waypoint: unmappedWaypoint(answer.text, waypoints.length) };
-      return { ok: false, reason: 'error' };
-    }
-    const points = mapBrouter(parseJson(answer.text));
-    return points ? { ok: true, line: { source: 'brouter', points } } : { ok: false, reason: 'error' };
+    return typeof answer === 'string' ? { ok: false, reason: answer } : readRoute(answer, waypoints.length);
+  };
+}
+
+const questionOf = (url: string) => url.slice(url.indexOf('?') + 1);
+
+/**
+ * The same route planner on the phone itself, asked before `online`: no waiting between two questions and nobody to
+ * spare. Without internet the reason of the phone holds, because that is the one you can do something about.
+ */
+export function phoneFirst(online: RouteFn, options: { quiet?: boolean; ask?: typeof askPhone } = {}): RouteFn {
+  return async (waypoints, routeOptions) => {
+    const answer = waypoints.length < 2 ? undefined : await (options.ask ?? askPhone)(questionOf(brouterUrl(waypoints, BROUTER_PROFILE, routeOptions?.avoid, options.quiet ?? true)), waypoints);
+    if (answer === undefined) return online(waypoints, routeOptions);
+    let own: RouteAnswer = answer === 'timeout' ? { ok: false, reason: 'timeout' } : readRoute(answer, waypoints.length);
+    if (own.ok && !reachesEnds(own.line.points, waypoints)) own = { ok: false, reason: 'error' };
+    if (own.ok || own.reason === 'unmapped') return own;
+    const other = await online(waypoints, routeOptions);
+    return !other.ok && other.reason === 'offline' ? own : other;
   };
 }
 
@@ -215,14 +237,33 @@ export function turnsUrl(vias: RoutePoint[], avoid: AvoidArea[] = [], quiet = tr
 // It stops a request of its own accord when it is crowded, and says so with a 400.
 const BROUTER_BUSY = /killed|watchdog|timeout|overload/i;
 
-/** Never throws. */
-export async function brouterTurns(vias: RoutePoint[], options: { fetchImpl?: typeof fetch; timeoutMs?: number; avoid?: AvoidArea[]; quiet?: boolean } = {}): Promise<TurnAnswer> {
-  if (vias.length < 2) return { ok: false, reason: 'none' };
-  const answer = await requestText(turnsUrl(vias, options.avoid, options.quiet), options.timeoutMs ?? ROUTE_TIMEOUT_MS, options.fetchImpl ?? fetch, { headers: { Accept: 'application/json' } });
-  if (typeof answer === 'string') return { ok: false, reason: answer === 'offline' ? 'offline' : 'busy' };
+function readTurns(answer: HttpAnswer): TurnAnswer {
   if (answer.status !== 200) return refusal(answer.status, BROUTER_BUSY.test(answer.text));
   const raw = parseJson(answer.text);
   const points = mapBrouter(raw);
   const hints = points && mapTurnHints(raw, points.length);
   return points && hints ? { ok: true, line: { points, hints } } : { ok: false, reason: 'none' };
+}
+
+/**
+ * The phone itself first, when it has the data of this place. Never throws. `mayGoOnline` is asked when the phone does not
+ * know the way: the question then goes out, through the one gate of the whole app. That happens only here, because a caller
+ * that already held the gate would wait for itself. `goesOut` is told just before it does.
+ */
+export async function brouterTurns(vias: RoutePoint[], options: { fetchImpl?: typeof fetch; timeoutMs?: number; avoid?: AvoidArea[]; quiet?: boolean; mayGoOnline?: () => boolean; goesOut?: () => void; gate?: Gate } = {}): Promise<TurnAnswer> {
+  if (vias.length < 2) return { ok: false, reason: 'none' };
+  const url = turnsUrl(vias, options.avoid, options.quiet);
+  const near = await askPhone(questionOf(url), vias);
+  const own = near && near !== 'timeout' ? readTurns(near) : undefined;
+  if (own?.ok && reachesEnds(own.line.points, vias)) return own;
+  // Without internet nothing goes out, so it takes no turn and counts for nothing.
+  const answer = isOffline() ? 'offline' : await (options.gate ?? routeGate)<Awaited<ReturnType<typeof requestText>> | 'left'>(() => {
+    options.goesOut?.();
+    return requestText(url, options.timeoutMs ?? ROUTE_TIMEOUT_MS, options.fetchImpl ?? fetch, { headers: { Accept: 'application/json' } });
+  }, () => (options.mayGoOnline?.() === false ? 'left' : undefined));
+  if (answer === 'left') return { ok: false, reason: 'none' };
+  // Without internet the answer of the phone holds: there is no way, or it needed too long.
+  if (answer === 'offline' && near) return own && !own.ok ? own : { ok: false, reason: near === 'timeout' ? 'busy' : 'none' };
+  if (typeof answer === 'string') return { ok: false, reason: answer === 'offline' ? 'offline' : 'busy' };
+  return readTurns(answer);
 }
