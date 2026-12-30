@@ -11,6 +11,8 @@ import { coreText } from '../../../text/core';
 import { addDays, daysBetween, formatDayMonthNL, mondayOfWeek } from '../../../utils/dates';
 import { workSetsOfLog } from '../../forge/muscles/muscleBudget';
 import { setsOf } from '../../forge/program/prescribedSets';
+import { forgeSlotsFor } from '../../forge/session/forgeSlots';
+import { leftOutHoldsFor, mergedGuestIds, topUpLapsedFor } from '../sessionMerge';
 import { blockEndDate, strengthAfterEnd } from '../../forge/program/strengthBlock';
 import { activeStrengthStrategy, blockWeeks } from '../../forge/program/strengthProgram';
 import { goalKindOf } from '../../goals/goalLabels';
@@ -46,6 +48,8 @@ export interface RoadInput extends Pick<CompletionInputs, 'logs' | 'templates' |
   log: SessionLog;
   program: Program | null | undefined;
   strategies: readonly StrengthProgramStrategy[];
+  /** What Forge gives per training: swaps, additions and what comes back. */
+  model?: Parameters<typeof forgeSlotsFor>[1];
 }
 
 // More bars than this are too thin to see. Past weeks give way first.
@@ -82,7 +86,14 @@ function measureOf(unit: RoadUnit, cycling: boolean, input: RoadInput): Measure 
     // A template without exercises asks as many sets as you did in it last time.
     const last = new Map<string, number>();
     for (const l of [...input.logs].sort((a, b) => a.completedAt.localeCompare(b.completedAt))) if (l.type === 'strength' && workSetsOfLog(l) > 0) last.set(l.templateId, workSetsOfLog(l));
-    return { ofLog: (l) => (l.type === 'strength' ? workSetsOfLog(l) : 0), ofPlan: (_, t) => (t.type === 'strength' ? setsOf(t.exercises ?? []) || (last.get(t.id) ?? 0) : 0) };
+    // The sets Forge gives that day, also what comes back or was merged in; a merged training itself counts no more.
+    const logged = new Set(input.logs.map((l) => l.plannedSessionId));
+    const merged = mergedGuestIds(input.plannedSessions, logged, input.today);
+    const templateOf = (id: string) => input.templates.find((t) => t.id === id);
+    const topUpLapsed = topUpLapsedFor(input.plannedSessions, logged, input.today);
+    const leftOutHolds = leftOutHoldsFor(input.plannedSessions, input.logs);
+    const given = (s: PlannedSession, t: SessionTemplate) => (merged.has(s.id) ? 0 : setsOf(forgeSlotsFor(t, input.model, s.scheduledDate, { row: s, templateOf, merged, topUpLapsed, leftOutHolds })) || (last.get(t.id) ?? 0));
+    return { ofLog: (l) => (l.type === 'strength' ? workSetsOfLog(l) : 0), ofPlan: (s, t) => (t.type === 'strength' ? given(s, t) : 0) };
   }
   if (unit === 'km') {
     const runs = input.logs.filter((l) => logSport(l) === 'running').sort((a, b) => b.completedAt.localeCompare(a.completedAt));
@@ -100,9 +111,10 @@ function measureOf(unit: RoadUnit, cycling: boolean, input: RoadInput): Measure 
 
 type Axis = NonNullable<DoneRoad['bars']>['axis'];
 
-function blockAxis(count: number): Axis {
+// `count` columns, of which the first `named` are a week of the block: a part week after them has no number.
+function blockAxis(count: number, named: number): Axis {
   const axis: Axis = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < Math.min(count, named); i++) {
     const place = i / count;
     if ((axis.length > 0 && place - axis[axis.length - 1].at < AXIS_ROOM * 1.6) || place > 1 - AXIS_ROOM) continue;
     axis.push({ at: place, text: text.road.blockWeek(i + 1) });
@@ -122,7 +134,7 @@ function monthAxis(weeks: readonly string[]): Axis {
   return all.map((a) => (a.at > 1 - MONTH_ROOM ? { ...a, end: true } : a));
 }
 
-function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: string, count: number, flag: string | undefined, blockWeek: boolean): DoneRoad['bars'] {
+function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: string, count: number, flag: string | undefined, block?: { end: string; weeks: number }): DoneRoad['bars'] {
   const { logs, plannedSessions, templates, today } = input;
   const byId = new Map(templates.map((t) => [t.id, t]));
   const logged = new Set(logs.map((l) => l.plannedSessionId));
@@ -131,7 +143,7 @@ function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: strin
   const rows = Array.from({ length: count }, (_, i) => ({ week: addDays(first, i * 7), done: 0, planned: 0, test: undefined as RoadBar['test'] }));
   for (const l of logs) {
     const row = rows[at(l.completedDate)];
-    if (!row) continue;
+    if (!row || (block && l.completedDate >= block.end)) continue;
     row.done += measure.ofLog(l);
     const t = byId.get(l.templateId);
     if (t && hasRole(t, 'test')) row.test = 'done';
@@ -140,7 +152,8 @@ function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: strin
     const row = rows[at(s.scheduledDate)];
     const t = byId.get(s.templateId);
     // What is behind you without a log did not happen.
-    if (!row || !t || s.status === 'skipped' || logged.has(s.id) || s.scheduledDate < today) continue;
+    // A training from the day the block ends is no part of it, also in the same calendar week.
+    if (!row || !t || s.status === 'skipped' || logged.has(s.id) || s.scheduledDate < today || (block && s.scheduledDate >= block.end)) continue;
     row.planned += measure.ofPlan(s, t);
     if (hasRole(t, 'test')) row.test ??= 'ahead';
   }
@@ -148,7 +161,7 @@ function barsOf(input: RoadInput, unit: RoadUnit, measure: Measure, first: strin
   if (!(top > 0)) return undefined;
   const list = rows.map((r) => ({ week: r.week, done: r.done / top, planned: r.planned / top, now: r.week === now, ...(r.test && unit === 'km' ? { test: r.test } : {}) }));
   const weeks = rows.map((r) => r.week);
-  const axis = blockWeek ? blockAxis(count) : monthAxis(weeks);
+  const axis = block ? blockAxis(count, block.weeks) : monthAxis(weeks);
   return { list, unit: text.road.unit[unit], hasTests: list.some((b) => b.test), axis, ...(flag ? { flag: { at: 1, text: flag } } : {}), label: text.road.label(count) };
 }
 
@@ -171,14 +184,15 @@ const leftOf = (weeks: number): DoneRoad['left'] => (weeks > 0 ? { value: text.r
 function blockRoad(input: RoadInput): DoneRoad | undefined {
   const strategy = input.log.type === 'strength' ? activeStrengthStrategy([...input.strategies]) : undefined;
   const end = strategy && blockEndDate(strategy);
-  if (!strategy || !end || !blockWeeks(strategy) || input.today > end || input.today < strategy.startDate) return undefined;
+  const named = strategy && blockWeeks(strategy);
+  if (!strategy || !end || !named || input.today > end || input.today < strategy.startDate) return undefined;
   // Calendar weeks: a block that starts on a Thursday touches one more than its own number. The end is the day after
   // the last one of the block, so an end on a Monday opens no week.
   const first = mondayOfWeek(strategy.startDate);
   const weeks = Math.max(Math.ceil(daysBetween(first, end) / 7), Math.floor(daysBetween(first, input.today) / 7) + 1);
   if (weeks > MAX_BARS) return undefined;
   const measure = measureOf('sets', false, input);
-  const bars = measure && barsOf(input, 'sets', measure, first, weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), true);
+  const bars = measure && barsOf(input, 'sets', measure, first, weeks, text.road.flag(text.road.blockReady, formatDayMonthNL(end)), { end, weeks: named });
   const { count, notes } = countOf(input, 'strength');
   const after = daysBetween(input.today, end) <= AFTER_BLOCK_DAYS ? strengthAfterEnd(strategy, input.plannedSessions, input.templates, input.today) : undefined;
   return { title: text.road.block, left: leftOf(weeksUntil(input.today, end)), ...(count ? { count } : {}), notes: [...notes, ...(after ? [strengthBlockText.goesOn[after]] : [])], ...(bars ? { bars } : {}) };
@@ -206,7 +220,7 @@ function goalRoad(input: RoadInput, goal: TrainingGoal): DoneRoad {
   const past = Math.min(known, PAST_WEEKS, Math.max(MIN_PAST_WEEKS, MAX_BARS - 1 - ahead));
   const count = Math.min(past + 1 + ahead, MAX_BARS);
   const reaches = count === past + 1 + ahead;
-  const bars = measure && barsOf(input, unit, measure, addDays(now, -7 * past), count, reaches ? text.road.flag(goal.name, formatDayMonthNL(date)) : undefined, false);
+  const bars = measure && barsOf(input, unit, measure, addDays(now, -7 * past), count, reaches ? text.road.flag(goal.name, formatDayMonthNL(date)) : undefined);
   return { title, left: leftOf(weeksUntil(today, date)), ...base, ...(bars ? { bars } : {}), notes };
 }
 

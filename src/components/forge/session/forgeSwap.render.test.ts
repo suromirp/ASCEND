@@ -23,7 +23,7 @@ vi.mock('./parts', async (orig) => ({ ...(await orig<typeof import('./parts')>()
 vi.mock('../exercises/ExerciseArtButton', () => ({ ExerciseArtButton: () => null }));
 vi.mock('../../core/motion', () => ({ useMotionMode: () => 'full' }));
 
-const { SwapSheet } = await import('./ForgeMenus');
+const { ExerciseMenuSheet, SwapSheet } = await import('./ForgeMenus');
 const strength = { ...resolveStrengthSettings(undefined), mountainMuscles: true };
 const ex = { slot: 's', exerciseId: 'standing-calf-raise', name: 'Standing Calf Raise', known: true, rows: [], restSec: 120, timed: false } as unknown as WorkoutExercise;
 const sheet = () => renderToStaticMarkup(createElement(SwapSheet, { ex, workout: [ex], strength, onPick: () => undefined, onClose: () => undefined }));
@@ -38,5 +38,21 @@ describe('Ruilen gets the leave along', () => {
     const html = sheet();
     expect(html).toContain('de laatste drie weken');
     expect(html).not.toContain('de laatste vier weken');
+  });
+});
+
+describe('Ruilen with a ticked set', () => {
+  const ticked = { ...ex, rows: [{ id: 'a', kind: 'work', done: true, target: {} }] } as unknown as WorkoutExercise;
+  const nothing = () => undefined;
+  const menu = (onAddInstead?: () => void) => renderToStaticMarkup(createElement(ExerciseMenuSheet, {
+    ex: ticked, workout: [ticked], effSlots: [], readOnly: false, preview: false, templateId: 't', settings: {} as never, strength,
+    onSwapBack: nothing, onPickSwap: nothing, onAddInstead, onSuperset: nothing, onStopSuperset: nothing, onNote: nothing, onArt: nothing, onFill: nothing,
+    onAddOn: nothing, onGear: nothing, onRemoveAdded: nothing, onRemoveLeftOut: nothing, onUndoStep: async () => undefined, onUndoBlockSwap: async () => undefined,
+    onAddSet: nothing, onTickAll: nothing, onRemoveLast: nothing, onRestSeconds: nothing, onStartRest: nothing, onClose: nothing,
+  }));
+
+  it('stays in the menu and says why', () => {
+    expect(menu(nothing)).toContain('Ruilen kan niet meer na een vinkje.');
+    expect(menu()).toContain('dus ruilen kan niet meer');
   });
 });
