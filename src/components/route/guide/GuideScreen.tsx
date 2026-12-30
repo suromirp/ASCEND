@@ -241,7 +241,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
                     onChange={choose}
                   />
                 ) : (
-                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} step={run.step} problem={run.problem} choice={choice} earbuds={run.earbuds} saver={run.saver} onSaver={() => void openSaver()} canTest={run.can?.testMode} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true)} onRetry={run.retry} onOpen={show} />
+                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} step={run.step} problem={run.problem} choice={choice} earbuds={run.earbuds} saver={run.saver} onSaver={() => void openSaver()} canTest={run.can?.testMode} heart={run.can?.heartLog === true} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true, settings.heartRate)} onRetry={run.retry} onOpen={show} />
                 )}
               </div>
             )}

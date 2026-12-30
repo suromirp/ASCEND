@@ -17,7 +17,7 @@ const FLAT_M = 15;
 
 export type GuidePanel = 'cue' | 'legend' | 'runs';
 
-export function GuideStart({ points, along, terrain, turns, stage, step, problem, choice, earbuds, saver, onSaver, canTest, test, onTest, onStart, onRetry, onOpen }: {
+export function GuideStart({ points, along, terrain, turns, stage, step, problem, choice, earbuds, saver, onSaver, canTest, heart, test, onTest, onStart, onRetry, onOpen }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -32,6 +32,8 @@ export function GuideStart({ points, along, terrain, turns, stage, step, problem
   onSaver: () => void;
   /** Undefined until the phone has answered; false in an app from before the test mode. */
   canTest: boolean | undefined;
+  /** The test mode keeps the heart rate of a chest strap too. */
+  heart: boolean;
   test: boolean;
   onTest: (on: boolean) => void;
   onStart: () => void;
@@ -72,7 +74,7 @@ export function GuideStart({ points, along, terrain, turns, stage, step, problem
           <div className="flex min-h-[68px] items-center gap-3 px-4 py-2">
             <div className="min-w-0 flex-1">
               <p className="text-[15px] leading-snug">{guideText.testMode}</p>
-              <p className="mt-0.5 text-[13px] leading-snug" style={dim}>{!canTest ? guideText.testModeNew : test ? guideText.testPrivacy : guideText.testModeSub}</p>
+              <p className="mt-0.5 text-[13px] leading-snug" style={dim}>{!canTest ? guideText.testModeNew : test ? (heart ? guideText.testPrivacyHeart : guideText.testPrivacy) : guideText.testModeSub}</p>
               {!canTest && __RELEASES_URL__ && <TextLink href={__RELEASES_URL__}>{guideText.getApp}</TextLink>}
             </div>
             {canTest && <Toggle checked={test} label={guideText.testMode} onChange={onTest} />}

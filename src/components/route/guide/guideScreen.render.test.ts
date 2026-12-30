@@ -335,6 +335,17 @@ it('keeps a run only in the test mode, says so while running, and shares it afte
   expect(phone.start).toHaveBeenCalledTimes(2);
 });
 
+it('promises to keep the heart rate only when the app can, and gives the zones along', async () => {
+  phone.check.mockResolvedValue({ ...NEW_APP, heartLog: true });
+  await render();
+  await tap('Testmodus');
+  expect(text()).toContain('de hartslag van je borstband');
+  await tap('Start');
+  const { zones } = phone.start.mock.calls[0][0].log as { zones?: number[] };
+  expect(zones).toHaveLength(5);
+  expect([...zones!].sort((x, y) => x - y)).toEqual(zones);
+});
+
 it('waits with sharing until the phone has closed the file', async () => {
   phone.check.mockResolvedValue(NEW_APP);
   await render({ points: loop, hints });

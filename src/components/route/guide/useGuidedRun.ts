@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint } from '../../../models/route';
 import type { TurnLine } from '../../../models/turnCue';
+import { zoneBar } from '../../../engine/body/liveZone';
+import type { HeartRateSettings } from '../../../engine/body/heartRateZones';
 import { LEAD_SEC, cueLabels, soundsMissing, type CueChoice } from '../../../engine/route/turns/cueChoice';
 import type { OtherWay } from '../../../engine/route/turns/otherWays';
 import { turnCues, withoutRounds } from '../../../engine/route/turns/turnCues';
@@ -38,7 +40,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   const [state, setState] = useState<GuidedState>({ phase: 'waiting' });
   const [earbuds, setEarbuds] = useState(true);
   // What the installed app can do; an older one leaves both out.
-  const [can, setCan] = useState<{ testMode: boolean; spokenMetres: boolean; changeSound: boolean; otherWay: boolean; roundabouts: boolean }>();
+  const [can, setCan] = useState<{ testMode: boolean; heartLog: boolean; spokenMetres: boolean; changeSound: boolean; otherWay: boolean; roundabouts: boolean }>();
   const [saver, setSaver] = useState(false);
   // The phone kept this run, so there is something to share afterwards.
   const [logged, setLogged] = useState(false);
@@ -78,7 +80,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         if (!alive.current) return;
         setEarbuds(c.earbuds);
         setSaver(c.saver === true);
-        setCan({ testMode: c.testMode === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true, otherWay: c.otherWay === true, roundabouts: c.roundabouts === true });
+        setCan({ testMode: c.testMode === true, heartLog: c.heartLog === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true, otherWay: c.otherWay === true, roundabouts: c.roundabouts === true });
       }, () => undefined);
     };
     look();
@@ -123,7 +125,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     return () => void phone.overLock(false);
   }, [stage]);
 
-  const start = useCallback(async (choice: CueChoice, test: boolean) => {
+  const start = useCallback(async (choice: CueChoice, test: boolean, hr?: HeartRateSettings) => {
     const phone = routeCues();
     if (!line || !phone || phone === 'missing') return;
     setStage('starting');
@@ -152,7 +154,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
           vibrate: choice.vibrate,
           leadSec: LEAD_SEC[choice.moment],
           language: locale(),
-          ...(test ? { log: { app: __APP_VERSION__, built: __BUILD_TIME__, language: locale(), ...choice } } : {}),
+          ...(test ? { log: { app: __APP_VERSION__, built: __BUILD_TIME__, language: locale(), ...choice, ...(phoneCan.heartLog ? { zones: zoneBar(0, hr)?.parts.map((p) => p.from) } : {}) } } : {}),
           texts: { testMode: guideText.testMode, channel: guideText.channel, stop: guideText.stop, waiting: guideText.waiting, distance: guideText.overMetres, distanceKm: guideText.overKm, left: guideText.leftKm, back: guideText.backAt, saver: guideText.saverNotice, labels: { ...cueLabels() } },
           signs: NOTICE_SIGNS,
         }),

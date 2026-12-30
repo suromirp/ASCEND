@@ -39,6 +39,13 @@ final class RunReplay {
     private int gaps;
     private int old;
     private int spare;
+    private int beats;
+    private int empty;
+    private int loose;
+    private long firstBeatMs = -1;
+    private long lastBeatMs;
+    private long longestBeatGapMs;
+    private int beatGaps;
     private String end = "cut off, the phone closed the app";
 
     static RunReplay of(File file) throws IOException { return new RunReplay(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)); }
@@ -80,13 +87,35 @@ final class RunReplay {
                 if (!Float.isNaN(late)) follower.late(late);
                 sound = follower.tick(at);
             }
-            else if (value(row, "end") != null) end = value(row, "end") + ", battery " + value(row, "battery") + "%";
+            else if (value(row, "heart") != null) heart(at, row);
+            else if (value(row, "end") != null) {
+                if (firstBeatMs >= 0) beatGap(at);
+                end = value(row, "end") + ", battery " + value(row, "battery") + "%";
+            }
             else other.add(time(at) + " " + row);
             if (sound != null) now.add(new Sound(at, sound, follower.alongM()));
             reachedM = follower.alongM();
             String cue = value(row, "cue");
             if (cue != null) then.add(new Sound(at, cue, Double.parseDouble(value(row, "along"))));
         }
+    }
+
+    private void heart(long at, String row) {
+        if (value(row, "loose") != null) loose++;
+        if (value(row, "heart").equals("0")) {
+            empty++;
+            return;
+        }
+        beats++;
+        if (firstBeatMs < 0) firstBeatMs = at;
+        else beatGap(at);
+        lastBeatMs = at;
+    }
+
+    // Also up to the end: a strap that never came back is the longest gap of all.
+    private void beatGap(long at) {
+        longestBeatGapMs = Math.max(longestBeatGapMs, at - lastBeatMs);
+        if (at - lastBeatMs > StrapTiming.FRESH_MS) beatGaps++;
     }
 
     boolean same() { return then.toString().equals(now.toString()); }
@@ -109,6 +138,8 @@ final class RunReplay {
         Collections.sort(accuracy);
         if (!accuracy.isEmpty()) out.append(String.format(Locale.ROOT, "Places: %d, accuracy half within %.0f m, nine in ten within %.0f m, longest gap %d s, %d gaps over 3 s, %d places over 3 s old, %d without gps%n",
             accuracy.size(), accuracy.get(accuracy.size() / 2), accuracy.get(accuracy.size() * 9 / 10), longestGapMs / 1000, gaps, old, spare));
+        if (beats + empty > 0) out.append(String.format(Locale.ROOT, "Heart rate: %d messages with a number and %d without, %d without skin, first %s, last %s, longest gap %d s, %d gaps over 5 s%n",
+            beats, empty, loose, firstBeatMs < 0 ? "never" : time(firstBeatMs), firstBeatMs < 0 ? "never" : time(lastBeatMs), longestBeatGapMs / 1000, beatGaps));
         out.append(same() ? "The replay gives the same sounds.\n" : "The replay gives OTHER sounds.\n");
         sounds(out, "Then", then);
         if (!same()) sounds(out, "Now", now);

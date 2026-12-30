@@ -13,7 +13,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-// The log of one run in the test mode: every place and every cue, one line of JSON each. Pure Java, so it is tested
+// The log of one run in the test mode: every place, every cue and every heart rate, one line of JSON each. Pure Java, so it is tested
 // without a phone (RunLogTest), and RunReplay runs such a file again. It holds real places, so it is made only when
 // you turned the test mode on, stays in the app's own folder (outside the backup, res/xml/backup_rules.xml) and leaves the
 // phone only when you share it.
@@ -82,6 +82,9 @@ final class RunLog {
     void heard(long ms, String key, String how, String said) {
         write("{\"ms\":" + ms + ",\"heard\":" + text(key) + ",\"how\":" + text(how) + (said == null ? "" : ",\"said\":" + text(said)) + "}");
     }
+
+    /** One message of the chest strap, as it came. 0 is a message without a heart rate; `worn` false is a strap that feels no skin. */
+    void heart(long ms, int bpm, boolean worn) { write("{\"ms\":" + ms + ",\"heart\":" + bpm + (worn ? "" : ",\"loose\":1") + "}"); }
 
     void event(long ms, String what) { write("{\"ms\":" + ms + ",\"event\":" + text(what) + "}"); }
 
