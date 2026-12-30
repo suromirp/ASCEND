@@ -66,6 +66,8 @@ export type CheckRule =
   | 'TEST-REST'
   // One full long session a week.
   | 'ONE-LONG'
+  // Full long sessions of two weeks at least four days apart. Reported for Week only.
+  | 'LONG-APART'
   // The same training twice in a week, because you moved one to it from another week. Reported for Week only.
   | 'TWICE'
   // The same training twice on one day.
@@ -74,6 +76,10 @@ export type CheckRule =
   | 'DAY-FULL'
   // A session belongs to the week of its date.
   | 'WEEK-START';
+
+/** ASCEND_HEURISTIC(LONG-APART): two full long sessions stand at least this many days apart. No study tested the days
+ * between two long runs, so this is a choice: a long run keeps the middle of its week free of a second one. */
+const LONG_APART_DAYS = 4;
 
 export interface Finding {
   rule: CheckRule;
@@ -101,6 +107,8 @@ export interface Finding {
   limit?: number;
   // TEST-REST only: the last heavy day before the test (a planned session or a log) and the hours asked for.
   rest?: { date: string; templateId: string; name: string; hours: number; limitHours: number };
+  // LONG-APART only: the days of the two, a done one on the day it was done.
+  longs?: { first: string; last: string };
 }
 
 export interface CheckInput {
@@ -475,6 +483,29 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
     const subject = sorted.find((s) => level(s) === 3 && s !== sorted[sorted.length - 1]) ?? sorted[0];
     // A sport template never has the role long, so this finding carries no `sport`.
     findings.push({ rule: 'ONE-LONG', date: subject.scheduledDate, sessionIds: list.map((s) => s.id), subjectId: subject.id, level: level(subject), message: `Twee volle lange trainingen in de week van ${day(mondayOfWeek(subject.scheduledDate))}.` });
+  }
+
+  // The same across the border of the week, where ONE-LONG does not look. Only for Week, so the planning run moves
+  // nothing for it. A done one counts on the day it was done.
+  if (input.reportYours) {
+    const doneOn = new Map(input.logs.flatMap((l) => (l.plannedSessionId ? [[l.plannedSessionId, l.completedDate] as const] : [])));
+    const isLong = (s: PlannedSession) => idHasRole(s.templateId, 'long', byId) && !s.plannedMinutes && !leave.inTrek(s);
+    const dateOf = (s: PlannedSession) => doneOn.get(s.id) ?? s.scheduledDate;
+    const longs = all.filter(isLong);
+    const seen = new Set<string>();
+    for (const s of active) {
+      if (!isLong(s) || s.scheduledDate > until) continue;
+      for (const o of longs) {
+        const apart = Math.abs(daysBetween(dateOf(o), s.scheduledDate));
+        if (o.id === s.id || apart >= LONG_APART_DAYS || mondayOfWeek(dateOf(o)) === mondayOfWeek(s.scheduledDate)) continue;
+        const [first, last] = dateOf(o) < s.scheduledDate ? [o, s] : [s, o];
+        const pair = `${first.id},${last.id}`;
+        if (seen.has(pair)) continue;
+        seen.add(pair);
+        const subject = level(last) !== 0 ? last : first;
+        findings.push({ rule: 'LONG-APART', date: subject.scheduledDate, sessionIds: [first.id, last.id], subjectId: subject.id, level: level(subject), longs: { first: dateOf(first), last: dateOf(last) }, message: weekText.longApart.headline });
+      }
+    }
   }
   return findings;
 }

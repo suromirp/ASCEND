@@ -73,6 +73,7 @@ export const en: WhyText = {
       keepHard: 'People who trained less often but as hard kept their fitness, with at least two hard trainings a week. How many days you can go without was not measured.',
       moreBlocks: 'Doing a little more step by step is a common way to train. Running faster each time gave a higher threshold pace in one study, but the same gain over 5 km as staying the same, and about the number of blocks we found nothing.',
       spread: 'Hard training spread out or close together gave young cross-country skiers the same gains. Spreading does give your legs rest after your long run.',
+      testRest: 'Twelve well-trained runners ran a second 5 km slightly slower than the first after 24 hours of rest, and as fast after 72 hours. How much rest you need after a long run was not measured, so the 72 hours is a choice of ASCEND.',
     },
   },
   source: {
@@ -203,6 +204,12 @@ export const en: WhyText = {
       said: 'Hard training close together or spread out gave the same gains. After a half marathon the legs had recovered within two days.',
       who: 'Twenty young cross-country skiers, and recreational runners on a treadmill.',
       unknown: 'Whether spreading your runs makes you faster.',
+    },
+    testRest: {
+      title: 'Rest before your test run',
+      said: 'A second 5 km was slightly slower after 24 hours of rest and as fast after 72 hours. After an hour and a half of easy running, jumping power was back a day later.',
+      who: 'Twelve well-trained runners, and 24 men who train for fun.',
+      unknown: 'How much rest you need after a long run for a fast 5 km. The 72 hours is a wide choice.',
     },
     day: {
       title: 'The day in your week',

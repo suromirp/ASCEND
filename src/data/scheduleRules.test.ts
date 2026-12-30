@@ -23,6 +23,6 @@ describe('the register of schedule rules', () => {
   });
 
   it('every source is a paper itself, never a front page', () => {
-    for (const id of IDS) for (const s of ruleRecord(id).sources) expect(s.url, s.label).toMatch(/^https:\/\/(doi\.org\/10\.|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC\d+\/)/);
+    for (const id of IDS) for (const s of ruleRecord(id).sources) expect(s.url, s.label).toMatch(/^https:\/\/(doi\.org\/10\.|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC\d+\/|thesportjournal\.org\/article\/[a-z0-9-]+\/)/);
   });
 });

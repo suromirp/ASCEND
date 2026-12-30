@@ -21,7 +21,7 @@ import { ownTurnBeside, twiceWords } from './twiceInWeek';
  * HARD-DAYS only occurs with a sport in the week: a fixed appointment set to Zwaar or a logged hard sport day. When
  * the length after a sport is changed only through a proposal, it stays until you give Akkoord.
  */
-export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'TEST-FRESH', 'TEST-REST', 'TWICE'];
+export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'LONG-APART', 'TEST-FRESH', 'TEST-REST', 'TWICE'];
 
 interface ConcernText {
   // The same key as the finding, so it changes when something in the week changes.
@@ -312,6 +312,11 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
           why: 'Twee volle lange trainingen in een week zijn veel. Eén vol en de ander korter houdt de week te doen.',
           notes: { [last.id]: 'tweede lange training' },
         };
+      }
+      case 'LONG-APART': {
+        const { first, last } = f.longs ?? { first: dateOf(a), last: dateOf(b) };
+        const { fact, note, ...words } = weekText.longApart;
+        return { ...base, ...words, fact: fact(nameOf(a), dayName(first), nameOf(b), dayName(last), daysBetween(first, last)), notes: { [f.subjectId]: note } };
       }
       case 'TWICE': {
         const row = byId.get(a);

@@ -8,11 +8,11 @@ import { heavyBeforeFixedRace } from '../running/fixedRaceRows';
 import { restoreLegSwaps } from '../running/legSwaps';
 import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange';
 import type { PlannedSession, SessionTemplate, TemplateRole } from '../../models/training';
-import { addDays, isoWeekday, mondayOfWeek, weekdayLongNL, weekdayOf } from '../../utils/dates';
+import { addDays, daysBetween, isoWeekday, mondayOfWeek, weekdayLongNL, weekdayOf } from '../../utils/dates';
 import { makeId } from '../../utils/id';
 import type { Advice, AdviceOption } from '../today/adviceEngine';
 import { isHardRun, isLegHeavyTemplate } from '../planning/scheduler';
-import { hasRole, idIsTestOrRace, isTestOrRace, templateRoles } from '../planning/templateRoles';
+import { hasRole, idHasRole, idIsTestOrRace, isTestOrRace, templateRoles } from '../planning/templateRoles';
 import { templateSport } from '../history/sports';
 import { dayName, weekConcerns, type CheckConcern, type WeekConcern } from './weekConcerns';
 import { lockLevel, validateWeeks, type CheckInput } from './weekValidator';
@@ -149,14 +149,14 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
 
   // Another day for one session when that day only fits once a training of the system's own makes room on it. Two
   // changes, so only tried when one change does not do it.
-  const viaRoom = (id: string): Change[] => {
+  const viaRoom = (id: string, keepLong = false): Change[] => {
     const s = sessionById(id);
     if (!s) return [];
     const open = (d: string) => d >= (input.placeFrom ?? input.today) && (!input.goalDay || d < input.goalDay) && !(input.raceDays ?? []).includes(d) && isoWeekday(d) !== input.restDay;
     const near = (from: string) => (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(from)) - Math.abs(Date.parse(b) - Date.parse(from)) || a.localeCompare(b);
     const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter(open);
     for (const d of week.filter((x) => x !== s.scheduledDate && dayTakes(x, templateOf(s)) && !heavyBeforeFixedRace(templateOf(s), x, input.sessions)).sort(near(s.scheduledDate))) {
-      const there = input.sessions.filter((o) => o.id !== id && !avoid.has(o.id) && o.scheduledDate === d && o.status !== 'skipped' && !isRecovery(o) && level(o) === 3 && !o.raceBlock && !o.leave && !isTestOrRace(templateOf(o) ?? ({} as SessionTemplate)));
+      const there = input.sessions.filter((o) => o.id !== id && !avoid.has(o.id) && o.scheduledDate === d && o.status !== 'skipped' && !isRecovery(o) && level(o) === 3 && !o.raceBlock && !o.leave && !isTestOrRace(templateOf(o) ?? ({} as SessionTemplate)) && !(keepLong && idHasRole(o.templateId, 'long', byTemplate)));
       for (const o of there) {
         for (const e of week.filter((x) => x !== d && x !== o.scheduledDate && dayTakes(x, templateOf(o)) && !heavyBeforeFixedRace(templateOf(o), x, input.sessions)).sort(near(d))) {
           const change: Change[] = [{ id, from: s.scheduledDate, to: d }, { id: o.id, from: o.scheduledDate, to: e }];
@@ -165,6 +165,34 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
       }
     }
     return [];
+  };
+
+  // Three trainings trade days: the test takes the day of one of the system's own, that one takes the day of a second,
+  // and the second takes the old day of the test. The set of training days stays the same and the long run stays out.
+  const viaCycle = (id: string): Change[] => {
+    const s = sessionById(id);
+    if (!s) return [];
+    const may = (o: PlannedSession, d: string) => d >= (input.placeFrom ?? input.today) && (!input.goalDay || d < input.goalDay) && !(input.raceDays ?? []).includes(d) && isoWeekday(d) !== input.restDay && dayTakes(d, templateOf(o)) && !heavyBeforeFixedRace(templateOf(o), d, input.sessions);
+    const from = (o: PlannedSession) => Math.abs(daysBetween(s.scheduledDate, o.scheduledDate));
+    const others = input.sessions
+      .filter((o) => o.id !== id && !avoid.has(o.id) && mondayOfWeek(o.scheduledDate) === monday && o.scheduledDate !== s.scheduledDate && o.status !== 'skipped' && !isRecovery(o) && level(o) === 3 && !o.raceBlock && !o.leave && !isTestOrRace(templateOf(o) ?? ({} as SessionTemplate)) && !idHasRole(o.templateId, 'long', byTemplate))
+      .sort((a, b) => from(a) - from(b) || a.scheduledDate.localeCompare(b.scheduledDate) || a.id.localeCompare(b.id));
+    for (const o of others) {
+      for (const p of others) {
+        if (p.scheduledDate === o.scheduledDate || !may(s, o.scheduledDate) || !may(o, p.scheduledDate) || !may(p, s.scheduledDate)) continue;
+        const change: Change[] = [{ id, from: s.scheduledDate, to: o.scheduledDate }, { id: o.id, from: o.scheduledDate, to: p.scheduledDate }, { id: p.id, from: p.scheduledDate, to: s.scheduledDate }];
+        if (improves(change)) return change;
+      }
+    }
+    return [];
+  };
+
+  // A full week makes room for a test with strength and short runs first. The long run trades its day only when nothing
+  // else does it.
+  const roomForTest = (ids: string[], testId: string) => {
+    for (const x of ids) push(viaRoom(x, true));
+    if (candidates.length === 0) push(viaCycle(testId));
+    if (candidates.length === 0) for (const x of ids) push(viaRoom(x));
   };
 
   // May this one go without hurting the plan? Never a long run, hard run, test, race or hike.
@@ -265,6 +293,14 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
       if (later && short) push([{ id: later.id, from: later.scheduledDate, minutes: short }]);
       break;
     }
+    case 'LONG-APART': {
+      // Another day for the later one, then for the earlier one, and as the last option the later one shorter.
+      const mine = [...sessions].reverse().filter((s) => (level(s) === 1 || level(s) === 3) && !s.leave);
+      for (const s of mine) push(viaScan(s.id));
+      const short = mine[0] && templateOf(mine[0])?.durationVariants.short;
+      if (short) push([{ id: mine[0].id, from: mine[0].scheduledDate, minutes: short }]);
+      break;
+    }
     case 'TEST-FRESH': {
       const test = sessionById(concern.finding.subjectId);
       const near = input.sessions.filter((s) => (level(s) === 1 || level(s) === 3) && test && s.scheduledDate < test.scheduledDate && s.scheduledDate >= addDays(test.scheduledDate, -BEFORE_TEST_DAYS)).map((s) => s.id);
@@ -275,7 +311,7 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
       const testMay = !!test && !!testTemplate && level(test) !== 0 && hasRole(testTemplate, 'test') && !hasRole(testTemplate, 'race');
       if (candidates.length === 0 && testMay) push(viaScan(test.id));
       // A full week: the test goes to a day where a training of the system's own makes room.
-      if (candidates.length === 0 && testMay) push(viaRoom(test.id));
+      if (candidates.length === 0 && testMay) roomForTest([test.id], test.id);
       break;
     }
     case 'TEST-REST': {
@@ -284,7 +320,9 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
       const order = [...sessions].sort((a, b) => Number(idIsTestOrRace(a.templateId, byTemplate)) - Number(idIsTestOrRace(b.templateId, byTemplate)));
       const may = order.filter((s) => level(s) !== 0 && !s.raceBlock && !s.leave && mondayOfWeek(s.scheduledDate) === monday);
       for (const s of may) push(viaScan(s.id));
-      if (candidates.length === 0) for (const s of may) push(viaRoom(s.id));
+      const test = may.find((s) => idIsTestOrRace(s.templateId, byTemplate));
+      if (candidates.length === 0 && test) roomForTest(may.map((s) => s.id), test.id);
+      else if (candidates.length === 0) for (const s of may) push(viaRoom(s.id));
       break;
     }
     case 'ILL': {
@@ -425,6 +463,7 @@ function planInDutch(input: CheckInput, concern: CheckConcern, weekStart: string
     title: concern.title,
     effect: options[0].effect,
     why: concern.why,
+    ...(concern.rule === 'TEST-REST' ? { rule: 'testRest' as const } : {}),
     priority: 40,
     proposal: options[0].proposal,
     ...(options.length > 1 ? { options } : {}),
