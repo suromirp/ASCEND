@@ -23,6 +23,8 @@ export interface RunStep {
   free?: true;
 }
 
+// Done by feel, as on the watch.
+const BY_FEEL = new Set<StepKind>(['warmup', 'cooldown', 'walk', 'recover']);
 const PART: Partial<Record<StepKind, RunPart>> = { warmup: 'warmup', cooldown: 'cooldown', recover: 'recover', walk: 'walk', work: 'work', run: 'easy' };
 
 interface Input {
@@ -34,22 +36,21 @@ interface Input {
   options: Pick<WatchBuildOptions, 'places' | 'placeWorkout' | 'shortTest'>;
 }
 
-/** Undefined when the training has no steps, or only one: then the pace or the zone of the whole run says enough. */
+/** A training in one piece gives one step, for what it steers on. Undefined for a training without steps. */
 export function runSteps({ session, template, program, paces, options }: Input): RunStep[] | undefined {
   const raw = buildWorkoutPlan(template, session.scheduledDate, program);
   if (!raw) return undefined;
   const stored = options.places?.[session.id];
   const { timeline } = flatRunPlan(raw, template.id, stored, options.placeWorkout);
   const test = carriedShortTest(session, template, raw, stored, options.placeWorkout, options.shortTest);
-  const steps = test ? withTest(timeline, test.paceSecKm) : timeline.map((step) => ofPlan(step, template.id, paces));
-  return steps.length > 1 ? steps : undefined;
+  return test ? withTest(timeline, test.paceSecKm) : timeline.map((step) => ofPlan(step, template.id, paces));
 }
 
 function ofPlan(step: PlanStep, templateId: string, paces: RacePaces | undefined): RunStep {
-  const part = PART[step.kind] ?? 'easy';
+  const part = step.kind === 'run' && step.intensity >= 3 ? 'work' : (PART[step.kind] ?? 'easy');
   if (step.kind === 'work' && DISTANCE_STEPS[templateId]) return { part: 'race', zone: step.intensity, free: true };
   const pace = step.kind === 'work' && paces && PACE_SESSIONS.has(templateId) ? (templateId === 'tpl_intervals' ? paces.interval : paces.threshold) : undefined;
-  const free = step.noTarget || step.byTalking || step.kind === 'recover' || step.kind === 'walk';
+  const free = step.noTarget || step.byTalking || BY_FEEL.has(step.kind);
   return { part, seconds: step.seconds, zone: step.intensity, ...(pace ? { pace } : {}), ...(free ? { free: true as const } : {}) };
 }
 
@@ -59,6 +60,6 @@ function withTest(timeline: readonly PlanStep[], paceSecKm: number): RunStep[] {
   return shortTestSteps(timeline.reduce((sum, s) => sum + s.seconds, 0)).map(({ part, seconds }) => {
     if (part === 'test') return { part, seconds, zone: 3, pace: { fast: paceSecKm - off, slow: paceSecKm + off }, free: true };
     if (part === 'stand') return { part, seconds, zone: 1, free: true };
-    return { part: part === 'warmup' ? 'warmup' : 'easy', seconds, zone: part === 'warmup' ? 2 : rest.intensity };
+    return { part: part === 'warmup' ? 'warmup' : 'easy', seconds, zone: part === 'warmup' ? 1 : rest.intensity, ...(part === 'warmup' ? { free: true as const } : {}) };
   });
 }

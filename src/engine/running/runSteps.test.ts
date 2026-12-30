@@ -42,10 +42,8 @@ describe('the steps of a guided run', () => {
     expect(race.seconds).toBeUndefined();
   });
 
-  it('a training in one piece has none', () => {
-    expect(of('tpl_long_run')).toBeUndefined();
-    // The same easy run without the test.
-    expect(of('tpl_easy_run')).toBeUndefined();
+  it('a training in one piece is one step in its zone', () => {
+    for (const id of ['tpl_long_run', 'tpl_easy_run']) expect(of(id), id).toEqual([expect.objectContaining({ part: 'easy', zone: 2 })]);
   });
 
   // One source: a second list would tell you something else than your watch.

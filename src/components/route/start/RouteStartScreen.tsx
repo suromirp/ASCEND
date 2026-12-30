@@ -70,7 +70,7 @@ type Done = { send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | un
 
 // What the main button does with this route, and the outcome of the last tap. In the Android app you run the route
 // with cues and the watch is the button beside it; elsewhere sharing the route is the main button.
-function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string, templateId: string, onTake?: () => void) {
+function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string, templateId: string, onTake?: () => void, sessionId?: string) {
   const brand = useWatchBrand();
   const [done, setDone] = useState<Done>();
   const mounted = useRef(true);
@@ -105,7 +105,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
     if (mounted.current && sigNow.current === asked) setDone(result);
   };
   const line = routeOutcomeLine(!!model.sender, done === 'busy' ? undefined : done, brand);
-  return { canRun, ahead: canRun ? proposal.points : undefined, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => { if (proposal) { onTake?.(); openGuidedRun(proposal.points, templateId); } } };
+  return { canRun, ahead: canRun ? proposal.points : undefined, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => { if (proposal) { onTake?.(); openGuidedRun(proposal.points, templateId, sessionId); } } };
 }
 
 // `ways`: the other ways to do this training, as a switch above the row of places; `programme` is what the screen
@@ -114,7 +114,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
 // route on the screen, or it went out. `onWithout`: your own way, without a route.
 export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; how?: ReactNode }
 
-export function RouteStartScreen({ template, model, date, onClose, onDecline, onWithout, onTake, advisedSpot, ways, keep, share, kept: keptNow }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; onWithout?: () => void; onTake?: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi }) {
+export function RouteStartScreen({ sessionId, template, model, date, onClose, onDecline, onWithout, onTake, advisedSpot, ways, keep, share, kept: keptNow }: { /** The planned training, for its steps while you run. */ sessionId?: string; template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; onWithout?: () => void; onTake?: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi }) {
   const screenRef = useRef<HTMLDivElement>(null);
   const grow = useMapGrow(share, screenRef);
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
@@ -157,7 +157,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
   const avoidCount = model.adjust?.avoid.length ?? 0;
   // The stretch of the old loop you tapped, as long as that holds.
   const avoidedStretch = avoidCount > 0 ? avoidedLines[avoidCount - 1] : undefined;
-  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date, template.id, onTake);
+  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date, template.id, onTake, sessionId);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
   const waysNow = switchWays(ways);

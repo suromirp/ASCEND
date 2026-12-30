@@ -18,16 +18,17 @@ const Pin = ({ at }: { at: number }) => (
 );
 
 /** Five parts of one width: the one you are in is lit, the one of your training has the rim. */
-function ZonesNow({ bar, aim, unsure, away }: { bar: ZoneBar; aim: PaceAim | undefined; unsure: boolean; away: boolean }) {
+function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: number | undefined; /** The one heart rate to steer on, as a share of the bar. */ markAt: number | undefined; unsure: boolean; away: boolean }) {
   return (
     <div className="relative mt-3 flex h-6 gap-0.5 leading-6" aria-hidden="true">
       {bar.parts.map(({ zone }) => {
         const here = zone === bar.zone && !unsure;
-        const asked = zone === aim?.zone;
+        const asked = zone === asks;
         return (
           <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{zone}</span>
         );
       })}
+      {markAt !== undefined && <span className="absolute inset-y-0 z-[2] w-1 -translate-x-1/2" style={{ left: `${markAt * 100}%`, background: 'var(--color-ink)', boxShadow: '0 0 0 1.5px var(--color-bg)' }} />}
       {!away && <Pin at={bar.evenAt} />}
     </div>
   );
@@ -45,7 +46,17 @@ function PaceBar({ aim, pace }: { aim: PaceAim; pace: number | undefined }) {
   );
 }
 
-export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
+const Heart = ({ bpm, zone, unsure, end }: { bpm: number | undefined; zone: ZoneBar['zone'] | undefined; unsure: boolean; end: boolean }) => (
+  <div className={end ? 'text-right' : ''} role="img" aria-label={bpm === undefined ? `${guideText.heart}: ${heartStrapText.notConnected}` : heartStrapText.picture(bpm, zone === undefined ? '' : zone === 0 ? heartStrapText.below : heartStrapText.zone(zone))}>
+    <p className="text-[13px] leading-[18px]" style={dim}>{guideText.heart}</p>
+    <p className={`flex items-center gap-2 whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight ${end ? 'justify-end' : ''}`} style={unsure || bpm === undefined ? dim : undefined}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill={zone && !unsure ? EFFORT_COLOR[zone] : 'var(--color-ink-dim)'}><path d="M12 21C5.500 16 2 12.500 2 8.500A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22 8.500C22 12.500 18.500 16 12 21z" /></svg>
+      {bpm ?? '--'}
+    </p>
+  </div>
+);
+
+export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, byPace }: {
   speedMps: number | undefined;
   aim: PaceAim | undefined;
   /** Stands there when there is no pace to aim for and no heart rate. */
@@ -57,8 +68,27 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
   /** The strap does not feel skin, so the figure stands back. */
   unsure: boolean;
   hr: HeartRateSettings | undefined;
+  /** The one heart rate to steer on now, and the zone it is the middle of. */
+  target?: { bpm: number; zone: 1 | 2 | 3 | 4 };
+  /** This step has a pace to hold, so the bar is that of your pace, also with a chest strap. */
+  byPace?: boolean;
 }) {
   const pace = paceOfSpeed(speedMps);
+  const steer = target && (bpm !== undefined || beaten) ? zoneBar(bpm ?? 0, hr) : undefined;
+  if (target && steer) {
+    return (
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <Heart bpm={bpm} zone={bpm === undefined ? undefined : steer.zone} unsure={unsure} end={false} />
+          <div className="text-right">
+            <p className="text-[13px] leading-[18px]" style={dim}>{guideText.steps.aimAt}</p>
+            <p className="text-[44px] font-bold leading-[46px] tabular-nums tracking-tight" style={{ color: EFFORT_COLOR[target.zone] }}>{target.bpm}</p>
+          </div>
+        </div>
+        <ZonesNow bar={steer} asks={target.zone} markAt={zoneBar(target.bpm, hr)?.evenAt} unsure={unsure} away={bpm === undefined} />
+      </div>
+    );
+  }
   // With a pace to aim for that bar takes over; without one an empty bar and dashes hold the place.
   const away = bpm === undefined && beaten && !aim;
   const zones = bpm === undefined && !away ? undefined : zoneBar(bpm ?? 0, hr);
@@ -71,15 +101,7 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
           <p className="text-[13px] leading-[18px]" style={dim}>{guideText.paceNow}</p>
           <p className="whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight">{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
         </div>
-        {bpm !== undefined || away ? (
-          <div className="text-right" role="img" aria-label={bpm === undefined ? `${guideText.heart}: ${heartStrapText.notConnected}` : heartStrapText.picture(bpm, zone === undefined ? '' : zone === 0 ? heartStrapText.below : heartStrapText.zone(zone))}>
-            <p className="text-[13px] leading-[18px]" style={dim}>{guideText.heart}</p>
-            <p className="flex items-center justify-end gap-2 whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight" style={unsure || away ? dim : undefined}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill={zone && !unsure ? EFFORT_COLOR[zone] : 'var(--color-ink-dim)'}><path d="M12 21C5.500 16 2 12.500 2 8.500A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22 8.500C22 12.500 18.500 16 12 21z" /></svg>
-              {bpm ?? '--'}
-            </p>
-          </div>
-        ) : beside && (
+        {bpm !== undefined || away ? <Heart bpm={bpm} zone={zone} unsure={unsure} end /> : beside && (
           <div className="min-w-0 text-right">
             <p className="text-[13px] leading-[18px]" style={dim}>{beside.label}</p>
             {/* With large letters on a narrow phone the range takes two lines. */}
@@ -87,7 +109,7 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
           </div>
         )}
       </div>
-      {zones ? <ZonesNow bar={zones} aim={aim} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} />}
+      {zones && !byPace ? <ZonesNow bar={zones} asks={aim?.zone} markAt={undefined} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} />}
     </div>
   );
 }
