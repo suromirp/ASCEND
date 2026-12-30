@@ -129,7 +129,7 @@ public class PhoneRoutesPlugin extends Plugin {
         final long all = total;
         final long[] told = { -TELL_EVERY_BYTES };
         final boolean[] noWifi = { false };
-        RouteData.Outcome outcome = data.fetch(index, items, (name, from) -> open(base + name, from), (in) -> {
+        RouteData.Outcome outcome = data.fetch(index, items, (file, skip) -> open(base + file, skip), (in) -> {
             if (in - told[0] >= TELL_EVERY_BYTES || in == all) {
                 told[0] = in;
                 JSObject event = new JSObject();
@@ -246,7 +246,7 @@ public class PhoneRoutesPlugin extends Plugin {
         List<RouteData.Item> items = new ArrayList<>();
         for (int i = 0; i < files.length(); i++) {
             JSONObject file = files.getJSONObject(i);
-            items.add(new RouteData.Item(file.getString("name"), file.getLong("bytes"), file.getString("sha256")));
+            items.add(new RouteData.Item(file.getString("name"), file.getString("from"), file.getLong("bytes"), file.getString("sha256")));
         }
         return items;
     }

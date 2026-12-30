@@ -43,7 +43,7 @@ public class RouteDataTest {
     private static RouteData.Item item(String name, byte[] content) throws Exception {
         StringBuilder hex = new StringBuilder();
         for (byte b : MessageDigest.getInstance("SHA-256").digest(content)) hex.append(String.format("%02x", b));
-        return new RouteData.Item(name, content.length, hex.toString());
+        return new RouteData.Item(name, name.replace(".rd5", "-2026-12-30.rd5"), content.length, hex.toString());
     }
 
     private List<RouteData.Item> items() throws Exception {
@@ -73,7 +73,7 @@ public class RouteDataTest {
         assertTrue(in >= 250_000 && in < 500_000);
         asked.clear();
         assertEquals(RouteData.Outcome.READY, data.fetch("a", items(), source, (have) -> true));
-        assertEquals(Arrays.asList("E5_N50.rd5@" + (in - one.length)), asked);
+        assertEquals(Arrays.asList("E5_N50-2026-12-30.rd5@" + (in - one.length)), asked);
     }
 
     @Test
@@ -81,7 +81,7 @@ public class RouteDataTest {
         data.fetch("a", items(), source, (have) -> have < 100_000);
         asked.clear();
         data.fetch("b", items(), source, (have) -> true);
-        assertEquals("E0_N50.rd5@0", asked.get(0));
+        assertEquals("E0_N50-2026-12-30.rd5@0", asked.get(0));
     }
 
     @Test
@@ -110,7 +110,8 @@ public class RouteDataTest {
 
     @Test
     public void refusesAStrangeName() {
-        assertThrows(IOException.class, () -> data.fetch("a", Arrays.asList(new RouteData.Item("../x.rd5", 1, "")), source, (have) -> true));
+        assertThrows(IOException.class, () -> data.fetch("a", Arrays.asList(new RouteData.Item("../x.rd5", "x.rd5", 1, "")), source, (have) -> true));
+        assertThrows(IOException.class, () -> data.fetch("a", Arrays.asList(new RouteData.Item("x.rd5", "../../x.rd5", 1, "")), source, (have) -> true));
     }
 
     @Test

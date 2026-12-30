@@ -18,19 +18,22 @@ import java.util.List;
 final class RouteData {
     static final class Item {
         final String name;
+        /** What the file is called where it comes from: with a date, so a new version never takes the place of an old one. */
+        final String from;
         final long bytes;
         final String sha256;
 
-        Item(String name, long bytes, String sha256) {
+        Item(String name, String from, long bytes, String sha256) {
             this.name = name;
+            this.from = from;
             this.bytes = bytes;
             this.sha256 = sha256;
         }
     }
 
-    /** Gives the bytes of a file from this place on. */
+    /** Gives the bytes of a file, called as in `Item.from`, after the first `skip`. */
     interface Source {
-        InputStream open(String name, long from) throws IOException;
+        InputStream open(String file, long skip) throws IOException;
     }
 
     /** Hears how much is in, and says whether to go on. */
@@ -83,7 +86,7 @@ final class RouteData {
         }
         long before = 0;
         for (Item item : items) {
-            if (!item.name.matches("[A-Za-z0-9_]+\\.rd5")) throw new IOException("strange name");
+            if (!item.name.matches("[A-Za-z0-9_]+\\.rd5") || !item.from.matches("[A-Za-z0-9_-]+\\.rd5")) throw new IOException("strange name");
             File file = new File(coming, item.name);
             if (file.length() > item.bytes) Files.delete(file.toPath());
             if (file.length() < item.bytes && !fill(file, item, source, watch, before)) return Outcome.STOPPED;
@@ -119,14 +122,10 @@ final class RouteData {
         wipe(root);
     }
 
-    void wipeComing() {
-        wipe(new File(root, COMING));
-    }
-
     private static boolean fill(File file, Item item, Source source, Watch watch, long before) throws IOException {
         long have = file.length();
         if (!watch.goOn(before + have)) return false;
-        try (InputStream in = source.open(item.name, have); FileOutputStream out = new FileOutputStream(file, true)) {
+        try (InputStream in = source.open(item.from, have); FileOutputStream out = new FileOutputStream(file, true)) {
             byte[] piece = new byte[64 * 1024];
             for (int n = in.read(piece); n >= 0; n = in.read(piece)) {
                 if (have + n > item.bytes) throw new IOException("longer than it should be");

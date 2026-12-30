@@ -10,6 +10,7 @@ import {
   type MapBase, type MapColors, type MapStage, type StyleSpec,
 } from '../../engine/route/routeMap';
 import { fitLook, type Look, type Point } from '../../engine/route/mapGrow';
+import { styleJson } from '../../integrations/keptMap';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { aerialSourceFor, type AerialSource } from '../../integrations/aerialImagery';
 import { startFailureReason } from '../../engine/route/routeStart';
@@ -19,12 +20,6 @@ import { withTimeout } from '../../utils/withTimeout';
 import type { Listener, MapLike, MapLib, MapViewState, MapViewData, Padding, MapViewDeps } from './routeMapViewTypes';
 
 export type { MapLike, MapLib, MapViewState, MapViewData, Padding, MapViewDeps } from './routeMapViewTypes';
-
-async function fetchJson(url: string, signal: AbortSignal, fresh = false): Promise<unknown> {
-  const res = await fetch(url, { signal, ...(fresh ? { cache: 'no-store' as const } : {}) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
 
 export interface MapViewEvents {
   onState: (state: MapViewState) => void;
@@ -99,7 +94,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   let colors: MapColors | undefined;
   let loadTimer: unknown;
   let styleStop: AbortController | undefined;
-  const fetchStyle = deps.fetchStyle ?? fetchJson;
+  const fetchStyle = deps.fetchStyle ?? styleJson;
   let stages = stagesFor(base, deps.online(), photo);
   let aerial: AerialSource | undefined;
   let photoFailed = false;

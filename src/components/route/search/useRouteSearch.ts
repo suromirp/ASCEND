@@ -33,6 +33,7 @@ import type { Place } from '../../../models/place';
 import { makeId } from '../../../utils/id';
 import { todayISO } from '../../../utils/dates';
 import { searchLimitLine, searchSteps } from '../../../engine/route/routeSearchSteps';
+import { phoneCovers } from '../../../integrations/phoneRoutes';
 import { isOffline } from '../../../integrations/routing';
 import { routeSender } from '../../../storage/route/routeSend';
 import { withTimeout } from '../../../utils/withTimeout';
@@ -533,7 +534,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
       setStartPicked('here');
       setAttempt((n) => n + 1);
     },
-    failLine: search !== 'busy' && search.kind !== 'plans' ? searchFailLine(search.kind, running.step, !isOffline()) : '',
+    failLine: search !== 'busy' && search.kind !== 'plans' ? searchFailLine(search.kind, running.step, !isOffline() || (!!yourPlace && phoneCovers([yourPlace]))) : '',
     sender,
     trainingTarget,
     adjust,

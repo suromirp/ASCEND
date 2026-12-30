@@ -12,6 +12,7 @@ import { groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered,
 import { CONTROLS_ROOM_PX, routeLabels, shownRoutes } from '../../engine/route/routeAlternatives';
 import { ROUTE_MAP_HEIGHT, mapFallbackLine } from '../../engine/route/routeSheet';
 import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
+import { keptMapAt } from '../../integrations/keptMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 import { OSM_COPYRIGHT } from '../../integrations/overpass';
 import { MAPTERHORN_ATTRIBUTION } from '../../integrations/elevationTiles';
@@ -246,7 +247,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     const create = (host: HTMLElement, on: MapViewEvents, data: MapViewData) => createRouteMapView(host, base, data, on, {
       load: loadMapLibre,
       colors: () => readMapColors((token) => getComputedStyle(document.documentElement).getPropertyValue(token)),
-      online: () => typeof navigator === 'undefined' || navigator.onLine !== false,
+      // A kept map of this place needs no internet.
+      online: () => typeof navigator === 'undefined' || navigator.onLine !== false || keptMapAt(latest.current.dots.start ?? latest.current.routes[0]?.points[0] ?? latest.current.center),
       webgl: hasWebGL2,
       motion: () => latest.current.motion,
       ...(quietAtStart.current ? { padding: quietPadding.current } : {}),
