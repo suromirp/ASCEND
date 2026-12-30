@@ -191,6 +191,8 @@ export const en: GuideText = {
     done: 'Done',
     over: 'Your training is done',
     aimAt: 'Aim for',
+    tooEasy: 'too easy',
+    tooHard: 'too hard',
     bar: 'Your training in steps',
     parts: { warmup: 'Warm up', easy: 'Easy running', steady: 'Steady running', work: 'Fast running', recover: 'Recover', walk: 'Walk', cooldown: 'Cool down', test: 'Test: even pace', stand: 'Stand still, upright', race: 'Test run' },
     said: { warmup: 'Warm up easily', easy: 'Now run easily', steady: 'Now run steadily', work: 'Now run fast', recover: 'Now recover', walk: 'Now walk', cooldown: 'Now cool down easily', test: 'Now the test. Run evenly', stand: 'Now stand still, upright', race: 'Now your test run. Tap when you are done' },

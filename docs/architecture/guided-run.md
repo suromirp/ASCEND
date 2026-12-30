@@ -177,7 +177,8 @@ The phone keeps their clock (`StepClock.java`), so they go on with the screen of
 - The run ends where the route ends, also when the training is not over yet: then the last steps are not said.
 - The steps stand with the kept line, so that they come back with the map, and are fixed from Start on. A new route or another sound leaves the clock alone.
 - A step with a pace has the bar of your pace, also with a chest strap. An easy step, or a training in one piece, has one heart rate to steer on: the middle of the zone
-  (`zoneAim`), as a number and a mark on the bar. Without a strap or without zones it is the bar of the pace.
+  (`zoneAim`) as a small number, and a bar with that zone alone: too easy, the zone, too hard (`liveZone.ts#heartBand`). The edges of a
+  zone never stand there as numbers. Without a strap or without zones it is the bar of the pace.
 - Warming up, recovering, walking and standing have no goal, as on the watch. Zone 3 is "stevig", never "snel".
 - The height is in the sheet you pull up, and on a short phone what comes next stands beside Stoppen when it is near. That sheet has then no legend, because the next turn stays in sight.
 - Nothing that appears may move Stoppen. Going on to the next step needs no code above the lock screen, as looking does; stopping and another route do.

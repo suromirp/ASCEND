@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zoneSeconds } from '../history/hrTime';
-import { zoneBar } from './liveZone';
+import { heartBand, zoneBar } from './liveZone';
 
 const HR = { lthr: 170, maxHr: 190 };
 
@@ -44,5 +44,30 @@ describe('zoneBar', () => {
   it('no zones without a threshold or maximum', () => {
     expect(zoneBar(140, undefined)).toBeUndefined();
     expect(zoneBar(140, { restingHr: 50 })).toBeUndefined();
+  });
+});
+
+describe('heartBand', () => {
+  it('stands in the band exactly when the beat counts in that zone, and never off the bar', () => {
+    for (const zone of [1, 2, 3, 4] as const) {
+      let last = 0;
+      for (let bpm = 40; bpm <= 230; bpm++) {
+        const { from, to, at } = heartBand(zone, bpm, HR)!;
+        const live = zoneBar(bpm, HR)!.zone;
+        expect(at).toBeGreaterThanOrEqual(last);
+        expect(at).toBeLessThanOrEqual(0.97);
+        if (live > zone) expect(at).toBeGreaterThan(to);
+        else expect(at).toBeLessThanOrEqual(to + 1e-9);
+        if (live < zone && zone > 1) expect(at).toBeLessThanOrEqual(from + 1e-9);
+        if (live === zone && zone > 1) expect(at).toBeGreaterThan(from);
+        last = at!;
+      }
+    }
+  });
+
+  it('has no mark without a heart rate, no too easy in zone 1, and nothing without zones', () => {
+    expect(heartBand(2, undefined, HR)).toEqual({ from: 0.3, to: 0.7 });
+    expect(heartBand(1, 60, HR)).toMatchObject({ from: 0, at: 0.03 });
+    expect(heartBand(2, 140, undefined)).toBeUndefined();
   });
 });

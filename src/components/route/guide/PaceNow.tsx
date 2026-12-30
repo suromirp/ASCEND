@@ -1,7 +1,8 @@
 // Your pace while you run, against what your training asks. With a chest strap your heart rate stands beside it and the
 // same bar shows your zones; without one, or while it is away, the bar is that of your pace. Without a pace to aim for only the figure stands there, and a strap that dropped out keeps its place.
 
-import { zoneBar, type ZoneBar } from '../../../engine/body/liveZone';
+import type { ReactNode } from 'react';
+import { heartBand, zoneBar, type ZoneBar } from '../../../engine/body/liveZone';
 import type { HeartRateSettings } from '../../../engine/body/heartRateZones';
 import { paceBand, paceOfSpeed, type PaceAim } from '../../../engine/route/turns/paceBand';
 import { formatPace } from '../../../engine/running/racePaces';
@@ -17,39 +18,35 @@ const Pin = ({ at }: { at: number }) => (
   <svg width="18" height="14" viewBox="0 0 18 14" className="guide-pin absolute -top-3 z-[2] -translate-x-1/2" style={{ left: `${Math.max(3, Math.min(97, at * 100))}%` }}><path d="M2 1.5h14L9 12.500z" fill="var(--color-ink)" stroke="var(--color-bg)" strokeWidth="2" strokeLinejoin="round" paintOrder="stroke" /></svg>
 );
 
-/** With large letters there is no room beside the mark: then they fall on a second line, which is cut off, and the mark stays. */
-const ZoneEdges = ({ from, to }: { from: number | undefined; to: number | undefined }) => (
-  <span className="flex h-6 flex-wrap overflow-hidden px-0.5 text-xs leading-6 tabular-nums"><span className="h-6 w-px" /><span className="flex grow justify-between gap-[9px]"><span>{from}</span><span>{to}</span></span></span>
-);
-
 /** Five parts of one width: the one you are in is lit, the one of your training has the rim. */
-function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: number | undefined; /** The one heart rate to steer on, as a share of the bar. */ markAt: number | undefined; unsure: boolean; away: boolean }) {
+function ZonesNow({ bar, asks, unsure, away }: { bar: ZoneBar; asks: number | undefined; unsure: boolean; away: boolean }) {
   return (
     <div className="relative mt-3 flex h-6 gap-0.5 leading-6" aria-hidden="true">
       {bar.parts.map(({ zone }) => {
         const here = zone === bar.zone && !unsure;
         const asked = zone === asks;
         return (
-          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <ZoneEdges from={bar.parts[zone - 1].from} to={bar.parts[zone]?.from} /> : zone}</span>
+          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{zone}</span>
         );
       })}
-      {markAt !== undefined && <span className="absolute inset-y-0 z-[2] w-[3px] -translate-x-1/2" style={{ left: `${markAt * 100}%`, background: 'var(--color-ink)', boxShadow: '0 0 0 1.5px var(--color-bg)' }} />}
       {!away && <Pin at={bar.evenAt} />}
     </div>
   );
 }
 
-function PaceBar({ aim, pace, named }: { aim: PaceAim; pace: number | undefined; /** The band says the pace itself, and not its zone. */ named: boolean }) {
-  const band = paceBand(aim.range, pace);
-  return (
-    <div className="relative mt-3 h-6 rounded-xl text-xs leading-6" aria-hidden="true" style={{ background: 'var(--color-track)', color: 'var(--color-ink-dim)' }}>
-      <span className="absolute left-3">{guideText.slower}</span>
-      <span className="absolute right-3">{guideText.faster}</span>
-      <span className="absolute inset-y-0 grid place-items-center overflow-hidden whitespace-nowrap rounded-md font-bold" style={{ left: `${band.from * 100}%`, width: `${(band.to - band.from) * 100}%`, background: EFFORT_COLOR[aim.zone], color: 'var(--color-on-status)', boxShadow: RIM }}>{named ? formatPace((aim.range.fast + aim.range.slow) / 2) : guideText.zone(aim.zone)}</span>
-      {band.at !== undefined && <Pin at={band.at} />}
-    </div>
-  );
-}
+/** One bar for what you steer on: too little on the left, your training in the band, too much on the right. */
+const SteerBar = ({ less, more, band, zone, children }: { less: string | undefined; more: string; band: { from: number; to: number; at?: number }; zone: PaceAim['zone'] | 1; children: ReactNode }) => (
+  <div className="relative mt-3 h-6 rounded-xl text-xs leading-6" aria-hidden="true" style={{ background: 'var(--color-track)', color: 'var(--color-ink-dim)' }}>
+    {less && <span className="absolute left-3">{less}</span>}
+    <span className="absolute right-3">{more}</span>
+    <span className="absolute inset-y-0 grid place-items-center overflow-hidden whitespace-nowrap rounded-md font-bold" style={{ left: `${band.from * 100}%`, width: `${(band.to - band.from) * 100}%`, background: EFFORT_COLOR[zone], color: 'var(--color-on-status)', boxShadow: RIM }}>{children}</span>
+    {band.at !== undefined && <Pin at={band.at} />}
+  </div>
+);
+
+const PaceBar = ({ aim, pace, named }: { aim: PaceAim; pace: number | undefined; /** The band says the pace itself, and not its zone. */ named: boolean }) => (
+  <SteerBar less={guideText.slower} more={guideText.faster} band={paceBand(aim.range, pace)} zone={aim.zone}>{named ? formatPace((aim.range.fast + aim.range.slow) / 2) : guideText.zone(aim.zone)}</SteerBar>
+);
 
 const Heart = ({ bpm, zone, unsure, end }: { bpm: number | undefined; zone: ZoneBar['zone'] | undefined; unsure: boolean; end: boolean }) => (
   <div className={end ? 'text-right' : ''} role="img" aria-label={bpm === undefined ? `${guideText.heart}: ${heartStrapText.notConnected}` : heartStrapText.picture(bpm, zone === undefined ? '' : zone === 0 ? heartStrapText.below : heartStrapText.zone(zone))}>
@@ -79,18 +76,18 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, 
   byPace?: boolean;
 }) {
   const pace = paceOfSpeed(speedMps);
-  const steer = target && (bpm !== undefined || beaten) ? zoneBar(bpm ?? 0, hr) : undefined;
+  const steer = target && (bpm !== undefined || beaten) ? heartBand(target.zone, bpm, hr) : undefined;
   if (target && steer) {
     return (
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <Heart bpm={bpm} zone={bpm === undefined ? undefined : steer.zone} unsure={unsure} end={false} />
-          <div className="text-right">
+        <div className="flex items-end justify-between gap-3">
+          <Heart bpm={bpm} zone={bpm === undefined ? undefined : zoneBar(bpm, hr)?.zone} unsure={unsure} end={false} />
+          <div className="pb-1 text-right">
             <p className="text-[13px] leading-[18px]" style={dim}>{guideText.steps.aimAt}</p>
-            <p className="text-[44px] font-bold leading-[46px] tabular-nums tracking-tight" style={{ color: EFFORT_COLOR[target.zone] }}>{target.bpm}</p>
+            <p className="text-2xl font-bold leading-[30px] tabular-nums tracking-tight" style={{ color: EFFORT_COLOR[target.zone] }}>{target.bpm}</p>
           </div>
         </div>
-        <ZonesNow bar={steer} asks={target.zone} markAt={zoneBar(target.bpm, hr)?.evenAt} unsure={unsure} away={bpm === undefined} />
+        <SteerBar less={target.zone === 1 ? undefined : guideText.steps.tooEasy} more={guideText.steps.tooHard} band={steer} zone={target.zone}>{guideText.zone(target.zone)}</SteerBar>
       </div>
     );
   }
@@ -114,7 +111,7 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, 
           </div>
         )}
       </div>
-      {zones && !byPace ? <ZonesNow bar={zones} asks={aim?.zone} markAt={undefined} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} named={byPace === true} />}
+      {zones && !byPace ? <ZonesNow bar={zones} asks={aim?.zone} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} named={byPace === true} />}
     </div>
   );
 }

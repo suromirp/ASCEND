@@ -695,7 +695,7 @@ it('one heart rate to steer on with a strap, in an easy piece and not in the tes
   await send({ ...ON, step: 3, stepLeftSec: 1050 });
   expect(text()).not.toContain('Mik op');
   await act(async () => strap.send({ phase: 'on', bpm: 148 }));
-  expect(text()).toMatch(/Hartslag148Mik op1\d\d/);
+  expect(text()).toMatch(/Hartslag148Mik op1\d\dte rustigte hardZone 2/);
   expect(text()).toContain('Tempo nu5:50/km');
   await send({ ...ON, step: 1, stepLeftSec: 100 });
   expect(text()).not.toContain('Mik op');
