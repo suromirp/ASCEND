@@ -52,7 +52,7 @@ public class StepClockTest {
 
     // With tones only these are words, and then a turn keeps the lead of a tone.
     @Test public void wordsThatAreNoTurn() {
-        for (String key : new String[] {"step0", "step12", "longer", "aroundLonger"}) assertFalse(CuePlayer.isTurn(key));
+        for (String key : new String[] {"step0", "step12", "longer", "aroundLonger", "aroundBack"}) assertFalse(CuePlayer.isTurn(key));
         for (String key : new String[] {"left", "around", "off", "end", "stop"}) assertTrue(CuePlayer.isTurn(key));
     }
 

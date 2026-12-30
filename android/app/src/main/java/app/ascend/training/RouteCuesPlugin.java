@@ -160,8 +160,9 @@ public class RouteCuesPlugin extends Plugin {
         }
         double sameM = call.getDouble("sameM", 0.0);
         String say = call.getString("say");
+        int sayM = call.getInt("sayM", 0);
         main.post(() -> {
-            if (RouteCueService.goOn(other, sameM, say)) call.resolve();
+            if (RouteCueService.goOn(other, sameM, say, sayM)) call.resolve();
             else call.reject("another run, or none", RouteCueService.isRunning() ? "other" : "none");
         });
     }

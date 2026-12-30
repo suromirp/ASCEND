@@ -108,8 +108,12 @@ export const nl = {
   newRoute: 'Nieuwe route',
   newRouteLonger: (far: string) => `Nieuwe route, ${far} langer`,
   newRouteShorter: (far: string) => `Nieuwe route, ${far} korter`,
-  newRouteLongSaid: 'Je nieuwe route is een stuk langer. Een kortere is niet gevonden.',
-  newRouteLongBackSaid: 'Keer om. Je nieuwe route is een stuk langer, een kortere is niet gevonden.',
+  /** With "{m}" for the metres. */
+  newRouteSaid: {
+    longer: { say: 'Je nieuwe route is een stuk langer.', sayAt: 'Je nieuwe route is {m} meter langer. Een kortere is niet gevonden.' },
+    aroundLonger: { say: 'Keer om. Je nieuwe route is een stuk langer.', sayAt: 'Keer om. Je nieuwe route is {m} meter langer, een kortere is niet gevonden.' },
+    aroundBack: { say: 'Keer om, dan ben je zo weer op je route.', sayAt: 'Keer om. Over {m} meter ben je weer op je route, dat is het kortst.' },
+  },
   newRouteBusy: 'Nieuwe route zoeken',
   newRouteFailed: 'Een andere route lukt nu niet.',
   followNew: 'Volg de lijn',

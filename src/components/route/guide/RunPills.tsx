@@ -23,7 +23,7 @@ function Pill({ children, warn = false }: { children: ReactNode; warn?: boolean 
 }
 
 export function RunPills({ state, onSaver, fresh }: { state: GuidedState; onSaver: () => void; /** The route you got after you left yours. */ fresh?: { extraM?: number; home?: true } }) {
-  const last = state.heardKey === 'aroundLonger' ? 'around' : state.heardKey;
+  const last = state.heardKey === 'aroundLonger' || state.heardKey === 'aroundBack' ? 'around' : state.heardKey;
   const heard = last && last !== 'longer' && !onlySpoken(last) && (state.heardSec ?? Infinity) < HEARD_SEC && !state.silent ? last : undefined;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">

@@ -25,6 +25,8 @@ export interface NewRoute {
   sameM: number;
   /** Longer than what was left of your route; below zero is shorter. */
   extraM: number;
+  /** From you to the place on your route that was asked. */
+  wayM: number;
 }
 
 // Streets do not go straight to where you want to be.
@@ -60,8 +62,12 @@ const AROUND_DEG = 120;
 export const isLong = (route: Pick<NewRoute, 'extraM'>): boolean => route.extraM > LONG_M;
 
 const costs = (extraM: number) => (extraM > 0 ? extraM : -extraM * SHORTER_COUNTS);
-/** The one that changes your run least. One that cuts a large piece off your training never wins from a long way round. */
-export const better = (a: NewRoute | undefined, b: NewRoute): NewRoute => (a && (b.extraM < -LONG_M || costs(a.extraM) <= costs(b.extraM)) ? a : b);
+/** The one that changes your run least; for turning round it has to be clearly shorter. One that cuts a large piece off
+ * your training never wins from a long way round. */
+export function better(a: NewRoute | undefined, b: NewRoute, heading?: number): NewRoute {
+  const cost = (route: NewRoute) => costs(route.extraM) + (beginsBehind(route.line, route.sameM, heading) ? BEHIND_M : 0);
+  return a && (b.extraM < -LONG_M || cost(a) <= cost(b)) ? a : b;
+}
 
 /** Metres along the line for the screen: standing at a jump you are already past it. */
 export function pastJump(line: Pick<TurnLine, 'jumps'> | undefined, alongM: number): number {
@@ -101,6 +107,20 @@ export function pieceAhead({ points, jumps = [] }: { points: readonly RoutePoint
   return near;
 }
 
+/** A little past where you come onto the route, and not at a turn. */
+function pastPlace(line: TurnLine, along: readonly number[], join: number): number[] {
+  const totalM = along[along.length - 1];
+  let m = join + PAST_M;
+  while (m < totalM && !quiet(line, along, m, QUIET_M)) m += STEP_M / 5;
+  return m < totalM - QUIET_M ? [m] : [];
+}
+
+/** Turning back to where you left your route. Nothing before you were on it, or near its end. */
+export const placeBack = (line: TurnLine, { alongM, found }: LeftAt): number | undefined => (found ? pastPlace(line, cumulative(line.points), pastJump(line, alongM))[0] : undefined);
+
+/** Metres to where you left your route, for a way to that place. */
+export const backM = (line: TurnLine, { alongM }: LeftAt, route: NewRoute, placeM: number): number => Math.max(0, route.wayM - (placeM - pastJump(line, alongM)));
+
 /** Places on your route to ask a way to, the best one first. The end of the
  * route is always one, that is where you go home; not before you began, or the whole run would be gone. */
 export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: LeftAt, tries = TRIES): number[] {
@@ -125,11 +145,7 @@ export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: Lef
     if (joins.length >= tries - 1) break;
     if (joins.every((j) => Math.abs(j - m) >= APART_M)) joins.push(m);
   }
-  const places = joins.flatMap((join) => {
-    let m = join + PAST_M;
-    while (m < totalM && !quiet(line, along, m, QUIET_M)) m += STEP_M / 5;
-    return m < totalM - QUIET_M ? [m] : [];
-  });
+  const places = joins.flatMap((join) => pastPlace(line, along, join));
   return [...new Set(found ? [...places, totalM] : places)];
 }
 
@@ -171,5 +187,5 @@ export function newRoute(line: TurnLine, { me, alongM, found }: LeftAt, placeM: 
       ...(tail.length > 0 ? line.hints.filter((h) => h.at >= tailFrom).map((h) => moved(h, head.length + answer.points.length - tailFrom)) : []),
     ],
   };
-  return { line: made, sameM: from, extraM: wayM + (totalM - placeM) - (totalM - from) };
+  return { line: made, sameM: from, wayM, extraM: wayM + (totalM - placeM) - (totalM - from) };
 }

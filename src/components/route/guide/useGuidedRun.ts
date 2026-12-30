@@ -183,15 +183,16 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   }, [line, cues, templateId, steps]);
 
   /** The run goes on on another line; the phone first, so that the map never shows what you do not hear. */
-  const goOn = useCallback(async (way: Pick<OtherWay, 'line' | 'sameM'> & { long?: boolean }, choice: CueChoice): Promise<boolean> => {
+  const goOn = useCallback(async (way: Pick<OtherWay, 'line' | 'sameM'> & { longM?: number; backM?: number }, choice: CueChoice): Promise<boolean> => {
     const phone = routeCues();
     if (!phone || phone === 'missing') return false;
     const turns = turnCues(way.line);
     const jumps = jumpEnds(way.line);
     const behind = beginsBehind(way.line, way.sameM, heading.current);
-    // With the phone in your pocket you do not see that it is a long way round.
-    const say = way.long && can?.saysLonger ? (behind ? 'aroundLonger' : 'longer') : behind ? 'around' : undefined;
-    const asked = phone.goOn({ points: way.line.points, cues: can?.roundabouts ? turns : withoutRounds(turns), leadSec: LEAD_SEC[choice.moment], sameM: way.sameM, ...(jumps.length > 0 ? { jumps } : {}), ...(say ? { say } : {}) });
+    // With the phone in your pocket you do not see why it turns you round, or that it is a long way.
+    const why = !can?.saysLonger ? undefined : behind && way.backM !== undefined ? ({ say: 'aroundBack', sayM: way.backM } as const) : way.longM !== undefined ? ({ say: behind ? 'aroundLonger' : 'longer', sayM: way.longM } as const) : undefined;
+    const say = why ? { say: why.say, sayM: Math.round(why.sayM / 50) * 50 } : behind ? { say: 'around' as const } : {};
+    const asked = phone.goOn({ points: way.line.points, cues: can?.roundabouts ? turns : withoutRounds(turns), leadSec: LEAD_SEC[choice.moment], sameM: way.sameM, ...(jumps.length > 0 ? { jumps } : {}), ...say });
     // Also when the answer comes after the limit: the map shows what the phone runs.
     const follow = asked.then((taken) => {
       if (!taken) return false;

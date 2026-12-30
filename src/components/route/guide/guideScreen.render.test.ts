@@ -741,7 +741,7 @@ it('says aloud that the new route is a long way round, and only in an app that k
   const choice = { kind: 'tone', tone: 'marimba', vibrate: true, moment: 'normal' } as const;
   // Leaves the line at 400 m and begins there, going back south.
   const back = [...loop.slice(0, 9), ...[0, 1, 2, 3].map((i) => ({ lat: 52 + (400 - i * 20) * M, lon: 5.001 }))];
-  const way = { line: { points: back, hints: [], jumps: [{ fromM: 400, toM: cumulative(back)[9] }] }, sameM: 400, long: true };
+  const way = { line: { points: back, hints: [], jumps: [{ fromM: 400, toM: cumulative(back)[9] }] }, sameM: 400, longM: 1234 };
   for (const [saysLonger, bearing, said] of [[true, 180, 'longer'], [true, 0, 'aroundLonger'], [false, 0, 'around'], [false, 180, undefined]] as const) {
     phone.check.mockResolvedValue({ ...FULL_APP, saysLonger });
     phone.goOn.mockReset().mockResolvedValue(true);
@@ -760,5 +760,10 @@ it('says aloud that the new route is a long way round, and only in an app that k
     await send({ ...HERE, bearing });
     await act(async () => void (await run.goOn(way, choice)));
     expect(phone.goOn.mock.calls[0][0].say).toBe(said);
+    expect(phone.goOn.mock.calls[0][0].sayM).toBe(saysLonger ? 1250 : undefined);
+    if (bearing !== 0) continue;
+    // Turning back says how far your route is, also when that is a long way.
+    await act(async () => void (await run.goOn({ ...way, sameM: 400, backM: 210 }, choice)));
+    expect(phone.goOn.mock.calls[1][0]).toMatchObject(saysLonger ? { say: 'aroundBack', sayM: 200 } : { say: 'around' });
   }
 });

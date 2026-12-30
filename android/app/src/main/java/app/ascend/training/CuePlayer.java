@@ -108,8 +108,8 @@ final class CuePlayer {
         if (words) startVoice(language);
     }
 
-    /** Not a step of your training, nor that your new route is a long one: those are words with every choice of sound. */
-    static boolean isTurn(String key) { return !StepClock.isKey(key) && !key.equals("longer") && !key.equals("aroundLonger"); }
+    /** Not a step of your training, nor why a new route is long or turns you round: those are words with every choice of sound. */
+    static boolean isTurn(String key) { return !StepClock.isKey(key) && !key.equals("longer") && !key.equals("aroundLonger") && !key.equals("aroundBack"); }
 
     private void startVoice(String language) {
         voice = new TextToSpeech(context, status -> handler.post(() -> {

@@ -237,7 +237,7 @@ it('a long way round is compared with places further on, and the one that adds l
   const places = net.turns.mock.calls.map(([[, to]]) => JSON.stringify(to));
   expect(new Set(places).size).toBe(3);
   expect(take).toHaveBeenCalledTimes(1);
-  expect(take.mock.calls[0][0]).toMatchObject({ long: false });
+  expect(take.mock.calls[0][0].longM).toBeUndefined();
   expect(seen.taken!.extraM).toBeLessThan(500);
 });
 
@@ -248,7 +248,7 @@ it('when every way is long it takes the least long one and says so; the short wa
   await show(at(1080, -600), { line: long });
   expect(net.turns.mock.calls.length).toBeGreaterThan(3);
   expect(net.turns.mock.calls.length).toBeLessThanOrEqual(5);
-  expect(take.mock.calls[0][0].long).toBe(true);
+  expect(take.mock.calls[0][0].longM).toBeGreaterThan(500);
   expect(seen.taken!.extraM).toBeGreaterThan(500);
   expect(seen.taken!.extraM).toBeLessThan(1500);
 });
@@ -267,7 +267,7 @@ it('comparing stops in time, and at a refusal, with the best so far', async () =
   vi.setSystemTime(Date.now() + 400_000);
   await show({ ...at(1300, 0) });
   expect(net.turns).toHaveBeenCalledTimes(2);
-  expect(take.mock.calls[0][0].long).toBe(true);
+  expect(take.mock.calls[0][0].longM).toBeGreaterThan(500);
 });
 
 it('the way home and a large cut never win from a long way round, and home stays the way out when nothing else answers', async () => {
@@ -276,10 +276,23 @@ it('the way home and a large cut never win from a long way round, and home stays
   net.turns.mockImplementation((points: { lat: number; lon: number }[]) => (home(points[1]) ? planner(points) : over(1800)(points)));
   await show();
   expect(net.turns.mock.calls.some(([[, to]]) => home(to))).toBe(false);
-  expect(take.mock.calls[0][0].long).toBe(true);
+  expect(take.mock.calls[0][0].longM).toBeGreaterThan(500);
   take.mockClear();
   net.turns.mockReset().mockImplementation(async (points: { lat: number; lon: number }[]) => (home(points[1]) ? planner(points) : { ok: false, reason: 'none' }));
   vi.setSystemTime(Date.now() + 400_000);
   await show({ ...at(1300, 0) });
   expect(take.mock.calls[0][0].extraM).toBeLessThan(-1000);
+});
+
+it('turns back when every way on is a long one, and says how far that is', async () => {
+  // Missed the turn at 1000 m and ran 200 m on. Only the way back is short.
+  net.turns.mockImplementation(async (points: { lat: number; lon: number }[]) => {
+    const back = points[1].lat < 54 + 200 * M && points[1].lon > 4 + 900 * LON;
+    return back ? { ok: true, line: { points: [points[0], at(1000, 0), points[1]], hints: [] } } : over(3000)(points);
+  });
+  await show(at(1200, 0));
+  const route = take.mock.calls[0][0];
+  expect(route.backM).toBeGreaterThan(190);
+  expect(route.backM).toBeLessThan(210);
+  expect(route.longM).toBeUndefined();
 });
