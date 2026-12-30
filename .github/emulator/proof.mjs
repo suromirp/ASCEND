@@ -34,7 +34,7 @@ const [device] = await android.devices();
 log(device.model(), 'sdk', sh('getprop ro.build.version.sdk').trim(), sh('dumpsys package com.google.android.webview | grep versionName').trim().split('\n')[0]);
 device.setDefaultTimeout(60000);
 let p;
-const attach = async () => { const w = await device.webView({ pkg: PKG }); p = await w.page(); p.setDefaultTimeout(20000); p.on('pageerror', (e) => log('PAGEERROR', e.message.slice(0, 200))); };
+const attach = async () => { const w = await device.webView({ pkg: PKG }); p = await w.page(); p.setDefaultTimeout(20000); p.on('pageerror', (e) => log('PAGEERROR', e.message.slice(0, 200))); for (const [ev, say] of [['request', () => 'asked'], ['response', (r) => String(r.status())], ['requestfailed', (r) => `failed ${r.failure()?.errorText}`]]) p.on(ev, (r) => { if (/brouter|valhalla/.test(r.url())) log('net', say(r), new URL(r.url()).host, (ev === 'response' ? r.request() : r).method()); }); };
 const text = () => p.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ')).catch((e) => `no page ${e.message.slice(0, 80)}`);
 const click = async (name, wait = 900, opt = {}) => { try { await p.getByRole('button', { name, ...opt }).last().click({ timeout: 12000 }); } catch { log('no button', String(name), (await text()).slice(-400)); } await sleep(wait); };
 const running = () => /RouteCueService/.test(sh(`dumpsys activity services ${PKG}`));
@@ -80,6 +80,14 @@ try {
   let n = json().length; await run([a, b], 0, far(a, b));
   let made; for (let i = 0; i < 70 && !(made = routes()[1]); i++) await step({ lat: b.lat + ((i % 4) * 1.5) / 111195, lon: b.lon });
   check('a new route with the screen off, from the network', !!made, `${heard(n).join(' ; ')} ${awake()} ${display()}`);
+  if (!made) {
+    const u = `https://brouter.de/brouter?lonlats=${b.lon.toFixed(6)},${b.lat.toFixed(6)}|${(b.lon + 0.002).toFixed(6)},${(b.lat + 0.002).toFixed(6)}&profile=trekking&alternativeidx=0&format=geojson`;
+    log('page', await p.evaluate(async (url) => { const t = Date.now(); const s = await Promise.race([fetch(url).then((r) => r.status, (e) => e.message), new Promise((r) => setTimeout(() => r('nothing in 15 s'), 15000))]); return JSON.stringify({ hidden: document.visibilityState, online: navigator.onLine, s, ms: Date.now() - t, lone: localStorage.length }); }, u).catch((e) => e.message.slice(0, 200)));
+    log('text', (await text()).slice(0, 300));
+    sh('input keyevent KEYCODE_WAKEUP'); log('woken');
+    for (let i = 0; i < 70 && !routes()[1]; i++) await step({ lat: b.lat + ((i % 4) * 1.5) / 111195, lon: b.lon });
+    log('awake new route', String(!!routes()[1]), (await text()).slice(0, 300)); png('n4-woken');
+  }
   check('still off', awake() !== 'Awake', `${awake()} ${display()}`);
   if (made) {
     const pts = made.line.map(([lat, lon]) => ({ lat, lon })); const i = made.jumps?.[0]; log('from', made.sameM, 'jump', String(i), 'cues', made.cues.length, 'points', pts.length);
