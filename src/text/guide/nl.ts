@@ -197,8 +197,6 @@ export const nl = {
     done: 'Klaar',
     over: 'Je training zit erop',
     aimAt: 'Mik op',
-    tooEasy: 'te rustig',
-    tooHard: 'te hard',
     bar: 'Je training in stappen',
     parts: { warmup: 'Inlopen', easy: 'Rustig lopen', steady: 'Stevig lopen', work: 'Snel lopen', recover: 'Herstel', walk: 'Wandelen', cooldown: 'Uitlopen', test: 'Test: gelijk tempo', stand: 'Rechtop stilstaan', race: 'Testloop' },
     said: { warmup: 'Loop rustig in', easy: 'Loop nu rustig', steady: 'Loop nu stevig door', work: 'Loop nu snel', recover: 'Herstel nu', walk: 'Wandel nu', cooldown: 'Loop nu rustig uit', test: 'Nu de test. Loop gelijk', stand: 'Sta nu rechtop stil', race: 'Nu je testloop. Tik als je klaar bent' },
