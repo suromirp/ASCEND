@@ -284,7 +284,12 @@ It is valid when the start, the pace, the strap and the absence of a stop are in
 
 `shortTestDone` reads from the logs what already happened, for Briefing, watch and log sheet together. Looking back,
 `countedShortTests` takes the earliest valid test of a linked run per week. That is deliberately another rule than which
-run gets the test, so an old result never moves. Without a result the card gives the reason. On the link card
+run gets the test, so an old result never moves. Without a result the card gives the reason
+(`shortTestMissing.ts`), and claims only what was measured: the watch stood on pause in the middle, the test began too
+early or too late, or your fastest four minutes with the test pace beside them. A pause (`seriesPauses.ts`) is a hole in
+the clock itself without distance; its seconds and metres are cut out. It splits the test only with running at about
+test pace on both sides. A split test found here is only words, no `ShortTestResult`, so it never counts in your middle.
+On the link card
 `linkShortTest.ts#linkShortTestShift` says that a link changes which test counts, and `linkShortTestLostRun` that a run
 still to come loses its test.
 
@@ -292,7 +297,8 @@ Decisions: `ascend-admin/docs/decisions/2026-11-18-short-test.md`,
 `ascend-admin/docs/decisions/2026-11-20-short-test-remainder.md`,
 `ascend-admin/docs/decisions/2026-11-20-link-proposal-short-test.md`,
 `ascend-admin/docs/decisions/2026-12-21-short-test-always-says-something.md`,
-`ascend-admin/docs/decisions/2026-12-30-short-test-runs-on-heart-rate.md`.
+`ascend-admin/docs/decisions/2026-12-30-short-test-runs-on-heart-rate.md`,
+`ascend-admin/docs/decisions/2026-12-30-short-test-split-by-a-pause.md`.
 
 ## Route for a run
 `routeTarget.ts#routeTarget` turns a session into distance and climb. The shape follows the kind of session
