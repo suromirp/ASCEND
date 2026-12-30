@@ -568,7 +568,7 @@ it('goes on on another line only when the phone does', async () => {
 });
 
 it('off the route a new one comes by itself, with your old route and the start one tap away', async () => {
-  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true });
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true, newRoute: true });
   phone.goOn.mockReset().mockResolvedValue(true);
   await render();
   expect(text()).toContain('naar de routeplanner als je van je route raakt');
@@ -581,6 +581,7 @@ it('off the route a new one comes by itself, with your old route and the start o
   expect(phone.turns).toHaveBeenCalledOnce();
   expect(phone.goOn.mock.calls[0][0]).toMatchObject({ sameM: 380, jumps: [expect.any(Number)] });
   expect(text()).toContain('Nieuwe route');
+  expect(phone.goOn.mock.calls[0][0].say).toBeUndefined();
   expect(text()).toContain('Volg de lijn');
   expect(button('Naar start')).toBeDefined();
   // Another place while you turn onto it asks nothing more.
@@ -593,6 +594,8 @@ it('off the route a new one comes by itself, with your old route and the start o
 });
 
 it('an app that cannot go on on another line sends no place and says only the way back', async () => {
+  // As the apps from before: they change to another way, but do not know when you are on a new route.
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true });
   await render();
   expect(text()).not.toContain('routeplanner');
   await tap('Start');
@@ -602,10 +605,28 @@ it('an app that cannot go on on another line sends no place and says only the wa
   expect(text()).toContain('naar de lijn');
 });
 
+it('says turn round by the way you run when the new route comes, not when it was asked', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true, newRoute: true });
+  phone.goOn.mockReset().mockResolvedValue(true);
+  const off: GuidedState = { phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5 };
+  for (const [asked, now, say] of [[0, 180, 'around'], [180, 0, undefined]] as const) {
+    await render();
+    await tap('Start');
+    let answer: () => void = () => undefined;
+    phone.turns.mockImplementation(([from, to]: { lat: number; lon: number }[]) => new Promise((done) => { answer = () => done({ ok: true, line: { points: [from, { lat: to.lat - 60 * M, lon: from.lon }, { lat: to.lat - 60 * M, lon: to.lon }, to], hints: [] } }); }));
+    await send({ ...off, bearing: asked });
+    await send({ ...off, bearing: now });
+    await act(async () => answer());
+    expect(phone.goOn.mock.calls.at(-1)![0].say).toBe(say);
+    act(() => root.unmount());
+    root = createRoot(document.body.appendChild(document.createElement('div')));
+  }
+});
+
 it('with Ongeveer as the start your exact place stays on the phone, also off the route', async () => {
   phone.from = 'approx';
   try {
-    phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true });
+    phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true, newRoute: true });
     await render();
     expect(text()).not.toContain('routeplanner');
     await tap('Start');

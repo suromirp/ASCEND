@@ -424,6 +424,8 @@ final class RouteFollower {
         }
         if (back(px, py, heading, accuracyM)) {
             boolean said = isOff();
+            boolean begun = !Double.isNaN(seamM);
+            seamM = Double.NaN;
             off = false;
             offUnsaid = false;
             backwards = false;
@@ -435,9 +437,10 @@ final class RouteFollower {
                 half = -1;
             }
             // One word too many does less harm than silence at a turn, so when in doubt it is not behind you yet.
-            skipPassed(0, said ? PAST_M : 0);
+            // On a new route you ran what lies behind you.
+            skipPassed(0, said && !begun ? PAST_M : 0);
             // The way you go is no proof: a path beside the route runs the same way. A few places later you are past it or not.
-            holdUntilMs = said && maybeTaken(heading) ? nowMs + HOLD_MS : 0;
+            holdUntilMs = said && !begun && maybeTaken(heading) ? nowMs + HOLD_MS : 0;
             return said ? ON : cue();
         }
         if (!isOff() && nowMs - awaySinceMs >= OFF_MS && stillMs(nowMs) < STILL_MS) {
@@ -451,10 +454,10 @@ final class RouteFollower {
     }
 
     private String first(double px, double py, double heading, double limit, long nowMs) {
-        double last = totalM() > 2 * NOT_THE_END_M ? totalM() - NOT_THE_END_M : totalM() / 2;
+        double last = !Double.isNaN(seamM) ? totalM() : totalM() > 2 * NOT_THE_END_M ? totalM() - NOT_THE_END_M : totalM() / 2;
         double from = Double.isNaN(seamM) ? 0 : seamM;
         Match start = best(px, py, from, Math.min(last, from + START_M), from, 0.01, 30, heading, OTHER_WAY_DEG);
-        if (start.distance > limit) start = best(px, py, from, Math.max(last, from), from, 0.01, 30, heading, OTHER_WAY_DEG);
+        if (start.distance > limit) start = best(px, py, from, last, from, 0.01, 30, heading, OTHER_WAY_DEG);
         if (start.distance <= limit && !atSeam(start, heading)) {
             boolean said = off;
             matched = true;
@@ -690,7 +693,6 @@ final class RouteFollower {
         if (backFixes < BACK_FIXES) return false;
         // Turned round on the way out you stand on the way home, but what lies between is still yours to run.
         if (matched && found.alongM > alongM + SKIP_M) skipped = true;
-        seamM = Double.NaN;
         alongM = found.alongM;
         return true;
     }

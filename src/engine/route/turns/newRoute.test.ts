@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../../models/route';
 import type { TurnHint, TurnLine } from '../../../models/turnCue';
 import { cumulative, metersBetween } from '../routeGeometry';
-import { jumpEnds, newRoute, pastJump, pieceAhead, placesToJoin, type LeftAt } from './newRoute';
+import { beginsBehind, jumpEnds, newRoute, pastJump, pieceAhead, placesToJoin, type LeftAt } from './newRoute';
 import { pointAt } from './terrain';
 import { turnCues } from './turnCues';
 
@@ -57,6 +57,13 @@ describe('placesToJoin', () => {
   it('a run that begins beside the route goes to the nearest piece, not to its start', () => {
     expect(placesToJoin(line, { me: at(1150, 500), alongM: 0, found: false })[0]).toBeCloseTo(1620, -1);
   });
+  it('before you began the end is no place to go to: the whole run would be gone', () => {
+    for (const me of [at(-150, 0), at(-110, -110), at(1150, 500)]) {
+      const places = placesToJoin(line, { me, heading: 90, alongM: 0, found: false });
+      expect(places.length).toBeGreaterThan(0);
+      expect(Math.max(...places)).toBeLessThan(3900);
+    }
+  });
   it('near the end only home is left', () => {
     expect(placesToJoin(line, { me: at(100, 60), heading: 180, alongM: 3930, found: true })).toEqual([total(line)]);
   });
@@ -102,9 +109,12 @@ describe('newRoute', () => {
     expect(Math.min(...placesToJoin(made, { me: at(1100, 60), heading: 90, alongM: 1000, found: true }))).toBeGreaterThan(1150);
   });
   it('says that it begins behind you', () => {
-    expect(newRoute(line, missed, 1600, answer)!.around).toBeUndefined();
-    expect(newRoute(line, { ...missed, heading: 180 }, 1600, answer)!.around).toBe(true);
-    expect(newRoute(line, { ...missed, heading: undefined }, 1600, answer)!.around).toBeUndefined();
+    const made = newRoute(line, missed, 1600, answer)!;
+    expect(beginsBehind(made.line, made.sameM, 0)).toBe(false);
+    expect(beginsBehind(made.line, made.sameM, 90)).toBe(false);
+    expect(beginsBehind(made.line, made.sameM, 180)).toBe(true);
+    expect(beginsBehind(made.line, made.sameM, undefined)).toBe(false);
+    expect(beginsBehind(line, 1000, 270)).toBe(false);
   });
   it('refuses a way that sends you back, comes the wrong way in, or ends somewhere else', () => {
     expect(newRoute(line, missed, 1600, { points: round, hints: [{ at: 3, kind: 'around', angle: 180 }] })).toBeUndefined();

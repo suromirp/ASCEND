@@ -25,8 +25,6 @@ export interface NewRoute {
   sameM: number;
   /** Longer than what was left of your route; below zero is shorter. */
   extraM: number;
-  /** It begins behind you: that has to be said. */
-  around?: true;
 }
 
 // Streets do not go straight to where you want to be.
@@ -65,6 +63,14 @@ export function jumpEnds({ points, jumps = [] }: TurnLine): number[] {
   return jumps.map(({ fromM, toM }) => along.findIndex((m, i) => i > 0 && Math.abs(m - toM) < 0.5 && Math.abs(along[i - 1] - fromM) < 0.5)).filter((i) => i > 0);
 }
 
+/** Whether the new route that leaves the line at `sameM` begins behind you. That has to be said, by the way you run now. */
+export function beginsBehind({ points, jumps = [] }: TurnLine, sameM: number, heading: number | undefined): boolean {
+  const from = jumps.find((j) => Math.abs(j.fromM - sameM) < 1)?.toM;
+  if (from === undefined || heading === undefined) return false;
+  const along = cumulative(points);
+  return Math.abs(signedAngle(heading, bearing(pointAt(points, along, from), pointAt(points, along, from + FIRST_M)))) > AROUND_DEG;
+}
+
 /** The nearest piece of the route that you still have to run, and how far it is. A jump is no piece. */
 export function pieceAhead({ points, jumps = [] }: { points: readonly RoutePoint[]; jumps?: readonly Jump[] }, along: readonly number[], { me, alongM, found }: Pick<LeftAt, 'me' | 'alongM' | 'found'>): { m: number; far: number } {
   let from = found ? alongM : 0;
@@ -84,7 +90,8 @@ export function pieceAhead({ points, jumps = [] }: { points: readonly RoutePoint
   return near;
 }
 
-/** Places on your route to ask a way to, the best one first. The end of the route is always one: that is where you go home. */
+/** Places on your route to ask a way to, the best one first. The end of the
+ * route is always one, that is where you go home; not before you began, or the whole run would be gone. */
 export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: LeftAt): number[] {
   const along = cumulative(line.points);
   const totalM = along[along.length - 1];
@@ -107,16 +114,16 @@ export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: Lef
     if (joins.length >= TRIES - 1) break;
     if (joins.every((j) => Math.abs(j - m) >= APART_M)) joins.push(m);
   }
-  const places = joins.map((join) => {
+  const places = joins.flatMap((join) => {
     let m = join + PAST_M;
     while (m < totalM && !quiet(line, along, m, QUIET_M)) m += STEP_M / 5;
-    return m < totalM - QUIET_M ? m : totalM;
+    return m < totalM - QUIET_M ? [m] : [];
   });
-  return [...new Set([...places, totalM])];
+  return [...new Set(found ? [...places, totalM] : places)];
 }
 
 /** The answer of the planner from you to `placeM`, as a whole route. Nothing when it sends you back or comes the wrong way in. */
-export function newRoute(line: TurnLine, { me, heading, alongM, found }: LeftAt, placeM: number, answer: TurnLine): NewRoute | undefined {
+export function newRoute(line: TurnLine, { me, alongM, found }: LeftAt, placeM: number, answer: TurnLine): NewRoute | undefined {
   const { points } = line;
   const along = cumulative(points);
   const totalM = along[along.length - 1];
@@ -150,6 +157,5 @@ export function newRoute(line: TurnLine, { me, heading, alongM, found }: LeftAt,
       ...(tail.length > 0 ? line.hints.filter((h) => h.at >= tailFrom).map((h) => moved(h, head.length + answer.points.length - tailFrom)) : []),
     ],
   };
-  const around = heading !== undefined && Math.abs(signedAngle(heading, bearing(answer.points[0], pointAt(answer.points, theirs, Math.min(FIRST_M, wayM))))) > AROUND_DEG;
-  return { line: made, sameM: from, extraM: wayM + (totalM - placeM) - (totalM - from), ...(around ? { around } : {}) };
+  return { line: made, sameM: from, extraM: wayM + (totalM - placeM) - (totalM - from) };
 }

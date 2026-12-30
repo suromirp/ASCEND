@@ -192,6 +192,30 @@ public class RouteFollowerTest {
     }
 
     @Test
+    public void aTurnJustAfterTheNewRouteBeganIsNotSaidBehindIt() {
+        for (double corner : new double[] {8, 15, 22, 26, 30, 45}) {
+            for (double step : new double[] {1.4, SPEED}) {
+                Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+                Run next = newRoute(left, new double[][] {{0, 0}, {0, 1000}, {0, 1060}, {corner, 1060}, {corner, 2000}, {2000, 0}}, Collections.singletonList(cue("left", 1060 + corner)), left.follower.alongM(), 2);
+                next.step = step;
+                next.to(0, 1060, corner, 1060).to(corner, 1060, corner, 1200);
+                assertTrue(next.heard.toString(), next.heard.contains("on"));
+                int at = next.heard.indexOf("left");
+                assertTrue(corner + " " + step + " " + next.atM, at < 0 || next.atM.get(at) <= 1060 + corner + 1);
+            }
+        }
+    }
+
+    @Test
+    public void theWayToTheStartBeforeYouBeganIsFoundToo() {
+        Run far = new Run(follower(SQUARE, RIGHTS)).to(-300, -200, -300, 40);
+        assertEquals(Collections.singletonList("off"), far.heard);
+        Run next = newRoute(far, new double[][] {{0, 0}, {-300, 40}, {-150, 40}, {0, 0}}, Collections.emptyList(), 0, 1);
+        next.along(new double[] {-300, 40}, new double[] {-150, 40}, new double[] {0, 0});
+        assertEquals(Arrays.asList("on", "end"), next.heard);
+    }
+
+    @Test
     public void theStraightPieceToWhereYouWereIsNoRoad() {
         Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1000).to(0, 1000, -300, 1200);
         double jump = Math.hypot(300, 200);

@@ -75,7 +75,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
   // With "Ongeveer" your exact place never leaves the phone.
   const newWay = settings.routeNewWay !== false && resolveRouteStart(settings.routeStart) !== 'approx';
   const fresh = useNewRoute(run.line, state, {
-    can: going && run.can?.otherWay === true,
+    can: going && run.can?.newRoute === true,
     wanted: newWay,
     quiet: settings.routeAvoidBigRoads !== false,
     take: (route) => run.goOn(route, choice),
@@ -261,7 +261,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
                     onChange={choose}
                   />
                 ) : (
-                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} around={run.cues.filter((c) => c.key === 'around').length} newWay={run.can?.otherWay === true && newWay} stage={stage} step={run.step} problem={run.problem} choice={choice} earbuds={run.earbuds} saver={run.saver} onSaver={() => void openSaver()} canTest={run.can?.testMode} heart={run.can?.heartLog === true} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true, settings.heartRate)} onRetry={run.retry} onOpen={show} />
+                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} around={run.cues.filter((c) => c.key === 'around').length} newWay={run.can?.newRoute === true && newWay} stage={stage} step={run.step} problem={run.problem} choice={choice} earbuds={run.earbuds} saver={run.saver} onSaver={() => void openSaver()} canTest={run.can?.testMode} heart={run.can?.heartLog === true} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true, settings.heartRate)} onRetry={run.retry} onOpen={show} />
                 )}
               </div>
             )}

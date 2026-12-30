@@ -99,7 +99,8 @@ underpasses on a phone that keeps its gps: a gps that comes back proves nothing.
 Off your route, more than 35 m from it and with a sure place, `useNewRoute.ts` asks the route planner a way from where you are to a piece of
 your route further on, and the run goes on on that line by itself. `newRoute.ts#placesToJoin` picks that piece: near you, not behind you, and
 so that the run stays about as long as it was; the end of the route is the last way out. An answer that turns back halfway or comes onto
-your route the wrong way round is refused; one that begins behind you says "turn around" at once (`say` of `goOn`). For two minutes "Oude route" and "Naar start" stand under it. After "Oude route" nothing is asked until you are
+your route the wrong way round is refused; one that begins behind you says "turn around" at once (`say` of `goOn`),
+judged by the way you run at that moment. Before you began, the end is never the way out: that would throw the run away. Only an app that reports `newRoute` gets this. For two minutes "Oude route" and "Naar start" stand under it. After "Oude route" nothing is asked until you are
 on it again. After an answer without a way it asks again in half a minute, after a new route in 25 seconds, each time twice as long until you are on a route, at most
 60 requests a run, and never again in this run when the service shuts the app out. An answer counts only for the place it was asked from: 60 m further, or half a minute later,
 it is asked again. With two new routes in a row "Oude route" is still your own.

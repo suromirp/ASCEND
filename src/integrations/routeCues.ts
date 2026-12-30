@@ -37,6 +37,8 @@ interface RouteCuesCheck {
   saver?: boolean;
   /** Can go on on another line during a run. */
   otherWay?: boolean;
+  /** It can go on on a new route from where you are, and knows when you are on it. */
+  newRoute?: boolean;
 }
 
 /** One run kept by the test mode. */

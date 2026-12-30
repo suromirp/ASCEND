@@ -94,6 +94,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("changeSound", true);
         out.put("roundabouts", true);
         out.put("otherWay", true);
+        out.put("newRoute", true);
         call.resolve(out);
     }
 

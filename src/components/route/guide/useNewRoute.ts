@@ -30,7 +30,7 @@ const OLD_MS = 30_000;
 const CHOICE_MS = 120_000;
 const FAILED_MS = 8_000;
 
-type Take = (route: Pick<NewRoute, 'line' | 'sameM' | 'around'>) => Promise<boolean | undefined>;
+type Take = (route: Pick<NewRoute, 'line' | 'sameM'>) => Promise<boolean | undefined>;
 export interface TakenRoute {
   before: TurnLine;
   sameM: number;
@@ -61,17 +61,17 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
   if (turning && state.phase === 'on') setTurning(false);
   const [failed, setFailed] = useState(false);
   // You chose your old route: leave you to it until you are on it.
-  const book = useRef({ asking: false, notBefore: 0, serviceFrom: 0, left: false, waits: 1, requests: 0 });
-  const latest = useRef({ line, state, take, takeByHand });
+  const book = useRef({ asking: false, notBefore: 0, serviceFrom: 0, left: false, waits: 1, requests: 0, own: undefined as Pick<TakenRoute, 'before' | 'sameM'> | undefined });
+  const latest = useRef({ line, state, taken, take, takeByHand });
   useEffect(() => {
-    latest.current = { line, state, take, takeByHand };
+    latest.current = { line, state, taken, take, takeByHand };
   });
   const along = useMemo(() => (line ? cumulative(line.points) : []), [line]);
 
   /** The first place that gives a good way there. Undefined: none now. */
   const search = useCallback(async (on: TurnLine, at: LeftAt, places: readonly number[], goOn: () => boolean): Promise<NewRoute | undefined> => {
     for (const placeM of places) {
-      if (!goOn()) return undefined;
+      if (!goOn() || book.current.serviceFrom === Infinity || book.current.requests >= MOST_REQUESTS) return undefined;
       const target = placeToGo(on, placeM);
       book.current.requests += 1;
       const answer = await routeGate(() => brouterTurns([at.me, target], { quiet, timeoutMs: ANSWER_MS })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
@@ -99,6 +99,7 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
       if (beside) b.left = false;
       b.notBefore = 0;
       b.waits = 1;
+      b.own = undefined;
       return;
     }
     if (!can || !wanted || !line || state.phase !== 'off' || b.left || b.asking || Date.now() < Math.max(b.notBefore, b.serviceFrom) || b.requests >= MOST_REQUESTS || !at) return;
@@ -116,7 +117,9 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
       const went = route !== undefined && !old && still() && (await latest.current.take(route)) === true;
       if (went) {
         // Two in a row: your own route is still the one before the first.
-        setTaken((was) => ({ before: was?.before ?? line, sameM: Math.min(was?.sameM ?? Infinity, route.sameM), extraM: route.extraM }));
+        const was = b.own ?? latest.current.taken;
+        b.own = { before: was?.before ?? line, sameM: Math.min(was?.sameM ?? Infinity, route.sameM) };
+        setTaken({ ...b.own, extraM: route.extraM });
         setTurning(true);
       }
       if (route === undefined || !old) {
@@ -162,6 +165,7 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     if (!taken) return undefined;
     const went = await latest.current.takeByHand({ line: taken.before, sameM: taken.sameM });
     if (went) {
+      book.current.own = undefined;
       book.current.left = true;
       setTaken(undefined);
       setTurning(false);
