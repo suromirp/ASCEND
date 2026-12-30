@@ -283,7 +283,7 @@ export const TODAY_DRIVE: SettingDef[] = [
     place: { in: 'bundel-weer' },
     title: settingsText.newWay.title,
     note: settingsText.newWay.note,
-    keywords: ['route', 'nieuwe route', 'herberekenen', 'opnieuw', 'verdwaald', 'van de route', 'navigatie', 'plek', 'brouter'],
+    keywords: ['route', 'herberekenen', 'opnieuw', 'verdwaald', 'navigatie', 'plek', 'brouter'],
     help: true,
     showWhen: [B.route],
   },

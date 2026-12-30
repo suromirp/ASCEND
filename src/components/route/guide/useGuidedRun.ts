@@ -6,6 +6,7 @@ import type { TurnLine } from '../../../models/turnCue';
 import { zoneBar } from '../../../engine/body/liveZone';
 import type { HeartRateSettings } from '../../../engine/body/heartRateZones';
 import { LEAD_SEC, cueLabels, soundsMissing, type CueChoice } from '../../../engine/route/turns/cueChoice';
+import { jumpEnds, type NewRoute } from '../../../engine/route/turns/newRoute';
 import type { OtherWay } from '../../../engine/route/turns/otherWays';
 import { turnCues, withoutRounds } from '../../../engine/route/turns/turnCues';
 import { cueSounds } from '../../../integrations/cueSounds';
@@ -174,11 +175,12 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   }, [line, cues, templateId]);
 
   /** The run goes on on another line; the phone first, so that the map never shows what you do not hear. */
-  const goOn = useCallback(async (way: Pick<OtherWay, 'line' | 'sameM'>, choice: CueChoice): Promise<boolean> => {
+  const goOn = useCallback(async (way: Pick<OtherWay, 'line' | 'sameM'> & Pick<NewRoute, 'around'>, choice: CueChoice): Promise<boolean> => {
     const phone = routeCues();
     if (!phone || phone === 'missing') return false;
     const turns = turnCues(way.line);
-    const asked = phone.goOn({ points: way.line.points, cues: can?.roundabouts ? turns : withoutRounds(turns), leadSec: LEAD_SEC[choice.moment], sameM: way.sameM });
+    const jumps = jumpEnds(way.line);
+    const asked = phone.goOn({ points: way.line.points, cues: can?.roundabouts ? turns : withoutRounds(turns), leadSec: LEAD_SEC[choice.moment], sameM: way.sameM, ...(jumps.length > 0 ? { jumps } : {}), ...(way.around ? { say: 'around' } : {}) });
     // Also when the answer comes after the limit: the map shows what the phone runs.
     const follow = asked.then((taken) => {
       if (!taken) return false;

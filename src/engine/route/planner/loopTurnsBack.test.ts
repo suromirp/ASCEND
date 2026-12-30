@@ -29,6 +29,12 @@ it('never offers it as a loop when out and back is there, also not as the first 
   expect(plans.simple.ok && firstLoop(plans, 'simple', target)).toBe('simple');
 });
 
+it('stays when it has the climb that was asked and out and back has not', async () => {
+  const hilly: RouteFn = async (vias) => ({ ok: true, line: { source: 'brouter', points: (vias.length > 3 ? SPURS : ROAD).map((p, i) => ({ ...p, ele: vias.length > 3 ? Math.abs((i % 100) - 50) : 0 })) } });
+  const plans = await proposeRoutes({ start: START, target: { ...target, ascentM: 120 } }, hilly);
+  expect(plans.adventure.ok && plans.adventure.proposal.deadEnds).toBe(2);
+});
+
 it('stays when there is nothing else, and says that it goes there and back', async () => {
   const plans = await proposeRoutes({ start: START, target }, route(false));
   expect(plans.adventure.ok && plans.adventure.proposal.deadEnds).toBe(2);

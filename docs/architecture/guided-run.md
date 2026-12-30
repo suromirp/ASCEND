@@ -98,14 +98,19 @@ underpasses on a phone that keeps its gps: a gps that comes back proves nothing.
 
 Off your route, more than 35 m from it and with a sure place, `useNewRoute.ts` asks the route planner a way from where you are to a piece of
 your route further on, and the run goes on on that line by itself. `newRoute.ts#placesToJoin` picks that piece: near you, not behind you, and
-so that the run stays about as long as it was; the end of the route is the last way out. An answer that sends you back or comes onto
-your route the wrong way round is refused. For two minutes "Oude route" and "Naar start" stand under it. After "Oude route" nothing is asked until you are
-on it again. After an answer without a way it asks again in half a minute, after a new route in 25 seconds, and never again in this run when the service shuts the app out.
+so that the run stays about as long as it was; the end of the route is the last way out. An answer that turns back halfway or comes onto
+your route the wrong way round is refused; one that begins behind you says "turn around" at once (`say` of `goOn`). For two minutes "Oude route" and "Naar start" stand under it. After "Oude route" nothing is asked until you are
+on it again. After an answer without a way it asks again in half a minute, after a new route in 25 seconds, each time twice as long until you are on a route, at most
+60 requests a run, and never again in this run when the service shuts the app out. An answer counts only for the place it was asked from: 60 m further, or half a minute later,
+it is asked again. With two new routes in a row "Oude route" is still your own.
 The new line is the old one up to where you left it, then a straight piece to where you were, then the answer. Nobody runs that straight
-piece: it is a `jump` of the line, not drawn, and no place to come back to. Each other line made from it must keep its jumps.
+piece: it is a `jump` of the line, not drawn, and no place to come back to, also not for the phone (`jumps` of `goOn`). Each other line made from it must keep its jumps.
+You are on the new route only after 25 m of it (`atSeam`): standing on its first point says nothing, and "on" while you run on would mean straight on. Test an answer
+that begins at 90, 120 and 180 degrees, crossing a jump, and starting beside one.
 With the screen off the phone sends "off" to the page (`toldOff` in `RouteCuesPlugin.java`), so that a new route also comes in your pocket. That the
 page then really gets an answer from the network is not proven on a phone.
-Your place goes out for this, once per request and never to anyone but the route planner; the setting `route-opnieuw` stops it, and then the arrow shows
+Your place goes out for this, once per request and never to anyone but the route planner; the setting `route-opnieuw` stops it, and so does "Ongeveer" as your start,
+because then the exact place never leaves the phone. Then the arrow shows
 the nearest piece you still have to run, not the place where you left.
 
 A route that runs over the same road out and back has two places for each spot. Turning round on it is not the way on: `RouteFollower.java#runsBack`

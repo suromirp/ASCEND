@@ -3,8 +3,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TurnAnswer, TurnLine } from '../../../models/turnCue';
-import { cumulative } from '../../../engine/route/routeGeometry';
+import { cumulative, metersBetween } from '../../../engine/route/routeGeometry';
 import { newRoute, pieceAhead, placesToJoin, type LeftAt, type NewRoute } from '../../../engine/route/turns/newRoute';
+import { onLine } from '../../../engine/route/turns/otherWays';
 import { pointAt } from '../../../engine/route/turns/terrain';
 import { brouterTurns } from '../../../integrations/brouter';
 import type { GuidedState } from '../../../integrations/routeCues';
@@ -19,11 +20,17 @@ const SURE_M = 50;
 const AGAIN_MS = 30_000;
 // You may still turn onto the new route: only when that did not happen another one is asked.
 const SETTLE_MS = 25_000;
+// Each time in a row that did not bring you back on a route the wait doubles, up to eight times; and a run asks no more than this.
+const MOST_WAITS = 8;
+const MOST_REQUESTS = 60;
+// An answer is for the place it was asked from.
+const MOVED_M = 60;
+const OLD_MS = 30_000;
 // So long the two buttons stay.
 const CHOICE_MS = 120_000;
 const FAILED_MS = 8_000;
 
-type Take = (route: Pick<NewRoute, 'line' | 'sameM'>) => Promise<boolean | undefined>;
+type Take = (route: Pick<NewRoute, 'line' | 'sameM' | 'around'>) => Promise<boolean | undefined>;
 export interface TakenRoute {
   before: TurnLine;
   sameM: number;
@@ -49,9 +56,12 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
 }) {
   const [busy, setBusy] = useState(false);
   const [taken, setTaken] = useState<TakenRoute>();
+  // The new route is there and you still have to turn onto it.
+  const [turning, setTurning] = useState(false);
+  if (turning && state.phase === 'on') setTurning(false);
   const [failed, setFailed] = useState(false);
   // You chose your old route: leave you to it until you are on it.
-  const book = useRef({ asking: false, notBefore: 0, left: false });
+  const book = useRef({ asking: false, notBefore: 0, serviceFrom: 0, left: false, waits: 1, requests: 0 });
   const latest = useRef({ line, state, take, takeByHand });
   useEffect(() => {
     latest.current = { line, state, take, takeByHand };
@@ -63,11 +73,12 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     for (const placeM of places) {
       if (!goOn()) return undefined;
       const target = placeToGo(on, placeM);
+      book.current.requests += 1;
       const answer = await routeGate(() => brouterTurns([at.me, target], { quiet, timeoutMs: ANSWER_MS })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
       if (!answer.ok) {
         if (answer.reason === 'none') continue;
-        // Shut out: asking again makes it worse, so not any more in this run.
-        if (answer.shut) book.current.notBefore = Infinity;
+        // Shut out: asking again makes it worse, so not any more in this run. Busy lasts, also when you are back on the route.
+        book.current.serviceFrom = answer.shut ? Infinity : Date.now() + AGAIN_MS;
         return undefined;
       }
       const route = newRoute(on, at, placeM, answer.line);
@@ -80,24 +91,38 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
   useEffect(() => {
     const b = book.current;
     const at = leftAt(state);
-    const beside = line !== undefined && at !== undefined && pieceAhead(line.points, along, { ...at, alongM: 0 }).far <= OFF_M;
+    // The wrong way round you are on the line itself, and hear that.
+    const far = !line || !at ? Infinity : state.backwards ? onLine(line.points, along, at.me, 0, along[along.length - 1]).far : pieceAhead(line, along, at).far;
+    const beside = far <= OFF_M;
     if (state.phase === 'on') {
       // Just after you chose your old route the phone still waits and says nothing.
       if (beside) b.left = false;
-      if (b.notBefore !== Infinity) b.notBefore = 0;
+      b.notBefore = 0;
+      b.waits = 1;
       return;
     }
-    if (!can || !wanted || !line || state.phase !== 'off' || b.left || b.asking || Date.now() < b.notBefore || !at) return;
+    if (!can || !wanted || !line || state.phase !== 'off' || b.left || b.asking || Date.now() < Math.max(b.notBefore, b.serviceFrom) || b.requests >= MOST_REQUESTS || !at) return;
     if (beside || isOffline()) return;
     b.asking = true;
+    const askedMs = Date.now();
     void (async () => {
       setBusy(true);
       // Back on the route, or on another line by a tap: nothing to take any more.
       const still = () => latest.current.line === line && latest.current.state.phase === 'off' && !b.left;
       const route = await search(line, at, placesToJoin(line, at), still);
-      const went = route !== undefined && still() && (await latest.current.take(route)) === true;
-      if (went) setTaken({ before: line, sameM: route.sameM, extraM: route.extraM });
-      if (b.notBefore !== Infinity) b.notBefore = Date.now() + (went ? SETTLE_MS : AGAIN_MS);
+      // You ran on meanwhile, left the route somewhere else, or the phone let the page sleep.
+      const now = leftAt(latest.current.state);
+      const old = Date.now() - askedMs > OLD_MS || !now || Math.abs(now.alongM - at.alongM) > 1 || metersBetween(now.me, at.me) > MOVED_M;
+      const went = route !== undefined && !old && still() && (await latest.current.take(route)) === true;
+      if (went) {
+        // Two in a row: your own route is still the one before the first.
+        setTaken((was) => ({ before: was?.before ?? line, sameM: Math.min(was?.sameM ?? Infinity, route.sameM), extraM: route.extraM }));
+        setTurning(true);
+      }
+      if (route === undefined || !old) {
+        b.notBefore = Date.now() + (went ? SETTLE_MS : AGAIN_MS) * b.waits;
+        b.waits = Math.min(MOST_WAITS, b.waits * 2);
+      }
       b.asking = false;
       setBusy(false);
     })();
@@ -108,6 +133,11 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     const timer = setTimeout(() => setTaken(undefined), CHOICE_MS);
     return () => clearTimeout(timer);
   }, [taken]);
+  useEffect(() => {
+    if (!turning) return;
+    const timer = setTimeout(() => setTurning(false), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [turning, taken]);
   useEffect(() => {
     if (!failed) return;
     const timer = setTimeout(() => setFailed(false), FAILED_MS);
@@ -134,6 +164,7 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     if (went) {
       book.current.left = true;
       setTaken(undefined);
+      setTurning(false);
     }
     return went;
   }), [byHand, taken]);
@@ -148,13 +179,14 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     if (!route) return false;
     const went = await latest.current.takeByHand(route);
     if (went) {
-      if (book.current.notBefore !== Infinity) book.current.notBefore = Date.now() + SETTLE_MS;
-      setTaken((was) => ({ before: was?.before ?? on, sameM: was?.sameM ?? route.sameM, home: true }));
+      book.current.notBefore = Date.now() + SETTLE_MS;
+      setTaken((was) => ({ before: was?.before ?? on, sameM: Math.min(was?.sameM ?? Infinity, route.sameM), home: true }));
+      setTurning(true);
     }
     return went;
   }), [byHand, search]);
 
-  return { busy, taken, failed, toOld, toStart };
+  return { busy, taken, turning, failed, toOld, toStart };
 }
 
 function placeToGo(line: TurnLine, m: number) {

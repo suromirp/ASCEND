@@ -3,7 +3,7 @@
 
 import type { RoutePoint } from '../../../models/route';
 import type { Jump } from '../../../models/turnCue';
-import { bearing, cumulative } from '../../../engine/route/routeGeometry';
+import { bearing, cumulative, metersBetween } from '../../../engine/route/routeGeometry';
 import { wayLabelM, type OpenMap } from '../../../engine/route/turns/wayLabel';
 import { bothCamera, chosenZoom, metresPerPx, stepZoom, wholeCamera, zoomFor } from '../../../engine/route/turns/guideCamera';
 import { ON_LINE, ownPlace } from '../../../engine/route/turns/ownPlace';
@@ -94,6 +94,8 @@ const LOW = 0.775;
 const ARROW_M = 17;
 const AHEAD_M = 12;
 const MOVE_MS = 400;
+// A shorter line to the route would be two loose dots beside your own.
+const GAP_M = 30;
 
 function svg(size: number, body: string): HTMLElement {
   const box = document.createElement('div');
@@ -229,7 +231,8 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
     if (mode === 'follow') zoom = nearZoom();
     set(GUIDE_SOURCES.done, ...pieces(0, place.alongM));
     set(GUIDE_SOURCES.ahead, ...pieces(place.alongM, total));
-    set(GUIDE_SOURCES.gap, place.off && place.me ? [place.me, backAt()] : []);
+    const back = place.off && place.me ? backAt() : undefined;
+    set(GUIDE_SOURCES.gap, back && place.me && metersBetween(place.me, back) > GAP_M ? [place.me, back] : []);
     put(puck, !place.ended && (place.found || place.me) ? at : undefined, heading());
     put(begin, place.ended ? points[points.length - 1] : place.found ? undefined : points[0]);
     const turn = mode !== 'whole' && place.found && !place.off ? place.turnM : undefined;

@@ -2,7 +2,7 @@
 // it was. So you run on in place of going back, and the run stays about as long as it was.
 
 import type { RoutePoint } from '../../../models/route';
-import type { TurnHint, TurnLine } from '../../../models/turnCue';
+import type { Jump, TurnHint, TurnLine } from '../../../models/turnCue';
 import { bearing, cumulative, metersBetween } from '../routeGeometry';
 import { onLine, quiet } from './otherWays';
 import { pointAt } from './terrain';
@@ -25,6 +25,8 @@ export interface NewRoute {
   sameM: number;
   /** Longer than what was left of your route; below zero is shorter. */
   extraM: number;
+  /** It begins behind you: that has to be said. */
+  around?: true;
 }
 
 // Streets do not go straight to where you want to be.
@@ -49,15 +51,37 @@ const NEAR_HOME_M = 60;
 const FROM_YOU_M = 150;
 const SAME_WAY_DEG = 90;
 const LAST_M = 20;
+const FIRST_M = 30;
+const AROUND_DEG = 120;
 
 /** Metres along the line for the screen: standing at a jump you are already past it. */
 export function pastJump(line: Pick<TurnLine, 'jumps'> | undefined, alongM: number): number {
   return line?.jumps?.find((j) => alongM >= j.fromM - 1 && alongM < j.toM)?.toM ?? alongM;
 }
 
-/** The nearest piece of the route that you still have to run, and how far it is. */
-export function pieceAhead(points: readonly RoutePoint[], along: readonly number[], { me, alongM, found }: Pick<LeftAt, 'me' | 'alongM' | 'found'>): { m: number; far: number } {
-  return onLine(points, along, me, found ? alongM : 0, along[along.length - 1]);
+/** The points that end a jump, for the phone: its metres differ a little from these. */
+export function jumpEnds({ points, jumps = [] }: TurnLine): number[] {
+  const along = cumulative(points);
+  return jumps.map(({ fromM, toM }) => along.findIndex((m, i) => i > 0 && Math.abs(m - toM) < 0.5 && Math.abs(along[i - 1] - fromM) < 0.5)).filter((i) => i > 0);
+}
+
+/** The nearest piece of the route that you still have to run, and how far it is. A jump is no piece. */
+export function pieceAhead({ points, jumps = [] }: { points: readonly RoutePoint[]; jumps?: readonly Jump[] }, along: readonly number[], { me, alongM, found }: Pick<LeftAt, 'me' | 'alongM' | 'found'>): { m: number; far: number } {
+  let from = found ? alongM : 0;
+  let near = { m: from, far: Infinity };
+  const look = (toM: number) => {
+    if (toM < from) return;
+    const here = onLine(points, along, me, from, toM);
+    if (here.far < near.far) near = here;
+  };
+  for (const jump of jumps) {
+    // Standing at a jump, or before the phone found you, what lies before it is not yours any more.
+    if (jump.toM <= from) continue;
+    if (found && jump.fromM > from + 1) look(jump.fromM);
+    from = jump.toM;
+  }
+  look(along[along.length - 1]);
+  return near;
 }
 
 /** Places on your route to ask a way to, the best one first. The end of the route is always one: that is where you go home. */
@@ -92,7 +116,7 @@ export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: Lef
 }
 
 /** The answer of the planner from you to `placeM`, as a whole route. Nothing when it sends you back or comes the wrong way in. */
-export function newRoute(line: TurnLine, { me, alongM, found }: LeftAt, placeM: number, answer: TurnLine): NewRoute | undefined {
+export function newRoute(line: TurnLine, { me, heading, alongM, found }: LeftAt, placeM: number, answer: TurnLine): NewRoute | undefined {
   const { points } = line;
   const along = cumulative(points);
   const totalM = along[along.length - 1];
@@ -126,5 +150,6 @@ export function newRoute(line: TurnLine, { me, alongM, found }: LeftAt, placeM: 
       ...(tail.length > 0 ? line.hints.filter((h) => h.at >= tailFrom).map((h) => moved(h, head.length + answer.points.length - tailFrom)) : []),
     ],
   };
-  return { line: made, sameM: from, extraM: wayM + (totalM - placeM) - (totalM - from) };
+  const around = heading !== undefined && Math.abs(signedAngle(heading, bearing(answer.points[0], pointAt(answer.points, theirs, Math.min(FIRST_M, wayM))))) > AROUND_DEG;
+  return { line: made, sameM: from, extraM: wayM + (totalM - placeM) - (totalM - from), ...(around ? { around } : {}) };
 }

@@ -48,10 +48,11 @@ export async function proposeRoutes(input: PlanInput, route: RouteFn): Promise<R
 const mostlyBack = (p: RouteProposal): boolean => p.style === 'adventure' && ((p.deadEnds ?? 0) > 0 || loopRepeatedShare(p.points) > LOOP_HALF);
 
 // Out and back turns once and says so: it goes before a loop that sends you back halfway. Without it that loop stays,
-// with its amber line.
+// with its amber line, and so does one with clearly more of the climb that was asked.
 function dropUnfit(plans: RoutePlans, target: RouteTarget): void {
   const { simple, adventure } = plans;
-  if (adventure.ok && simple.ok && mostlyBack(adventure.proposal) && loopSize(simple.proposal, target) >= askedSize(target) * FAR_OFF) plans.adventure = { ok: false, reason: 'nothing', farOff: true };
+  const climbs = adventure.ok && simple.ok && target.ascentM > 0 && adventure.proposal.ascentM > simple.proposal.ascentM * MORE_CLIMB;
+  if (adventure.ok && simple.ok && !climbs && mostlyBack(adventure.proposal) && loopSize(simple.proposal, target) >= askedSize(target) * FAR_OFF) plans.adventure = { ok: false, reason: 'nothing', farOff: true };
   dropFarOff(plans, target);
 }
 

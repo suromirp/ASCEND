@@ -146,3 +146,53 @@ it('stops offering your old route after two minutes', async () => {
   await act(async () => vi.advanceTimersByTime(121_000));
   expect(seen.taken).toBeUndefined();
 });
+
+it('two new routes in a row: the old one is still your own', async () => {
+  await show();
+  const first = take.mock.calls[0][0].line;
+  vi.setSystemTime(Date.now() + 26_000);
+  await show({ ...at(1160, 0), alongM: 1000 }, { line: first });
+  vi.setSystemTime(Date.now() + 26_000);
+  await show({ ...at(1240, -60), alongM: 1000 }, { line: first });
+  expect(take).toHaveBeenCalledTimes(2);
+  await act(async () => seen.toOld());
+  expect(byHand.mock.calls[0][0]).toEqual({ line, sameM: 1000 });
+});
+
+it('takes no answer for a place you are long gone from, and asks again from where you are', async () => {
+  let answer: (a: unknown) => void = () => undefined;
+  net.turns.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  await show();
+  await show({ phase: 'on', ...at(1000, 1000), alongM: 2000 });
+  await show({ ...at(900, 1080), alongM: 2000 });
+  await act(async () => answer(await planner([at(1080, 0), at(1000, 200)])));
+  expect(take).not.toHaveBeenCalled();
+  await show({ ...at(899, 1080), alongM: 2000 });
+  expect(net.turns.mock.calls.at(-1)![0][0]).toEqual(at(899, 1080));
+  expect(take.mock.calls[0][0].sameM).toBe(2000);
+});
+
+it('asks less and less often when nothing brings you back on a route', async () => {
+  net.turns.mockResolvedValue({ ok: false, reason: 'none' });
+  for (let sec = 0; sec < 1800; sec += 10) {
+    vi.setSystemTime(Date.now() + 10_000);
+    await show({ ...at(1080 + sec, 0) });
+  }
+  expect(net.turns.mock.calls.length).toBeLessThan(40);
+});
+
+it('a busy service stays alone also when you are back on the route for a moment', async () => {
+  net.turns.mockResolvedValue({ ok: false, reason: 'busy' });
+  await show();
+  await show({ phase: 'on', ...at(1000, 20) });
+  await show({ ...at(1090, 0) });
+  expect(net.turns).toHaveBeenCalledTimes(1);
+});
+
+it('is calm only until you should have turned onto the new route', async () => {
+  await show();
+  expect(seen.turning).toBe(true);
+  await act(async () => vi.advanceTimersByTime(26_000));
+  expect(seen.turning).toBe(false);
+  expect(seen.taken).toBeDefined();
+});

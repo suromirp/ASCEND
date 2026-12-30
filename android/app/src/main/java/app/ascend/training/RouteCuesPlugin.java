@@ -155,8 +155,9 @@ public class RouteCuesPlugin extends Plugin {
             return;
         }
         double sameM = call.getDouble("sameM", 0.0);
+        String say = call.getString("say");
         main.post(() -> {
-            if (RouteCueService.goOn(other, sameM)) call.resolve();
+            if (RouteCueService.goOn(other, sameM, say)) call.resolve();
             else call.reject("another run, or none", RouteCueService.isRunning() ? "other" : "none");
         });
     }
@@ -344,7 +345,10 @@ public class RouteCuesPlugin extends Plugin {
         guide.lon = lon;
         guide.cues = cues;
         guide.leadSec = call.getDouble("leadSec", 8.0);
-        guide.follower = new RouteFollower(lat, lon, cues, guide.leadSec);
+        JSArray jumps = call.getArray("jumps", new JSArray());
+        guide.jumps = new int[jumps.length()];
+        for (int i = 0; i < guide.jumps.length; i++) guide.jumps[i] = jumps.getInt(i);
+        guide.follower = new RouteFollower(lat, lon, cues, guide.leadSec, guide.jumps);
     }
 
     private static RouteCueService.Guide guide(PluginCall call) throws JSONException {

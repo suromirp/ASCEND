@@ -20,7 +20,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 ## Never
 - Store or send the place or heart rate of the run. Two exceptions: test mode (off by default), a file on the phone, in no backup,
   that leaves only through the share sheet; and off the route the place goes to the route planner for a new one (setting
-  `routeNewWay`). Never a real one in the repository or a test. For roundabouts only the rounded corners of the area go out.
+  `routeNewWay`, never with "Ongeveer"). Never a real one in the repository or a test. For roundabouts only the rounded corners of the area go out.
   Wiping the start point wipes the last eight loops too (`foundTurns.ts`).
 - Guide along another round than the chosen loop while you are on it. The planner may cut a corner or take the other side of a
   canal (`sameLine`); you follow and see that answer.
@@ -31,7 +31,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 
 ## Traps
 - Begin and end of a loop are one place: finding it may never jump to the end.
-- A figure eight passes its start halfway: test the first match, also hours of standing still with 12 m noise.
+- A figure eight passes its start halfway: test it, also hours of standing still with 12 m noise.
 - At walking pace the phone gives no direction: test each follower rule at 1.4 m/s too.
 - A point to pass that lies on a junction makes BRouter go there and back, and that sounds as "turn around": `viasAlong`
   stays off corners and `guidedLine` asks again without the wrong point.
@@ -54,7 +54,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   before a corner, the way of the piece after it. Test with drifting noise too.
 - Never overwrite a cue: after going wrong you can come back before it.
 - With the screen off the page hears only "off", and asks the status when back.
-- Turning round where a route runs twice: test it on the way out and home (`runsBack`).
+- Turning round where a route runs twice: `runsBack`. A `jump`: no road.
 - Before the start (`RouteStartScreen.tsx`): your position is never Thuis; "Vanaf hier" is the
   first card (`startPlaces.ts`). Ways above them (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
 - A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is

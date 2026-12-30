@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -173,7 +174,9 @@ final class RunReplay {
             lat[i] = points.get(i)[0];
             lon[i] = points.get(i)[1];
         }
-        return new RouteFollower(lat, lon, cues, Double.parseDouble(value(row, "leadSec")));
+        Matcher jumps = Pattern.compile("\"jumps\":\\[([0-9,]+)]").matcher(row);
+        int[] at = jumps.find() ? Arrays.stream(jumps.group(1).split(",")).mapToInt(Integer::parseInt).toArray() : new int[0];
+        return new RouteFollower(lat, lon, cues, Double.parseDouble(value(row, "leadSec")), at);
     }
 
     private static float number(String row, String name) {

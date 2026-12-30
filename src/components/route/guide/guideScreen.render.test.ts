@@ -4,11 +4,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GuidedState } from '../../../integrations/routeCues';
 
-const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), goOn: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
+const phone = vi.hoisted(() => ({ from: undefined as string | undefined, send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), goOn: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
 const strap = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, follow: vi.fn(), stop: vi.fn(), there: false }));
 const updateSettings = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../../../integrations/heartStrap', () => ({ heartStrap: () => (strap.there ? { follow: strap.follow } : null) }));
-vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: { heartRate: { lthr: 170, maxHr: 190 } }, sessionLogs: [], templates: [], updateSettings }) }));
+vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: { heartRate: { lthr: 170, maxHr: 190 }, routeStart: phone.from }, sessionLogs: [], templates: [], updateSettings }) }));
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: {}, sessionLogs: [], templates: [], updateSettings }) }));
 vi.mock('../../../integrations/mapLibre', () => ({ hasWebGL2: () => false, loadMapLibre: vi.fn() }));
 vi.mock('../../../integrations/brouter', () => ({ brouterTurns: phone.turns }));
@@ -571,7 +571,7 @@ it('off the route a new one comes by itself, with your old route and the start o
   phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true });
   phone.goOn.mockReset().mockResolvedValue(true);
   await render();
-  expect(text()).toContain('gaat hij naar de routeplanner');
+  expect(text()).toContain('naar de routeplanner als je van je route raakt');
   await tap('Start');
   await send({ phase: 'on', found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52 + 380 * M, lon: 5 });
   phone.turns.mockClear();
@@ -579,7 +579,7 @@ it('off the route a new one comes by itself, with your old route and the start o
   const off: GuidedState = { phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5, bearing: 0 };
   await send(off);
   expect(phone.turns).toHaveBeenCalledOnce();
-  expect(phone.goOn.mock.calls[0][0]).toMatchObject({ sameM: 380 });
+  expect(phone.goOn.mock.calls[0][0]).toMatchObject({ sameM: 380, jumps: [expect.any(Number)] });
   expect(text()).toContain('Nieuwe route');
   expect(text()).toContain('Volg de lijn');
   expect(button('Naar start')).toBeDefined();
@@ -600,6 +600,21 @@ it('an app that cannot go on on another line sends no place and says only the wa
   await send({ phase: 'off', found: true, alongM: 380, lat: 52 + 380 * M, lon: 5.0015, accuracyM: 5 });
   expect(phone.turns).not.toHaveBeenCalled();
   expect(text()).toContain('naar de lijn');
+});
+
+it('with Ongeveer as the start your exact place stays on the phone, also off the route', async () => {
+  phone.from = 'approx';
+  try {
+    phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, otherWay: true });
+    await render();
+    expect(text()).not.toContain('routeplanner');
+    await tap('Start');
+    phone.turns.mockClear();
+    await send({ phase: 'off', found: false, alongM: 0, lat: 52 - 600 * M, lon: 5, accuracyM: 5 });
+    expect(phone.turns).not.toHaveBeenCalled();
+  } finally {
+    phone.from = undefined;
+  }
 });
 
 it('says before the start how often the route goes back the way it came', async () => {

@@ -32,7 +32,7 @@ export function RunPills({ state, onSaver, fresh }: { state: GuidedState; onSave
           <span className="shrink-0 underline underline-offset-2">{guideText.saverOff}</span>
         </button>
       )}
-      {fresh && !fresh.home && <Pill>{newRouteText(fresh.extraM)}</Pill>}
+      {fresh && <Pill>{fresh.home ? guideText.goToStart : newRouteText(fresh.extraM)}</Pill>}
       {heard && <Pill><CueIcon name={heard} size={18} />{guideText.heard(guideText.cues[heard])}</Pill>}
       {state.log && (
         <Pill warn={state.log !== 'on'}>
