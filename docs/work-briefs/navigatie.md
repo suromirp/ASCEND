@@ -70,4 +70,4 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, screen off, a real log: phone, architecture page.
 
 ## Read more
-- `docs/architecture/routes-on-the-phone.md` (before touching who is asked); `public/sounds/SOURCES.md`
+- `docs/architecture/routes-on-the-phone.md`; `public/sounds/SOURCES.md`
