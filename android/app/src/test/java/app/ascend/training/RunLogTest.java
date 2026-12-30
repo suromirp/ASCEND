@@ -129,7 +129,7 @@ public class RunLogTest {
                 RouteFollower other = new RouteFollower(lat, left, leftCue, 8);
                 other.goOnFrom(follower, 600);
                 follower = other;
-                log.route(ms, 600, lat, left, leftCue, 8);
+                log.route(ms, 600, lat, left, leftCue, 8, new int[0]);
             }
             double y = 54 + Math.min(600, m) * M_LAT;
             double x = 4 - Math.max(0, m - 600) * M_LON;

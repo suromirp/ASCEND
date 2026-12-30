@@ -37,6 +37,8 @@ interface RouteCuesCheck {
   saver?: boolean;
   /** Can go on on another line during a run. */
   otherWay?: boolean;
+  /** It can go on on a new route from where you are, and knows when you are on it. */
+  newRoute?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -100,7 +102,7 @@ interface RouteCuesPlugin {
   check(): Promise<RouteCuesCheck>;
   start(options: Omit<GuidedRun, 'points'> & { line: [number, number][] }): Promise<void>;
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
-  goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number }): Promise<void>;
+  goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number; jumps?: number[]; say?: CueSound }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
   overLock(options: { on: boolean }): Promise<void>;
@@ -119,8 +121,8 @@ export interface RouteCues {
   start(run: GuidedRun): Promise<boolean>;
   /** Another sound while you run. Empty sounds without vibration are silence. */
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
-  /** The run goes on on this line, the same as the one before up to `sameM`. False when the phone stays on the old one. */
-  goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number }): Promise<boolean>;
+  /** The run goes on on this line, the same as the one before up to `sameM`. False when the phone stays on the old one. `jumps` are the points that end a straight piece nobody runs, `say` is heard at once; an older app reads neither. */
+  goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number; jumps?: number[]; say?: CueSound }): Promise<boolean>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
   /** The run stands above the lock screen; an older app leaves it behind the lock. */

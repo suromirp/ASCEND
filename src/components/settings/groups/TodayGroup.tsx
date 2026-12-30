@@ -185,6 +185,7 @@ export function TodayGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="hoogte-ijken" title="Hoogte ijken" facts={facts} onClick={() => setInner('hoogte-ijken')} />
           <SummaryRow id="loop-ondergrond" title={settingsText.runGround.title} facts={facts} onChange={(on) => void updateSettings({ runGround: on })} />
           <SummaryRow id="route-grote-wegen" title="Grote wegen mijden" facts={facts} onChange={(on) => void updateSettings({ routeAvoidBigRoads: on })} />
+          <SummaryRow id="route-opnieuw" title={settingsText.newWay.title} facts={facts} onChange={(on) => void updateSettings({ routeNewWay: on })} />
           <SummaryRow id="route-wind" title="Wind bepaalt de richting" facts={facts} onChange={(on) => void updateSettings({ routeWind: on })} />
           <SummaryRow id="plek-onthouden" title="Gekozen plek onthouden" facts={facts} onChange={(on) => { void updateSettings({ rememberStartPlace: on }); if (!on) void clearStartPlaceChoices(); }} />
           <SummaryRow id="route-bij-plek" title="Route ook bij de plek bewaren" facts={facts} onChange={(on) => void updateSettings({ routeAtPlace: on })} />

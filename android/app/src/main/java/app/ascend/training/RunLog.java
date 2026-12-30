@@ -48,16 +48,18 @@ final class RunLog {
         write("{\"log\":1,\"started\":" + wallMs + ",\"phone\":" + text(phone) + ",\"battery\":" + battery + (about == null ? "" : ",\"about\":" + about.replace('\n', ' ')) + "}");
     }
 
-    void route(double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec) { route(-1, 0, lat, lon, cues, leadSec); }
+    void route(double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec) { route(-1, 0, lat, lon, cues, leadSec, new int[0]); }
 
     /** `ms` from 0 on: another way chosen during the run, the same as the one before up to `sameM`. */
-    void route(long ms, double sameM, double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec) {
+    void route(long ms, double sameM, double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec, int[] jumps) {
         StringBuilder row = new StringBuilder(ms < 0 ? "{" : "{\"ms\":" + ms + ",\"sameM\":" + sameM + ",").append("\"leadSec\":").append(leadSec).append(",\"cues\":[");
         for (int i = 0; i < cues.size(); i++) {
             RouteFollower.Cue cue = cues.get(i);
             row.append(i == 0 ? "" : ",").append('[').append(text(cue.key)).append(',').append(cue.atM).append(',').append(cue.lastM).append(']');
         }
-        row.append("],\"line\":[");
+        row.append("],");
+        if (jumps.length > 0) row.append("\"jumps\":").append(java.util.Arrays.toString(jumps).replace(" ", "")).append(',');
+        row.append("\"line\":[");
         for (int i = 0; i < lat.length; i++) row.append(i == 0 ? "" : ",").append('[').append(lat[i]).append(',').append(lon[i]).append(']');
         write(row.append("]}").toString());
     }

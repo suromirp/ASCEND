@@ -175,6 +175,7 @@ const everything: AppSettings = {
   stravaTextParts: 'title',
   routeProposal: false,
   routeAvoidBigRoads: false,
+  routeNewWay: false,
   routeWind: false,
   runGround: false,
   routeBackBeforeDark: false,

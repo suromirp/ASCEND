@@ -47,11 +47,15 @@ public class RouteCuesPlugin extends Plugin {
     private final Handler main = new Handler(Looper.getMainLooper());
     private CuePlayer preview;
     private boolean visible = true;
+    private boolean toldOff;
     // With the screen off nobody looks; the screen asks for `status` when it is back.
     private final RouteCueService.Listener listener = state -> {
         // The run is over, so the lock screen comes back in front.
         if (!RouteCueService.isRunning()) main.post(() -> overLock(false));
-        if (visible || state == null) notifyListeners("state", describe(state));
+        // Off the route the page asks for a new one, so it hears that too, and once that it is over.
+        boolean off = state != null && "off".equals(state.phase);
+        if (visible || state == null || off || toldOff) notifyListeners("state", describe(state));
+        toldOff = off;
     };
 
     @Override
@@ -90,6 +94,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("changeSound", true);
         out.put("roundabouts", true);
         out.put("otherWay", true);
+        out.put("newRoute", true);
         call.resolve(out);
     }
 
@@ -151,8 +156,9 @@ public class RouteCuesPlugin extends Plugin {
             return;
         }
         double sameM = call.getDouble("sameM", 0.0);
+        String say = call.getString("say");
         main.post(() -> {
-            if (RouteCueService.goOn(other, sameM)) call.resolve();
+            if (RouteCueService.goOn(other, sameM, say)) call.resolve();
             else call.reject("another run, or none", RouteCueService.isRunning() ? "other" : "none");
         });
     }
@@ -340,7 +346,10 @@ public class RouteCuesPlugin extends Plugin {
         guide.lon = lon;
         guide.cues = cues;
         guide.leadSec = call.getDouble("leadSec", 8.0);
-        guide.follower = new RouteFollower(lat, lon, cues, guide.leadSec);
+        JSArray jumps = call.getArray("jumps", new JSArray());
+        guide.jumps = new int[jumps.length()];
+        for (int i = 0; i < guide.jumps.length; i++) guide.jumps[i] = jumps.getInt(i);
+        guide.follower = new RouteFollower(lat, lon, cues, guide.leadSec, guide.jumps);
     }
 
     private static RouteCueService.Guide guide(PluginCall call) throws JSONException {

@@ -31,7 +31,7 @@ const GRAPH_EXTRA = 48;
 
 const grown = (closed: number, open: number): CSSProperties['height'] => `calc(${closed}px + var(--p) * ${open - closed}px)`;
 
-export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, hr, locked, asking, onAsk, stopping, onStop }: {
+export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, hr, locked, asking, onAsk, stopping, onStop, fresh }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -53,6 +53,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   onAsk: (asking: boolean) => void;
   stopping: boolean;
   onStop: () => void;
+  /** You got a new route: your old one and the way to the start stay near for a while. */
+  fresh?: { busy: boolean; home: boolean; toOld: () => void; toStart: () => void };
 }) {
   // Flat ground fills only the foot of the graph, so there it stays low.
   const [tall] = useState(() => (terrain.highM - terrain.lowM < FLAT_M ? FLAT_GRAPH : openGraph()));
@@ -106,6 +108,12 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
           <Fact label={guideText.left} value={formatNumberNL(Math.max(0, terrain.totalM - alongM) / 1000, 1)} unit="km" />
           {back !== undefined && (!pace || pace.aim || beaten) && <Fact label={guideText.backAround} value={back} />}
           <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{locked && <Icon name="slot" size={18} />}{guideText.stop}</RunButton></span>
+        </div>
+      )}
+      {fresh && !asking && (
+        <div className="mt-2 flex gap-2" data-still>
+          <span className="grid flex-1"><RunButton slim disabled={fresh.busy} onClick={fresh.toOld}>{guideText.oldRoute}</RunButton></span>
+          {!fresh.home && <span className="grid flex-1"><RunButton slim disabled={fresh.busy} onClick={fresh.toStart}>{guideText.goToStart}</RunButton></span>}
         </div>
       )}
       {hasGraph && (
