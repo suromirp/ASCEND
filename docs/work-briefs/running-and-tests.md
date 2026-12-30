@@ -91,10 +91,9 @@ Test runs and paces, run in detail, zone 2, climb, short test, threshold and the
 - A change in `buildWorkoutPlan` changes the fingerprint and silently resends the workout. Compare old and new over all
   sessions, also with Rustig and Minder; put the numbers in the decision.
 - A repeat is not always hard: walk and jog has `byTalking`.
-- A workout steers on heart rate or on pace, never mixed: the easy run with the short test runs on heart
-  rate, and the test piece says its pace in the cue, in words (digits can be read as a duration).
-- A change in `shortTestWorkoutText` may change the fingerprint of that one run a week only; all others stay
-  equal byte for byte (`watchWorkoutShortTest.test.ts`).
+- A workout steers on heart rate or on pace, never mixed: the short test says its pace in the cue, in words
+  (digits can be read as a duration).
+- `shortTestWorkoutText` may only change the fingerprint of the one run a week with the test (`watchWorkoutShortTest.test.ts`).
 - A new `WatchBuildOptions` option also goes in `WatchStatusContext` and `useWatchStatus.ts`. Test that the status
   reads sent after sending.
 - A setting title with "horloge" pushes Garmin out of the first five results for "horloge" (`settingsSearch.test.ts`).
