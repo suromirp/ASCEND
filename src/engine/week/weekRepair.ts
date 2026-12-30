@@ -2,6 +2,7 @@
 // after it: fewer findings and no new ones. A test or race (level 2) is never moved here, because where it goes is a
 // trade-off for a proposal. For a fresh test only strength before it may change.
 
+import { weekText } from '../../text/week';
 import { hardRunApart } from '../running/hardRunApart';
 import { isHike } from '../running/ladderHikes';
 import { makeShort } from './madeShort';
@@ -64,7 +65,7 @@ const MAX_ROUNDS = 60;
 // A holiday or a trek can ask for a repair per session, so those get rounds of their own.
 const ROUNDS_PER_LEAVE_FINDING = 2;
 // The order repairs are tried in: first what the rest is judged on.
-const RULE_ORDER: CheckRule[] = ['WEEK-START', 'DUPLICATE', 'TWICE', 'GOAL-DAY', 'LEAVE-OFF', 'LEAVE-LIGHT', 'ILL', 'NO-GYM', 'REST-DAY', 'TEST-DAY', 'DAY-FULL', 'AFTER-TEST', 'AFTER-GOAL', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-FRESH', 'TEST-REST', 'LEG-SPACING', 'ONE-LONG'];
+const RULE_ORDER: CheckRule[] = ['WEEK-START', 'DUPLICATE', 'TWICE', 'GOAL-DAY', 'LEAVE-OFF', 'LEAVE-LIGHT', 'ILL', 'NO-GYM', 'REST-DAY', 'TEST-DAY', 'DAY-FULL', 'AFTER-TEST', 'AFTER-GOAL', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-FRESH', 'TEST-REST', 'LEG-SPACING', 'ONE-LONG', 'LONG-APART'];
 const key = (f: Finding) => `${f.rule}:${[...f.sessionIds].sort().join(',')}`;
 /** Two findings with the same key are the same finding. */
 export const findingKey = key;
@@ -453,6 +454,7 @@ export const REPAIR_REASON: Record<RepairRule, string> = {
   'TEST-FRESH': 'frisse benen voor de test',
   'TEST-REST': 'genoeg rust voor de test',
   'ONE-LONG': 'één volle lange training per week',
+  get 'LONG-APART'() { return weekText.longApart.reason; },
   'DUPLICATE': 'stond dubbel',
   'TWICE': 'stond die week al',
   'DAY-FULL': 'past in je tijd voor die dag',
