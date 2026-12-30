@@ -9,6 +9,7 @@ import { distancePoints } from './bestEffort';
 import { strapDuring, type NoStrapChoice } from '../body/thresholdEstimate';
 import { distAt, type SeriesPoint } from './seriesPauses';
 import { missingShortTest } from './shortTestMissing';
+import { shortTestText as text } from '../../text/shortTest';
 import { mondayOfWeek } from '../../utils/dates';
 import { isNum } from '../../utils/guards';
 import { seriesPace, SHORT_TEST_RUN_ID, shortTestFits, clockPace } from './shortTest';
@@ -371,7 +372,7 @@ export function shortTestView(input: ShortTestViewInput): ShortTestView | undefi
   if (!current) return missingView(input, pace, input.series!);
   const f = current.facts;
   const facts = [
-    `Je liep ${clockPace(f.paceSecKm)} per km; je testtempo is ${clockPace(pace)}.`,
+    text.pacedAt(clockPace(f.paceSecKm), clockPace(pace)),
     ...(f.hrEnd !== undefined ? [`Je hartslag in de laatste minuut: ${f.hrEnd}.`] : []),
     f.dropBpm !== undefined ? `Na een minuut stilstaan ${beats(f.dropBpm)} lager.` : f.stood || !f.standRead ? 'De daling na de test is niet te lezen.' : 'Je stond niet stil na de test, dus er is geen daling.',
   ];

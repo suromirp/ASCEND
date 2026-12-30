@@ -1,5 +1,6 @@
-// Why a run that should have held the short test gives no result: outside its window, split by a pause of the
-// watch, or not run. Only words, never a ShortTestResult. Limits in shortTestRules.ts. Pure.
+// Why a run that should have held the short test gives no result: split by a pause of the watch, outside its
+// window, or nothing near the test pace. Only words, never a ShortTestResult, and only what was measured.
+// Limits in shortTestRules.ts. Pure.
 
 import type { StreamSet } from '../../models/activityDetail';
 import { SHORT_TEST_RULES as R } from './shortTestRules';
@@ -28,45 +29,69 @@ function locateOutside(p: readonly SeriesPoint[], targetSecKm: number): number |
   return best?.startSec;
 }
 
-interface TestPiece {
-  paceSecKm: number;
-  /** The pauses inside it. */
-  pauses: SeriesPause[];
+// One moment of running: the seconds and metres of the pauses are cut out. `clock` is the time on the watch, for the
+// moment of a pause the time you went on.
+interface RunningPoint extends SeriesPoint {
+  clock: number;
 }
 
-// The fastest four minutes of running that begin between minute 5 and 20, with the pauses cut out of the clock.
-function fastestRunning(p: readonly SeriesPoint[], pauses: readonly SeriesPause[]): TestPiece | undefined {
-  let cut = 0;
+function runningOf(p: readonly SeriesPoint[], pauses: readonly SeriesPause[]): RunningPoint[] {
+  const out: RunningPoint[] = [];
+  let sec = 0;
+  let metres = 0;
   let next = 0;
-  const running = p.map((x) => {
+  for (const x of p) {
     while (next < pauses.length && pauses[next].toSec <= x.t) {
-      cut += pauses[next].toSec - pauses[next].fromSec;
+      sec += pauses[next].toSec - pauses[next].fromSec;
+      metres += pauses[next].metres;
       next++;
     }
-    return { t: x.t - cut, d: x.d };
-  });
-  let best: { i: number; dist: number } | undefined;
-  for (let i = 0; i < p.length; i++) {
-    if (p[i].t < R.searchFromSec) continue;
-    if (p[i].t > R.searchToSec) break;
-    const d = distAt(running, running[i].t + R.testSec);
-    if (d === undefined) break;
-    if (!best || d - p[i].d > best.dist) best = { i, dist: d - p[i].d };
+    const point = { t: x.t - sec, d: x.d - metres, clock: x.t };
+    if (out.length > 0 && point.t <= out[out.length - 1].t) out[out.length - 1] = point;
+    else out.push(point);
   }
-  if (!best || best.dist <= 0) return undefined;
-  const startSec = p[best.i].t;
-  let endSec = startSec + R.testSec;
-  const inside: SeriesPause[] = [];
-  for (const x of pauses) {
-    if (x.fromSec < startSec) continue;
-    if (x.fromSec >= endSec) break;
-    inside.push(x);
-    endSec += x.toSec - x.fromSec;
-  }
-  return { paceSecKm: R.testSec / (best.dist / 1000), pauses: inside };
+  return out;
 }
 
-const pauseLength = (sec: number) => (sec < 57.5 ? text.seconds(Math.round(sec / 5) * 5) : text.minutes(Math.round(sec / 60)));
+const paceBetween = (r: readonly RunningPoint[], from: number, to: number): number => {
+  const a = distAt(r, from);
+  const b = distAt(r, to);
+  return a === undefined || b === undefined || b <= a ? Infinity : (to - from) / ((b - a) / 1000);
+};
+
+/** The fastest four minutes of running that begin between these moments on the watch. */
+function fastestRunning(r: readonly RunningPoint[], fromSec: number, toSec: number): { start: number; paceSecKm: number } | undefined {
+  let best: { start: number; paceSecKm: number } | undefined;
+  for (const x of r) {
+    if (x.clock < fromSec) continue;
+    if (x.clock > toSec || x.t + R.testSec > r[r.length - 1].t) break;
+    const paceSecKm = paceBetween(r, x.t, x.t + R.testSec);
+    if (Number.isFinite(paceSecKm) && (!best || paceSecKm < best.paceSecKm)) best = { start: x.t, paceSecKm };
+  }
+  return best;
+}
+
+// A pause splits the test only with running at about test pace on both sides; one just before or after it does not.
+function splitTest(r: readonly RunningPoint[], pauses: readonly SeriesPause[], targetSecKm: number): { paceSecKm: number; pauses: SeriesPause[] } | undefined {
+  const best = fastestRunning(r, R.searchFromSec, R.searchToSec);
+  if (!best || offPace(best.paceSecKm, targetSecKm) > R.foundTolerance) return undefined;
+  const end = best.start + R.testSec;
+  const inside: SeriesPause[] = [];
+  const at: number[] = [];
+  let cut = 0;
+  for (const x of pauses) {
+    const moment = x.fromSec - cut;
+    cut += x.toSec - x.fromSec;
+    if (moment - best.start < R.splitSideSec || end - moment < R.splitSideSec) continue;
+    inside.push(x);
+    at.push(moment);
+  }
+  if (inside.length === 0) return undefined;
+  const sides = [paceBetween(r, best.start, at[0]), paceBetween(r, at[at.length - 1], end)];
+  return sides.every((pace) => offPace(pace, targetSecKm) <= R.splitTolerance) ? { paceSecKm: best.paceSecKm, pauses: inside } : undefined;
+}
+
+const pauseLength = (sec: number) => (sec < 57.5 ? text.seconds(Math.round(sec / 5) * 5) : text.minutes(Math.round(sec / 30) / 2));
 
 export interface MissingShortTest {
   facts: string[];
@@ -76,17 +101,19 @@ export interface MissingShortTest {
 /** What to say about a run in which `findShortTest` found nothing. */
 export function missingShortTest(set: StreamSet, targetSecKm: number): MissingShortTest {
   const p = distancePoints(set);
-  if (p.length < 2 || p[p.length - 1].d <= 0) return { facts: [], line: text.noDistance };
-  const minutes = R.testSec / 60;
-  const pauses = pausesOf(p);
-  const fastest = fastestRunning(p, pauses);
-  if (fastest && fastest.pauses.length > 0 && offPace(fastest.paceSecKm, targetSecKm) <= R.foundTolerance) {
-    return { facts: [text.pacedAt(clockPace(fastest.paceSecKm), clockPace(targetSecKm))], line: text.paused(fastest.pauses.length, pauseLength(pauseSeconds(fastest.pauses))) };
-  }
+  if (p.length < 2 || p[p.length - 1].d <= 0) return { facts: [], line: text.noPace };
+  const asked = clockPace(targetSecKm);
+  const pauses = pausesOf(set);
+  const running = runningOf(p, pauses);
+  const split = splitTest(running, pauses, targetSecKm);
+  if (split) return { facts: [text.pacedAt(clockPace(split.paceSecKm), asked)], line: text.paused(split.pauses.length, pauseLength(pauseSeconds(split.pauses))) };
   const outside = locateOutside(p, targetSecKm);
   if (outside !== undefined) {
     const minute = Math.floor(outside / 60) + 1;
     return { facts: [], line: outside < R.searchFromSec ? text.early(minute, R.warmupSec / 60) : text.late(minute, R.validFromSec / 60, R.validToSec / 60) };
   }
-  return { facts: fastest ? [text.fastest(minutes, clockPace(fastest.paceSecKm))] : [], line: text.none(minutes, clockPace(targetSecKm)) };
+  // Over the whole run, because the sentence speaks about the whole run.
+  const fastest = fastestRunning(running, 0, Infinity);
+  if (!fastest || offPace(fastest.paceSecKm, targetSecKm) <= R.foundTolerance) return { facts: [], line: text.unreadable };
+  return { facts: [], line: text.none(R.testSec / 60, clockPace(fastest.paceSecKm), asked) };
 }

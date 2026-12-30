@@ -285,9 +285,11 @@ It is valid when the start, the pace, the strap and the absence of a stop are in
 `shortTestDone` reads from the logs what already happened, for Briefing, watch and log sheet together. Looking back,
 `countedShortTests` takes the earliest valid test of a linked run per week. That is deliberately another rule than which
 run gets the test, so an old result never moves. Without a result the card gives the reason
-(`shortTestMissing.ts`): the test began too early or too late, the watch stood on pause in the middle (`seriesPauses.ts`
-cuts the pause out of the clock), or no four minutes came near the test pace. A split test is only words: it is no
-`ShortTestResult`, so it never counts in your middle. On the link card
+(`shortTestMissing.ts`), and claims only what was measured: the watch stood on pause in the middle, the test began too
+early or too late, or your fastest four minutes with the test pace beside them. A pause (`seriesPauses.ts`) is a hole in
+the clock itself without distance; its seconds and metres are cut out. It splits the test only with running at about
+test pace on both sides. A split test found here is only words, no `ShortTestResult`, so it never counts in your middle.
+On the link card
 `linkShortTest.ts#linkShortTestShift` says that a link changes which test counts, and `linkShortTestLostRun` that a run
 still to come loses its test.
 
