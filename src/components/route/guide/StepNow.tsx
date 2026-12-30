@@ -31,7 +31,7 @@ export function StepNow({ steps: { all, at, leftSec, goneSec } }: { steps: Steps
     <div className="pb-3 pt-1">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="min-w-0 text-xl font-bold leading-7">{now ? text.parts[now.part] : text.over}</h2>
-        {now && <p className="shrink-0 text-[28px] font-bold leading-8 tabular-nums tracking-tight" aria-label={text.of(at + 1, all.length)}>{formatClock(Math.round(leftSec ?? goneSec))}</p>}
+        {now && <p className="shrink-0 text-[28px] font-bold leading-8 tabular-nums tracking-tight" aria-label={`${text.of(at + 1, all.length)}, ${formatClock(Math.round(leftSec ?? goneSec))}`}>{formatClock(Math.round(leftSec ?? goneSec))}</p>}
       </div>
       <div role="img" aria-label={text.bar} className="mt-1.5 flex h-3 gap-0.5">
         {all.map((step, i) => (
@@ -44,17 +44,38 @@ export function StepNow({ steps: { all, at, leftSec, goneSec } }: { steps: Steps
   );
 }
 
+/** On a short phone, beside Stoppen: what comes after this step, or the tap that ends it. The sheet does not grow for it. */
+export function StepNextShort({ steps: { all, at, onNext }, open }: { steps: StepsNow; /** Pulled up there is time to tap, and `StepComing` says what comes. */ open: boolean }) {
+  if (!all[at]) return null;
+  const next = all[at + 1];
+  if (!all[at].seconds) return <RunButton filled onClick={onNext}>{text.done}</RunButton>;
+  if (open) return <RunButton onClick={onNext}>{next ? text.skip : text.done}</RunButton>;
+  return (
+    <div className="min-w-0 flex-1 text-[15px] leading-5" role="status">
+      <p style={dim}>{next ? `${text.next}${next.seconds ? ` ${formatClock(next.seconds)}` : ''}` : text.last}</p>
+      {next && <p className="font-semibold">{text.parts[next.part]}</p>}
+    </div>
+  );
+}
+
+/** In one line, for the open sheet of a short phone. */
+export function StepComing({ steps: { all, at } }: { steps: StepsNow }) {
+  if (!all[at]) return null;
+  const next = all[at + 1];
+  return <p className="mb-1 truncate text-[15px] leading-5" style={dim}>{next ? <>{text.next} <span className="font-semibold" style={{ color: 'var(--color-ink)' }}>{text.parts[next.part]}</span>{next.seconds ? ` ${formatClock(next.seconds)}` : ''}</> : text.last}</p>;
+}
+
 /** What comes after this step, with the way to go there before its time. */
 export function StepNext({ steps: { all, at, onNext } }: { steps: StepsNow }) {
   if (!all[at]) return null;
   const next = all[at + 1];
   const about = next && [next.seconds ? formatClock(next.seconds) : '', next.pace ? `${formatPace((next.pace.fast + next.pace.slow) / 2)} /km` : ''].filter(Boolean).join(' · ');
   return (
-    <div className="mt-2 flex min-h-11 items-center gap-3 border-t pt-2" style={{ borderColor: 'var(--color-card-border)' }} data-still>
+    <div className="mb-2 flex min-h-11 items-center gap-3 border-y py-2" style={{ borderColor: 'var(--color-card-border)' }} data-still>
       <div className="min-w-0 flex-1 text-[15px] leading-5">
         {next ? <><p style={dim}>{text.next} <span className="font-semibold" style={{ color: 'var(--color-ink)' }}>{text.parts[next.part]}</span></p>{about && <p className="tabular-nums" style={dim}>{about}</p>}</> : <p style={dim}>{text.last}</p>}
       </div>
-      <RunButton slim onClick={onNext}>{next && all[at].seconds ? text.skip : text.done}</RunButton>
+      <RunButton slim={all[at].seconds !== undefined} filled={all[at].seconds === undefined} onClick={onNext}>{next && all[at].seconds ? text.skip : text.done}</RunButton>
     </div>
   );
 }

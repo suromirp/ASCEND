@@ -662,7 +662,7 @@ it('gives the phone the clock of the steps with a word for each, and says what y
   expect(runningLine()?.steps).toEqual(STEPS);
   await send({ ...ON, step: 1, stepLeftSec: 155, stepSec: 85 });
   expect(text()).toContain('Test: gelijk tempo2:35');
-  expect(document.querySelector('[aria-label="stap 2 van 4"]')).not.toBeNull();
+  expect(document.querySelector('[aria-label="stap 2 van 4, 2:35"]')).not.toBeNull();
   expect(text()).toContain('5:45 tot 5:55');
   expect(text()).toContain('Straks Rechtop stilstaan1:00');
   await tap('Nu beginnen');

@@ -11,6 +11,9 @@ export const percentText = (grade: number): string => wholeText(grade * 100);
 
 export const wholeText = (n: number): string => String(Math.round(n) || 0).replace('-', '\u2212');
 
+// On a short phone the height goes into the sheet you pull up, so that the map keeps its room.
+export const SHORT_PX = 700;
+
 /** In steps you can see while running: 40 m, 350 m, 1,2 km. */
 export function metresText(m: number): { value: string; unit: 'm' | 'km' } {
   return m < 995 ? { value: String(Math.max(10, Math.round(m / 10) * 10)), unit: 'm' } : { value: formatNumberNL(m / 1000, 1), unit: 'km' };
