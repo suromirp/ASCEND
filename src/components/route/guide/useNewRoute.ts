@@ -81,6 +81,8 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
       const leftMs = COMPARE_MS - (Date.now() - askedMs);
       if (!goOn()) return undefined;
       if (book.current.requests >= MOST_REQUESTS || (best && leftMs < 1000)) return best;
+      // The end is the way home: only when there is no other way at all.
+      if (best && placeM === places[places.length - 1] && at.found) return best;
       const target = placeToGo(on, placeM);
       book.current.requests += 1;
       const answer = await routeGate(() => brouterTurns([at.me, target], { quiet, timeoutMs: best ? Math.min(ANSWER_MS, leftMs) : ANSWER_MS })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
@@ -88,6 +90,8 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
         if (answer.reason === 'none') continue;
         // Lasts, also when you are back on the route.
         const b = book.current;
+        // Too short a time to answer is no fault of the service.
+        if (best && !answer.shut) return best;
         // A tap may ask during the wait: that makes it neither shorter nor longer.
         if (Date.now() < b.serviceFrom) return best;
         b.serviceFrom = Date.now() + (answer.shut ? b.shutMs : AGAIN_MS);

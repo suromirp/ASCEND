@@ -109,7 +109,8 @@ piece: it is a `jump` of the line, not drawn, and no place to come back to, also
 You are on the new route only after 25 m of it (`atSeam`): standing on its first point says nothing, and "on" while you run on would mean straight on. Test an answer
 that begins at 90, 120 and 180 degrees, crossing a jump, and starting beside one.
 A way that makes the run more than 500 m longer (`isLong`), over a bridge far off for example, is not taken at once: within nine seconds up to four other
-places are asked, and the one that changes your run least is taken. A shorter run counts for less than half, so the way home does not win from your training.
+places are asked, and the one that changes your run least is taken. The way home and a cut of more than 500 m never win from
+a long way round: home is only for when no other place has a way.
 When it is still a long one the phone says so in words, with a tone chosen too (`longer`, `aroundLonger`; only an app that reports `saysLonger`).
 With the screen off the phone sends "off" to the page (`toldOff` in `RouteCuesPlugin.java`), so that a new route also comes in your pocket. On
 the emulator the page then got its answer in 25 seconds; on a real phone that is not proven.

@@ -60,8 +60,8 @@ const AROUND_DEG = 120;
 export const isLong = (route: Pick<NewRoute, 'extraM'>): boolean => route.extraM > LONG_M;
 
 const costs = (extraM: number) => (extraM > 0 ? extraM : -extraM * SHORTER_COUNTS);
-/** The one that changes your run least. */
-export const better = (a: NewRoute | undefined, b: NewRoute): NewRoute => (a && costs(a.extraM) <= costs(b.extraM) ? a : b);
+/** The one that changes your run least. One that cuts a large piece off your training never wins from a long way round. */
+export const better = (a: NewRoute | undefined, b: NewRoute): NewRoute => (a && (b.extraM < -LONG_M || costs(a.extraM) <= costs(b.extraM)) ? a : b);
 
 /** Metres along the line for the screen: standing at a jump you are already past it. */
 export function pastJump(line: Pick<TurnLine, 'jumps'> | undefined, alongM: number): number {

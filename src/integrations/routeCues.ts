@@ -96,7 +96,7 @@ export interface GuidedState {
   /** The phone is locked and shows the run above its lock screen. */
   locked?: boolean;
   /** The last cue that sounded, and how long ago. */
-  heardKey?: CueSound;
+  heardKey?: CueSound | LongerSound;
   heardSec?: number;
   /** The phone saves power. */
   saver?: boolean;

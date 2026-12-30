@@ -269,3 +269,17 @@ it('comparing stops in time, and at a refusal, with the best so far', async () =
   expect(net.turns).toHaveBeenCalledTimes(2);
   expect(take.mock.calls[0][0].long).toBe(true);
 });
+
+it('the way home and a large cut never win from a long way round, and home stays the way out when nothing else answers', async () => {
+  const home = (to: { lat: number; lon: number }) => Math.abs(to.lat - 54) < 1e-9 && Math.abs(to.lon - 4) < 1e-9;
+  // Three km still to go; home is some 1.9 km shorter.
+  net.turns.mockImplementation((points: { lat: number; lon: number }[]) => (home(points[1]) ? planner(points) : over(1800)(points)));
+  await show();
+  expect(net.turns.mock.calls.some(([[, to]]) => home(to))).toBe(false);
+  expect(take.mock.calls[0][0].long).toBe(true);
+  take.mockClear();
+  net.turns.mockReset().mockImplementation(async (points: { lat: number; lon: number }[]) => (home(points[1]) ? planner(points) : { ok: false, reason: 'none' }));
+  vi.setSystemTime(Date.now() + 400_000);
+  await show({ ...at(1300, 0) });
+  expect(take.mock.calls[0][0].extraM).toBeLessThan(-1000);
+});

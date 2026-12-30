@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../../models/route';
 import type { TurnHint, TurnLine } from '../../../models/turnCue';
 import { cumulative, metersBetween } from '../routeGeometry';
-import { beginsBehind, jumpEnds, newRoute, pastJump, pieceAhead, placesToJoin, type LeftAt } from './newRoute';
+import { beginsBehind, better, jumpEnds, newRoute, pastJump, pieceAhead, placesToJoin, type LeftAt } from './newRoute';
 import { pointAt } from './terrain';
 import { turnCues } from './turnCues';
 
@@ -66,6 +66,17 @@ describe('placesToJoin', () => {
   });
   it('near the end only home is left', () => {
     expect(placesToJoin(line, { me: at(100, 60), heading: 180, alongM: 3930, found: true })).toEqual([total(line)]);
+  });
+});
+
+describe('better', () => {
+  const of = (extraM: number) => ({ line, sameM: 0, extraM });
+  const best = (a: number, b: number) => better(of(a), of(b)).extraM;
+  it('is the least change, and never a large cut in place of a long way round', () => {
+    expect(best(900, 600)).toBe(600);
+    expect(best(900, -400)).toBe(-400);
+    expect(best(900, -2000)).toBe(900);
+    expect(better(undefined, of(-2000)).extraM).toBe(-2000);
   });
 });
 
