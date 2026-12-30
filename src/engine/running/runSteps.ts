@@ -10,7 +10,7 @@ import type { PaceRange, RacePaces } from './racePaces';
 import { shortTestSteps } from './shortTest';
 import { SHORT_TEST_RULES } from './shortTestRules';
 
-type RunPart = 'warmup' | 'easy' | 'work' | 'recover' | 'walk' | 'cooldown' | 'test' | 'stand' | 'race';
+type RunPart = 'warmup' | 'easy' | 'steady' | 'work' | 'recover' | 'walk' | 'cooldown' | 'test' | 'stand' | 'race';
 
 export interface RunStep {
   part: RunPart;
@@ -25,7 +25,7 @@ export interface RunStep {
 
 // Done by feel, as on the watch.
 const BY_FEEL = new Set<StepKind>(['warmup', 'cooldown', 'walk', 'recover']);
-const PART: Partial<Record<StepKind, RunPart>> = { warmup: 'warmup', cooldown: 'cooldown', recover: 'recover', walk: 'walk', work: 'work', run: 'easy' };
+const PART: Partial<Record<StepKind, RunPart>> = { warmup: 'warmup', cooldown: 'cooldown', recover: 'recover', walk: 'walk', run: 'easy' };
 
 interface Input {
   session: PlannedSession;
@@ -47,7 +47,9 @@ export function runSteps({ session, template, program, paces, options }: Input):
 }
 
 function ofPlan(step: PlanStep, templateId: string, paces: RacePaces | undefined): RunStep {
-  const part = step.kind === 'run' && step.intensity >= 3 ? 'work' : (PART[step.kind] ?? 'easy');
+  const hard = step.kind === 'work' || (step.kind === 'run' && step.intensity >= 3);
+  // Zone 3 is not fast: that word would make you run it too hard.
+  const part = hard ? (step.intensity <= 3 ? 'steady' : 'work') : (PART[step.kind] ?? 'easy');
   if (step.kind === 'work' && DISTANCE_STEPS[templateId]) return { part: 'race', zone: step.intensity, free: true };
   const pace = step.kind === 'work' && paces && PACE_SESSIONS.has(templateId) ? (templateId === 'tpl_intervals' ? paces.interval : paces.threshold) : undefined;
   const free = step.noTarget || step.byTalking || BY_FEEL.has(step.kind);

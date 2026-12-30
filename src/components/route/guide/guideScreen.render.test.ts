@@ -709,3 +709,28 @@ it('one heart rate to steer on with a strap, in an easy piece and not in the tes
   expect(text()).toContain('Mik op');
   expect(text()).not.toContain('Straks');
 });
+
+it('another sound keeps the words of the steps, and silence is silence there too', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  phone.change.mockReset().mockResolvedValue(undefined);
+  await render(undefined, STEPS);
+  await tap('Start');
+  await send({ ...ON, step: 1, stepLeftSec: 155 });
+  await tap('Geluid wisselen');
+  await tap('Stem');
+  expect(phone.change.mock.calls.at(-1)![0].sounds).toMatchObject({ step1: { say: 'stap 1' }, step4: { say: 'stap 4' } });
+  await tap('Geluid wisselen');
+  await tap('Stil');
+  expect(phone.change.mock.calls.at(-1)![0].sounds).toEqual({});
+});
+
+it('a distance ends with your tap, so that button stays beside a new route', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  await render(undefined, [STEPS[0], { part: 'race', zone: 4, free: true }, { ...STEPS[3], part: 'cooldown' }]);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].steps).toEqual([600, 0, 1200]);
+  await send({ ...ON, step: 1, stepSec: 90 });
+  expect(text()).toContain('Testloop1:30');
+  await tap('Klaar');
+  expect(phone.nextStep).toHaveBeenLastCalledWith(1);
+});

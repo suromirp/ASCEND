@@ -50,9 +50,12 @@ const ON_IT_M = 20;
 
 export function GuideScreen({ loop, running, templateId, sessionId, kept, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; /** The training it is for. */ templateId?: string; sessionId?: string; /** The steps the phone is already counting. */ kept?: RunStep[]; onClose: () => void }) {
   const { settings, updateSettings, sessionLogs, templates } = useAppData();
-  const steps = useRunSteps(templateId, sessionId, kept);
+  // From the start on these stay: the phone counts them, also when a sync changes your paces meanwhile.
+  const [held, setHeld] = useState(kept);
+  const steps = useRunSteps(templateId, sessionId, held);
   const run = useGuidedRun(loop, running, settings.routeAvoidBigRoads !== false, templateId, steps);
   const { stage, state } = run;
+  if (!held && steps && (stage === 'starting' || stage === 'running')) setHeld(steps);
   const points = run.line?.points ?? loop;
   const along = useMemo(() => cumulative([...points]), [points]);
   const terrain = useMemo(() => terrainOf(points), [points]);
@@ -85,9 +88,9 @@ export function GuideScreen({ loop, running, templateId, sessionId, kept, onClos
     take: (route) => run.goOn(route, choice),
     takeByHand: async (route) => ((await unlocked()) ? run.goOn(route, choice) : undefined),
   });
-  const sound = useRunSound(choice, state.silent === true, choose, steps);
   const at = state.step;
   const counted = going && steps && steps.length > 1 && at !== undefined ? { all: steps, at, leftSec: state.stepLeftSec, goneSec: state.stepSec ?? 0, onNext: () => void nextStep(at) } : undefined;
+  const sound = useRunSound(choice, state.silent === true, choose, counted?.all);
   // Without the clock of the phone nobody knows in which step you are.
   const now = counted ? steps?.[counted.at] : steps?.length === 1 ? steps[0] : undefined;
   const bpm = now && !now.free && !now.pace && now.zone <= 3 ? zoneAim(now.zone, settings.heartRate) : undefined;

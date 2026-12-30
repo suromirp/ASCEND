@@ -123,7 +123,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
           <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{locked && <Icon name="slot" size={18} />}{guideText.stop}</RunButton></span>
         </div>
       )}
-      {showNext && !asking && !fresh && <StepNext steps={steps} />}
+      {showNext && !asking && (!fresh || !steps.all[steps.at]?.seconds) && <StepNext steps={steps} />}
       {fresh && !asking && (
         <div className="mt-2 flex gap-2" data-still>
           <span className="grid flex-1"><RunButton slim disabled={fresh.busy} onClick={fresh.toOld}>{guideText.oldRoute}</RunButton></span>
