@@ -97,3 +97,10 @@ export function stepSounds(choice: CueChoice, steps: readonly RunStep[], sounds:
   const wav = sounds.on?.wav;
   return Object.fromEntries([...steps, undefined].map((step, i) => [`step${i}`, { ...(wav ? { wav } : {}), say: stepSaid(step) }]));
 }
+
+/** A much longer new route, said in words with a tone chosen too: a tone cannot say that. */
+export function longerSounds(choice: CueChoice, sounds: CueSounds): CueSounds {
+  if (choice.kind === 'silent') return {};
+  const made = (wav: string | undefined, say: string) => ({ ...(wav ? { wav } : {}), say });
+  return { longer: made(sounds.on?.wav, guideText.newRouteLongSaid), aroundLonger: made(sounds.around?.wav, guideText.newRouteLongBackSaid) };
+}

@@ -102,11 +102,14 @@ final class CuePlayer {
         for (Map.Entry<String, Sound> entry : sounds.entrySet()) {
             if (entry.getValue().say == null) continue;
             words = true;
-            turns |= !StepClock.isKey(entry.getKey());
+            turns |= isTurn(entry.getKey());
         }
         turnsSpoken = turns;
         if (words) startVoice(language);
     }
+
+    /** Not a step of your training, nor that your new route is a long one: those are words with every choice of sound. */
+    static boolean isTurn(String key) { return !StepClock.isKey(key) && !key.equals("longer") && !key.equals("aroundLonger"); }
 
     private void startVoice(String language) {
         voice = new TextToSpeech(context, status -> handler.post(() -> {
@@ -246,7 +249,7 @@ final class CuePlayer {
         long[] pattern = SHORT;
         if (key.startsWith("left") || key.endsWith("Left")) pattern = LEFT;
         else if (key.startsWith("right") || key.endsWith("Right")) pattern = RIGHT;
-        else if (key.equals("around") || key.equals(RouteFollower.WRONG_WAY) || key.equals(RouteFollower.OFF) || key.equals(RouteFollower.LOST) || key.equals(RouteFollower.STOP)) pattern = ATTENTION;
+        else if (key.startsWith("around") || key.equals(RouteFollower.WRONG_WAY) || key.equals(RouteFollower.OFF) || key.equals(RouteFollower.LOST) || key.equals(RouteFollower.STOP)) pattern = ATTENTION;
         else if (StepClock.isKey(key)) pattern = STEP;
         // As an alarm it also comes through with the screen off and in the quiet mode of the phone.
         vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1),

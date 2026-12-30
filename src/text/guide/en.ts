@@ -103,6 +103,8 @@ export const en: GuideText = {
   newRoute: 'New route',
   newRouteLonger: (far) => `New route, ${far} longer`,
   newRouteShorter: (far) => `New route, ${far} shorter`,
+  newRouteLongSaid: 'Your new route is a good deal longer. No shorter one was found.',
+  newRouteLongBackSaid: 'Turn around. Your new route is a good deal longer, no shorter one was found.',
   newRouteBusy: 'Finding a new route',
   newRouteFailed: "Another route isn't possible right now.",
   followNew: 'Follow the line',

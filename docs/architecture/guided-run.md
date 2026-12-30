@@ -108,8 +108,11 @@ The new line is the old one up to where you left it, then a straight piece to wh
 piece: it is a `jump` of the line, not drawn, and no place to come back to, also not for the phone (`jumps` of `goOn`). Each other line made from it must keep its jumps.
 You are on the new route only after 25 m of it (`atSeam`): standing on its first point says nothing, and "on" while you run on would mean straight on. Test an answer
 that begins at 90, 120 and 180 degrees, crossing a jump, and starting beside one.
-With the screen off the phone sends "off" to the page (`toldOff` in `RouteCuesPlugin.java`), so that a new route also comes in your pocket. That the
-page then really gets an answer from the network is not proven on a phone.
+A way that makes the run more than 500 m longer (`isLong`), over a bridge far off for example, is not taken at once: within nine seconds up to four other
+places are asked, and the one that changes your run least is taken. A shorter run counts for less than half, so the way home does not win from your training.
+When it is still a long one the phone says so in words, with a tone chosen too (`longer`, `aroundLonger`; only an app that reports `saysLonger`).
+With the screen off the phone sends "off" to the page (`toldOff` in `RouteCuesPlugin.java`), so that a new route also comes in your pocket. On
+the emulator the page then got its answer in 25 seconds; on a real phone that is not proven.
 Your place goes out for this, once per request and never to anyone but the route planner; the setting `route-opnieuw` stops it, and so does "Ongeveer" as your start,
 because then the exact place never leaves the phone. Then the arrow shows
 the nearest piece you still have to run, not the place where you left.

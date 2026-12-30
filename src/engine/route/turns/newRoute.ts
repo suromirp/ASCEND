@@ -39,6 +39,10 @@ const BESIDE_M = 30;
 // Not on the route yet: the nearest piece, and of two as near the first.
 const EARLIER_COUNTS = 0.02;
 const TRIES = 3;
+// A way that is long the first time may cross a water or a railway: so many places to compare it with.
+const COMPARED = 5;
+// About three minutes of running: more than you would take without knowing.
+const LONG_M = 500;
 const APART_M = 300;
 // The planner is asked for a place past where you come onto the route, so that it names the turn there.
 const PAST_M = 120;
@@ -51,6 +55,13 @@ const SAME_WAY_DEG = 90;
 const LAST_M = 20;
 const FIRST_M = 30;
 const AROUND_DEG = 120;
+
+/** So much longer than your route that you want to know it. */
+export const isLong = (route: Pick<NewRoute, 'extraM'>): boolean => route.extraM > LONG_M;
+
+const costs = (extraM: number) => (extraM > 0 ? extraM : -extraM * SHORTER_COUNTS);
+/** The one that changes your run least. */
+export const better = (a: NewRoute | undefined, b: NewRoute): NewRoute => (a && costs(a.extraM) <= costs(b.extraM) ? a : b);
 
 /** Metres along the line for the screen: standing at a jump you are already past it. */
 export function pastJump(line: Pick<TurnLine, 'jumps'> | undefined, alongM: number): number {
@@ -92,26 +103,26 @@ export function pieceAhead({ points, jumps = [] }: { points: readonly RoutePoint
 
 /** Places on your route to ask a way to, the best one first. The end of the
  * route is always one, that is where you go home; not before you began, or the whole run would be gone. */
-export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: LeftAt): number[] {
+export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: LeftAt, tries = TRIES): number[] {
   const along = cumulative(line.points);
   const totalM = along[along.length - 1];
   const from = found ? alongM : 0;
-  const costs: { m: number; cost: number }[] = [];
+  const all: { m: number; cost: number }[] = [];
   for (let m = pastJump(line, from); m < totalM; m += STEP_M) {
     const at = pointAt(line.points, along, m);
     const far = metersBetween(me, at);
     if (!found) {
-      costs.push({ m, cost: far + m * EARLIER_COUNTS });
+      all.push({ m, cost: far + m * EARLIER_COUNTS });
       continue;
     }
     const longer = far * DETOUR - (m - from);
     const behind = heading !== undefined && far > BESIDE_M && Math.abs(signedAngle(heading, bearing(me, at))) > BEHIND_DEG;
-    costs.push({ m, cost: far + (longer > 0 ? longer : -longer * SHORTER_COUNTS) + (behind ? BEHIND_M : 0) });
+    all.push({ m, cost: far + costs(longer) + (behind ? BEHIND_M : 0) });
   }
-  costs.sort((a, b) => a.cost - b.cost || a.m - b.m);
+  all.sort((a, b) => a.cost - b.cost || a.m - b.m);
   const joins: number[] = [];
-  for (const { m } of costs) {
-    if (joins.length >= TRIES - 1) break;
+  for (const { m } of all) {
+    if (joins.length >= tries - 1) break;
     if (joins.every((j) => Math.abs(j - m) >= APART_M)) joins.push(m);
   }
   const places = joins.flatMap((join) => {
@@ -121,6 +132,9 @@ export function placesToJoin(line: TurnLine, { me, heading, alongM, found }: Lef
   });
   return [...new Set(found ? [...places, totalM] : places)];
 }
+
+/** The other places to ask when the first way is a long one, without those you have. */
+export const placesToCompare = (line: TurnLine, at: LeftAt, had: readonly number[]): number[] => placesToJoin(line, at, COMPARED).filter((m) => had.every((h) => Math.abs(h - m) > 1));
 
 /** The answer of the planner from you to `placeM`, as a whole route. Nothing when it sends you back or comes the wrong way in. */
 export function newRoute(line: TurnLine, { me, alongM, found }: LeftAt, placeM: number, answer: TurnLine): NewRoute | undefined {

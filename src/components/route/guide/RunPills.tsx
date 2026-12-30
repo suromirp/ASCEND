@@ -1,7 +1,7 @@
 // What is going on beside the next turn: the run is being kept, the phone saves power, and which cue you just heard.
 
 import type { ReactNode } from 'react';
-import { onlySpoken } from '../../../engine/route/turns/cueChoice';
+import { CUE_SOUNDS, onlySpoken } from '../../../engine/route/turns/cueChoice';
 import type { GuidedState } from '../../../integrations/routeCues';
 import { guideText } from '../../../text/guide';
 import { CueIcon } from './CueLegend';
@@ -23,7 +23,7 @@ function Pill({ children, warn = false }: { children: ReactNode; warn?: boolean 
 }
 
 export function RunPills({ state, onSaver, fresh }: { state: GuidedState; onSaver: () => void; /** The route you got after you left yours. */ fresh?: { extraM?: number; home?: true } }) {
-  const heard = state.heardKey && !onlySpoken(state.heardKey) && (state.heardSec ?? Infinity) < HEARD_SEC && !state.silent ? state.heardKey : undefined;
+  const heard = state.heardKey && CUE_SOUNDS.includes(state.heardKey) && !onlySpoken(state.heardKey) && (state.heardSec ?? Infinity) < HEARD_SEC && !state.silent ? state.heardKey : undefined;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
       {state.saver && (

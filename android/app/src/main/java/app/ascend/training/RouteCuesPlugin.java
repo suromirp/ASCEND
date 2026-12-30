@@ -97,6 +97,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("otherWay", true);
         out.put("newRoute", true);
         out.put("steps", true);
+        out.put("saysLonger", true);
         call.resolve(out);
     }
 

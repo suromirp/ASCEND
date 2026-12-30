@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { resolveCueChoice } from '../engine/route/turns/cueChoice';
-import { cueAudio, cueSounds, stepSounds, wavOf } from './cueSounds';
+import { cueAudio, cueSounds, longerSounds, stepSounds, wavOf } from './cueSounds';
 
 const fetchImpl = (async () => new Response(new Uint8Array(4))) as typeof fetch;
 const decode = async () => ({ numberOfChannels: 1, length: 2, getChannelData: () => new Float32Array([0, 2]) });
@@ -39,4 +39,12 @@ it('says each step of the training, also with a tone, and nothing in silence', (
   ]);
   expect(made.step0?.wav).toBe('x');
   expect(stepSounds(resolveCueChoice({ kind: 'silent' }), steps, {})).toEqual({});
+});
+
+it('says a much longer new route in words, also with a tone, and nothing in silence', () => {
+  expect(longerSounds(resolveCueChoice({ kind: 'tone' }), { on: { wav: 'on' }, around: { wav: 'back' } })).toEqual({
+    longer: { wav: 'on', say: 'Je nieuwe route is een stuk langer. Een kortere is niet gevonden.' },
+    aroundLonger: { wav: 'back', say: 'Keer om. Je nieuwe route is een stuk langer, een kortere is niet gevonden.' },
+  });
+  expect(longerSounds(resolveCueChoice({ kind: 'silent' }), {})).toEqual({});
 });
