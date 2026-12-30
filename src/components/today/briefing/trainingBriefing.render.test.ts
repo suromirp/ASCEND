@@ -47,6 +47,11 @@ describe('the Briefing of a training', () => {
     expect(html).not.toContain(ADVICE_TEXT.indoorDefault);
     expect(html).toContain('Deze training is al gedaan.');
   });
+  it('done, so without a bar: the last line still ends above the buttons of the phone', () => {
+    const html = render([log]);
+    expect(html).not.toContain('data-briefing-bar');
+    expect(html.slice(html.indexOf('Deze training is al gedaan.'))).toContain('height:var(--edge-bottom)');
+  });
   it('done on the treadmill: no card with steps to type in afterwards', () => {
     expect(render([{ ...log, outdoorData: { ...log.outdoorData!, environment: 'treadmill' } }])).not.toContain('Voor de band');
   });

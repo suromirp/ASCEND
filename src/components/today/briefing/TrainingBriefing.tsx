@@ -105,7 +105,7 @@ import { Facts } from '../../route/start/RouteBlock';
 import { useWithoutRoute } from './useWithoutRoute';
 import { HowSheet, WithoutRouteGround } from './WithoutRoute';
 import { IndoorGround, MapGround, PlainGround, WeatherChips } from './BriefingGround';
-import { EffortCard, FiguresRow, PanelCard, StopTile, TileGrid } from './PanelParts';
+import { EffortCard, FiguresRow, NoBar, PanelCard, StopTile, TileGrid } from './PanelParts';
 import { RouteNotes } from './RouteNotes';
 import { StartTile } from './StartTile';
 import { IndoorHow, IndoorNumbers } from './IndoorProgramme';
@@ -538,7 +538,7 @@ export function TrainingBriefing({
           {readyLine && <PanelCard data-row="klaar-voor-test"><p className="text-sm leading-snug" style={ink}>{readyLine}</p></PanelCard>}
         </MapPanel>
 
-        {footer && (
+        {footer ? (
           <div className="relative z-10 shrink-0 border-t" data-briefing-bar="" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
             <div className="mx-auto max-w-md px-4 pt-3" style={{ paddingBottom: 'calc(var(--edge-bottom) + 12px)' }}>
               {footerKind === 'route' && send.line && (
@@ -547,7 +547,7 @@ export function TrainingBriefing({
               <div className="flex items-stretch gap-2">{footer}</div>
             </div>
           </div>
-        )}
+        ) : <NoBar panel={!!ground} />}
       </div>
 
       {sheet === 'menu' && (
