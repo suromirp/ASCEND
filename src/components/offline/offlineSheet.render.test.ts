@@ -107,6 +107,9 @@ describe('the sheet for without internet', () => {
     expect(did.startMap).toHaveBeenCalledWith(PLACE, false);
     show({}, { areas: [area] }, PLACE);
     expect(button('Bewaar kaart van Ootmarsum')).toBeUndefined();
+    // The list already names it; only under another name does it need saying.
+    expect(said()).not.toContain('staat al op je telefoon');
+    show({}, { areas: [{ ...area, name: 'Thuis' }] }, PLACE);
     expect(said()).toContain('staat al op je telefoon');
   });
 

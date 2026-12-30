@@ -17,7 +17,7 @@ import { MapPicture, RoutePicture } from './OfflinePictures';
 
 type Spot = Pick<KeptArea, 'name' | 'lat' | 'lon'>;
 
-// Measured on 29 December 2026: 12 to 22 MB, with letters and signs on top.
+// Measured: 12 to 22 MB, with letters and signs on top.
 const MAP_MB = 20;
 const megabytes = (bytes: number) => Math.round(bytes / 1_000_000);
 const dim = { color: 'var(--color-ink-dim)' };
@@ -98,7 +98,7 @@ function MapPart({ maps, place }: { maps: MapsState; place?: Spot }) {
     else startMap(spot, anew);
   };
   const saved = store?.places ?? [];
-  const here = place && areaAt(areas, place) !== undefined;
+  const here = place && areaAt(areas, place);
   return (
     <Part picture={<MapPicture />} title={text.map.title} what={text.map.what} size={text.about(MAP_MB)}>
       {areas.length > 0 && (
@@ -119,7 +119,7 @@ function MapPart({ maps, place }: { maps: MapsState; place?: Spot }) {
           ))}
         </ul>
       )}
-      {here && !busy && <p className="text-sm leading-snug" style={ink}>{text.map.here}</p>}
+      {here && here.name !== place.name && !busy && <p className="text-sm leading-snug" style={ink}>{text.map.here}</p>}
       {trouble && !busy && <p role="alert" className="text-sm leading-snug" style={amber}>{text.map[trouble]}</p>}
       {busy ? <Coming line={text.map.busy(busy.name)} value={busy.share} count={text.mb(megabytes(busy.bytes))} onStop={stopMap} />
         : waiting ? <NoWifi mb={MAP_MB} onNo={() => setWaiting(undefined)} onAnyway={() => { setWaiting(undefined); startMap(waiting.spot, waiting.anew); }} />

@@ -100,4 +100,18 @@ describe('a route on the phone', () => {
     expect(await brouter.brouterTurns([A, B], { fetchImpl })).toEqual({ ok: false, reason: 'busy' });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
+  it('without internet the answer of the phone holds, and only a place it does not know has no ways', async () => {
+    const { brouter, phone } = await load();
+    vi.stubGlobal('navigator', { onLine: false });
+    native.ask.mockResolvedValue({ status: 400, text: 'to-position not mapped in existing datafile' });
+    expect(await brouter.brouterTurns([A, B])).toEqual({ ok: false, reason: 'none' });
+    expect(phone.noWaysHere([A, B])).toBe(false);
+    expect(phone.noWaysHere([{ lat: 47.5, lon: 10.5 }])).toBe(true);
+    // No second between two questions to yourself.
+    const began = Date.now();
+    for (let i = 0; i < 3; i++) await phone.gateFor([A])(async () => i);
+    expect(Date.now() - began).toBeLessThan(500);
+    expect(await phone.gateFor([A])<string>(async () => 'asked', () => 'left')).toBe('left');
+    vi.unstubAllGlobals();
+  });
 });

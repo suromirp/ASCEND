@@ -5,8 +5,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { RoutePoint } from '../models/route';
 import { withTimeout } from '../utils/withTimeout';
-import { parseJson } from './routing';
-import type { HttpAnswer } from './routing';
+import { isOffline, parseJson, routeGate } from './routing';
+import type { Gate, HttpAnswer } from './routing';
 
 /** One version of the data: how old it is, how large, and which squares of one degree it covers. */
 export interface RouteDataList {
@@ -130,6 +130,12 @@ export function phoneCovers(points: readonly RoutePoint[]): boolean {
   const { squares } = ready;
   return points.every((p) => squares.some(([lon, lat]) => Math.floor(p.lon) === lon && Math.floor(p.lat) === lat));
 }
+
+/** The gate a question past these points goes through: the phone itself needs no waiting between two questions. */
+export const gateFor = (points: readonly RoutePoint[]): Gate => (phoneCovers(points) ? async (job, skip) => skip?.() ?? job() : routeGate);
+
+/** Without internet, and the phone does not know the ways here either. */
+export const noWaysHere = (points: readonly RoutePoint[]): boolean => isOffline() && !phoneCovers(points);
 
 const metres = (a: RoutePoint, b: RoutePoint) => Math.hypot((b.lat - a.lat) * 111_195, (b.lon - a.lon) * 111_195 * Math.cos((a.lat * Math.PI) / 180));
 

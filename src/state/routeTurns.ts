@@ -7,8 +7,8 @@ import { findTurns, guidedLine, type TurnSource } from '../engine/route/turns/tu
 import { tracedLine } from '../engine/route/turns/turnTrace';
 import { brouterTurns } from '../integrations/brouter';
 import { fetchRoundabouts } from '../integrations/overpass';
-import { phoneCovers } from '../integrations/phoneRoutes';
-import { isOffline, routeGate } from '../integrations/routing';
+import { gateFor, noWaysHere } from '../integrations/phoneRoutes';
+import { routeGate, type Gate } from '../integrations/routing';
 import { valhallaPaths, valhallaTurns } from '../integrations/valhalla';
 import type { RoutePoint } from '../models/route';
 import type { TurnAnswer, TurnLine } from '../models/turnCue';
@@ -58,13 +58,11 @@ async function find(loop: readonly RoutePoint[], quiet: boolean, ahead: boolean,
     tell('roundabouts');
     return Promise.race([rings.then((found): TurnAnswer => (found ? keep(kept, found) : { ok: true, line: kept })), wait(KEPT_AFTER_MS).then((): TurnAnswer => ({ ok: true, line: kept }))]);
   }
-  // The phone itself needs no waiting between two questions.
-  const own = phoneCovers(loop);
   const ask = (vias: RoutePoint[]) => brouterTurns(vias, { quiet, timeoutMs: ANSWER_MS });
   // The gate of the whole app: one request per second.
-  const gated = <T,>(job: () => Promise<T>) => routeGate<T | { ok: false; reason: 'none' }>(job, () => (search.left || search.over ? { ok: false, reason: 'none' } : undefined));
+  const gated = <T,>(job: () => Promise<T>, gate: Gate = routeGate) => gate<T | { ok: false; reason: 'none' }>(job, () => (search.left || search.over ? { ok: false, reason: 'none' } : undefined));
   const sources: TurnSource[] = [
-    (route) => guidedLine(route, (vias) => (own ? ask(vias) : gated(() => ask(vias)))),
+    (route) => guidedLine(route, (vias) => gated(() => ask(vias), gateFor(vias))),
     (route) => tracedLine(route, (line) => gated(() => valhallaTurns(line, { timeoutMs: ANSWER_MS })), (line) => gated(() => valhallaPaths(line, { timeoutMs: ANSWER_MS }))),
   ];
   const answer = await withTimeout(findTurns(loop, sources, wait, () => tell('again')), READ_MS).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
@@ -119,7 +117,7 @@ export function useTurnsAhead(points: readonly RoutePoint[] | undefined, quiet: 
     let leave: (() => void) | undefined;
     const timer = setTimeout(() => {
       const now = loop.current;
-      if (now && (!isOffline() || phoneCovers(now)) && Date.now() - refusedAt > REFUSED_MS && !foundTurns(now)?.whole) leave = followTurns(now, quiet, () => undefined, true);
+      if (now && !noWaysHere(now) && Date.now() - refusedAt > REFUSED_MS && !foundTurns(now)?.whole) leave = followTurns(now, quiet, () => undefined, true);
     }, LOOKING_MS);
     return () => {
       clearTimeout(timer);

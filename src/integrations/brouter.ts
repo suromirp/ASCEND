@@ -253,6 +253,8 @@ export async function brouterTurns(vias: RoutePoint[], options: { fetchImpl?: ty
   const own = near && near !== 'timeout' ? readTurns(near) : undefined;
   if (own?.ok && reachesEnds(own.line.points, vias)) return own;
   const answer = await requestText(url, options.timeoutMs ?? ROUTE_TIMEOUT_MS, options.fetchImpl ?? fetch, { headers: { Accept: 'application/json' } });
+  // Without internet the answer of the phone holds: there is no way, or it needed too long.
+  if (answer === 'offline' && near) return own && !own.ok ? own : { ok: false, reason: near === 'timeout' ? 'busy' : 'none' };
   if (typeof answer === 'string') return { ok: false, reason: answer === 'offline' ? 'offline' : 'busy' };
   return readTurns(answer);
 }

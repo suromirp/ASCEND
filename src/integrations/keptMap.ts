@@ -15,7 +15,8 @@ const cacheOf = (id: string) => `${SHARED}-${id}`;
 const pieceKey = ({ z, x, y }: MapPiece) => `${PIECES}/${z}/${x}/${y}.pbf`;
 // The letters of the languages around us, with their signs, Greek and Cyrillic.
 const LETTERS = ['0-255', '256-511', '512-767', '768-1023', '1024-1279', '7680-7935', '8192-8447'];
-const FONTS = ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic'];
+// As they stand in an address.
+const FONTS = ['Noto%20Sans%20Regular', 'Noto%20Sans%20Bold', 'Noto%20Sans%20Italic'];
 const STYLES = ['dark', 'positron'];
 
 // What the owner of the pieces allows for a download a person starts.
@@ -59,7 +60,7 @@ async function keepList(next: KeptArea[]) {
   set(next);
 }
 
-const fontUrl = (font: string, range: string) => `${HOST}/fonts/${encodeURIComponent(font)}/${range}.pbf`;
+const fontUrl = (font: string, range: string) => `${HOST}/fonts/${font}/${range}.pbf`;
 
 async function getWith(url: string, signal: AbortSignal | undefined, limitMs: number): Promise<Response> {
   if (signal?.aborted) throw new Error('stopped');

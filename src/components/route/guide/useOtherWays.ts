@@ -5,7 +5,7 @@ import type { TurnAnswer, TurnLine } from '../../../models/turnCue';
 import { askOtherWay, crossingsAhead, extraMinutes, otherWay, stillAhead, wayBack, type OtherWay } from '../../../engine/route/turns/otherWays';
 import { brouterTurns } from '../../../integrations/brouter';
 import type { GuidedState } from '../../../integrations/routeCues';
-import { routeGate } from '../../../integrations/routing';
+import { gateFor, noWaysHere } from '../../../integrations/phoneRoutes';
 
 const ANSWER_MS = 8_000;
 // A busy service is left alone for a while.
@@ -46,13 +46,14 @@ export function useOtherWays(line: TurnLine | undefined, totalM: number, state: 
     if (!line || !follows) return;
     const book = asked.current;
     if (book.line !== line) Object.assign(book, { line, done: found.line === line ? found.ways.map((w) => w.sameM) : [] });
-    if (book.busy || Date.now() < book.notBefore || document.visibilityState !== 'visible' || navigator.onLine === false) return;
+    if (book.busy || Date.now() < book.notBefore || document.visibilityState !== 'visible') return;
     const crossingM = crossingsAhead(line, step * STEP_M).find((m) => !book.done.some((d) => Math.abs(d - m) < SAME_CROSSING_M));
     if (crossingM === undefined) return;
     const request = askOtherWay(line, crossingM);
     if (!request) return void book.done.push(crossingM);
+    if (noWaysHere(request.vias)) return;
     book.busy = true;
-    routeGate(() => brouterTurns(request.vias, { quiet, timeoutMs: ANSWER_MS, avoid: request.avoid }))
+    gateFor(request.vias)(() => brouterTurns(request.vias, { quiet, timeoutMs: ANSWER_MS, avoid: request.avoid }))
       .catch((): TurnAnswer => ({ ok: false, reason: 'busy' }))
       .then((answer) => {
         book.busy = false;

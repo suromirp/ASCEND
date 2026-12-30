@@ -4,7 +4,7 @@
 import type { RoutePoint } from '../../models/route';
 
 /** The side of the square. */
-export const KEPT_SIDE_KM = 20;
+const KEPT_SIDE_KM = 20;
 // The deepest level the map has; closer in it is the same piece, drawn larger.
 const DEEPEST = 14;
 // This far around the square a piece that is missing is simply empty, as long as there is no internet.
