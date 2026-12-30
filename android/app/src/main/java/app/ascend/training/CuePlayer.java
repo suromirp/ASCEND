@@ -45,6 +45,8 @@ final class CuePlayer {
     private static final long[] LEFT = {0, 550};
     private static final long[] RIGHT = {0, 160, 160, 160};
     private static final long[] ATTENTION = {0, 250, 150, 250, 150, 250};
+    /** Another step of your training: one long one, so that it is never taken for a turn. */
+    private static final long[] STEP = {0, 800};
     private static final long[] SHORT = {0, 100};
     // A voice that never answers may not keep your music soft.
     private static final long SPEAK_LIMIT_MS = 4000;
@@ -234,6 +236,7 @@ final class CuePlayer {
         if (key.startsWith("left") || key.endsWith("Left")) pattern = LEFT;
         else if (key.startsWith("right") || key.endsWith("Right")) pattern = RIGHT;
         else if (key.equals("around") || key.equals(RouteFollower.WRONG_WAY) || key.equals(RouteFollower.OFF) || key.equals(RouteFollower.LOST) || key.equals(RouteFollower.STOP)) pattern = ATTENTION;
+        else if (key.startsWith("step")) pattern = STEP;
         // As an alarm it also comes through with the screen off and in the quiet mode of the phone.
         vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1),
             new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());

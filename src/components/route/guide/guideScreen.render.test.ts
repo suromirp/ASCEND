@@ -3,12 +3,13 @@ import { act, createElement, StrictMode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GuidedState } from '../../../integrations/routeCues';
+import type { RunStep } from '../../../engine/running/runSteps';
 
-const phone = vi.hoisted(() => ({ from: undefined as string | undefined, send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), goOn: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
+const phone = vi.hoisted(() => ({ nextStep: vi.fn(), from: undefined as string | undefined, send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), goOn: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
 const strap = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, follow: vi.fn(), stop: vi.fn(), there: false }));
 const updateSettings = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../../../integrations/heartStrap', () => ({ heartStrap: () => (strap.there ? { follow: strap.follow } : null) }));
-vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: { heartRate: { lthr: 170, maxHr: 190 }, routeStart: phone.from }, sessionLogs: [], templates: [], updateSettings }) }));
+vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: { heartRate: { lthr: 170, maxHr: 190 }, routeStart: phone.from }, sessionLogs: [], templates: [], plannedSessions: [], updateSettings }) }));
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: {}, sessionLogs: [], templates: [], updateSettings }) }));
 vi.mock('../../../integrations/mapLibre', () => ({ hasWebGL2: () => false, loadMapLibre: vi.fn() }));
 vi.mock('../../../integrations/brouter', () => ({ brouterTurns: phone.turns }));
@@ -16,7 +17,7 @@ vi.mock('../../../integrations/overpass', () => ({ fetchRoundabouts: phone.rings
 vi.mock('../../../integrations/valhalla', () => ({ valhallaTurns: phone.traced, valhallaPaths: phone.paths }));
 // The gate itself, without the second between two requests.
 vi.mock('../../../integrations/routing', () => ({ isOffline: () => navigator.onLine === false, routeGate: async (job: () => unknown, skip?: () => unknown) => { const skipped = skip?.(); return skipped === undefined ? job() : skipped; } }));
-vi.mock('../../../integrations/cueSounds', () => ({ cueSounds: phone.sounds, cueAudio: async () => ({ wav: 'x' }) }));
+vi.mock('../../../integrations/cueSounds', () => ({ cueSounds: phone.sounds, cueAudio: async () => ({ wav: 'x' }), stepSounds: (_: unknown, steps: unknown[]) => Object.fromEntries([...steps, 0].map((_s, i) => [`step${i}`, { say: `stap ${i}` }])) }));
 vi.mock('../../../integrations/geolocation', () => ({ requestFineAppLocationPermission: async () => phone.place }));
 vi.mock('../../../integrations/notifications', () => ({ notificationPort: () => ({ requestNotifications: async () => 'granted' }) }));
 vi.mock('../../../integrations/routeCues', () => ({ routeCues: () => ({ ...phone, onState: (l: (s: unknown) => void) => { phone.send = l; return () => undefined; } }) }));
@@ -37,7 +38,7 @@ const text = () => document.body.textContent ?? '';
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === name || b.getAttribute('aria-label') === name);
 const tap = (name: string) => act(async () => button(name)!.click());
 const send = (s: GuidedState) => act(async () => phone.send(s));
-const render = (running?: object) => act(async () => root.render(createElement(StrictMode, null, createElement(GuideScreen, { loop, running: running as never, onClose }))));
+const render = (running?: object, kept?: RunStep[]) => act(async () => root.render(createElement(StrictMode, null, createElement(GuideScreen, { loop, running: running as never, kept, onClose }))));
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -643,4 +644,68 @@ it('says before the start how often the route goes back the way it came', async 
   keepFoundTurns(loop, { points: loop, hints: [{ at: 10, kind: 'around', angle: 180 }] });
   await render();
   expect(text()).toContain('Op deze route keer je één keer om.');
+});
+
+const STEPS: RunStep[] = [
+  { part: 'warmup', seconds: 600, zone: 1, free: true },
+  { part: 'test', seconds: 240, zone: 3, pace: { fast: 343, slow: 357 }, free: true },
+  { part: 'stand', seconds: 60, zone: 1, free: true },
+  { part: 'easy', seconds: 1200, zone: 2 },
+];
+const ON: GuidedState = { phase: 'on', found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52, lon: 5, speedMps: 2.857 };
+
+it('gives the phone the clock of the steps with a word for each, and says what you do, how long still and what comes next', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  await render(undefined, STEPS);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0]).toMatchObject({ steps: [600, 240, 60, 1200], sounds: { step0: { say: 'stap 0' }, step4: { say: 'stap 4' } } });
+  expect(runningLine()?.steps).toEqual(STEPS);
+  await send({ ...ON, step: 1, stepLeftSec: 155, stepSec: 85 });
+  expect(text()).toContain('Test: gelijk tempo2:35');
+  expect(document.querySelector('[aria-label="stap 2 van 4"]')).not.toBeNull();
+  expect(text()).toContain('5:45 tot 5:55');
+  expect(text()).toContain('Straks Rechtop stilstaan1:00');
+  await tap('Nu beginnen');
+  expect(phone.nextStep).toHaveBeenCalledWith(1);
+  await send({ ...ON, step: 3, stepLeftSec: 1050, stepSec: 150 });
+  expect(text()).toContain('Rustig lopen17:30');
+  expect(text()).toContain('Daarna ben je klaar');
+  await send({ ...ON, step: 4 });
+  expect(text()).toContain('Je training zit erop');
+  expect(button('Klaar')).toBeUndefined();
+  expect(button('Stoppen')).toBeDefined();
+});
+
+it('an app that keeps no clock gets no steps and shows none', async () => {
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true });
+  await render(undefined, STEPS);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].steps).toBeUndefined();
+  expect(phone.start.mock.calls[0][0].sounds).toEqual(ALL);
+  await send(ON);
+  expect(text()).not.toContain('Straks');
+});
+
+it('one heart rate to steer on with a strap, in an easy piece and not in the test', async () => {
+  strap.there = true;
+  phone.check.mockResolvedValue({ place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true });
+  await render(undefined, STEPS);
+  await tap('Start');
+  await send({ ...ON, step: 3, stepLeftSec: 1050 });
+  expect(text()).not.toContain('Mik op');
+  await act(async () => strap.send({ phase: 'on', bpm: 148 }));
+  expect(text()).toMatch(/Hartslag148Mik op1\d\d/);
+  expect(text()).toContain('Tempo nu5:50/km');
+  await send({ ...ON, step: 1, stepLeftSec: 100 });
+  expect(text()).not.toContain('Mik op');
+  expect(text()).toContain('148');
+  // A training in one piece has the same heart rate, also without steps.
+  await act(async () => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await render(undefined, [STEPS[3]]);
+  await tap('Start');
+  await send(ON);
+  await act(async () => strap.send({ phase: 'on', bpm: 148 }));
+  expect(text()).toContain('Mik op');
+  expect(text()).not.toContain('Straks');
 });

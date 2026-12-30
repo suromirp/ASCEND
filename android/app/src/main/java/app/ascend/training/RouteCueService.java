@@ -75,6 +75,8 @@ public class RouteCueService extends Service implements LocationListener {
         double[] lon;
         List<RouteFollower.Cue> cues;
         double leadSec;
+        /** Seconds per step of the training, 0 for one that ends with a tap; empty without steps. */
+        double[] steps = {};
     }
 
     interface Started { void onStarted(boolean good); }
@@ -108,6 +110,11 @@ public class RouteCueService extends Service implements LocationListener {
         boolean saver;
         /** You chose silence for this run. */
         boolean silent;
+        /** The step of your training, -1 without steps; as many as there are when it is over. */
+        int step = -1;
+        /** On the clock of SystemClock.elapsedRealtime: when it ends, or 0, and when it began. */
+        long stepEndsMs;
+        long stepSinceMs;
         /** Null without the test mode, otherwise "on" or "failed". */
         String log;
     }
@@ -176,6 +183,7 @@ public class RouteCueService extends Service implements LocationListener {
         @Override public void onReceive(Context context, Intent intent) { phoneChanged(intent.getAction()); }
     };
     private Arrival arrival;
+    private StepClock steps;
     private Pace pace;
     // Drawn once per turn, because the notification changes every few seconds.
     private String pictured;
@@ -242,6 +250,36 @@ public class RouteCueService extends Service implements LocationListener {
         return true;
     }
 
+    /** On to the step after `from`. False when nothing runs, or you are not in that step any more. */
+    static boolean nextStep(int from) {
+        RouteCueService service = running;
+        return service != null && service.stepOn(from);
+    }
+
+    private synchronized boolean stepOn(int from) {
+        long ms = SystemClock.elapsedRealtime();
+        if (guide == null || closing || guide.follower.isDone() || steps == null || !steps.next(from, ms)) return false;
+        event("step " + steps.index() + " by hand");
+        after(guide, null, null, ms);
+        return true;
+    }
+
+    // Never at the same moment as a turn, and never in the way of one that comes close.
+    private void sayStep(Guide now, long ms) {
+        if (steps == null) return;
+        int before = steps.index();
+        String key = steps.at(ms, heardMs, turnSoon(now, ms));
+        if (steps.index() != before) event("step " + steps.index());
+        if (key != null) player.play(key, 0);
+    }
+
+    // From just before its sound until you took it.
+    private boolean turnSoon(Guide now, long ms) {
+        RouteFollower.Cue cue = now.follower.isMatched() ? now.follower.nextCue() : null;
+        double speed = pace.now(ms);
+        return cue != null && speed > 0 && (cue.atM - now.follower.alongM()) / speed < now.leadSec + StepClock.AFTER_TURN_MS / 1000.0;
+    }
+
     private void logSounds() {
         RunLog to = log;
         if (to != null) player.tell((key, how, said) -> to.heard(SystemClock.elapsedRealtime() - startedMs, key, how, said));
@@ -299,6 +337,7 @@ public class RouteCueService extends Service implements LocationListener {
         running = this;
         arrival = new Arrival();
         pace = new Pace();
+        steps = next.steps.length == 0 ? null : new StepClock(next.steps, SystemClock.elapsedRealtime());
         pictured = null;
         state = new State();
         stopWhy = "system";
@@ -541,6 +580,7 @@ public class RouteCueService extends Service implements LocationListener {
         double late = player.startSec();
         now.follower.late(late);
         String sound = now.follower.tick(ms);
+        if (sound == null) sayStep(now, ms);
         State made = after(now, sound, null, ms);
         // Every five seconds is enough to run it again, and every one that sounded.
         if (log != null && (sound != null || ms - loggedTickMs >= LOG_TICK_MS)) {
@@ -564,6 +604,13 @@ public class RouteCueService extends Service implements LocationListener {
         next.heardMs = heardMs;
         next.saver = saver;
         next.silent = player.silent();
+        if (steps != null) {
+            long nowMs = SystemClock.elapsedRealtime();
+            long leftMs = steps.leftMs(nowMs);
+            next.step = steps.index();
+            next.stepEndsMs = leftMs < 0 ? 0 : nowMs + leftMs;
+            next.stepSinceMs = nowMs - steps.goneMs(nowMs);
+        }
         next.log = logState(now);
         next.phase = follower.isDone() ? "done" : follower.isLost() ? "lost" : follower.isOff() ? "off" : follower.isMatched() ? "on" : "waiting";
         next.found = follower.isMatched() && !(follower.isLost() && follower.isOff());

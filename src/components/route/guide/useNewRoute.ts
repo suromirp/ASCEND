@@ -18,6 +18,8 @@ const OFF_M = 35;
 const SURE_M = 50;
 // After an answer without a way, and after a busy service.
 const AGAIN_MS = 30_000;
+// A service that shuts you out often answers again soon, and without it you have no route: ask later, each time twice as late.
+const SHUT_MS = 120_000;
 // You may still turn onto the new route: only when that did not happen another one is asked.
 const SETTLE_MS = 25_000;
 // Each time in a row that did not bring you back on a route the wait doubles, up to eight times; and a run asks no more than this.
@@ -61,7 +63,7 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
   if (turning && state.phase === 'on') setTurning(false);
   const [failed, setFailed] = useState(false);
   // You chose your old route: leave you to it until you are on it.
-  const book = useRef({ asking: false, notBefore: 0, serviceFrom: 0, left: false, waits: 1, requests: 0, own: undefined as Pick<TakenRoute, 'before' | 'sameM'> | undefined });
+  const book = useRef({ asking: false, notBefore: 0, serviceFrom: 0, shutMs: SHUT_MS, left: false, waits: 1, requests: 0, own: undefined as Pick<TakenRoute, 'before' | 'sameM'> | undefined });
   const latest = useRef({ line, state, taken, take, takeByHand });
   useEffect(() => {
     latest.current = { line, state, taken, take, takeByHand };
@@ -71,14 +73,18 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
   /** The first place that gives a good way there. Undefined: none now. */
   const search = useCallback(async (on: TurnLine, at: LeftAt, places: readonly number[], goOn: () => boolean): Promise<NewRoute | undefined> => {
     for (const placeM of places) {
-      if (!goOn() || book.current.serviceFrom === Infinity || book.current.requests >= MOST_REQUESTS) return undefined;
+      if (!goOn() || book.current.requests >= MOST_REQUESTS) return undefined;
       const target = placeToGo(on, placeM);
       book.current.requests += 1;
       const answer = await routeGate(() => brouterTurns([at.me, target], { quiet, timeoutMs: ANSWER_MS })).catch((): TurnAnswer => ({ ok: false, reason: 'busy' }));
       if (!answer.ok) {
         if (answer.reason === 'none') continue;
-        // Shut out: asking again makes it worse, so not any more in this run. Busy lasts, also when you are back on the route.
-        book.current.serviceFrom = answer.shut ? Infinity : Date.now() + AGAIN_MS;
+        // Lasts, also when you are back on the route.
+        const b = book.current;
+        // A tap may ask during the wait: that makes it neither shorter nor longer.
+        if (Date.now() < b.serviceFrom) return undefined;
+        b.serviceFrom = Date.now() + (answer.shut ? b.shutMs : AGAIN_MS);
+        if (answer.shut) b.shutMs *= 2;
         return undefined;
       }
       const route = newRoute(on, at, placeM, answer.line);

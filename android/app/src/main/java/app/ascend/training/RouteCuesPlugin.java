@@ -43,6 +43,7 @@ import java.util.Map;
 @CapacitorPlugin(name = "RouteCues")
 public class RouteCuesPlugin extends Plugin {
     private static final int MAX_POINTS = 50_000;
+    private static final int MAX_STEPS = 200;
     private static final long VOICE_WAIT_MS = 3000;
     private final Handler main = new Handler(Looper.getMainLooper());
     private CuePlayer preview;
@@ -95,6 +96,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("roundabouts", true);
         out.put("otherWay", true);
         out.put("newRoute", true);
+        out.put("steps", true);
         call.resolve(out);
     }
 
@@ -160,6 +162,16 @@ public class RouteCuesPlugin extends Plugin {
         main.post(() -> {
             if (RouteCueService.goOn(other, sameM, say)) call.resolve();
             else call.reject("another run, or none", RouteCueService.isRunning() ? "other" : "none");
+        });
+    }
+
+    /** You are ready with this step of the training before its time, or it has none. */
+    @PluginMethod
+    public void nextStep(PluginCall call) {
+        int from = call.getInt("from", -1);
+        main.post(() -> {
+            if (RouteCueService.nextStep(from)) call.resolve();
+            else call.reject("another step, or no run", "step");
         });
     }
 
@@ -360,6 +372,10 @@ public class RouteCuesPlugin extends Plugin {
         JSObject log = call.getObject("log");
         guide.log = log == null ? null : log.toString();
         guide.logging = texts.optString("testMode", "");
+        JSArray steps = call.getArray("steps", new JSArray());
+        if (steps.length() > MAX_STEPS) throw new IllegalArgumentException("steps");
+        guide.steps = new double[steps.length()];
+        for (int i = 0; i < guide.steps.length; i++) guide.steps[i] = Math.max(0, steps.getDouble(i));
         guide.sounds = sounds(call.getObject("sounds", new JSObject()));
         guide.vibrate = Boolean.TRUE.equals(call.getBoolean("vibrate", false));
         guide.language = call.getString("language", "nl-NL");
@@ -418,6 +434,12 @@ public class RouteCuesPlugin extends Plugin {
             out.put("heardSec", (SystemClock.elapsedRealtime() - state.heardMs) / 1000.0);
         }
         if (state.log != null) out.put("log", state.log);
+        if (state.step >= 0) {
+            out.put("step", state.step);
+            long now = SystemClock.elapsedRealtime();
+            if (state.stepEndsMs > 0) out.put("stepLeftSec", Math.max(0, state.stepEndsMs - now) / 1000.0);
+            out.put("stepSec", Math.max(0, now - state.stepSinceMs) / 1000.0);
+        }
         if (state.nextKey != null) {
             out.put("nextKey", state.nextKey);
             out.put("nextM", state.nextM);

@@ -102,7 +102,7 @@ so that the run stays about as long as it was; the end of the route is the last 
 your route the wrong way round is refused; one that begins behind you says "turn around" at once (`say` of `goOn`),
 judged by the way you run at that moment. Before you began, the end is never the way out: that would throw the run away. Only an app that reports `newRoute` gets this. For two minutes "Oude route" and "Naar start" stand under it. After "Oude route" nothing is asked until you are
 on it again. After an answer without a way it asks again in half a minute, after a new route in 25 seconds, each time twice as long until you are on a route, at most
-60 requests a run, and never again in this run when the service shuts the app out. An answer counts only for the place it was asked from: 60 m further, or half a minute later,
+60 requests a run, and after the service shuts the app out only two minutes later, each time twice as late (a tap on Naar start still asks, and leaves that wait as it is). An answer counts only for the place it was asked from: 60 m further, or half a minute later,
 it is asked again. With two new routes in a row "Oude route" is still your own.
 The new line is the old one up to where you left it, then a straight piece to where you were, then the answer. Nobody runs that straight
 piece: it is a `jump` of the line, not drawn, and no place to come back to, also not for the phone (`jumps` of `goOn`). Each other line made from it must keep its jumps.
@@ -161,6 +161,20 @@ without a pace to aim for a strap that dropped out keeps its place with an empty
 - After three failed searches it searches calmly, because the same radio brings the cues to the earbuds.
 - An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
   repaired and the cues go on. How a watch takes it only a real run can show.
+
+## The steps of your training
+
+`src/engine/running/runSteps.ts` makes the steps from the same plan as the watch (`buildWorkoutPlan`, `carriedShortTest`); never a second list.
+The phone keeps their clock (`StepClock.java`), so they go on with the screen off. It begins with Start. Only an app that reports `steps` in `check()` gets them.
+
+- At each step you hear a word, with a tone chosen too, because a tone cannot say what to do; silence stays silence. The keys are `step0` and on, the last one for the end.
+- A turn goes first: the word waits while a turn sounds or comes close, at most 15 seconds. After a clock that stood still only the step you are in is said.
+- "Nu beginnen" goes to the next step before its time; a second tap does not skip one. A distance (the test run) has no time and waits for that tap. After the last step the run goes on until you stop it.
+- The steps stand with the kept line, so that they come back with the map. A new route or another sound leaves the clock alone.
+- A step with a pace has the bar of your pace, also with a chest strap. An easy step, or a training in one piece, has one heart rate to steer on: the middle of the zone
+  (`zoneAim`), as a number and a mark on the bar. Without a strap or without zones it is the bar of the pace.
+- Warming up, recovering, walking and standing have no goal, as on the watch.
+- The height is in the sheet you pull up, and on a short phone what comes next shows only when it is near.
 
 ## Height and slope
 

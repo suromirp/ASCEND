@@ -82,9 +82,9 @@ export interface WatchWorkout {
 // A race is never sent, whatever its structure says: you run your own race.
 const NOT_SENT = new Set(['tpl_race']);
 // The test is a distance and not a time. It has no target, because a beep would spoil a test that is run by feel.
-const DISTANCE_STEPS: Record<string, string> = { tpl_test_run: '5km' };
+export const DISTANCE_STEPS: Record<string, string> = { tpl_test_run: '5km' };
 // Sessions whose hard blocks run on pace when there is a test.
-const PACE_SESSIONS = new Set(['tpl_tempo_run', 'tpl_intervals']);
+export const PACE_SESSIONS = new Set(['tpl_tempo_run', 'tpl_intervals']);
 
 const HR_MIN_SECONDS = 120;
 const PACE_MIN_SECONDS = 60;
@@ -208,7 +208,7 @@ function shortTestWorkoutText(plan: WorkoutPlan, paceSecKm: number, hr: WatchHrP
 // One rule for the workout that is sent and for the steps to build by hand, with the same conditions as the Briefing
 // (engine/running/shortTest.ts#shortTestBriefing). The chosen way is read from the stored choice also with
 // `placeWorkout` off, and the test must fit in the shorter of the planned minutes and the workout.
-function carriedShortTest(
+export function carriedShortTest(
   session: Pick<PlannedSession, 'id' | 'plannedMinutes'>,
   template: SessionTemplate,
   raw: WorkoutPlan,
@@ -284,7 +284,7 @@ function renamedPlan(plan: WorkoutPlan, templateId: string, place: string): Work
 }
 
 // The flat version stays a run with the same steps; only "bergop" is not true there. `placeWorkout` off keeps the plan.
-function flatRunPlan(plan: WorkoutPlan, templateId: string, stored: unknown, placeWorkout?: boolean): WorkoutPlan {
+export function flatRunPlan(plan: WorkoutPlan, templateId: string, stored: unknown, placeWorkout?: boolean): WorkoutPlan {
   const flat = flatChoice(templateId, stored);
   return placeWorkout !== false && flat ? renamedPlan(plan, templateId, flat) : plan;
 }
