@@ -1,0 +1,60 @@
+// The step of your training you are in: what you do, how long it still takes, where that is in the whole, and what comes next.
+// The phone keeps the clock (StepClock.java), so it goes on with the screen off.
+
+import type { RunStep } from '../../../engine/running/runSteps';
+import { formatClock } from '../../../engine/forge/session/workoutPlan';
+import { formatPace } from '../../../engine/running/racePaces';
+import { guideText } from '../../../text/guide';
+import { EFFORT_COLOR } from '../../core/effortColor';
+import { RunButton } from './GuideParts';
+
+const text = guideText.steps;
+const dim = { color: 'var(--color-ink-dim)' };
+// A distance has no time: it takes about this much of the bar.
+const OPEN_SEC = 1500;
+
+export interface StepsNow {
+  all: readonly RunStep[];
+  /** As many as there are when the training is over. */
+  at: number;
+  leftSec?: number;
+  goneSec: number;
+  onNext: () => void;
+}
+
+const share = (step: RunStep) => step.seconds ?? OPEN_SEC;
+
+export function StepNow({ steps: { all, at, leftSec, goneSec } }: { steps: StepsNow }) {
+  const now = all[at];
+  const done = now ? Math.min(1, now.seconds ? 1 - (leftSec ?? 0) / now.seconds : goneSec / OPEN_SEC) : 1;
+  return (
+    <div className="pb-3 pt-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="min-w-0 text-xl font-bold leading-7">{now ? text.parts[now.part] : text.over}</h2>
+        {now && <p className="shrink-0 text-[28px] font-bold leading-8 tabular-nums tracking-tight" aria-label={text.of(at + 1, all.length)}>{formatClock(Math.round(leftSec ?? goneSec))}</p>}
+      </div>
+      <div role="img" aria-label={text.bar} className="mt-1.5 flex h-3 gap-0.5">
+        {all.map((step, i) => (
+          <span key={i} className="relative min-w-1 overflow-hidden rounded-[3px]" style={{ flexGrow: share(step), flexBasis: 0, background: `color-mix(in srgb, ${EFFORT_COLOR[step.zone]} 30%, var(--color-bg))`, ...(i === at ? { outline: '2px solid var(--color-ink)', outlineOffset: '1px', zIndex: 1 } : {}) }}>
+            <span className="absolute inset-y-0 left-0" style={{ width: `${(i < at ? 1 : i === at ? done : 0) * 100}%`, background: EFFORT_COLOR[step.zone] }} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** What comes after this step, with the way to go there before its time. */
+export function StepNext({ steps: { all, at, onNext } }: { steps: StepsNow }) {
+  if (!all[at]) return null;
+  const next = all[at + 1];
+  const about = next && [next.seconds ? formatClock(next.seconds) : '', next.pace ? `${formatPace((next.pace.fast + next.pace.slow) / 2)} /km` : ''].filter(Boolean).join(' · ');
+  return (
+    <div className="mt-2 flex min-h-11 items-center gap-3 border-t pt-2" style={{ borderColor: 'var(--color-card-border)' }} data-still>
+      <div className="min-w-0 flex-1 text-[15px] leading-5">
+        {next ? <><p style={dim}>{text.next} <span className="font-semibold" style={{ color: 'var(--color-ink)' }}>{text.parts[next.part]}</span></p>{about && <p className="tabular-nums" style={dim}>{about}</p>}</> : <p style={dim}>{text.last}</p>}
+      </div>
+      <RunButton slim onClick={onNext}>{next ? text.skip : text.skipLast}</RunButton>
+    </div>
+  );
+}

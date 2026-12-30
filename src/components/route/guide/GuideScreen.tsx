@@ -11,7 +11,9 @@ import { resolveCueChoice, type CueChoice } from '../../../engine/route/turns/cu
 import type { OtherWay } from '../../../engine/route/turns/otherWays';
 import { resolveRouteStart } from '../../../engine/route/routeStart';
 import { pastJump, pieceAhead } from '../../../engine/route/turns/newRoute';
-import { paceAim } from '../../../engine/route/turns/paceBand';
+import { paceAim, type PaceAim } from '../../../engine/route/turns/paceBand';
+import { zoneAim } from '../../../engine/body/heartRateZones';
+import type { RunStep } from '../../../engine/running/runSteps';
 import { pointAt, terrainOf } from '../../../engine/route/turns/terrain';
 import { judgmentOptions, pacesFromLogs } from '../../../engine/running/testJudgment';
 import { routeCues } from '../../../integrations/routeCues';
@@ -40,14 +42,16 @@ import { TurnStrip } from './TurnStrip';
 import { useGuidedRun } from './useGuidedRun';
 import { useNewRoute } from './useNewRoute';
 import { useOtherWays } from './useOtherWays';
+import { useRunSteps } from './useRunSteps';
 import { useRunSound } from './useRunSound';
 
 // So near the line its own direction says where to go, not the way to it.
 const ON_IT_M = 20;
 
-export function GuideScreen({ loop, running, templateId, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; /** The training it is for. */ templateId?: string; onClose: () => void }) {
+export function GuideScreen({ loop, running, templateId, sessionId, kept, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; /** The training it is for. */ templateId?: string; sessionId?: string; /** The steps the phone is already counting. */ kept?: RunStep[]; onClose: () => void }) {
   const { settings, updateSettings, sessionLogs, templates } = useAppData();
-  const run = useGuidedRun(loop, running, settings.routeAvoidBigRoads !== false, templateId);
+  const steps = useRunSteps(templateId, sessionId, kept);
+  const run = useGuidedRun(loop, running, settings.routeAvoidBigRoads !== false, templateId, steps);
   const { stage, state } = run;
   const points = run.line?.points ?? loop;
   const along = useMemo(() => cumulative([...points]), [points]);
@@ -81,7 +85,13 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
     take: (route) => run.goOn(route, choice),
     takeByHand: async (route) => ((await unlocked()) ? run.goOn(route, choice) : undefined),
   });
-  const sound = useRunSound(choice, state.silent === true, choose);
+  const sound = useRunSound(choice, state.silent === true, choose, steps);
+  const counted = going && steps && steps.length > 1 && state.step !== undefined ? { all: steps, at: state.step, leftSec: state.stepLeftSec, goneSec: state.stepSec ?? 0, onNext: () => void nextStep(state.step!) } : undefined;
+  // Without the clock of the phone nobody knows in which step you are.
+  const now = counted ? steps?.[counted.at] : steps?.length === 1 ? steps[0] : undefined;
+  const bpm = now && !now.free && !now.pace && now.zone <= 3 ? zoneAim(now.zone, settings.heartRate) : undefined;
+  const target = now && bpm !== undefined ? { bpm, zone: now.zone } : undefined;
+  const aimNow: PaceAim | undefined = !counted ? aim : now?.pace ? { range: now.pace, zone: now.zone === 1 ? 2 : now.zone, whole: true } : aim?.whole && now?.part === 'easy' ? aim : undefined;
   const still = useMotionMode() !== 'full';
   // During a run the back button asks first, as Stoppen does.
   const { closing, requestClose } = useSheetClose(onClose, 200, () => {
@@ -109,6 +119,10 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
   }
   async function askStop() {
     if (await unlocked()) setAsking(true);
+  }
+  async function nextStep(from: number) {
+    const phone = routeCues();
+    if (phone && phone !== 'missing') await phone.nextStep(from);
   }
   async function stop() {
     if (!(await unlocked())) return;
@@ -242,7 +256,7 @@ export function GuideScreen({ loop, running, templateId, onClose }: { loop: read
           {going && sound.open && !open && <SoundPanel now={sound.now} busy={sound.busy} problem={sound.problem} onPick={(next) => void sound.pick(next)} />}
           <div ref={bottom}>
             {going ? (
-              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} pace={run.can?.changeSound ? { speedMps: state.speedMps, aim } : undefined} hr={settings.heartRate} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} fresh={fresh.taken && { busy: fresh.busy, home: fresh.taken.home === true, toOld: fresh.toOld, toStart: fresh.toStart }} />
+              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} pace={run.can?.changeSound ? { speedMps: state.speedMps, aim: aimNow } : undefined} steps={counted} target={target} hr={settings.heartRate} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} fresh={fresh.taken && { busy: fresh.busy, home: fresh.taken.home === true, toOld: fresh.toOld, toStart: fresh.toStart }} />
             ) : (
               <div key={panel ?? 'start'} className="pointer-events-auto max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t px-5 pt-5" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
                 {stage === 'done' ? (
