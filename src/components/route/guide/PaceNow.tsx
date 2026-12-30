@@ -17,12 +17,7 @@ const Pin = ({ at }: { at: number }) => (
   <svg width="18" height="14" viewBox="0 0 18 14" className="guide-pin absolute -top-3 z-[2] -translate-x-1/2" style={{ left: `${Math.max(3, Math.min(97, at * 100))}%` }}><path d="M2 1.5h14L9 12.500z" fill="var(--color-ink)" stroke="var(--color-bg)" strokeWidth="2" strokeLinejoin="round" paintOrder="stroke" /></svg>
 );
 
-/** With large letters there is no room beside the mark: then they fall on a second line, which is cut off, and the mark stays. */
-const ZoneEdges = ({ from, to }: { from: number | undefined; to: number | undefined }) => (
-  <span className="flex h-6 flex-wrap overflow-hidden px-0.5 text-xs leading-6 tabular-nums"><span className="h-6 w-px" /><span className="flex grow justify-between gap-[9px]"><span>{from}</span><span>{to}</span></span></span>
-);
-
-/** Five parts of one width: the one you are in is lit, the one of your training has the rim. */
+/** Five parts of one width: the one you are in is lit, the one of your training has the rim. The mark stands in the middle of it, so its number moves to the left half. */
 function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: number | undefined; /** The one heart rate to steer on, as a share of the bar. */ markAt: number | undefined; unsure: boolean; away: boolean }) {
   return (
     <div className="relative mt-3 flex h-6 gap-0.5 leading-6" aria-hidden="true">
@@ -30,7 +25,7 @@ function ZonesNow({ bar, asks, markAt, unsure, away }: { bar: ZoneBar; asks: num
         const here = zone === bar.zone && !unsure;
         const asked = zone === asks;
         return (
-          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <ZoneEdges from={bar.parts[zone - 1].from} to={bar.parts[zone]?.from} /> : zone}</span>
+          <span key={zone} className={`flex-1 text-center font-bold ${here ? 'text-base leading-6' : 'text-sm leading-6'} ${asked ? 'z-[1] rounded-md' : zone === 1 ? 'rounded-l-xl rounded-r-sm' : zone === 5 ? 'rounded-l-sm rounded-r-xl' : 'rounded-sm'}`} style={{ background: here ? EFFORT_COLOR[zone] : `color-mix(in srgb, ${EFFORT_COLOR[zone]} 35%, var(--color-bg))`, color: here ? 'var(--color-on-status)' : 'var(--color-ink)', boxShadow: asked ? RIM : undefined }}>{asked && markAt !== undefined ? <span className="block w-1/2 pr-0.5">{zone}</span> : zone}</span>
         );
       })}
       {markAt !== undefined && <span className="absolute inset-y-0 z-[2] w-[3px] -translate-x-1/2" style={{ left: `${markAt * 100}%`, background: 'var(--color-ink)', boxShadow: '0 0 0 1.5px var(--color-bg)' }} />}
@@ -83,11 +78,11 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, 
   if (target && steer) {
     return (
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-end justify-between gap-3">
           <Heart bpm={bpm} zone={bpm === undefined ? undefined : steer.zone} unsure={unsure} end={false} />
-          <div className="text-right">
+          <div className="pb-1 text-right">
             <p className="text-[13px] leading-[18px]" style={dim}>{guideText.steps.aimAt}</p>
-            <p className="text-[44px] font-bold leading-[46px] tabular-nums tracking-tight" style={{ color: EFFORT_COLOR[target.zone] }}>{target.bpm}</p>
+            <p className="text-2xl font-bold leading-[30px] tabular-nums tracking-tight" style={{ color: EFFORT_COLOR[target.zone] }}>{target.bpm}</p>
           </div>
         </div>
         <ZonesNow bar={steer} asks={target.zone} markAt={zoneBar(target.bpm, hr)?.evenAt} unsure={unsure} away={bpm === undefined} />
