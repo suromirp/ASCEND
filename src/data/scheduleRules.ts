@@ -46,6 +46,8 @@ export const SCHEDULE_RULES = {
   // The study is about running faster and faster, not about more blocks.
   moreBlocks: { verdict: 'craft', checked: true, sources: [pubmed('McNicol', 2009, 18762454)] },
   spread: { verdict: 'craft', checked: true, sources: [pubmed('McGawley', 2017, 28659826), pubmed('Wang', 2025, 40025365)] },
+  // Measured after an earlier 5 km, not after a long easy run, so the hours stay a choice.
+  testRest: { verdict: 'craft', checked: true, sources: [at('Bosak', 2009, 'https://thesportjournal.org/article/comparison-of-5km-running-performance-after-24-and-72-hours-of-passive-recovery/'), at('Nuuttila', 2021, 'https://doi.org/10.1055/a-1263-1034')] },
   day: { verdict: 'craft', checked: true, sources: [] },
   runsPerWeek: { verdict: 'craft', checked: true, sources: [pubmed('Fokkema', 2020, 32421886), pubmed('Spiering', 2021, 33629972)] },
   hikeLength: { verdict: 'craft', checked: true, sources: [] },
@@ -62,7 +64,7 @@ export const SCHEDULE_RULES = {
 export type RuleId = keyof typeof SCHEDULE_RULES;
 
 /** The rules a proposal names as its source; the first source of the rule is the one it links. */
-export type AdviceRule = Extract<RuleId, 'afterBreak' | 'lastRun' | 'keepHard' | 'moreBlocks' | 'spread'>;
+export type AdviceRule = Extract<RuleId, 'afterBreak' | 'lastRun' | 'keepHard' | 'moreBlocks' | 'spread' | 'testRest'>;
 
 export const ruleRecord = (id: RuleId): RuleRecord => SCHEDULE_RULES[id];
 

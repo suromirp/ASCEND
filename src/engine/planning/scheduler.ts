@@ -258,6 +258,7 @@ export function tooCloseBeforeTest(heavyDate: string, testDate: string): boolean
 // `date`, because otherwise every call walks the whole history. The prefix keeps it from being taken for a planned
 // training.
 const LOOSE_LOG_PREFIX = 'looselog:';
+export const looseLogId = (logId: string): string => `${LOOSE_LOG_PREFIX}${logId}`;
 export const isLooseLogSession = (id: string): boolean => id.startsWith(LOOSE_LOG_PREFIX);
 export const looseLogIdOf = (id: string): string | undefined => (isLooseLogSession(id) ? id.slice(LOOSE_LOG_PREFIX.length) : undefined);
 function looseLegStrengthDays(logs: SessionLog[], templateMap: Map<string, SessionTemplate>, date: string): PlannedSession[] {
