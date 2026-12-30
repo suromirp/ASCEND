@@ -5,7 +5,7 @@
 import type { AvoidArea, RouteAnswer, RouteFn, RoutePoint } from '../models/route';
 import type { TurnAnswer, TurnHint } from '../models/turnCue';
 import { askPhone, reachesEnds } from './phoneRoutes';
-import { ROUTE_TIMEOUT_MS, parseJson, refusal, requestText, routeGate, type Gate, type HttpAnswer } from './routing';
+import { ROUTE_TIMEOUT_MS, isOffline, parseJson, refusal, requestText, routeGate, type Gate, type HttpAnswer } from './routing';
 
 const BROUTER_URL = 'https://brouter.de/brouter';
 /** The hiking profile, which prefers paths and unpaved ways to the road. */
@@ -256,7 +256,8 @@ export async function brouterTurns(vias: RoutePoint[], options: { fetchImpl?: ty
   const near = await askPhone(questionOf(url), vias);
   const own = near && near !== 'timeout' ? readTurns(near) : undefined;
   if (own?.ok && reachesEnds(own.line.points, vias)) return own;
-  const answer = await (options.gate ?? routeGate)<Awaited<ReturnType<typeof requestText>> | 'left'>(() => {
+  // Without internet nothing goes out, so it takes no turn and counts for nothing.
+  const answer = isOffline() ? 'offline' : await (options.gate ?? routeGate)<Awaited<ReturnType<typeof requestText>> | 'left'>(() => {
     options.goesOut?.();
     return requestText(url, options.timeoutMs ?? ROUTE_TIMEOUT_MS, options.fetchImpl ?? fetch, { headers: { Accept: 'application/json' } });
   }, () => (options.mayGoOnline?.() === false ? 'left' : undefined));
