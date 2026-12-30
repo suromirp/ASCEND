@@ -13,11 +13,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -38,6 +40,7 @@ public class PhoneRoutesPlugin extends Plugin {
     private static final int MOST_INDEX_BYTES = 100_000;
     // Room that stays free on the phone.
     private static final long SPARE_BYTES = 200_000_000;
+    private static final long FULL_BYTES = 5_000_000;
     private static final long TELL_EVERY_BYTES = 1_000_000;
     private static final String[] PROFILE_FILES = { "hiking-mountain.brf", "lookups.dat" };
 
@@ -48,6 +51,8 @@ public class PhoneRoutesPlugin extends Plugin {
     private File profiles;
     private volatile boolean fetching;
     private volatile boolean stopped;
+    private volatile HttpURLConnection busyWith;
+    private int tagVersion;
 
     @Override
     public void load() {
@@ -68,9 +73,11 @@ public class PhoneRoutesPlugin extends Plugin {
     public void check(PluginCall call) {
         planner.execute(() -> {
             JSObject out = new JSObject();
-            put(out, "ready", data.readyIndex());
-            put(out, "coming", data.comingIndex());
-            out.put("have", data.comingBytes());
+            String ready = data.readyIndex();
+            String coming = data.comingIndex();
+            if (fits(ready)) put(out, "ready", ready);
+            if (fits(coming)) put(out, "coming", coming);
+            out.put("have", fits(coming) ? data.comingBytes() : 0);
             out.put("fetching", fetching);
             out.put("metered", metered());
             call.resolve(out);
@@ -84,8 +91,10 @@ public class PhoneRoutesPlugin extends Plugin {
         if (base == null) return;
         new Thread(() -> {
             try {
+                String index = readIndex(base);
+                if (!fits(index)) throw new IOException("for a newer app");
                 JSObject out = new JSObject();
-                out.put("index", readIndex(base));
+                out.put("index", index);
                 call.resolve(out);
             } catch (Exception failed) {
                 call.reject("failed");
@@ -107,20 +116,25 @@ public class PhoneRoutesPlugin extends Plugin {
             stopped = false;
         }
         fetcher.execute(() -> {
-            String outcome;
+            String outcome = "failed";
             try {
                 outcome = bringIn(base, alsoMetered);
-            } catch (Exception failed) {
-                outcome = "failed";
+            } catch (Throwable failed) {
+                if (stopped) outcome = "stopped";
+                else if (getContext().getNoBackupFilesDir().getUsableSpace() < FULL_BYTES) outcome = "room";
+            } finally {
+                busyWith = null;
+                fetching = false;
+                answer(call, outcome);
             }
-            fetching = false;
-            answer(call, outcome);
         });
     }
 
     private String bringIn(String base, boolean alsoMetered) throws Exception {
+        if (noNetwork()) return "failed";
         if (!alsoMetered && metered()) return "wifi";
         String index = readIndex(base);
+        if (!fits(index)) return "app";
         List<RouteData.Item> items = items(index);
         long total = 0;
         for (RouteData.Item item : items) total += item.bytes;
@@ -151,13 +165,13 @@ public class PhoneRoutesPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
-        stopped = true;
+        quit();
         call.resolve();
     }
 
     @PluginMethod
     public void remove(PluginCall call) {
-        stopped = true;
+        quit();
         fetcher.execute(() -> planner.execute(() -> {
             data.wipeAll();
             call.resolve();
@@ -173,7 +187,7 @@ public class PhoneRoutesPlugin extends Plugin {
             return;
         }
         planner.execute(() -> {
-            File ready = data.ready();
+            File ready = fits(data.readyIndex()) ? data.ready() : null;
             JSObject out = new JSObject();
             if (ready == null) {
                 out.put("status", 0);
@@ -190,6 +204,28 @@ public class PhoneRoutesPlugin extends Plugin {
             }
             call.resolve(out);
         });
+    }
+
+    // A silent connection would hold the outcome for as long as its time limit.
+    private void quit() {
+        stopped = true;
+        HttpURLConnection now = busyWith;
+        if (now != null) new Thread(now::disconnect).start();
+    }
+
+    /** Whether this app can read the data of a list: the words in it are numbered by the version of lookups.dat. */
+    private synchronized boolean fits(String index) {
+        if (index == null) return false;
+        try {
+            if (tagVersion == 0) {
+                try (BufferedReader words = new BufferedReader(new InputStreamReader(getContext().getAssets().open("brouter/lookups.dat"), StandardCharsets.UTF_8))) {
+                    tagVersion = Integer.parseInt(words.readLine().replaceAll("\\D", ""));
+                }
+            }
+            return RouteData.fits(new JSONObject(index).optInt("format"), new JSONObject(index).optInt("tagVersion"), tagVersion);
+        } catch (IOException | JSONException | RuntimeException unreadable) {
+            return false;
+        }
     }
 
     // BRouter reads its rules from files, and they travel in the app. A new app version brings its own.
@@ -223,6 +259,11 @@ public class PhoneRoutesPlugin extends Plugin {
         return net == null || net.isActiveNetworkMetered();
     }
 
+    private boolean noNetwork() {
+        ConnectivityManager net = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+        return net != null && net.getActiveNetwork() == null;
+    }
+
     private static String base(PluginCall call) {
         String base = call.getString("base");
         if (base != null && base.startsWith("https://github.com/") && base.endsWith("/")) return base;
@@ -230,7 +271,7 @@ public class PhoneRoutesPlugin extends Plugin {
         return null;
     }
 
-    private static String readIndex(String base) throws IOException, JSONException {
+    private String readIndex(String base) throws IOException, JSONException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (InputStream in = open(base + "index.json", 0)) {
             copy(in, out, MOST_INDEX_BYTES);
@@ -251,8 +292,10 @@ public class PhoneRoutesPlugin extends Plugin {
         return items;
     }
 
-    private static InputStream open(String address, long from) throws IOException {
+    private InputStream open(String address, long from) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        busyWith = connection;
+        if (stopped) throw new IOException("stopped");
         connection.setConnectTimeout(WAIT_MS);
         connection.setReadTimeout(WAIT_MS);
         connection.setRequestProperty("Accept-Encoding", "identity");

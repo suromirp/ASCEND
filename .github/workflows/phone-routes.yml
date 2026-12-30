@@ -65,7 +65,8 @@ jobs:
           name: routes-nl
           path: data
 
-      # The list goes last: whoever reads it finds the files it names. Older files stay, for a phone that is halfway.
+      # The list goes last: whoever reads it finds the files it names. The files of the two versions before stay, for a
+      # phone that is halfway.
       - name: Put the data in its own release
         run: |
           MADE="$(jq -r .made data/index.json)"
@@ -78,3 +79,7 @@ jobs:
           fi
           gh release upload routes-nl data/*-"$MADE".rd5 --clobber
           gh release upload routes-nl data/index.json --clobber
+          gh release view routes-nl --json assets -q '.assets[].name' | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | sort -ru | tail -n +4 | while read -r OLD; do
+            gh release delete-asset routes-nl "E0_N50-$OLD.rd5" --yes
+            gh release delete-asset routes-nl "E5_N50-$OLD.rd5" --yes
+          done

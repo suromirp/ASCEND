@@ -24,8 +24,13 @@ const AT_ONCE = 4;
 const MOST_PIECES = 3_000;
 const MOST_BYTES = 50_000_000;
 const WAIT_MS = 20_000;
-// Something the map also has here, but that is better new: this long the network gets.
-const NEWER_MS = 3_000;
+// Something the map also has here, but that is better new: this long the network gets. A map gives up on its whole
+// ground after six seconds, so after one silence the next asks do not wait at all for a while.
+const NEWER_MS = 1_500;
+const SILENT_MS = 30_000;
+let silentAt = -Infinity;
+
+export const keptId = (place: Pick<KeptArea, 'lat' | 'lon'>): string => `${place.lat.toFixed(3)},${place.lon.toFixed(3)}`;
 
 export type KeepOutcome = 'ready' | 'stopped' | 'room' | 'failed';
 
@@ -108,8 +113,8 @@ interface Job {
 export async function keepMap(place: Pick<KeptArea, 'name' | 'lat' | 'lon'>, options: { signal: AbortSignal; anew?: boolean; onProgress: (share: number, bytes: number) => void }): Promise<KeepOutcome> {
   const { signal, onProgress } = options;
   if (!canKeep()) return 'failed';
-  await wakeKeptMap();
-  const id = `${place.lat.toFixed(3)},${place.lon.toFixed(3)}`;
+  await Promise.all([wakeKeptMap(), removing]);
+  const id = keptId(place);
   const before = areas.find((a) => a.id === id);
   const others = () => areas.filter((a) => a.id !== id);
   try {
@@ -125,16 +130,14 @@ export async function keepMap(place: Pick<KeptArea, 'name' | 'lat' | 'lon'>, opt
     if (typeof template !== 'string') return 'failed';
     const styles = await Promise.all(STYLES.map(async (name) => {
       const answer = await getWith(`${HOST}/styles/${name}`, signal, WAIT_MS);
-      await shared.put(`${HOST}/styles/${name}`, answer.clone());
-      return parseJson(await answer.text());
+      return { name, answer, json: parseJson(await answer.clone().text()) };
     }));
-    await shared.put(PIECES, info);
 
     const pieces = piecesAround(place);
     if (pieces.length > MOST_PIECES) return 'failed';
     const jobs: Job[] = [
       ...pieces.map((p) => ({ url: template.replace('{z}', String(p.z)).replace('{x}', String(p.x)).replace('{y}', String(p.y)), key: pieceKey(p), cache: own })),
-      ...[...FONTS.flatMap((f) => LETTERS.map((r) => fontUrl(f, r))), ...signsOf(styles)].map((url) => ({ url, key: url, cache: shared })),
+      ...[...FONTS.flatMap((f) => LETTERS.map((r) => fontUrl(f, r))), ...signsOf(styles.map((s) => s.json))].map((url) => ({ url, key: url, cache: shared })),
     ];
     let bytes = 0;
     let done = 0;
@@ -158,6 +161,9 @@ export async function keepMap(place: Pick<KeptArea, 'name' | 'lat' | 'lon'>, opt
       throw err;
     })));
     if (wrong || all.some((r) => r.status === 'rejected')) return wrong ?? 'failed';
+    // Last, so a style never stands here without its signs.
+    for (const { name, answer } of styles) await shared.put(`${HOST}/styles/${name}`, answer);
+    await shared.put(PIECES, info);
     await keepList([...others(), { id, name: place.name, lat: place.lat, lon: place.lon, at: new Date().toISOString(), bytes, whole: true }]);
     return 'ready';
   } catch (err) {
@@ -165,11 +171,18 @@ export async function keepMap(place: Pick<KeptArea, 'name' | 'lat' | 'lon'>, opt
   }
 }
 
-export async function removeKeptMap(id: string): Promise<void> {
-  const left = areas.filter((a) => a.id !== id);
-  await keepList(left);
-  await caches.delete(cacheOf(id));
-  if (left.length === 0) await caches.delete(SHARED);
+// A new map waits for this, or it would lose what they share.
+let removing: Promise<unknown> = Promise.resolve();
+
+export function removeKeptMap(id: string): Promise<void> {
+  const job = (async () => {
+    const left = areas.filter((a) => a.id !== id);
+    await keepList(left);
+    await caches.delete(cacheOf(id));
+    if (left.length === 0) await caches.delete(SHARED);
+  })();
+  removing = job.catch(() => undefined);
+  return job;
 }
 
 /** For `transformRequest` of MapLibre: with a kept map the requests come by here, else they go out as always. */
@@ -183,13 +196,21 @@ async function answerFor(url: string, signal: AbortSignal | undefined): Promise<
   const piece = at ? { z: Number(at[1]), x: Number(at[2]), y: Number(at[3]) } : undefined;
   const have = await caches.match(piece ? pieceKey(piece) : url);
   // The list of pieces and the style name the newest version, and older ones go away at the source.
-  if (have && !(url === PIECES || url.includes('/styles/'))) return have;
+  if (have && (!(url === PIECES || url.includes('/styles/')) || Date.now() - silentAt < SILENT_MS)) return have;
   const letters = url.includes('/fonts/');
   try {
-    return await getWith(url, signal, have ? NEWER_MS : WAIT_MS);
+    const answer = await getWith(url, signal, have ? NEWER_MS : WAIT_MS);
+    // So the next time without internet does not name pieces that went away long ago.
+    if (have && url === PIECES) await (await caches.open(SHARED)).put(PIECES, answer.clone());
+    return answer;
   } catch (err) {
     if (signal?.aborted) throw err;
-    if (have) return have;
+    if (have) {
+      silentAt = Date.now();
+      return have;
+    }
+    // The source answered, only not with a piece: the map then shows the coarser one.
+    if (err instanceof Error && err.message.startsWith('answer')) throw err;
     // Around the kept square, and for a rare letter: nothing there, and the rest of the map goes on.
     if (letters || (piece && besideArea(areas, piece))) return new Response(new ArrayBuffer(0));
     throw err;

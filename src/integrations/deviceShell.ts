@@ -240,10 +240,10 @@ export function deviceShell(): DeviceShell {
   return current;
 }
 
-/** What this phone can do at all, so that a setting does not offer what stays silent. The Android app can both. */
 /** Routes and maps are kept in the Android app only: a browser clears its storage by itself. */
 export const hasOfflineKeeping = (): boolean => Capacitor.getPlatform() === 'android';
 
+/** What this phone can do at all, so that a setting does not offer what stays silent. The Android app can both. */
 export function deviceCan(): { vibrate: boolean; holdScreen: boolean } {
   if (Capacitor.getPlatform() === 'android') return { vibrate: true, holdScreen: true };
   const nav = typeof navigator === 'undefined' ? undefined : navigator;

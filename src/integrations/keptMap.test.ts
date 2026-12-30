@@ -103,6 +103,31 @@ describe('a map that asks', () => {
     expect(data.byteLength).toBe(10);
     expect(asked).toEqual([]);
   });
+  it('on weak reception, where nothing answers, the kept map is there within the time a map waits', async () => {
+    const { kept } = await keep();
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((_: string, init: RequestInit) => new Promise((_resolve, reject) => { init.signal!.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError'))); })));
+    const answer = await handler(kept);
+    const at = (path: string) => answer({ url: `kept://tiles.openfreemap.org/${path}`, type: 'arrayBuffer' }, new AbortController());
+    let there = false;
+    void kept.styleJson(`${HOST}/styles/dark`, new AbortController().signal).then(() => at('planet')).then(() => at('planet/v1/0/0/0.pbf')).then(() => { there = true; });
+    await vi.advanceTimersByTimeAsync(2_000);
+    vi.useRealTimers();
+    expect(there).toBe(true);
+  });
+  it('a source that refuses a piece leaves no hole', async () => {
+    const { kept } = await keep();
+    net = () => new Response('', { status: 503 });
+    const answer = await handler(kept);
+    await expect(answer({ url: 'kept://tiles.openfreemap.org/planet/v1/10/523/330.pbf', type: 'arrayBuffer' }, new AbortController())).rejects.toThrow();
+  });
+  it('a renewal that breaks off leaves the style of the first map with its signs', async () => {
+    const { kept } = await keep();
+    net = (url) => (url.includes('/styles/') ? new Response(JSON.stringify({ sprite: `${HOST}/sprites/new`, layers: [] })) : url.includes('/sprites/') ? new Response('', { status: 500 }) : good(url));
+    expect(await kept.keepMap(place, { signal: new AbortController().signal, anew: true, onProgress: () => undefined })).toBe('failed');
+    net = () => { throw new TypeError('net'); };
+    expect(await kept.styleJson(`${HOST}/styles/dark`, new AbortController().signal)).toMatchObject({ sprite: `${HOST}/sprites/s` });
+  });
   it('without internet: empty beside the square, an error far away, the kept style', async () => {
     const { kept } = await keep();
     net = () => { throw new TypeError('net'); };

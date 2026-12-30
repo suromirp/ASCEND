@@ -4,8 +4,9 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { KeptArea } from '../engine/route/keptMap';
 import { hasOfflineKeeping } from '../integrations/deviceShell';
-import { keepMap, keptAreas, onKeptAreas, removeKeptMap, wakeKeptMap, type KeepOutcome } from '../integrations/keptMap';
+import { keepMap, keptAreas, keptId, onKeptAreas, removeKeptMap, wakeKeptMap, type KeepOutcome } from '../integrations/keptMap';
 import { loadOpenHomes } from '../data/openPlaces/load';
+import { isOffline } from '../integrations/routing';
 import { homeAround } from '../engine/route/openPlaces';
 import { offlineText } from '../text/offline';
 import { checkPhoneRoutes, fetchRoutes, hasPhoneRoutes, lookForRoutes, removeRoutes, routesOnline, setRoutesOnline, stopFetching, wakePhoneRoutes, type FetchOutcome, type RouteDataList } from '../integrations/phoneRoutes';
@@ -28,7 +29,7 @@ export interface RoutesState {
 
 export interface MapsState {
   areas: readonly KeptArea[];
-  busy?: { name: string; share: number; bytes: number };
+  busy?: { id: string; name: string; share: number; bytes: number };
   trouble?: Exclude<KeepOutcome, 'ready' | 'stopped'>;
 }
 
@@ -55,6 +56,7 @@ onKeptAreas(() => setMaps({ areas: keptAreas() }));
 const newer = (offer: RouteDataList | undefined, ready: RouteDataList | undefined) => (offer && offer.made > (ready?.made ?? '') ? offer : undefined);
 
 async function glance(): Promise<void> {
+  if (!hasPhoneRoutes()) return;
   try {
     const at = await checkPhoneRoutes();
     // A download of this page tells its own progress; one of a page that is gone runs on in the phone.
@@ -109,7 +111,7 @@ export function chooseOnline(online: boolean): void {
 }
 
 /** No wifi: a download costs data. */
-export const onMobileData = (): boolean => routes.metered || (typeof navigator !== 'undefined' && (navigator as Navigator & { connection?: { type?: string } }).connection?.type === 'cellular');
+export const onMobileData = (): boolean => !isOffline() && routes.metered || (typeof navigator !== 'undefined' && (navigator as Navigator & { connection?: { type?: string } }).connection?.type === 'cellular');
 
 let keeping: AbortController | undefined;
 
@@ -117,8 +119,9 @@ export function startMap(place: Pick<KeptArea, 'name' | 'lat' | 'lon'>, anew = f
   if (keeping) return;
   const stop = new AbortController();
   keeping = stop;
-  setMaps({ busy: { name: place.name, share: 0, bytes: 0 }, trouble: undefined });
-  void keepMap(place, { signal: stop.signal, anew, onProgress: (share, bytes) => setMaps({ busy: { name: place.name, share, bytes } }) }).then((outcome) => {
+  const id = keptId(place);
+  setMaps({ busy: { id, name: place.name, share: 0, bytes: 0 }, trouble: undefined });
+  void keepMap(place, { signal: stop.signal, anew, onProgress: (share, bytes) => setMaps({ busy: { id, name: place.name, share, bytes } }) }).then((outcome) => {
     keeping = undefined;
     setMaps({ busy: undefined, trouble: outcome === 'ready' || outcome === 'stopped' ? undefined : outcome });
   });
@@ -157,6 +160,17 @@ export function useOffline(): { routes: RoutesState; maps: MapsState } {
   useEffect(() => {
     void wakeKeptMap();
     void look();
+  }, []);
+  // Wifi can come or go while you look.
+  useEffect(() => {
+    const again = () => void glance();
+    const line = (navigator as Navigator & { connection?: EventTarget }).connection;
+    window.addEventListener('online', again);
+    line?.addEventListener('change', again);
+    return () => {
+      window.removeEventListener('online', again);
+      line?.removeEventListener('change', again);
+    };
   }, []);
   // A download that runs on in the phone while this page began again tells nothing by itself.
   const elsewhere = now.routes.busy;

@@ -107,7 +107,7 @@ function MapPart({ maps, place }: { maps: MapsState; place?: Spot }) {
             <li key={a.id} className="border-t py-2 first:border-t-0 first:pt-0" style={{ borderColor: 'var(--color-card-border)' }}>
               <p className="truncate text-sm first-letter:uppercase" style={ink}>{a.name}</p>
               <div className="flex flex-wrap items-center justify-between gap-x-3">
-                <p className="text-[13px] leading-[18px] tabular-nums" style={a.whole || busy?.name === a.name ? dim : amber}>{a.whole ? `${text.mb(megabytes(a.bytes))}, ${formatDayMonthNL(localDateOf(a.at))}` : busy?.name === a.name ? '' : text.map.half}</p>
+                <p className="text-[13px] leading-[18px] tabular-nums" style={a.whole || busy?.id === a.id ? dim : amber}>{a.whole ? `${text.mb(megabytes(a.bytes))}, ${formatDayMonthNL(localDateOf(a.at))}` : busy?.id === a.id ? '' : text.map.half}</p>
                 {!busy && (
                   <span className="flex items-center gap-4">
                     <TextButton tone="ink" onClick={() => get(a, a.whole)}>{a.whole ? text.renew : text.goOn}</TextButton>

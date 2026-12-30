@@ -28,7 +28,7 @@ export const nl = {
     busy: (name: string) => `De kaart van ${name} komt binnen.`,
     half: 'Nog niet helemaal binnen',
     room: 'Je telefoon heeft te weinig ruimte voor deze kaart. Maak ruimte en probeer het opnieuw.',
-    failed: 'De kaart kwam niet helemaal binnen. Probeer het opnieuw, dan gaat het verder waar het was.',
+    failed: 'De kaart kwam niet helemaal binnen. Kijk of je internet hebt en probeer het opnieuw.',
   },
   thisPlace: 'deze plek',
   routes: {
@@ -47,6 +47,7 @@ export const nl = {
       wifi: 'De wifi viel weg. Wat er al is blijft staan, en je kunt later verder.',
       room: 'Je telefoon heeft te weinig ruimte. Maak 300 MB vrij en probeer het opnieuw.',
       damaged: 'Een deel kwam verkeerd binnen en is weggegooid. Haal het opnieuw op.',
+      app: 'Deze versie past niet bij je app. Haal eerst de nieuwste Android-app op.',
       failed: 'Het lukte niet. Kijk of je internet hebt en probeer het opnieuw.',
     },
   },

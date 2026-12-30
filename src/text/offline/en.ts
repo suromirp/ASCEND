@@ -28,7 +28,7 @@ export const en: OfflineText = {
     busy: (name) => `The map of ${name} is coming in.`,
     half: 'Not all in yet',
     room: 'Your phone has too little room for this map. Make room and try again.',
-    failed: 'The map did not come in completely. Try again, and it goes on where it was.',
+    failed: 'The map did not come in completely. Check that you have internet and try again.',
   },
   thisPlace: 'this place',
   routes: {
@@ -47,6 +47,7 @@ export const en: OfflineText = {
       wifi: 'The wifi dropped out. What is in stays, and you can go on later.',
       room: 'Your phone has too little room. Free up 300 MB and try again.',
       damaged: 'A part came in wrong and was thrown away. Download it again.',
+      app: 'This version does not fit your app. Get the newest Android app first.',
       failed: 'That did not work. Check that you have internet and try again.',
     },
   },

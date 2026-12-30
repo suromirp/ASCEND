@@ -53,6 +53,11 @@ final class RouteData {
         this.root = root;
     }
 
+    /** A list of a shape this app knows, for the words this app knows. */
+    static boolean fits(int format, int tagVersion, int ours) {
+        return format == 1 && tagVersion == ours;
+    }
+
     /** The folder with a complete version, or null. */
     File ready() {
         File done = new File(root, READY);

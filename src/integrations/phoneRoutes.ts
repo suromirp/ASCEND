@@ -16,7 +16,8 @@ export interface RouteDataList {
   squares: [number, number][];
 }
 
-export type FetchOutcome = 'ready' | 'stopped' | 'wifi' | 'room' | 'damaged' | 'failed' | 'busy';
+/** `app`: the data is for a newer app. */
+export type FetchOutcome = 'ready' | 'stopped' | 'wifi' | 'room' | 'damaged' | 'app' | 'failed' | 'busy';
 
 export interface PhoneRoutesCheck {
   ready?: RouteDataList;
@@ -84,7 +85,10 @@ export async function checkPhoneRoutes(): Promise<PhoneRoutesCheck> {
 
 /** At the start of the app, and before the first question. */
 export function wakePhoneRoutes(): Promise<unknown> {
-  return (first ??= hasPhoneRoutes() ? checkPhoneRoutes().catch(() => undefined) : Promise.resolve());
+  return (first ??= hasPhoneRoutes() ? checkPhoneRoutes().catch(() => {
+    // A phone that was too slow at the start is asked again the next time.
+    first = undefined;
+  }) : Promise.resolve());
 }
 
 /** What there is to fetch now. */
@@ -126,12 +130,16 @@ export function setRoutesOnline(online: boolean): void {
 
 /** Whether the phone can work out a route past all these points. False until `wakePhoneRoutes` is done. */
 export function phoneCovers(points: readonly RoutePoint[]): boolean {
+  if (!ready) void wakePhoneRoutes();
   if (!ready || points.length === 0 || routesOnline()) return false;
   const { squares } = ready;
   return points.every((p) => squares.some(([lon, lat]) => Math.floor(p.lon) === lon && Math.floor(p.lat) === lat));
 }
 
-/** The gate a question past these points goes through: the phone itself needs no waiting between two questions. */
+/**
+ * The gate a question past these points goes through: the phone itself needs no waiting between two questions. When the
+ * phone does not know, `brouterTurns` goes online through the gate of the whole app.
+ */
 export const gateFor = (points: readonly RoutePoint[]): Gate => (phoneCovers(points) ? async (job, skip) => skip?.() ?? job() : routeGate);
 
 /** Without internet, and the phone does not know the ways here either. */

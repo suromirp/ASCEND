@@ -100,6 +100,27 @@ describe('a route on the phone', () => {
     expect(await brouter.brouterTurns([A, B], { fetchImpl })).toEqual({ ok: false, reason: 'busy' });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
+  it('a question the phone could not answer goes out one per second, and only when it may', async () => {
+    const { brouter, phone } = await load();
+    await phone.wakePhoneRoutes();
+    native.ask.mockResolvedValue({ status: 500, text: 'broken' });
+    const at: number[] = [];
+    const fetchImpl = vi.fn(async () => { at.push(Date.now()); return new Response('', { status: 503 }); });
+    const mayGoOnline = vi.fn(() => true);
+    await Promise.all([0, 1].map(() => brouter.brouterTurns([A, B], { fetchImpl, mayGoOnline })));
+    expect(at[1] - at[0]).toBeGreaterThanOrEqual(990);
+    expect(mayGoOnline).toHaveBeenCalledTimes(2);
+    await brouter.brouterTurns([A, B], { fetchImpl, mayGoOnline: () => false });
+    expect(at).toHaveLength(2);
+  });
+  it('asks the phone again when it was too slow at the start', async () => {
+    const { phone } = await load();
+    native.check.mockRejectedValueOnce(new Error('slow'));
+    await phone.wakePhoneRoutes();
+    expect(phone.phoneCovers([A])).toBe(false);
+    await phone.wakePhoneRoutes();
+    expect(phone.phoneCovers([A])).toBe(true);
+  });
   it('without internet the answer of the phone holds, and only a place it does not know has no ways', async () => {
     const { brouter, phone } = await load();
     vi.stubGlobal('navigator', { onLine: false });

@@ -1,6 +1,7 @@
 package app.ascend.training;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
@@ -106,6 +107,13 @@ public class RouteDataTest {
         RouteData.Source longer = (name, from) -> new ByteArrayInputStream(bytes(400_000, 3));
         assertThrows(IOException.class, () -> data.fetch("a", items(), longer, (have) -> true));
         assertNull(data.ready());
+    }
+
+    @Test
+    public void leavesDataForANewerAppAlone() {
+        assertTrue(RouteData.fits(1, 11, 11));
+        assertFalse(RouteData.fits(2, 11, 11));
+        assertFalse(RouteData.fits(1, 12, 11));
     }
 
     @Test
