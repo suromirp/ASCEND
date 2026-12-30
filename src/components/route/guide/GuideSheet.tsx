@@ -13,7 +13,7 @@ import { formatClock } from '../../../utils/clock';
 import { formatNumberNL } from '../../../utils/number';
 import { usePullSheet } from '../../../utils/usePullSheet';
 import { Icon } from '../../core/icons';
-import { metresText, percentText, SHORT_PX } from './guideLook';
+import { metresText, percentText } from './guideLook';
 import { PaceNow } from './PaceNow';
 import { StepComing, StepNext, StepNextShort, StepNow, type StepsNow } from './StepNow';
 import { ClimbLegend, Fact, GroundLegend, RunButton } from './GuideParts';
@@ -26,6 +26,8 @@ const FLAT_M = 15;
 const FLAT_GRAPH = 80;
 const SCALE_HEIGHT = 22;
 const MORE_HEIGHT = 86;
+// On a short phone the height goes into the sheet you pull up, so that the map keeps its room.
+const SHORT_PX = 700;
 const NEXT_SEC = 30;
 // The row of numbers above the graph, the margins and the band of the ground.
 const GRAPH_EXTRA = 48;

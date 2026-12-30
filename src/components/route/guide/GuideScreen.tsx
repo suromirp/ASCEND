@@ -27,7 +27,7 @@ import { useMotionMode } from '../../core/motion';
 import { Portal } from '../../core/Portal';
 import { CueChoiceView } from './CueChoiceView';
 import { CueLegend } from './CueLegend';
-import { metresText, SHORT_PX } from './guideLook';
+import { metresText } from './guideLook';
 import { GuideMap } from './GuideMap';
 import type { GuideMapView } from './guideMapView';
 import { MapRound, MapSize, RunButton } from './GuideParts';
@@ -247,8 +247,7 @@ export function GuideScreen({ loop, running, templateId, sessionId, kept, onClos
           <div ref={above} className="flex items-end justify-between px-3 pb-3">
             <span className="flex flex-col items-start gap-2">
               {found && !open && <MapSize end={zoomEnd(size)} onStep={(step) => view?.resize(step)} />}
-              {/* Under the open sheet of a short phone there is no room for it beside the next turn. */}
-              {!(open && counted && window.innerHeight < SHORT_PX) && <span data-corner className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>}
+              <span data-corner className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>
             </span>
             {going && !open && (
               <span data-corner className="flex flex-col gap-2">
