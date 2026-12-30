@@ -284,7 +284,10 @@ It is valid when the start, the pace, the strap and the absence of a stop are in
 
 `shortTestDone` reads from the logs what already happened, for Briefing, watch and log sheet together. Looking back,
 `countedShortTests` takes the earliest valid test of a linked run per week. That is deliberately another rule than which
-run gets the test, so an old result never moves. Without a result the card gives the reason. On the link card
+run gets the test, so an old result never moves. Without a result the card gives the reason
+(`shortTestMissing.ts`): the test began too early or too late, the watch stood on pause in the middle (`seriesPauses.ts`
+cuts the pause out of the clock), or no four minutes came near the test pace. A split test is only words: it is no
+`ShortTestResult`, so it never counts in your middle. On the link card
 `linkShortTest.ts#linkShortTestShift` says that a link changes which test counts, and `linkShortTestLostRun` that a run
 still to come loses its test.
 
@@ -292,7 +295,8 @@ Decisions: `ascend-admin/docs/decisions/2026-11-18-short-test.md`,
 `ascend-admin/docs/decisions/2026-11-20-short-test-remainder.md`,
 `ascend-admin/docs/decisions/2026-11-20-link-proposal-short-test.md`,
 `ascend-admin/docs/decisions/2026-12-21-short-test-always-says-something.md`,
-`ascend-admin/docs/decisions/2026-12-30-short-test-runs-on-heart-rate.md`.
+`ascend-admin/docs/decisions/2026-12-30-short-test-runs-on-heart-rate.md`,
+`ascend-admin/docs/decisions/2026-12-30-short-test-split-by-a-pause.md`.
 
 ## Route for a run
 `routeTarget.ts#routeTarget` turns a session into distance and climb. The shape follows the kind of session

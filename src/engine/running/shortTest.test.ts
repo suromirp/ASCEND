@@ -75,6 +75,24 @@ function run(o: RunOpts = {}): StreamSet {
   return { timeSec, distanceM, heartRate, stanceBalanceLeftPct: timeSec.map(() => (o.strap === false ? null : 50)) };
 }
 
+// The watch on pause at second `at` of running for `sec`: the clock runs on without readings, then goes on where you stood.
+function paused(set: StreamSet, pauses: [at: number, sec: number][]): StreamSet {
+  const from: number[] = [];
+  const timeSec: number[] = [];
+  let late = 0;
+  set.timeSec.forEach((t, i) => {
+    from.push(i);
+    timeSec.push(t + late);
+    const pause = pauses.find(([at]) => at === t);
+    if (!pause) return;
+    late += pause[1];
+    from.push(i);
+    timeSec.push(t + late);
+  });
+  const pick = <T,>(v: readonly T[] | undefined) => (v ? from.map((i) => v[i]) : undefined);
+  return { ...set, timeSec, distanceM: pick(set.distanceM), heartRate: pick(set.heartRate), stanceBalanceLeftPct: pick(set.stanceBalanceLeftPct) } as StreamSet;
+}
+
 function log(id: string, date: string, extra: Partial<SessionLog> = {}): SessionLog {
   return {
     id, templateId: 'tpl_easy_run', type: 'cardio', completedDate: date, completedAt: `${date}T08:45:00`, variant: 'full', durationMinutes: 40,
@@ -362,8 +380,8 @@ describe('the log sheet', () => {
     expect([v.word, v.askStrap]).toEqual([undefined, true]);
   });
 
-  it('a run without a test says there was no test piece; without a series or series of the run: nothing', () => {
-    expect(shortTestView({ logId: 'r4', logs, streams: new Map([...streams, ['r4', run({ noTest: true })]]), series })?.line).toBe('Geen teststuk gevonden.');
+  it('a run without a test says why; without a series or series of the run: nothing', () => {
+    expect(shortTestView({ logId: 'r4', logs, streams: new Map([...streams, ['r4', run({ noTest: true })]]), series })?.line).toBe('In deze loop zat geen stuk van 4 minuten rond je testtempo van 5:20 per km. Er verandert niets aan je plan.');
     expect(shortTestView({ logId: 'r4', logs, streams: new Map(), series })).toBeUndefined();
     expect(shortTestView({ logId: 'r4', logs, streams, series: undefined })).toBeUndefined();
   });
@@ -393,8 +411,53 @@ describe('the short test always says something', () => {
     expect(view(run({ start: 1500 }))!.line).toBe('Je test begon pas in minuut 26. Begin hem tussen minuut 8 en 15.');
   });
 
-  it('a run without a fast piece: Geen teststuk gevonden', () => {
-    expect(view(run({ noTest: true }))!.line).toBe('Geen teststuk gevonden.');
+  it('a run without a fast piece says so, with your fastest four minutes', () => {
+    const v = view(run({ noTest: true }))!;
+    expect(v.line).toBe('In deze loop zat geen stuk van 4 minuten rond je testtempo van 5:20 per km. Er verandert niets aan je plan.');
+    expect(v.facts).toEqual(['Je snelste 4 minuten liep je in 6:30 per km.']);
+  });
+
+  it('a run without distance says the test cannot be read', () => {
+    const { distanceM: _none, ...bare } = run();
+    void _none;
+    expect(view(bare as StreamSet)!.line).toBe('Van deze loop is geen afstand bewaard, dus je test is niet te lezen. Er verandert niets aan je plan.');
+  });
+
+  it('a test split by a pause of the watch is recognised, and gives no verdict', () => {
+    const v = view(paused(run(), [[700, 114]]))!;
+    expect(v.line).toBe('Je test is onderbroken door een pauze van 2 minuten, dus hij telt niet mee. Er verandert niets aan je plan.');
+    expect(v.facts).toEqual(['Je liep 5:20 per km; je testtempo is 5:20.']);
+    expect([v.word, v.count, v.askStrap]).toEqual([undefined, undefined, false]);
+  });
+
+  it('two pauses are counted together', () => {
+    expect(view(paused(run(), [[660, 30], [760, 25]]))!.line).toMatch(/^Je test is onderbroken door 2 pauzes van samen 55 seconden, /);
+  });
+
+  it('a split test is no result and never counts in your middle', () => {
+    const set = paused(run(), [[700, 114]]);
+    expect(findShortTest(set, PACE)).toBeUndefined();
+    expect(shortTestOf(log('m', '2026-11-02', { plannedSessionId: 'pm' }), set, { paceSecKm: PACE })).toBeUndefined();
+  });
+
+  it('a pause before the test leaves the test valid', () => {
+    expect(view(paused(run(), [[300, 60]]))!.count).toBe('Test 1 van 5');
+  });
+
+  it('a pause in an easy run without a test is not called a test', () => {
+    expect(view(paused(run({ noTest: true }), [[700, 114]]))!.line).toMatch(/^In deze loop zat geen stuk/);
+  });
+
+  it('a pause while you stand still after a test that was too fast does not split the test', () => {
+    expect(view(paused(run({ testPace: 270 }), [[850, 90]]))!.line).toMatch(/^In deze loop zat geen stuk/);
+  });
+
+  it('readings lost while you ran on are no pause', () => {
+    const set = run();
+    const keep = set.timeSec.map((t) => t < 700 || t > 760);
+    const cut = <T,>(v: readonly T[] | undefined) => v?.filter((_, i) => keep[i]);
+    const v = view({ ...set, timeSec: cut(set.timeSec), distanceM: cut(set.distanceM), heartRate: cut(set.heartRate), stanceBalanceLeftPct: cut(set.stanceBalanceLeftPct) } as StreamSet)!;
+    expect(v.line).not.toContain('pauze');
   });
 
   it('a test in minute 10: the facts, the count and the difference with your previous test', () => {
