@@ -57,6 +57,9 @@ import { ClimbChoice, LoopChoiceTiles } from './ClimbChoice';
 import { useClimbTiles } from './useClimbTiles';
 import { RouteDetails } from './RouteDetails';
 import { WishChips } from './WishChips';
+import { hasOfflineKeeping } from '../../../integrations/deviceShell';
+import { offlineText } from '../../../text/offline';
+import { OfflineSheet } from '../../offline/OfflineSheet';
 import { SourcesSheet } from './SourcesSheet';
 import { Ground, PreStartCard } from './PreStart';
 import { TurnsAhead } from '../guide/TurnsAhead';
@@ -127,6 +130,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
   const detailsOpen = details && size === 'open';
   const openDetails = () => { setSize('open'); setDetails(!detailsOpen); };
   const [sources, setSources] = useState(false);
+  const [offline, setOffline] = useState<{ name: string; lat: number; lon: number }>();
   const { stage, picked, pickedOutcome, other } = model;
   const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
   // While a kept route is being removed it stays on the screen, so nothing changes under your finger as it closes.
@@ -200,6 +204,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
   const town = model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined;
   const around = locating || asks ? waitMapCenter({ ...(asks && model.askCenter ? { ask: model.askCenter } : {}), ...(model.homePoint ? { home: model.homePoint } : {}), ...(town ? { town } : {}) }) : undefined;
   const noStart = locating || asks;
+  const at = places.cards.find((c) => c.chosen && !c.origin);
+  const offlineName = at?.name ?? offlineText.thisPlace;
   const onMap = asks || (!!start && (showKept || failed || stage === 'plans' || stage === 'searching'));
   const searching = stage === 'searching';
   const beside = searching && besideSearch(shown?.points[0], model.mapStartPoint);
@@ -478,12 +484,14 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
                 {...(showKept || places.listed ? {} : { keepName: model.keepName, onKeep: model.keepPlace })}
                 {...(tapActions ? { tapActions } : {})}
                 onInfo={() => setSources(true)}
+                {...(start && hasOfflineKeeping() ? { onOffline: () => setOffline({ name: offlineName, lat: start.lat, lon: start.lon }) } : {})}
               />}
             </div>
             <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{size !== 'strip' && tray ? <>{tray}<MoreBelow /></> : tray}</StartTray></div>
           </div>
         )}
       </div>
+      {offline && <OfflineSheet place={offline} onClose={() => setOffline(undefined)} />}
       {searchPlace && <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setSearchPlace(false)} />}
       {/* While it closes nothing acts: not the screen (inert) and not the page below, or a double tap would hit the
           main button or "Terug" of the Briefing. A tap meant for that page in this short moment is lost, which is the

@@ -1,6 +1,7 @@
 // Only loads in the settings or when you tap the i (data/settingsHelpKeys.ts), so it is no part of the start of the
 // app.
 
+import { offlineText } from '../../../../text/offline';
 import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
 import { forgeLockText } from '../../../../text/forgeLock';
@@ -229,6 +230,15 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     points: [
       { head: 'Per onderdeel', text: 'elk onderdeel zet je apart aan of uit in het blad.' },
       { head: 'Je plaats', text: 'het weer volgt de plaats die je bij Plaats koos.' },
+    ],
+  },
+  'zonder-internet': {
+    title: offlineText.title,
+    lead: offlineText.helpLead,
+    points: [
+      { head: offlineText.help.mapHead, text: offlineText.help.mapText },
+      { head: offlineText.help.routesHead, text: offlineText.help.routesText },
+      { head: offlineText.help.roomHead, text: offlineText.help.roomText },
     ],
   },
   'beste-moment': {

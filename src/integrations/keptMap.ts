@@ -62,6 +62,7 @@ async function keepList(next: KeptArea[]) {
 const fontUrl = (font: string, range: string) => `${HOST}/fonts/${encodeURIComponent(font)}/${range}.pbf`;
 
 async function getWith(url: string, signal: AbortSignal | undefined, limitMs: number): Promise<Response> {
+  if (signal?.aborted) throw new Error('stopped');
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), limitMs);
   const quit = () => stop.abort();
