@@ -97,3 +97,11 @@ export function stepSounds(choice: CueChoice, steps: readonly RunStep[], sounds:
   const wav = sounds.on?.wav;
   return Object.fromEntries([...steps, undefined].map((step, i) => [`step${i}`, { ...(wav ? { wav } : {}), say: stepSaid(step) }]));
 }
+
+/** Why a new route is a long one or turns you round, in words with a tone chosen too: a tone cannot say that. */
+export function longerSounds(choice: CueChoice, sounds: CueSounds): CueSounds {
+  if (choice.kind === 'silent') return {};
+  const made = (wav: string | undefined, { say, sayAt }: { say: string; sayAt: string }) => ({ ...(wav ? { wav } : {}), say, sayAt });
+  const text = guideText.newRouteSaid;
+  return { longer: made(sounds.on?.wav, text.longer), aroundLonger: made(sounds.around?.wav, text.aroundLonger), aroundBack: made(sounds.around?.wav, text.aroundBack) };
+}

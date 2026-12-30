@@ -90,7 +90,7 @@ export function GuideScreen({ loop, running, templateId, sessionId, kept, onClos
   });
   const at = state.step;
   const counted = going && steps && steps.length > 1 && at !== undefined ? { all: steps, at, leftSec: state.stepLeftSec, goneSec: state.stepSec ?? 0, onNext: () => void nextStep(at) } : undefined;
-  const sound = useRunSound(choice, state.silent === true, choose, counted?.all);
+  const sound = useRunSound(choice, state.silent === true, choose, counted?.all, run.can?.saysLonger);
   // Without the clock of the phone nobody knows in which step you are.
   const now = counted ? steps?.[counted.at] : steps?.length === 1 ? steps[0] : undefined;
   const bpm = now && !now.free && !now.pace && now.zone <= 3 ? zoneAim(now.zone, settings.heartRate) : undefined;

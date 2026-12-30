@@ -230,13 +230,13 @@ public class RouteCueService extends Service implements LocationListener {
         return true;
     }
 
-    /** `say` is a cue heard at once, or null. Another way chosen while you run, the same up to `sameM`. False when nothing runs, or it is another run. */
-    static boolean goOn(Guide other, double sameM, String say) {
+    /** `say` is a cue heard at once, with `sayM` as its metres, or null. Another way chosen while you run, the same up to `sameM`. False when nothing runs, or it is another run. */
+    static boolean goOn(Guide other, double sameM, String say, int sayM) {
         RouteCueService service = running;
-        return service != null && service.take(other, sameM, say);
+        return service != null && service.take(other, sameM, say, sayM);
     }
 
-    private synchronized boolean take(Guide other, double sameM, String say) {
+    private synchronized boolean take(Guide other, double sameM, String say, int sayM) {
         Guide now = guide;
         if (now == null || closing || now.follower.isDone() || other.lat[0] != now.lat[0] || other.lon[0] != now.lon[0]) return false;
         other.follower.goOnFrom(now.follower, sameM);
@@ -246,7 +246,8 @@ public class RouteCueService extends Service implements LocationListener {
         now.cues = other.cues;
         now.leadSec = other.leadSec;
         if (log != null) log.route(SystemClock.elapsedRealtime() - startedMs, sameM, now.lat, now.lon, now.cues, now.leadSec, other.jumps);
-        after(now, say, null, SystemClock.elapsedRealtime());
+        if (say != null) sound(say, sayM);
+        after(now, null, null, SystemClock.elapsedRealtime());
         return true;
     }
 
@@ -590,14 +591,16 @@ public class RouteCueService extends Service implements LocationListener {
         handler.postDelayed(tick, TICK_MS);
     }
 
+    private void sound(String key, int metres) {
+        player.play(key, metres);
+        heardKey = key;
+        heardMs = SystemClock.elapsedRealtime();
+    }
+
     // Gives the state it made: the static field can be null a moment later, when you tap stop on the main thread.
     private State after(Guide now, String sound, Location place, long ms) {
         RouteFollower follower = now.follower;
-        if (sound != null) player.play(sound, place == null ? 0 : SpokenMetres.of(follower.toTurnM(), place.hasSpeed() ? place.getSpeed() : 0, place.hasAccuracy() ? place.getAccuracy() : Double.NaN, player.voiceWaitSec()));
-        if (sound != null) {
-            heardKey = sound;
-            heardMs = SystemClock.elapsedRealtime();
-        }
+        if (sound != null) sound(sound, place == null ? 0 : SpokenMetres.of(follower.toTurnM(), place.hasSpeed() ? place.getSpeed() : 0, place.hasAccuracy() ? place.getAccuracy() : Double.NaN, player.voiceWaitSec()));
         State last = state;
         State next = new State();
         next.heardKey = heardKey;

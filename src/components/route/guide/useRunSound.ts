@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { resolveCueChoice, soundsMissing, type CueChoice, type CueKind } from '../../../engine/route/turns/cueChoice';
 import type { RunStep } from '../../../engine/running/runSteps';
-import { cueSounds, stepSounds } from '../../../integrations/cueSounds';
+import { cueSounds, longerSounds, stepSounds } from '../../../integrations/cueSounds';
 import { routeCues } from '../../../integrations/routeCues';
 import { guideText } from '../../../text/guide';
 import { locale } from '../../../text/language';
@@ -15,7 +15,7 @@ export type RunSound = CueKind | 'off';
 
 const CHANGE_MS = 8_000;
 
-export function useRunSound(choice: CueChoice, silent: boolean, onChoice: (next: CueChoice) => void, steps?: readonly RunStep[]) {
+export function useRunSound(choice: CueChoice, silent: boolean, onChoice: (next: CueChoice) => void, steps?: readonly RunStep[], saysLonger = false) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -34,7 +34,7 @@ export function useRunSound(choice: CueChoice, silent: boolean, onChoice: (next:
       const sounds = sound === 'off' ? {} : await withTimeout(cueSounds(next), CHANGE_MS);
       // Silence means straight on, so a sound that does not load keeps the one you had.
       if (sound !== 'off' && soundsMissing(next, sounds)) throw new Error('no sound');
-      await withTimeout(phone.change({ sounds: sound === 'off' || !steps ? sounds : { ...sounds, ...stepSounds(next, steps, sounds) }, vibrate: sound !== 'off' && next.vibrate, language: locale() }), CHANGE_MS);
+      await withTimeout(phone.change({ sounds: sound === 'off' ? sounds : { ...sounds, ...(steps ? stepSounds(next, steps, sounds) : {}), ...(saysLonger ? longerSounds(next, sounds) : {}) }, vibrate: sound !== 'off' && next.vibrate, language: locale() }), CHANGE_MS);
       setPicked(sound);
       if (sound !== 'off') {
         onChoice(next);
