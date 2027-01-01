@@ -16,20 +16,20 @@ const log = (templateId: string, date: string, extra: Partial<SessionLog> = {}):
 });
 
 describe('coachLineForToday', () => {
-  it('warns to keep it easy before a heavy leg day', () => {
-    const line = coachLineForToday({ template: t('tpl_easy_run'), date: '2026-09-29', program, tomorrow: [t('tpl_lower_a')], yesterdayLogs: [], templateById: byId });
-    expect(line).toBe('Houd het vandaag rustig: morgen staat Benen A (zwaar).');
+  it('says nothing on a normal day, whatever stands tomorrow', () => {
+    for (const id of ['tpl_easy_run', 'tpl_upper_a', 'tpl_lower_a', 'tpl_long_run', 'tpl_tempo_run', 'tpl_stairs_down']) {
+      expect(coachLineForToday({ template: t(id), program, yesterdayLogs: [], templateById: byId }), id).toBeUndefined();
+    }
   });
 
-  it('puts yesterday feeling heavy first, and knows a rest week', () => {
-    const heavy = [log('tpl_easy_run', '2026-09-28', { rpe: 7 })];
-    expect(coachLineForToday({ template: t('tpl_upper_a'), date: '2026-09-29', program, tomorrow: [], yesterdayLogs: heavy, templateById: byId })).toContain('voelde gisteren zwaar');
-    expect(coachLineForToday({ template: t('tpl_easy_run'), date: '2026-10-22', program, tomorrow: [], yesterdayLogs: [], templateById: byId })).toContain('Rustweek');
+  it('says nothing after a heavy day alone: that training may have used other muscles', () => {
+    const heavy = [log('tpl_easy_run', '2026-09-28', { rpe: 7 }), log('tpl_upper_a', '2026-09-28', { subjectiveFeel: 'worse' })];
+    expect(coachLineForToday({ template: t('tpl_lower_a'), program, yesterdayLogs: heavy, templateById: byId })).toBeUndefined();
   });
 });
 
 describe('coachLineForToday with a test or race', () => {
-  const line = (id: string, yesterdayLogs: SessionLog[] = []) => coachLineForToday({ template: t(id), date: '2026-09-29', program, tomorrow: [], yesterdayLogs, templateById: byId });
+  const line = (id: string, yesterdayLogs: SessionLog[] = []) => coachLineForToday({ template: t(id), program, yesterdayLogs, templateById: byId });
 
   const sore = [log('tpl_long_run', '2026-09-28', { painAreas: ['Achillespees'] })];
   const heavy = [log('tpl_easy_run', '2026-09-28', { rpe: 9 })];
@@ -105,15 +105,7 @@ describe('pain after a run or a hike', () => {
 
   it("brings yesterday's pain up in today's line", () => {
     const sore = [log('tpl_long_run', '2026-09-28', { painAreas: ['Achillespees'] })];
-    expect(coachLineForToday({ template: t('tpl_upper_a'), date: '2026-09-29', program, tomorrow: [], yesterdayLogs: sore, templateById: byId })).toBe('Gisteren pijn aan je achillespees. Voelt het nog niet goed, neem dan de korte versie of verplaats de training.');
-  });
-});
-
-describe('coachLineForToday with Trap af', () => {
-  it('says where and how, not the general talking rule', () => {
-    const l = coachLineForToday({ template: t('tpl_stairs_down'), date: '2026-09-29', program, tomorrow: [], yesterdayLogs: [], templateById: byId });
-    expect(l).toContain('trappenhuis');
-    expect(l).not.toMatch(/Rustig en gelijkmatig|hele zinnen/);
+    expect(coachLineForToday({ template: t('tpl_upper_a'), program, yesterdayLogs: sore, templateById: byId })).toBe('Gisteren pijn aan je achillespees. Voelt het nog niet goed, neem dan de korte versie of verplaats de training.');
   });
 });
 
@@ -146,22 +138,6 @@ describe('point C: the verdict after finishing fits what happened', () => {
   it('an old log without duration is never short', () => {
     const r = coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: undefined as unknown as number }), t('tpl_easy_run'), program);
     expect(r).not.toBe('Een korte training. Dat telt ook.');
-  });
-});
-
-describe('point F: the tempo run says the same about talking as the Briefing', () => {
-  it('short sentences, never whole sentences or calm', () => {
-    for (const tomorrow of [[], [t('tpl_lower_a')]]) {
-      const line = coachLineForToday({ template: t('tpl_tempo_run'), date: '2026-09-29', program, tomorrow, yesterdayLogs: [], templateById: byId });
-      expect(line).toContain('korte zinnen');
-      expect(line).not.toMatch(/hele zinnen|rustig/i);
-    }
-    const before = coachLineForToday({ template: t('tpl_tempo_run'), date: '2026-09-29', program, tomorrow: [t('tpl_lower_a')], yesterdayLogs: [], templateById: byId });
-    expect(before).toContain('Morgen staat Benen A (zwaar).');
-  });
-  it('an easy long run keeps whole sentences', () => {
-    const line = coachLineForToday({ template: t('tpl_easy_run'), date: '2026-09-29', program, tomorrow: [], yesterdayLogs: [], templateById: byId });
-    expect(line).toContain('hele zinnen');
   });
 });
 

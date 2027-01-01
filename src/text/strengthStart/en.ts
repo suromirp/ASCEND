@@ -16,7 +16,6 @@ export const en: StrengthStartText = {
   goesOn: 'Your easy start with strength goes on where you were. The barbell only comes once you agree.',
   goesOnLast: 'Your easy start with strength goes on where you were: with the barbell and slightly fewer sets.',
   ends: 'Your easy start with strength ends. You get the usual exercises, also with the barbell, and more sets.',
-  coach: 'Pick a light weight and watch your form. Stop while you could still do three more.',
   purposeLegs: 'Learning to train calmly, for stronger legs.',
   purposeUpper: 'Learning to train calmly, for your chest, back and arms.',
   guideSubtitle: 'Strength · easy start',

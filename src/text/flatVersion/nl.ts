@@ -47,8 +47,6 @@ export const nl = {
   easyRunDetail: 'Rustig op het vlakke, hele zinnen',
   longStep: 'Lange duurloop',
   longDetail: 'Rustig en gelijkmatig, op het vlakke',
-  tipLong: 'De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling.',
-  tipBlocks: 'Kwaliteit boven aantal: hard op gevoel, rustig ertussen. Stop als je techniek rommelig wordt.',
   stopTechnique: 'je techniek rommelig wordt of je gaat sprinten',
   stopRecovery: 'je na 2 minuten rustig nog niet hersteld bent',
   stopPain: 'je scherpe pijn voelt',

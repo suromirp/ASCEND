@@ -54,6 +54,9 @@ Ondergrond van je loop
 [button: Grote wegen mijden]
 Grote wegen mijden
 [button: Uitleg: Grote wegen mijden]
+[button: Nieuwe route als je eraf bent]
+Nieuwe route als je eraf bent
+[button: Uitleg: Nieuwe route als je eraf bent]
 [button: Gekozen plek onthouden]
 Gekozen plek onthouden
 [button: Hoogte bij plekken in de buurt]
