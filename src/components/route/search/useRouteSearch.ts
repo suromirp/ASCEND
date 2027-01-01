@@ -85,6 +85,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const [tap, setTap] = useState<{ base: string; adjusted: string | undefined; style: RouteStyle } | undefined>();
   // Langer or Korter was tapped in this search: then you chose for a loop outside, however little it climbs.
   const [stepped, setStepped] = useState<string | undefined>();
+  // The search whose loop you ran or sent.
+  const [heldKey, setHeldKey] = useState<string | undefined>();
   // "Waar je nu bent": the position of this attempt (one request per search), or why it failed.
   const [here, setHere] = useState<{ attempt: number; found: StartLocation } | undefined>();
   // The map could not draw this search, so rows do not name the colours of the lines.
@@ -299,6 +301,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const running = useSearchRun({
     may: maySearch({ closing, enabled, asked, ready, searchNeeded, hasPlace: lat !== undefined && lon !== undefined }),
     key, keyNow, dispatch, attempt, choice: `${startPicked}|${startPlace?.key}|${mapStart?.lat}|${mapStart?.lon}`, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, named: tap?.style ?? first,
+    held: heldKey === key || !!chosen?.here || stepped === tapBase || variant?.key === key || isAdjusted(adjust),
     question: JSON.stringify([target, advisedPriority, driveLimit ?? 'free', lengthFactor, ascentLean, avoidBigRoads, adjusted]),
     options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}), ...(accept ? { accept } : {}) },
   });
@@ -450,7 +453,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     ? { lat, lon, radiusKm: placeReachKm(need), needsClimb: need.kind === 'ascent', relief: settings.adventureRelief !== false, exclude: [...(guide.own ?? []).map((x) => x.name), ...allPlaces.map((x) => x.name)] }
     : undefined;
 
-  // A loop that fits better than the one you see is only offered, never put there.
+  // Only left when you did something with the loop you see: then the better one is offered, never put there.
   const better = !more && search !== 'busy' && search.kind === 'plans' ? search.plans.better : undefined;
   const takeIt = better && (better.proposal ?? picked !== better.style) ? () => {
     setTap(better.proposal ? undefined : { base: tapBase, adjusted, style: better.style });
@@ -463,6 +466,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     ...(template ? { templateId: template.id } : {}),
     more,
     ...(takeIt ? { takeBetter: takeIt } : {}),
+    ...(running.swapped ? { swapped: true } : {}),
+    hold: () => setHeldKey(key),
     ...((stage === 'searching' || more) && running.sketch ? { sketch: running.sketch } : {}),
     locating: locatingHere,
     lat,

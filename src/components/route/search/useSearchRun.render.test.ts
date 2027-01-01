@@ -18,7 +18,7 @@ import { forgetSearches, keepSearch, wakeSearches } from '../../../storage/route
 
 const plans = (name: string): RoutePlans => ({ simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0 }], distanceM: 1, ascentM: 0, repeatedShare: 0 } }, shown: 'adventure', ...{ name } });
 const dispatch = vi.fn();
-const base = (at: number, attempt = 0): SearchRunInput => ({ may: true, key: `${attempt}|${at}`, keyNow: { current: '' }, dispatch, attempt, choice: 'here', question: 'q', lat: at, lon: 5, exactLat: undefined, exactLon: undefined, terrainLat: undefined, terrainLon: undefined, target: { distanceKm: 7, ascentM: 0 }, named: 'adventure', options: {} });
+const base = (at: number, attempt = 0): SearchRunInput => ({ may: true, key: `${attempt}|${at}`, keyNow: { current: '' }, dispatch, attempt, choice: 'here', question: 'q', lat: at, lon: 5, exactLat: undefined, exactLon: undefined, terrainLat: undefined, terrainLon: undefined, target: { distanceKm: 7, ascentM: 0 }, named: 'adventure', held: false, options: {} });
 
 let root: Root;
 let seen: ReturnType<typeof useSearchRun>;
@@ -79,5 +79,36 @@ describe('one run of the search', () => {
     await run(base(50));
     expect(seen.plans).toBeUndefined();
     expect(net.calls).toHaveLength(3);
+  });
+
+  // The first loop takes 52 minutes, the one the search ends with fits.
+  const ends = (): RoutePlans => ({ ...plans('end'), better: { style: 'adventure', proposal: { style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 1 }], distanceM: 2, ascentM: 0, repeatedShare: 0 } } });
+  const answered = () => (dispatch.mock.lastCall![0] as { answer: { plans: RoutePlans } }).answer.plans;
+  const length = (p: RoutePlans) => (p.adventure.ok ? p.adventure.proposal.distanceM : 0);
+  it('a better loop takes the place of an untouched one, without a question', async () => {
+    await run(base(50));
+    await act(async () => net.calls[0].done({ kind: 'plans', plans: ends() }));
+    expect(length(answered())).toBe(2);
+    expect(answered().better).toBeUndefined();
+    expect(seen.swapped).toBe(true);
+  });
+  it('a loop you did something with while the search ran stays, and the better one is offered', async () => {
+    const input = base(50);
+    await run(input);
+    await run({ ...input, held: true });
+    await act(async () => net.calls[0].done({ kind: 'plans', plans: ends() }));
+    expect(length(answered())).toBe(1);
+    expect(answered().better).toBeDefined();
+    expect(seen.swapped).toBeUndefined();
+  });
+  it('a next visit opens on the better loop, also after you kept the first', async () => {
+    await run({ ...base(50), held: true });
+    await act(async () => net.calls[0].done({ kind: 'plans', plans: ends() }));
+    await run(base(51));
+    dispatch.mockClear();
+    await run(base(50));
+    expect(net.calls).toHaveLength(2);
+    expect(length(answered())).toBe(2);
+    expect(answered().better).toBeUndefined();
   });
 });

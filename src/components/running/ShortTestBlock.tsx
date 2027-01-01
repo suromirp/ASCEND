@@ -1,11 +1,10 @@
 // The short test in the Briefing of an easy run: on the day the steps, without an answer the proposal with
-// "Liever niet" and "Akkoord". `minutes` is that of shortTestRunMinutes. No calculation here.
+// "Liever niet" and "Akkoord". No calculation here.
 
-import { useMemo, useState } from 'react';
-import type { PlannedSession } from '../../models/training';
+import { useState } from 'react';
+import type { useShortTestBriefing } from './useShortTestBriefing';
 import { useAppData } from '../../state/AppDataContext';
-import { clockPace, shortTestBriefing, shortTestDone, shortTestOn } from '../../engine/running/shortTest';
-import { judgmentOptions, pacesFromLogs } from '../../engine/running/testJudgment';
+import { clockPace } from '../../engine/running/shortTest';
 import { syncWatchWorkouts } from '../../storage/integrations/watchWorkouts';
 import { todayISO } from '../../utils/dates';
 import { withTimeout } from '../../utils/withTimeout';
@@ -16,17 +15,12 @@ import { briefingText } from '../../text/briefing';
 
 const SAVE_LIMIT_MS = 10_000;
 
-export function ShortTestBlock({ session, minutes, place }: { session: PlannedSession | undefined; minutes: number | undefined; place: string | undefined }) {
-  const { settings, sessionLogs, plannedSessions, updateSettings, templates } = useAppData();
+export function ShortTestBlock({ view }: { view: ReturnType<typeof useShortTestBriefing> }) {
+  const { updateSettings } = useAppData();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const today = todayISO();
-  const view = useMemo(() => shortTestBriefing({
-    session, minutes, sessions: plannedSessions, on: shortTestOn(settings.shortTest), series: settings.shortTestSeries,
-    paces: pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces, place,
-    ...shortTestDone(today, sessionLogs),
-  }), [session, minutes, plannedSessions, settings, sessionLogs, templates, today, place]);
   if (!view) return null;
   const dim = { color: 'var(--color-ink-dim)' };
   const ink = { color: 'var(--color-ink)' };

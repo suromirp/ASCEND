@@ -27,8 +27,3 @@ m omhoog als het kan
 [label: Leg klaar]
 [button: HorlogeWorkout zelf instellen] (aria: Horloge, Workout zelf instellen)
 [button: Opwarmenen rekken] (aria: Opwarmen, en rekken)
-
---- card 3 ---
-Stop of schakel terug als
-het laatste kwartier voelt als een wedstrijd in plaats van rustig
-je geen hele zinnen meer kunt praten: wandel een stuk

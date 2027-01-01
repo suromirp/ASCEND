@@ -142,6 +142,7 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
     ...(outside ? { outside } : {}),
     hills: outdoor && !done && !isFlatWay(place),
     stopSignals: modality?.environment === 'rest' ? [] : brief.stopSignals,
+    stopBehindButton: brief.stopBehindButton,
     footer,
   };
 }

@@ -10,6 +10,7 @@ import { buildDefaultProgramData } from '../../../data/defaultProgram';
 import type { RouteProposal, RouteTarget } from '../../../models/route';
 import type { PlannedSession } from '../../../models/training';
 import type { PlaceAdvice } from '../../../engine/route/placeAdvice';
+import { TEST_PAIN } from '../../../data/sessionStyle';
 import { BRIEFING_TEXT } from '../../../engine/today/briefing/briefingText';
 import { buildSessionBrief } from '../../../engine/today/sessionBrief';
 import { ADVICE_TEXT } from '../../../engine/route/placeAdviceUi';
@@ -39,9 +40,9 @@ const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, mi
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
 interface ScreenProps { kept?: { onRemove: () => unknown }; keep?: { onKeep: () => void }; onTake?: () => void; onWithout?: () => void; onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } }
-const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, weather: undefined as unknown, routes: [] as unknown[], screen: undefined as ScreenProps | undefined, update: vi.fn(async () => undefined as void) }));
+const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], planned: [] as unknown[], enabled: undefined as boolean | undefined, weather: undefined as unknown, routes: [] as unknown[], screen: undefined as ScreenProps | undefined, update: vi.fn(async () => undefined as void) }));
 vi.mock('../../../state/AppDataContext', () => ({
-  useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.none, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),
+  useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.planned, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),
 }));
 vi.mock('../../core/Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../../core/motion', () => ({ useMotionMode: () => fake.motion }));
@@ -77,6 +78,7 @@ const bar = (html: string) => html.split('data-briefing-bar')[1] ?? '';
 beforeEach(() => {
   fake.motion = 'full';
   fake.settings = {};
+  fake.planned = [];
   fake.place = undefined;
   fake.routes = [];
   fake.screen = undefined;
@@ -331,12 +333,22 @@ describe('while a search runs nothing you can tap moves', () => {
 
 describe('what the panel always keeps', () => {
   it('every stop rule, word for word', () => {
-    for (const template of [HILLS, EASY]) {
-      const signals = buildSessionBrief(template, TODAY, program, {}).stopSignals;
-      expect(signals.length).toBeGreaterThan(0);
-      const html = render(model(), { template }).split('data-panel-block="stop"')[1];
-      for (const signal of signals) expect(html).toContain(signal);
-    }
+    const signals = buildSessionBrief(HILLS, TODAY, program, {}).stopSignals;
+    expect(signals.length).toBeGreaterThan(0);
+    const html = render(model(), { template: HILLS }).split('data-panel-block="stop"')[1];
+    for (const signal of signals) expect(html).toContain(signal);
+  });
+  it('an easy run has them behind Wanneer stoppen? only', () => {
+    const html = render(model(), { template: EASY });
+    expect(html).not.toContain('data-panel-block="stop"');
+    expect(html).toContain(briefingText.stopRules);
+  });
+  it('an easy run with the short test shows the sign of sharp pain, and only that one', () => {
+    fake.settings = { shortTestSeries: { answer: 'accepted', paceSecKm: 320, date: TODAY } };
+    fake.planned = [row(EASY.id)];
+    const stop = render(model(), { template: EASY }).split('data-panel-block="stop"')[1];
+    expect(stop).toContain(TEST_PAIN);
+    for (const signal of buildSessionBrief(EASY, TODAY, program, {}).stopSignals) expect(stop).not.toContain(signal);
   });
   it('the flat version you chose, with its way back, also when no search runs', () => {
     fake.place = 'hill_blocks_flat';
@@ -397,7 +409,6 @@ describe('without a route', () => {
     expect(html).not.toContain('data-briefing-map');
     expect(html).toContain(briefingText.without.search);
     expect(html).toContain(briefingText.stopRules);
-    expect(html).toContain('data-panel-block="stop"');
     // The numbers stand once, and none of them comes from a loop.
     expect(html).not.toContain('data-figures');
     expect(html).not.toContain('7,2');

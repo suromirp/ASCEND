@@ -29,6 +29,10 @@ export interface RouteSearchModel {
   more?: boolean;
   // Shows the loop that fits better than the one on the screen; absent when there is none.
   takeBetter?: () => void;
+  // The better loop just took the place of the first one by itself.
+  swapped?: boolean;
+  // You run or send the loop on the screen: from now on it stays there.
+  hold?: () => void;
   // What the map shows while the search runs.
   sketch?: RouteSketch;
   // Your position is still being asked: there is no start point to show yet.

@@ -51,6 +51,17 @@ describe('loops kept per place', () => {
     await vi.waitFor(async () => expect(JSON.stringify(await MetaRepo.get(KEY))).toContain('8 km'));
     expect(JSON.stringify(await MetaRepo.get(KEY))).not.toContain('6 km');
   });
+  it('kept by an earlier version with a better one beside it, open on the better one', async () => {
+    const first = await open();
+    const best = { ...loop.proposal, distanceM: 5000 };
+    first.keepSearch('6 km', AT, { ...plans, better: { style: 'adventure', proposal: best } }, NOW);
+    await written();
+    const second = await open();
+    await second.wakeSearches(later(1));
+    const back = second.rememberedPlans('6 km', AT, later(1));
+    expect(back?.adventure).toEqual({ ok: true, proposal: best });
+    expect(back?.better).toBeUndefined();
+  });
   it('are not in the backup', async () => {
     const m = await open();
     m.keepSearch('6 km', AT, plans, NOW);

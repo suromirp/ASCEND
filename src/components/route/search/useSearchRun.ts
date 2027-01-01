@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefOb
 import { findRoutes, type RouteSearchDeps, type RouteSearchStep, type RouteSketch } from '../../../storage/route/routeProposal';
 import { dropSearch, keepSearch, rememberedPlans, searchesAwake, wakeSearches } from '../../../storage/route/searchMemory';
 import type { SearchEvent } from '../../../engine/route/routeSearchState';
+import { takeBetter } from '../../../engine/route/earlyLoop';
 import type { RoutePlans } from '../../../engine/route/planner/planInput';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
 import { loadMapLibre } from '../../../integrations/mapLibre';
@@ -33,6 +34,8 @@ export interface SearchRunInput {
   terrainLon: number | undefined;
   target: RouteTarget;
   named: RouteStyle;
+  // You did something with the loop on the screen: it stays, and a better one is only offered.
+  held: boolean;
   options: Pick<RouteSearchDeps, 'loop' | 'avoid' | 'avoidBigRoads' | 'accept'>;
 }
 
@@ -41,6 +44,8 @@ interface Running {
   step?: RouteSearchStep;
   plans?: RoutePlans;
   sketch?: RouteSketch;
+  // The better loop took the place of the first one.
+  swapped?: true;
 }
 
 export function useSearchRun(i: SearchRunInput) {
@@ -106,8 +111,17 @@ export function useSearchRun(i: SearchRunInput) {
     void findRoutes({ lat, lon }, target, { ...options, signal: stop.signal, terrainAt, named, onStep: (step) => tell({ step }), onPartial: (plans) => tell({ plans }), onSketch: (sketch) => tell({ sketch }) }, from).then((result) => {
       if (stop.signal.aborted) return;
       answered = true;
-      if (result.kind === 'plans') keepSearch(latest.current.question, from ?? { lat, lon }, result.plans);
-      latest.current.dispatch({ type: 'answer', key, answer: result, currentKey: latest.current.keyNow.current ?? key });
+      let answer = result;
+      if (result.kind === 'plans') {
+        // A next visit has nothing on the screen yet, so it opens on the best one.
+        const best = takeBetter(result.plans);
+        keepSearch(latest.current.question, from ?? { lat, lon }, best);
+        if (best !== result.plans && !latest.current.held) {
+          answer = { kind: 'plans', plans: best };
+          tell({ swapped: true });
+        }
+      }
+      latest.current.dispatch({ type: 'answer', key, answer, currentKey: latest.current.keyNow.current ?? key });
     });
     // Closing the panel or starting a new search sends no more calls for this one.
     return () => {

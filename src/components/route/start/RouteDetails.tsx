@@ -54,7 +54,7 @@ export function RouteDetails({ model, proposal, date, style, offered, onTake, fi
       {lines.map((n) => <p key={n} className="text-xs leading-snug" style={dim}>{n}</p>)}
       {plus && <RouteOutdoorPlus plus={plus} short />}
       {/* With a watch app the main way sends the route; the file itself comes straight from here, nothing sent. */}
-      {proposal && model.sender && !fileBelow && <GpxFallback key={proposal.distanceM} points={proposal.points} style={style ?? 'simple'} distanceM={proposal.distanceM} date={date} onTake={onTake} />}
+      {proposal && model.sender && !fileBelow && <GpxFallback key={proposal.distanceM} points={proposal.points} style={style ?? 'simple'} distanceM={proposal.distanceM} date={date} hold={model.hold} onTake={onTake} />}
       {/* An app from before the cues: here it says where the new one is. */}
       {proposal && routeCues() === 'missing' && <RunLoopButton telling points={proposal.points} />}
     </div>
