@@ -140,6 +140,19 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
   slides only when the day changes; without a day it follows the finger without a transition.
 - The chip of the target day hangs half over its top edge, never over the pill or the handle.
 
+### "Niet fit" on the mission card
+- The mission card has two equal outlined buttons under the main button: Verplaatsen and Niet fit. Neither is ever a
+  filled button. Niet fit is absent while an illness is reported.
+- Niet fit asks one reason in one tap (`engine/today/notFit.ts`, `NOT_FIT_REASONS`) and the person starts it: no rule
+  speaks here by itself. The reason is not stored.
+- Tired and no time show the nearest move that needs no further question (`bestMove`, from the same list as
+  Verplaatsen, so the same day rules) with every touched day before and after (`movePreview`), and it happens only
+  after Akkoord. A day that asks a question stays with "Andere dag kiezen".
+- Pain leads to Lichaam and illness keeps its own choices and words: the safety paths are never replaced by a move.
+- The rule file holds no sentence: every text is in `src/text/notFit/`, Dutch and English in the same change.
+- The line above the mission (`coachLineForToday`) speaks only on a test day, a race day and after pain yesterday.
+  An ordinary day has no tip.
+
 ### Catching up, merging and topping up
 - A missed training that goes to a later day is a new row with your lock and `catchUp`, and the
   old row is skipped. Week hides the old one; it says Verplaatsen, Toch verplaatsen.

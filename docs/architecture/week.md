@@ -85,7 +85,7 @@ race, the calibration walk, a training open in Forge and everything of yours, an
 lapses was taken away by the plan (trigger `week_floor`), so it reads Vervallen and is not missed; what is past stays as it
 was. In such a week nothing asks to catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.
 `engine/week/floorWeeks.ts` knows such a week from the accepted proposal and the rows that still carry its lock; undo and an
-accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag "Druk of moe" under "Niet fit?" opens the same proposal. The row is absent when nothing
+accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag the reason "Geen tijd" under "Niet fit" offers the same proposal. The row is absent when nothing
 would lapse, while you are ill, in the week before a race and in the recovery after a goal. ASCEND never starts it itself.
 
 Week opnieuw plannen (`storage/week/weekReplan.ts`, `engine/week/replanWeek.ts`) lays the pattern of the week again. In the test week
