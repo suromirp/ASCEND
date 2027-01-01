@@ -34,6 +34,7 @@ import { splitLoopNotes } from '../../engine/route/placeAdviceUi';
 import { useMotionMode } from '../core/motion';
 import { Icon } from '../core/icons';
 import { Chip, Eyebrow, PrimaryButton } from '../core/ui';
+import { useHoldTap } from './useHoldTap';
 import { useRouteSearch } from './search/useRouteSearch';
 import type { RouteSearchModel } from './search/routeSearchModel';
 import { NewPlaceSheet } from './NewPlaceSheet';
@@ -50,8 +51,9 @@ const styleLine = (style: RouteStyle, target: Pick<RouteTarget, 'hillRepeats'>):
   style === 'adventure' ? routeWayText.panel.adventure : target.hillRepeats === false ? routeWayText.panel.sameWay : routeWayText.panel.sameHill;
 
 // The main button for the chosen loop, with only the outcome of a tap below it. `climbMarked`:
-// the slope is highlighted on the map (no piece chosen in "Per stuk").
-export function ChosenLoop({ style, proposal, date, target, sender, templateId, climbMarked = true }: { style: RouteStyle; proposal: RouteProposal; date: string; target: RouteTarget; sender: FileSender | null; templateId?: string; climbMarked?: boolean }) {
+// the slope is highlighted on the map (no piece chosen in "Per stuk"). `hold`: you use this loop, so a better one that the
+// search still finds does not take its place.
+export function ChosenLoop({ style, proposal, date, target, sender, templateId, hold, climbMarked = true }: { style: RouteStyle; proposal: RouteProposal; date: string; target: RouteTarget; sender: FileSender | null; templateId?: string; hold?: () => void; climbMarked?: boolean }) {
   // The last outcome of one of the two buttons; 'busy' while one runs.
   const brand = useWatchBrand();
   const [done, setDone] = useState<{ send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | undefined>();
@@ -65,12 +67,14 @@ export function ChosenLoop({ style, proposal, date, target, sender, templateId, 
   const gpx = routeGpx(proposal.points, gpxCourseName(style, proposal.distanceM));
 
   async function download() {
+    hold?.();
     setDone('busy');
     const file = await saveRouteGpx(gpx, style, date);
     if (mounted.current) setDone({ file });
   }
 
   async function send() {
+    hold?.();
     setDone('busy');
     const result = await sendRouteGpx(gpx, style, date, sender);
     if (mounted.current) setDone({ send: result });
@@ -82,7 +86,7 @@ export function ChosenLoop({ style, proposal, date, target, sender, templateId, 
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="empty:hidden pb-2"><RunLoopButton telling points={proposal.points} templateId={templateId} /></div>
+      <div className="empty:hidden pb-2"><RunLoopButton telling points={proposal.points} templateId={templateId} hold={hold} /></div>
       <div>
         {sender
           ? <PrimaryButton disabled={done === 'busy'} onClick={() => void send()}>{watchText.route.label}</PrimaryButton>
@@ -286,6 +290,7 @@ export function RoutePanel({ template, date, onDecline, closing = false, place }
 // What the Route sheet draws for a useRouteSearch model. `startAbove`: the start chips are already above the panel.
 export function RoutePanelView({ model, date, onDecline, startAbove = false }: { model: RouteSearchModel; date: string; onDecline: () => void; startAbove?: boolean }) {
   const motion = useMotionMode();
+  const holdTap = useHoldTap('', !!model.swapped);
   const dim = { color: 'var(--color-ink-dim)' };
   const { stage, lat, lon, target, plans, order, okStyles, picked, pickedOutcome, sender, noMap } = model;
   // The map at full height, with the same model.
@@ -326,7 +331,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
       case 'chosen':
         return picked && pickedOutcome?.ok ? (
           <div key={`chosen-${picked}`} className="flex flex-col gap-1">
-            <ChosenLoop style={picked} proposal={pickedOutcome.proposal} date={date} target={target} sender={sender} templateId={model.templateId} climbMarked={selected === undefined} />
+            <ChosenLoop style={picked} proposal={pickedOutcome.proposal} date={date} target={target} sender={sender} templateId={model.templateId} hold={model.hold} climbMarked={selected === undefined} />
             {picked === 'adventure' && <LoopFallback proposal={pickedOutcome.proposal} target={target} simpleOk={plans?.simple.ok === true} onSimple={() => model.setChosen('simple')} />}
             <OtherLoop model={model} />
           </div>
@@ -367,7 +372,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" onClickCapture={holdTap}>
       {/* Where the loop starts shows in every state, also while searching, on failure and without
           a map: the chips, and the line only on a fallback or deviation. */}
       {!startAbove && <StartChips model={model} />}

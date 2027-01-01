@@ -222,8 +222,8 @@ export function TrainingBriefing({
   // What the search does by itself under your finger: the programme indoors, a failure with "Opnieuw", the question about
   // the climb and a better route in place of the first. A tap that was already on its way was meant for what stood there.
   const failed = searchOn && (['ask', 'offline', 'timeout'].includes(searched.stage) || (searched.stage === 'plans' && searched.okStyles.length === 0));
-  const brought = [advisedIndoor, failed, searched.ascent?.view.kind === 'offer', searched.swapped].join();
-  const holdTap = useHoldTap(brought);
+  const brought = [advisedIndoor, failed, searched.ascent?.view.kind === 'offer'].join();
+  const holdTap = useHoldTap(brought, !!searched.swapped);
   const shownStored = advisedIndoor ?? stored;
   const shownInput = advisedIndoor ? { ...input, storedPlace: advisedIndoor } : input;
   const shownHome = advisedIndoor ? briefing(shownInput) : homeView;
@@ -329,6 +329,7 @@ export function TrainingBriefing({
   const routeReady = view.footer.kind === 'route' && (showSaved || (!!picked && searchOn && showLoop));
   async function keepLoop(onSaved?: () => void) {
     if (!session || !picked) return;
+    model.hold?.();
     setSaveState('busy');
     const ok = await saveSessionRoute(session, sessionRouteFrom(session.id, picked.proposal, today));
     setSaveState(ok ? undefined : 'failed');

@@ -121,7 +121,7 @@ export interface StartWaysUi extends StartWays { onPick: (key: string) => void; 
 
 export function RouteStartScreen({ sessionId, template, model, date, onClose, onDecline, onWithout, onTake, advisedSpot, ways, keep, share, kept: keptNow }: { /** The planned training, for its steps while you run. */ sessionId?: string; template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; onWithout?: () => void; onTake?: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi }) {
   const screenRef = useRef<HTMLDivElement>(null);
-  const holdTap = useHoldTap(String(!!model.swapped));
+  const holdTap = useHoldTap('', !!model.swapped);
   const grow = useMapGrow(share, screenRef);
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
   const { closing, requestClose } = useSheetClose(onClose, grow.closeMs, undefined, grow.shrink);
@@ -288,7 +288,7 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
       {/* The way there is the main button, and the start stays beside it: the phone does not always know you arrived. */}
       {away && actions.canRun && <SecondaryButton onClick={actions.run}>{guideText.open}</SecondaryButton>}
       {outcome}
-      {fileBelow && <GpxFallback key={shared.distanceM} points={shared.points} style={showKept ? kept.route.style : old?.style ?? picked ?? 'simple'} distanceM={shared.distanceM} date={date} onTake={onTake} />}
+      {fileBelow && <GpxFallback key={shared.distanceM} points={shared.points} style={showKept ? kept.route.style : old?.style ?? picked ?? 'simple'} distanceM={shared.distanceM} date={date} hold={model.hold} onTake={onTake} />}
       {keep?.failed && !showKept && <p role="status" className="text-xs leading-snug" style={amber}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
     </>
   );

@@ -58,7 +58,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - Before the start (`RouteStartScreen.tsx`): your position is never Thuis; "Vanaf hier" is the
   first card (`startPlaces.ts`). Ways above them (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
 - A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). A better loop
-  replaces the first unless steered (`earlyLoop.ts`). Kept 3 days; tests call `forgetSearches()`.
+  replaces the first unless used (`hold`) (`earlyLoop.ts`). Kept 3 days; tests call `forgetSearches()`.
 - A failed search gives a loop back only if asked from the marked start (`engine/route/lastShown.ts`), else no run button.
   A loop shown again keeps its height licence and dark line.
 - That screen holds every choice; climb only on your tap. One message (`cardMessage`).

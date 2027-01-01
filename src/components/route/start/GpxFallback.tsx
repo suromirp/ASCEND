@@ -9,10 +9,11 @@ import { saveRouteGpx, type RouteFileResult } from '../../../storage/route/route
 import { routeStartText as text } from '../../../text/routeStart';
 import { TextButton } from '../../core/TextButton';
 
-export function GpxFallback({ points, style, distanceM, date, onTake }: { points: RoutePoint[]; style: RouteStyle; distanceM: number; date: string; onTake?: () => void }) {
+export function GpxFallback({ points, style, distanceM, date, hold, onTake }: { points: RoutePoint[]; style: RouteStyle; distanceM: number; date: string; hold?: () => void; onTake?: () => void }) {
   const [done, setDone] = useState<RouteFileResult | 'busy'>();
   const line = done && done !== 'busy' ? routeOutcomeLine(true, { file: done }) : undefined;
   async function download() {
+    hold?.();
     setDone('busy');
     const file = await saveRouteGpx(routeGpx(points, gpxCourseName(style, distanceM)), style, date);
     if (routeLeft({ file })) onTake?.();
