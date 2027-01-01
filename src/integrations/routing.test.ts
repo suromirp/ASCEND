@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteAnswer, RouteFn, RoutePoint } from '../models/route';
 import { BROUTER_PROFILE, brouterRoute, brouterUrl, mapBrouter, unmappedWaypoint } from './brouter';
 import { decodePolyline6, mapValhalla, spreadElevation, valhallaRoute, valhallaUrl } from './valhalla';
@@ -10,6 +10,9 @@ const B: RoutePoint = { lat: 52.1312345, lon: 5.6612345 };
 
 const geojson = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { 'track-length': '1500' }, geometry: { type: 'LineString', coordinates: [[5.65, 52.12, 20], [5.655, 52.125, 31.5], [5.66123, 52.13123, 40]] } }] };
 const text = (body: string, status = 200) => new Response(body, { status });
+
+// The pauses between two requests are measured on the real clock.
+beforeEach(() => { vi.useRealTimers(); });
 
 describe('BRouter', () => {
   it('asks with longitude first, five decimals and the walking profile; no name', () => {

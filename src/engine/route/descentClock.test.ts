@@ -457,7 +457,7 @@ describe('no free day: after a recovery walk or an easy run on the same day', ()
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-09T08:00:00'));
     const demo = buildDefaultProgramData();
-    vi.useRealTimers();
+    // The clock stays: the sentence below names its dates without a year only in the year of the clock.
     expect(demo.plannedSessions.filter((x) => x.scheduledDate >= '2026-11-10' && x.scheduledDate <= '2026-11-16').sort((x, y) => x.scheduledDate.localeCompare(y.scheduledDate)).map((x) => x.templateId))
       .toEqual(['tpl_upper_a', 'tpl_lower_a', 'tpl_easy_run', 'tpl_upper_b', 'tpl_hill_intervals', 'tpl_long_run', 'tpl_herstel']);
     const standard = { today: '2026-11-09', plannedSessions: demo.plannedSessions, templates: demo.templates, logs: [hike('2026-10-19', 150)] };
@@ -471,6 +471,7 @@ describe('no free day: after a recovery walk or an easy run on the same day', ()
     // With a second heavy leg day there is no proposal.
     const twoLegDays = demo.plannedSessions.map((x) => (x.templateId === 'tpl_upper_b' && x.scheduledDate === '2026-11-13' ? { ...x, templateId: 'tpl_lower_b' } : x));
     expect(one({ ...standard, plannedSessions: twoLegDays })?.proposal).toBeUndefined();
+    vi.useRealTimers();
   });
 });
 
