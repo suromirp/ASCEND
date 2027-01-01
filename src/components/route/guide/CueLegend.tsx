@@ -1,6 +1,6 @@
 // What every cue means: tap one and you hear and feel it the way it comes during the run.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cueLabels, cueSide, onlySpoken, type CueChoice } from '../../../engine/route/turns/cueChoice';
 import type { CueSound } from '../../../models/turnCue';
 import { guideText } from '../../../text/guide';
@@ -33,13 +33,25 @@ export function CueIcon({ name, size = 30 }: { name: CueSound; size?: number }) 
 export function CueLegend({ choice, onBack }: { choice: CueChoice; onBack: () => void }) {
   const [playing, setPlaying] = useState<CueSound>();
   const [note, setNote] = useState<string>();
+  const clear = useRef({ gone: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
+  useEffect(() => {
+    const c = clear.current;
+    c.gone = false;
+    return () => {
+      c.gone = true;
+      clearTimeout(c.timer);
+    };
+  }, []);
   const labels = cueLabels();
   const dim = { color: 'var(--color-ink-dim)' };
 
   async function play(key: CueSound) {
     setPlaying(key);
-    setNote(await playCue(choice, key));
-    setTimeout(() => setPlaying((now) => (now === key ? undefined : now)), 900);
+    const said = await playCue(choice, key);
+    if (clear.current.gone) return;
+    setNote(said);
+    clearTimeout(clear.current.timer);
+    clear.current.timer = setTimeout(() => setPlaying((now) => (now === key ? undefined : now)), 900);
   }
 
   return (

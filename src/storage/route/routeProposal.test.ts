@@ -35,6 +35,23 @@ describe('findRoutes', () => {
     expect(onStep).not.toHaveBeenCalled();
   });
 
+  it('without a network but with the routes on the phone: a loop, on the hills kept here, without waiting for newer ones', async () => {
+    const kept: NearbyTerrain = { place: { name: '', lat: 52.12, lon: 5.65 }, radiusM: 5000, fetchedAt: '2020-01-01T00:00:00Z', features: [] } as unknown as NearbyTerrain;
+    const seen: unknown[] = [];
+    const never = vi.fn(() => new Promise<undefined>(() => undefined));
+    const found = await findRoutes(place, target, { route: straight, offline: () => true, onPhone: () => true, terrain: never, cachedTerrain: async () => kept, onSketch: (s) => { if (s.features) seen.push(s.features); } });
+    expect(found.kind).toBe('plans');
+    expect(never).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual([kept.features]);
+  });
+
+  it('with the routes on the phone but no hills kept: it still asks for them', async () => {
+    const terrain = vi.fn(async () => undefined);
+    const found = await findRoutes(place, target, { route: straight, offline: () => false, onPhone: () => true, terrain, cachedTerrain: async () => undefined });
+    expect(found.kind).toBe('plans');
+    expect(terrain).toHaveBeenCalledTimes(1);
+  });
+
   it('closing the panel while searching: no next step and no call anymore', async () => {
     const stop = new AbortController();
     const route = vi.fn(straight);

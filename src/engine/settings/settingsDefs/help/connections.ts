@@ -129,10 +129,10 @@ export const CONNECTIONS_HELP: Record<string, SettingsHelp> = {
   },
   'korte-test-horloge': {
     title: 'Korte test als workout',
-    lead: 'Op de dag van je korte test gaat je rustige loop als tempoworkout naar je horloge.',
+    lead: 'Op de dag van je korte test staat de test als stap in je rustige loop op je horloge.',
     points: [
-      { head: 'Wat je ziet', text: '10 minuten inlopen, 4 minuten op je testtempo, 1 minuut stilstaan en de rest van je loop zonder doel.' },
-      { head: 'Waarom zonder doel', text: 'een workout stuurt op tempo of op hartslag, nooit allebei. De test gaat op tempo, dus de rest loop je op gevoel.' },
+      { head: 'Wat je ziet', text: '10 minuten inlopen, 4 minuten test met je testtempo in de naam van de stap, 1 minuut stilstaan en de rest van je loop op hartslag.' },
+      { head: 'Let op', text: 'een workout stuurt op tempo of op hartslag, nooit allebei. In de test piept je horloge dus niet als je te snel of te langzaam gaat.' },
       { head: 'Uit', text: 'je rustige loop blijft op je horloge zoals hij was; de test doe je dan zelf, met het blok in de Briefing.' },
     ],
   },

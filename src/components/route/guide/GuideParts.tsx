@@ -35,8 +35,8 @@ export function ViewHead({ title, onBack }: { title: string; onBack: () => void 
 }
 
 /** Neutral: the mint on this screen is the line you follow. */
-export function RunButton({ children, onClick, filled = false, disabled = false }: { children: ReactNode; onClick: () => void; filled?: boolean; disabled?: boolean }) {
-  return <button type="button" onClick={onClick} disabled={disabled} className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] px-5 text-[17px] font-semibold disabled:opacity-60" style={filled ? { background: 'var(--color-ink)', borderColor: 'var(--color-ink)', color: 'var(--color-bg)' } : { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>{children}</button>;
+export function RunButton({ children, onClick, filled = false, slim = false, disabled = false }: { children: ReactNode; onClick: () => void; filled?: boolean; slim?: boolean; disabled?: boolean }) {
+  return <button type="button" onClick={onClick} disabled={disabled} className={`flex shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold disabled:opacity-60 ${slim ? 'h-11 px-4 text-[15px]' : 'h-14 px-5 text-[17px]'}`} style={filled ? { background: 'var(--color-ink)', borderColor: 'var(--color-ink)', color: 'var(--color-bg)' } : { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>{children}</button>;
 }
 
 export function Fact({ label, value, unit }: { label: string; value: string | number; unit?: string }) {

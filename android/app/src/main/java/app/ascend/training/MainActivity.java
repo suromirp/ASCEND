@@ -39,6 +39,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HeartStrapPlugin.class);
         // Forge above the lock screen, with its live notification (src/integrations/forgeLock.ts).
         registerPlugin(ForgeLockPlugin.class);
+        // Routes worked out on the phone itself (src/integrations/phoneRoutes.ts).
+        registerPlugin(PhoneRoutesPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null) getBridge().addWebViewListener(new WebViewListener() {
             @Override

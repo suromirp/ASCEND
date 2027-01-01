@@ -18,6 +18,8 @@ export interface RouteSettings {
   routeProposal?: boolean;
   // A proposed route avoids big roads. Absent = on.
   routeAvoidBigRoads?: boolean;
+  // Off the route during a guided run a new route is asked by itself, from your own place. Undefined: on.
+  routeNewWay?: boolean;
   // The loop starts against the wind (engine/route/routeWind.ts). Absent = on.
   routeWind?: boolean;
   // A line at the loop with when you are back compared with sunset. Absent = on.

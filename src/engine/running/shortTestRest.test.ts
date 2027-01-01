@@ -180,7 +180,7 @@ describe('what counts afterwards for your middle (point 3)', () => {
     expect(v.word).toBeUndefined();
     expect(v.line).toBe(LOOSE);
     expect(v.askStrap).toBe(false);
-    expect(v.facts[0]).toBe('Je liep 5:20 per km; je testtempo is 5:20.');
+    expect(v.facts[0]).toBe('Je liep 5:20 per km en je testtempo is 5:20.');
   });
 
   it('loose runs do not shift your middle', () => {

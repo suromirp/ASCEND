@@ -26,6 +26,7 @@ const REASONS: Record<string, string> = {
   'components/route/start/RouteStartScreen.tsx': 'indoors Klaar, outdoors the route: never on screen together',
   'components/forge/program/BlockEndStory.tsx': 'one bar per page: read on, choose, or close',
   'components/integrations/ActivityFileSheet.tsx': 'kiezen, opslaan of akkoord: per stand één',
+  'components/offline/OfflineSheet.tsx': 'with a place it keeps that one, without a place you choose one: never both',
   'components/history/HowDidItGoSheet.tsx': 'bevestigen van een lange duur of opslaan: per stand één',
 };
 

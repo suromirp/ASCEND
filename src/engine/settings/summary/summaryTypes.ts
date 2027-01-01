@@ -40,6 +40,8 @@ export interface PhoneFacts {
   appleMobile: boolean;
   // The installed app can read a chest strap (integrations/heartStrap.ts).
   strap?: boolean;
+  // It can keep routes and maps for without internet (state/offline.ts).
+  offline?: boolean;
 }
 
 export interface SettingsFacts {

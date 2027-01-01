@@ -149,7 +149,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
           {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
           {noMap && (
             <div className="flex items-center justify-between gap-2">
-              <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
+              <p role="status" className="min-w-0 text-sm leading-snug" style={noMap.calm ? dim : amber}>{noMap.line}</p>
               <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
             </div>
           )}

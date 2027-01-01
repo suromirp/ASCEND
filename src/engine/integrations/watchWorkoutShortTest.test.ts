@@ -3,6 +3,7 @@ import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { racePaces } from '../running/racePaces';
 import { buildWatchWorkout, selectWatchWorkouts, shortTestManualFor, WATCH_DAYS } from './watchWorkout';
 import { buildWorkoutPlan } from '../forge/session/workoutPlan';
+import { resolveWatchHr } from './watchHeartRate';
 import { watchSheet } from './watchSheet';
 import { resolveWatchModel } from './watchFields';
 import { shortTestBriefing, shortTestRunMinutes, shortTestSessionIds, watchShortTest } from '../running/shortTest';
@@ -10,8 +11,8 @@ import { watchStatusFor } from './watchStatus';
 import { addDays } from '../../utils/dates';
 import { resolvePlace } from '../route/trainingPlace';
 
-// With the short test only the easy run that carries it changes, and it becomes a pace workout as a whole: heart rate
-// and pace are never mixed.
+// With the short test only the easy run that carries it changes. It stays a heart rate workout as a whole, because heart rate
+// and pace are never mixed: the pace of the test stands in the cue.
 vi.hoisted(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-10-21T08:00:00'));
@@ -30,16 +31,35 @@ describe('the short test on the watch', () => {
     for (const id of ids) expect(plannedSessions.find((s) => s.id === id)!.templateId).toBe('tpl_easy_run');
   });
 
-  it('warming up, the test at pace, standing still and the rest without a target', () => {
+  it('warming up, the test with its pace in words, standing still and the rest in its zone', () => {
     const s = plannedSessions.find((p) => ids.has(p.id))!;
     const w = buildWatchWorkout(s, tpl('tpl_easy_run'), program, paces, { namePrefix: 'none', shortTest })!;
-    expect(w.target).toBe('PACE');
+    expect(w.target).toBe('HR');
     const lines = w.description.split('\n').filter((l) => l.startsWith('- '));
     expect(lines[0]).toBe('- Inlopen 10m');
-    expect(lines[1]).toBe('- Korte test 4m 6:10/km-6:30/km Pace');
+    expect(lines[1]).toBe('- Korte test zes twintig 4m');
     expect(lines[2]).toBe('- Stilstaan 1m');
-    expect(lines[3]).toMatch(/^- Hardlopen \d+m$/);
-    expect(w.description).not.toContain('HR');
+    expect(lines[3]).toMatch(/^- Hardlopen \d+m Z2 HR$/);
+    expect(w.description).not.toContain('Pace');
+  });
+
+  // The rest is the easy run it was, whatever the heart rate settings are.
+  const lthr = { lthr: 170 };
+  it.each([
+    ['the beats of ASCEND', resolveWatchHr({}, lthr, lthr), /^\d+-\d+% LTHR$/, true],
+    ['only an upper limit', resolveWatchHr({ calmRun: true }, lthr, lthr), /^\d+-\d+% LTHR$/, true],
+    ['the zones of intervals.icu', resolveWatchHr({ mode: 'intervals' }, lthr, lthr), /^Z2 HR$/, false],
+    ['an unknown threshold in intervals.icu', resolveWatchHr({}, lthr, undefined), /^Z2 HR$/, false],
+    ['no heart rate settings', resolveWatchHr({}, undefined, lthr), /^Z2 HR$/, false],
+  ])('the rest has the same target and the same beats to check as the plain run: %s', (_name, hr, form, checked) => {
+    const s = plannedSessions.find((p) => ids.has(p.id))!;
+    const plain = buildWatchWorkout(s, tpl('tpl_easy_run'), program, paces, { hr })!;
+    const w = buildWatchWorkout(s, tpl('tpl_easy_run'), program, paces, { hr, shortTest })!;
+    const goal = (text: string) => text.match(/- Hardlopen \S+ (.+)$/)![1];
+    expect(goal(w.description)).toMatch(form);
+    expect(goal(w.description)).toBe(goal(plain.description));
+    expect(w.beats).toEqual(plain.beats);
+    expect(!!w.beats).toBe(checked);
   });
 
   it('every other workout stays exactly the same, its fingerprint too', () => {
@@ -63,12 +83,13 @@ describe('the short test on the watch', () => {
     const today = program.startDate;
     const done = { today, logged: new Set<string>() };
     const st = watchShortTest({ shortTestSeries: series }, plannedSessions, done)!;
+    const hr = resolveWatchHr({}, { lthr: 170 }, { lthr: 172 });
     const s = plannedSessions.find((p) => st.ids.has(p.id) && p.scheduledDate <= addDays(today, WATCH_DAYS - 1))!;
     expect(s).toBeDefined();
     // What sending wrote: the same workout as storage/integrations/watchWorkouts.ts builds.
-    const sent = selectWatchWorkouts({ sessions: plannedSessions, logs: [], templates, program, paces, today, options: { shortTest: st } }).find((w) => w.plannedId === s.id)!;
+    const sent = selectWatchWorkouts({ sessions: plannedSessions, logs: [], templates, program, paces, today, options: { shortTest: st, hr } }).find((w) => w.plannedId === s.id)!;
     const items = { [s.id]: { externalId: sent.externalId, date: sent.date, fingerprint: sent.fingerprint, sentAt: `${today}T08:00:00.000Z` } };
-    const ctx = { linked: true, items, today, program, paces, logged: new Set<string>() };
+    const ctx = { linked: true, items, today, program, paces, logged: new Set<string>(), hr };
     expect(watchStatusFor(s, tpl('tpl_easy_run'), { ...ctx, shortTest: st }).kind).toBe('sent');
     // Without the short test in the state it would wait for a change forever.
     expect(watchStatusFor(s, tpl('tpl_easy_run'), ctx).kind).toBe('stale');
@@ -138,7 +159,7 @@ describe('the short test on the watch', () => {
         'Warming-up · 10:00 · geen doel',
         'Hardlopen · 4:00 · doel: tempo 6:12 tot 6:28 per km',
         'Herstel · 1:00 · stilstaan',
-        `Hardlopen · ${Math.floor((total - 900) / 60)}:00 · geen doel`,
+        `Hardlopen · ${Math.floor((total - 900) / 60)}:00 · doel: hartslag zone 2`,
       ]);
       expect(manual.note).toBe('Met de korte test aan het begin: 4 minuten op 6:20 per km, daarna 1 minuut rechtop stilstaan.');
       // The steps add up to the duration of the workout.
