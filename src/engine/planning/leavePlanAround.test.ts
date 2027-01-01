@@ -247,9 +247,10 @@ describe('what the arrangement never touches', () => {
   });
   it('a long plan up to the goal day stays fast', () => {
     const weeks = Array.from({ length: 37 }, (_, i) => mk(addDays('2026-11-09', i * 7), WEEK_A)).flat();
-    const started = Date.now();
+    // Not Date: the shared setup holds it still.
+    const started = performance.now();
     planPass([...plan.filter((s) => s.scheduledDate < TODAY), ...weeks], context(both, { leaveReshuffle: true, leaveLimit: '2026-12-02' }));
-    expect(Date.now() - started).toBeLessThan(4000);
+    expect(performance.now() - started).toBeLessThan(4000);
   });
 });
 

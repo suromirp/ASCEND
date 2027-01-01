@@ -8,7 +8,8 @@ import { beforeEach, vi } from 'vitest';
 // own clock; only Date is replaced, timers stay real. A test that needs the real date calls vi.useRealTimers().
 const TEST_DAY = new Date(2026, 11, 15, 12, 0, 0);
 const pin = () => {
-  // A clock a test set for itself before its first test (beforeAll) stays.
+  // A clock a test set for itself (for example in beforeAll) stays. A test that moves the clock gives it back with
+  // vi.useRealTimers(), also when it fails; the next test then starts on the fixed day again.
   if (vi.isFakeTimers()) return;
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(TEST_DAY);
