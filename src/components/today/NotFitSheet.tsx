@@ -104,7 +104,7 @@ export function NotFitSheet({
                 <MoveDays days={days} />
                 <div className="flex items-center gap-2">
                   <PrimaryButton onClick={then(() => onAccept(best))}>Akkoord</PrimaryButton>
-                  <TextButton tone="dim" className="px-3" onClick={close}>Liever niet</TextButton>
+                  <TextButton tone="dim" className="shrink-0 whitespace-nowrap px-3" onClick={close}>Liever niet</TextButton>
                 </div>
               </>
             ) : (
