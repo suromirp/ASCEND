@@ -3,9 +3,9 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, vi } from 'vitest';
 
-// The made-up data of the tests lives in 2026, and the app writes a date of another year with its year. A test that
-// reads the real clock therefore broke on 1 January 2027. Every test starts on this day unless it sets its own
-// clock; only Date is replaced, timers stay real. A test that needs the real date calls vi.useRealTimers().
+// The made-up data of the tests lives in one year, and the app writes a date of another year with its year. A test
+// that reads the real clock therefore breaks when the year turns. Every test starts on this day unless it sets its
+// own clock; only Date is replaced, timers stay real. A test that needs the real date calls vi.useRealTimers().
 const TEST_DAY = new Date(2026, 11, 15, 12, 0, 0);
 const pin = () => {
   // A clock a test set for itself before its first test (beforeAll) stays.
