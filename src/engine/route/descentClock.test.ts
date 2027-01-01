@@ -453,26 +453,24 @@ describe('no free day: after a recovery walk or an easy run on the same day', ()
   });
 
   it('the standard week of the demo programme: Thursday, after the easy endurance run', () => {
-    try {
-      // A fixed clock on a Monday gives whole weeks in the demo programme; given back below, also after a failure.
-      vi.setSystemTime(new Date('2026-11-09T08:00:00'));
-      const demo = buildDefaultProgramData();
-      expect(demo.plannedSessions.filter((x) => x.scheduledDate >= '2026-11-10' && x.scheduledDate <= '2026-11-16').sort((x, y) => x.scheduledDate.localeCompare(y.scheduledDate)).map((x) => x.templateId))
-        .toEqual(['tpl_upper_a', 'tpl_lower_a', 'tpl_easy_run', 'tpl_upper_b', 'tpl_hill_intervals', 'tpl_long_run', 'tpl_herstel']);
-      const standard = { today: '2026-11-09', plannedSessions: demo.plannedSessions, templates: demo.templates, logs: [hike('2026-10-19', 150)] };
-      // Thursday follows legs A; Monday stays closed as the rest day.
-      expect(findDescentDay(input(standard), '2026-11-10', '2026-11-16', { tripGuard: true })).toMatchObject({ day: '2026-11-12', after: { id: 'tpl_easy_run' } });
-      const a = one(standard)!;
-      expect(a.ruleId).toBe(DESCENT_CLOCK_RULE);
-      expect(a.proposal?.changes).toHaveLength(1);
-      expect(a.proposal?.changes[0]).toMatchObject({ action: 'add', newSessionDraft: { templateId: STAIRS_TEMPLATE_ID, scheduledDate: '2026-11-12' } });
-      expect(a.lead).toContain('Een korte trapsessie op do 12 november, na je rustige duurloop, houdt je benen beschermd.');
-      // With a second heavy leg day there is no proposal.
-      const twoLegDays = demo.plannedSessions.map((x) => (x.templateId === 'tpl_upper_b' && x.scheduledDate === '2026-11-13' ? { ...x, templateId: 'tpl_lower_b' } : x));
-      expect(one({ ...standard, plannedSessions: twoLegDays })?.proposal).toBeUndefined();
-    } finally {
-      vi.useRealTimers();
-    }
+    // A fixed clock on a Monday gives whole weeks in the demo programme.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-09T08:00:00'));
+    const demo = buildDefaultProgramData();
+    vi.useRealTimers();
+    expect(demo.plannedSessions.filter((x) => x.scheduledDate >= '2026-11-10' && x.scheduledDate <= '2026-11-16').sort((x, y) => x.scheduledDate.localeCompare(y.scheduledDate)).map((x) => x.templateId))
+      .toEqual(['tpl_upper_a', 'tpl_lower_a', 'tpl_easy_run', 'tpl_upper_b', 'tpl_hill_intervals', 'tpl_long_run', 'tpl_herstel']);
+    const standard = { today: '2026-11-09', plannedSessions: demo.plannedSessions, templates: demo.templates, logs: [hike('2026-10-19', 150)] };
+    // Thursday follows legs A; Monday stays closed as the rest day.
+    expect(findDescentDay(input(standard), '2026-11-10', '2026-11-16', { tripGuard: true })).toMatchObject({ day: '2026-11-12', after: { id: 'tpl_easy_run' } });
+    const a = one(standard)!;
+    expect(a.ruleId).toBe(DESCENT_CLOCK_RULE);
+    expect(a.proposal?.changes).toHaveLength(1);
+    expect(a.proposal?.changes[0]).toMatchObject({ action: 'add', newSessionDraft: { templateId: STAIRS_TEMPLATE_ID, scheduledDate: '2026-11-12' } });
+    expect(a.lead).toContain('Een korte trapsessie op do 12 november, na je rustige duurloop, houdt je benen beschermd.');
+    // With a second heavy leg day there is no proposal.
+    const twoLegDays = demo.plannedSessions.map((x) => (x.templateId === 'tpl_upper_b' && x.scheduledDate === '2026-11-13' ? { ...x, templateId: 'tpl_lower_b' } : x));
+    expect(one({ ...standard, plannedSessions: twoLegDays })?.proposal).toBeUndefined();
   });
 });
 

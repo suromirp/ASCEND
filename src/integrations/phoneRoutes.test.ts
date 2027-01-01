@@ -22,9 +22,6 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
 });
 
-// The waits between two questions are measured on the real clock.
-beforeEach(() => { vi.useRealTimers(); });
-
 describe('the list of the data', () => {
   it('reads date, size and squares, and refuses what it does not know', async () => {
     const { phone } = await load();

@@ -96,9 +96,8 @@ describe('standing still at the edges from the kept series', () => {
     vi.spyOn(ActivityStreamsRepo, 'get').mockReturnValue(new Promise(() => {}));
     const set = testRunWithTail();
     const runDetail = buildRunDetail(set, { logKm: KM, logMinutes: MINUTES, builtAt: '2026-11-01T10:00:00.000Z' })!;
-    // Not Date: the shared setup holds it still.
-    const started = performance.now();
+    const started = Date.now();
     expect(await edgePausesFor({ id: 'log_tail', runDetail }, 50)).toBeUndefined();
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });

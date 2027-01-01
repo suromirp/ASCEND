@@ -80,9 +80,6 @@ async function importFile(text: string): Promise<string> {
   return snapshot.id;
 }
 
-// Which import is the oldest is told by the real clock, which moves between two imports.
-beforeEach(() => { vi.useRealTimers(); });
-
 describe('undoing an import empties what was empty', () => {
   beforeEach(async () => {
     await wipeAllData();

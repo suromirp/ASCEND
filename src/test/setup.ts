@@ -4,16 +4,19 @@ import 'fake-indexeddb/auto';
 import { beforeEach, vi } from 'vitest';
 
 // The made-up data of the tests lives in one year, and the app writes a date of another year with its year. A test
-// that reads the real clock therefore breaks when the year turns. Every test starts on this day unless it sets its
-// own clock; only Date is replaced, timers stay real. A test that needs the real date calls vi.useRealTimers().
-const TEST_DAY = new Date(2026, 11, 15, 12, 0, 0);
-const pin = () => {
-  // A clock a test set for itself (for example in beforeAll) stays. A test that moves the clock gives it back with
-  // vi.useRealTimers(), also when it fails; the next test then starts on the fixed day again.
-  if (vi.isFakeTimers()) return;
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(TEST_DAY);
+// that reads the real clock therefore breaks when the year turns. So the clock of every test file starts on this day.
+// It keeps running: waits, time budgets and the order of two saves are measured as before. A test that sets its own
+// clock (vi.useFakeTimers, vi.setSystemTime) still does, and gets this clock back with vi.useRealTimers().
+const RealDate = Date;
+const shift = new RealDate(2026, 11, 15, 12, 0, 0).getTime() - RealDate.now();
+const ShiftedDate = new Proxy(RealDate, {
+  construct: (target, args: unknown[]) => (args.length === 0 ? new target(target.now() + shift) : Reflect.construct(target, args)),
+  apply: (target) => new target(target.now() + shift).toString(),
+  get: (target, key) => (key === 'now' ? () => target.now() + shift : Reflect.get(target, key)),
+});
+const install = () => {
+  // Vitest puts the real Date back after vi.setSystemTime without fake timers; then this clock returns here.
+  if (!vi.isFakeTimers() && globalThis.Date === RealDate) globalThis.Date = ShiftedDate;
 };
-// Also while a file is collected: a describe may work out a date before its first test runs.
-pin();
-beforeEach(pin);
+install();
+beforeEach(install);
