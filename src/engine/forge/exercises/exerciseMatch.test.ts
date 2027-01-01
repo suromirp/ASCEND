@@ -217,3 +217,10 @@ describe('an alias is the same movement', () => {
     expect(text).not.toMatch(/gewicht(en)?\b/);
   });
 });
+
+describe('the calf raise with plates', () => {
+  it('is found by its Dutch names and by those of other apps', () => {
+    for (const name of ['Kuitheffen met schijven', 'Kuitheffen op de hack squat', 'Hack Squat Calf Raise', 'Plate-Loaded Machine Calf Raise']) expect(matchExercise(name), name).toBe('calf-raise-plates');
+    expect(matchExercise('Hack Squat')).toBe('hack-squat');
+  });
+});

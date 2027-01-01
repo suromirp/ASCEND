@@ -4,6 +4,7 @@
 // are our own work.
 
 import type { ExerciseGuide } from '../models/exercise';
+import { calfGuidesText } from '../text/calfGuides';
 
 export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
   'push-up': {
@@ -799,20 +800,8 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
       { fault: 'Je stuitert onderaan.', fix: 'Pauzeer onderaan kort en duw dan rustig omhoog.' },
     ],
   },
-  'leg-press-calf-raise': {
-    short: [
-      'Voorvoeten onderaan het plateau, duw door je tenen.',
-      'Zak diep met je hielen, houd je knieën vrijwel gestrekt.',
-      'Stuiteren? Pauzeer onderaan en neem minder gewicht.',
-    ],
-    setup: 'Zit met je rug en hoofd tegen de leuning. Zet alleen je voorvoeten op het plateau, op heupbreedte, met je hielen over de rand. Ontgrendel de veiligheid.',
-    movement: 'Duw het plateau weg door je enkels te strekken, op je tenen. Zak daarna gecontroleerd met je hielen tot je kuiten rekken. Je knieën blijven vrijwel gestrekt en buigen niet mee.',
-    tempo: 'Eén tel omhoog, twee tellen omlaag. Pauzeer onderaan kort.',
-    mistakes: [
-      { fault: 'Je stuitert in plaats van te zakken.', fix: 'Pauzeer onderaan kort en neem minder gewicht.' },
-      { fault: 'Je knieën buigen en strekken mee.', fix: 'Houd ze vrijwel gestrekt en beweeg alleen met je enkels.' },
-    ],
-  },
+  'leg-press-calf-raise': calfGuidesText.legPress,
+  'calf-raise-plates': calfGuidesText.plates,
   'seated-single-leg-curl': {
     short: [
       'Trek met één been je hiel omlaag en achter je.',

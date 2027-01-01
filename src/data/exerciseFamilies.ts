@@ -19,7 +19,7 @@ const FAMILIES: Record<string, (string | [string, ...Nuance[]])[]> = {
   back_extension: ['back-extension', 'weighted-roman-chair-back-extension', 'weighted-ghd-hip-hinge', ['superman', 'light']],
   hip_thrust: ['hip-thrust', ['barbell-glute-bridge', 'floor'], ['dumbbell-glute-bridge', 'floor'], ['glute-bridge', 'floor'], ['dumbbell-frog-pump', 'floor', 'frog']],
   knee_flexion: ['seated-leg-curl', ['lying-leg-curl', 'lying'], ['seated-single-leg-curl', 'single'], ['nordic-curl', 'negative'], 'glute-ham-raise'],
-  calf_straight: ['standing-calf-raise', 'leg-press-calf-raise', 'bodyweight-calf-raise', ['single-leg-calf-raise', 'single']],
+  calf_straight: ['standing-calf-raise', 'leg-press-calf-raise', 'calf-raise-plates', 'bodyweight-calf-raise', ['single-leg-calf-raise', 'single']],
   calf_bent: ['seated-calf-raise'],
   tibialis: ['tibialis-raise', 'tibialis-raise-loaded'],
   balance: ['single-leg-stance', 'single-leg-stance-eyes-closed', 'single-leg-stance-cushion', 'star-excursion-reach'],
@@ -78,6 +78,12 @@ export const FAMILY_ONLY: ReadonlySet<string> = new Set([
   'tuck-front-lever', 'advanced-tuck-front-lever', 'one-leg-front-lever', 'straddle-front-lever',
   'chest-to-bar-pull-up', 'straight-bar-dip', 'negative-muscle-up', 'muscle-up',
 ]);
+
+/**
+ * Exercises only you choose, with Ruilen or "Oefening erbij": it takes a machine that is not made for them, so no
+ * proposal and no topping up brings them. Once you did one it may come back in "Andere oefeningen".
+ */
+export const ONLY_BY_CHOICE: ReadonlySet<string> = new Set(['calf-raise-plates']);
 
 export const FAMILY = new Map<string, string>();
 export const NUANCE = new Map<string, readonly Nuance[]>();

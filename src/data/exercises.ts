@@ -3,6 +3,7 @@
 // 0.5 and in `light` 0.25. Fatigue, the warm-up and the choice of mountain muscles read the older division in
 // data/loadMuscles.ts.
 
+import { calfGuidesText } from '../text/calfGuides';
 import { EXTRA_FRACTION } from './bodyweightShares';
 import type { Exercise, MovementPattern, MuscleGroup, Resistance } from '../models/exercise';
 import { FAMILY, NUANCE } from './exerciseFamilies';
@@ -822,6 +823,7 @@ export const EXERCISES: Exercise[] = [
     'Let op: houd je knieën bijna gestrekt en pauzeer onderaan kort.',
     'Vaak fout: stuiteren in plaats van gecontroleerd zakken.',
   ]),
+  ex('calf-raise-plates', 'Plate-Loaded Machine Calf Raise', ['Plate-Loaded Calf Raise', 'Hack Squat Calf Raise', 'Calf Raise on Hack Squat', 'Kuitheffen met schijven', 'Kuitheffen op de hack squat', 'Kuitheffen op een toestel met schijven'], ['calves'], [], [], 'machine_plates', 'calf', true, calfGuidesText.platesCues),
   ex('seated-single-leg-curl', 'Seated Single Leg Hamstring Curl', ['Seated Single Leg Curl', 'Single Leg Seated Hamstring Curl'], ['hamstrings'], [], ['calves'], 'machine_stack', 'isolation_leg', true, [
     'Doen: trek met één been je hiel naar beneden en achter je en laat rustig terugkomen.',
     'Let op: het kussen op je bovenbeen zit stevig.',

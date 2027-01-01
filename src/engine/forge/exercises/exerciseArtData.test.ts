@@ -20,10 +20,10 @@ describe('the link of exercises to drawings', () => {
     }
   });
 
-  it('counts 103 exact, 34 variants and 24 exercises without a drawing (12 of the calisthenics ladders; the 23 steps of F4f and the 4 balance exercises have their own drawing)', () => {
+  it('counts 103 exact, 35 variants and 24 exercises without a drawing (12 of the calisthenics ladders; the 23 steps of F4f and the 4 balance exercises have their own drawing)', () => {
     const links = Object.values(EXERCISE_ART);
     expect(links.filter((l) => l.match === 'zeker')).toHaveLength(103);
-    expect(links.filter((l) => l.match === 'variant')).toHaveLength(34);
+    expect(links.filter((l) => l.match === 'variant')).toHaveLength(35);
     expect(EXERCISES.filter((e) => !EXERCISE_ART[e.id])).toHaveLength(24);
     expect(new Set(links.map((l) => l.slug)).size).toBe(116);
   });

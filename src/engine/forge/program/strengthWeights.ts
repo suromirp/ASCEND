@@ -8,7 +8,7 @@ import { dumbbellWeights } from '../exercises/gymProfileEdit';
 import { addOnsFor, blockPredicate, hasStack, ownWeightsFor, splitAddOn, withAddOnWeights } from '../exercises/machineWeights';
 import { cleanLearnedWeights } from './strengthSettings/weightLists';
 import type { DumbbellLog, StackWeights } from './strengthSettings/strengthChoices';
-import type { DumbbellRack, GymProfile } from './strengthSettings/gymProfile';
+import { isOneTotal, platesInNumber, type DumbbellRack, type GymProfile } from './strengthSettings/gymProfile';
 import { r2, r1 } from '../../../utils/round';
 
 export interface Candidate {
@@ -264,11 +264,13 @@ function blockWeights(exercise: Exercise | undefined, profile: GymProfile, ctx: 
       return [bar, ...plateSums(profile.platesKg).map((s) => r2(bar + 2 * s))];
     }
     case 'machine_plates': {
-      // With an own weight and way of loading: the own weight plus the plates, per side those of one side.
+      // With an own weight and way of loading: the own weight plus the plates, a pair at a time or one by one.
       const setup = exercise ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
       const base = setup?.baseKg ?? 0;
-      const sides = setup?.loading === 'per_side' ? 1 : 2;
-      return [...(base > 0 ? [base] : []), ...plateSums(profile.platesKg).map((s) => r2(base + sides * s))];
+      const count = platesInNumber(setup);
+      // All plates in one sum, so the list has to reach as far as two sides do.
+      const sums = isOneTotal(setup) ? plateSums(profile.platesKg, 300) : plateSums(profile.platesKg);
+      return [...(base > 0 ? [base] : []), ...sums.map((s) => r2(base + count * s))];
     }
     case 'dumbbell': {
       return dumbbellWeights(profile.dumbbells);
