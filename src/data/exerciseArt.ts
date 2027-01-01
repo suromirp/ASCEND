@@ -50,6 +50,7 @@ export const EXERCISE_ART: Record<string, ExerciseArtLink> = {
   'single-leg-calf-raise': z('single-leg-calf-raise'),
   'seated-calf-raise': z('seated-calf-raise'),
   'leg-press-calf-raise': z('leg-press-calf-raise'),
+  'calf-raise-plates': v('standing-calf-raise', 'een ander toestel'),
   'hip-abduction-machine': z('hip-abduction-machine'),
   'hip-abduction-band': z('banded-standing-hip-abduction'),
   'lateral-band-walk': z('banded-lateral-walk'),

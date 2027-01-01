@@ -16,7 +16,6 @@ export const nl = {
   goesOn: 'Je rustige begin met kracht gaat verder waar je was. De stang komt pas na jouw Akkoord.',
   goesOnLast: 'Je rustige begin met kracht gaat verder waar je was: met de stang en iets minder sets.',
   ends: 'Je rustige begin met kracht stopt. Je krijgt de gewone oefeningen, ook met de stang, en meer sets.',
-  coach: 'Kies een licht gewicht en let op je uitvoering. Stop als je er nog drie kunt.',
   purposeLegs: 'Rustig leren trainen, voor sterkere benen.',
   purposeUpper: 'Rustig leren trainen, voor je borst, rug en armen.',
   guideSubtitle: 'Kracht · rustig begin',

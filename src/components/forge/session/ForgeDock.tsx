@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { dockFieldKey, learnedWeightHints, nextField } from '../../../engine/forge/session/forgeInput';
 import { exerciseOf, type WorkoutExercise } from '../../../engine/forge/session/forgeWorkout/workoutRow';
 import { plateSteps, usesPlates } from '../../../engine/forge/session/forgeWorkout/plateLoad';
+import { currentSetup, hasMachineSetup, loadingHeld, writesPerSide } from '../../../engine/forge/exercises/gymDevice';
+import { isOneTotal } from '../../../engine/forge/program/strengthSettings/gymProfile';
 import type { ResolvedStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import { profileFor } from '../../../engine/forge/program/strengthWeights';
 import { dockRowLabel, isAssisted } from './forgeWorkoutHelpers';
@@ -11,7 +13,7 @@ import { InputDock } from './InputDock';
 import { addedKgOf } from '../../../engine/forge/program/forgeLadder';
 import type { ForgeDockApi } from './useForgeDock';
 
-export function ForgeDock({ api, workout, strength, readOnly, overLock }: { api: ForgeDockApi; workout: WorkoutExercise[]; strength: ResolvedStrengthSettings; readOnly: boolean; /** Above the lock screen the pad stays with the set you see. */ overLock: boolean }) {
+export function ForgeDock({ api, workout, strength, readOnly, overLock, onLoading }: { api: ForgeDockApi; workout: WorkoutExercise[]; strength: ResolvedStrengthSettings; readOnly: boolean; /** Above the lock screen the pad stays with the set you see. */ overLock: boolean; onLoading: (exerciseId: string, oneTotal: boolean) => Promise<boolean> }) {
   const { dock, dockEpoch, dockTaps, platesOn } = api;
   // The plates for the exercise in the panel; the table works out its own per exercise.
   const dockPlates = useMemo(() => {
@@ -28,6 +30,7 @@ export function ForgeDock({ api, workout, strength, readOnly, overLock }: { api:
     return learnedWeightHints(exerciseOf(dockEx), profileFor(strength.profile, dockEx.dumbbellTotal), dockRow.weightKg ?? dockRow.target.weightKg, strength.learnStands);
   })();
   if (!dock || readOnly || !dockEx || !dockRow) return null;
+  const ticked = workout.some((e) => e.exerciseId === dockEx.exerciseId && e.rows.some((r) => r.done));
   return (
     <InputDock
       // No key per field: the pad stays from field to field, and `fieldKey` sets the value again.
@@ -48,6 +51,7 @@ export function ForgeDock({ api, workout, strength, readOnly, overLock }: { api:
       stepHints={dockStepHints}
       // The plates would stand in front of the number you type on a small phone.
       plate={overLock ? undefined : dockPlates?.[dockIndex]}
+      loading={!overLock && hasMachineSetup(exerciseOf(dockEx)) ? { exerciseId: dockEx.exerciseId, oneTotal: isOneTotal(currentSetup(strength.profile, dockEx.exerciseId)), perSide: writesPerSide(strength.profile, dockEx.exerciseId), held: loadingHeld(strength.profile, dockEx.exerciseId, ticked), onChange: (oneTotal) => onLoading(dockEx.exerciseId, oneTotal) } : undefined}
       plateOn={platesOn}
       onTogglePlates={() => api.setPlatesOn((v) => !v)}
     />

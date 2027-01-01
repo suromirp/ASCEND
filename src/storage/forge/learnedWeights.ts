@@ -5,6 +5,7 @@
 import type { Exercise } from '../../models/exercise';
 import type { StrengthSettings } from '../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import { seedOnOpen, learnedAfterTick, learnedWeightsBefore, withMachineWeightForgotten, withLearnedWeightsCleared, withLearnedWeightsRestored, withLearnedWeightsSet, type LearnedWeightsBefore, type LearnSkip } from '../../engine/forge/exercises/learnedWeights';
+import { withPlateLoading } from '../../engine/forge/exercises/gymDevice';
 import { withGymWeightMoveUndone, withGymWeightsMoved, type GymWeightMove, type GymWeightMoveUndo } from '../../engine/forge/exercises/gymWeightMove';
 import { SettingsRepo } from '../settings/databaseSettings';
 
@@ -118,6 +119,11 @@ async function saveWith(make: (raw: StrengthSettings | undefined) => StrengthSet
 
 export function saveLearnedWeightsNow(input: { exercise: Exercise | undefined; kg: number[]; only: boolean }, io: LearnedWeightsIo = repoIo): Promise<LearnedWeightsSave> {
   return serial(() => saveWith((raw) => withLearnedWeightsSet(raw, input.exercise, input.kg, input.only), io)).catch((): LearnedWeightsSave => ({ kind: 'failed' }));
+}
+
+/** The way of loading of a machine with plates, on what is stored at that moment, so two quick taps never cross. */
+export function savePlateLoadingNow(input: { gymId: string; exerciseId: string; oneTotal: boolean; today: string }, io: LearnedWeightsIo = repoIo): Promise<LearnedWeightsSave> {
+  return serial(() => saveWith((raw) => withPlateLoading(raw, input.gymId, input.exerciseId, input), io)).catch((): LearnedWeightsSave => ({ kind: 'failed' }));
 }
 
 /** `before` is read in the same turn as the write, so taking it back restores exactly what was there. */

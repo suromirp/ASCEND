@@ -1,15 +1,17 @@
 import type { Exercise } from '../../../../models/exercise';
-import type { GymProfile } from '../../program/strengthSettings/gymProfile';
+import { isOneTotal, platesInNumber, type GymProfile, type MachineSetup } from '../../program/strengthSettings/gymProfile';
 import { barFor } from '../../program/strengthWeights';
 import { exerciseOf, type WorkoutExercise } from './workoutRow';
 import { kgText } from './rowText';
 
 export interface PlateLoad {
   barKg: number;
-  // Per side, from the inside out (heaviest first).
+  // Per side, from the inside out (heaviest first). With `oneTotal` every plate there is.
   perSide: number[];
   // What could not be made with the plates, per side (0 when it fits).
   shortKg: number;
+  // A machine where the side does not matter, with its own weight in the number.
+  oneTotal?: { baseKg: number };
 }
 
 export interface PlateStep extends PlateLoad {
@@ -22,16 +24,18 @@ const cents = (kg: number) => Math.round(kg * 100);
 
 // No side is loaded beyond this; a typo like 2000 kg stops here instead of making the calculator count for seconds.
 const MAX_SIDE_KG = 500;
+// The same limit for all plates of a machine where the side does not matter.
+const maxKgOf = (load: Pick<PlateLoad, 'oneTotal'>): number => (load.oneTotal ? 2 : 1) * MAX_SIDE_KG;
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 // Fewest plates for every amount up to `targetKg`, in steps of the greatest common divisor of the plates, so that the
 // table stays small.
-function plateTable(targetKg: number, plates: number[], cap: number) {
+function plateTable(targetKg: number, plates: number[], cap: number, maxKg: number) {
   const usable = plates.filter((p) => p <= cap + 1e-9).map(cents).filter((p) => p > 0);
   const unit = usable.reduce((g, p) => gcd(g, p), 0) || 1;
   const steps = usable.map((p) => p / unit).sort((a, b) => b - a);
-  const top = Math.floor(cents(Math.min(targetKg, MAX_SIDE_KG)) / unit);
+  const top = Math.floor(cents(Math.min(targetKg, maxKg)) / unit);
   const best = new Array<number>(top + 1).fill(Infinity);
   const pick = new Array<number>(top + 1).fill(0);
   best[0] = 0;
@@ -53,18 +57,18 @@ function plateTable(targetKg: number, plates: number[], cap: number) {
 
 // The fewest plates, none heavier than `cap`, that make the amount exactly, heaviest first. Undefined when it cannot
 // be made.
-function fewestPlates(amountKg: number, plates: number[], cap = Infinity): number[] | undefined {
+function fewestPlates(amountKg: number, plates: number[], cap: number, maxKg: number): number[] | undefined {
   const target = cents(amountKg);
-  if (target < 0 || amountKg > MAX_SIDE_KG) return undefined;
+  if (target < 0 || amountKg > maxKg) return undefined;
   if (target === 0) return [];
-  const table = plateTable(amountKg, plates, cap);
+  const table = plateTable(amountKg, plates, cap, maxKg);
   if (target % table.unit !== 0 || !Number.isFinite(table.best[table.top])) return undefined;
   return table.read(table.top);
 }
 
 // The heaviest amount not above `amountKg` the plates can make, with the fewest plates.
-function closestPlates(amountKg: number, plates: number[]): { plates: number[]; madeKg: number } {
-  const table = plateTable(amountKg, plates, Infinity);
+function closestPlates(amountKg: number, plates: number[], maxKg: number): { plates: number[]; madeKg: number } {
+  const table = plateTable(amountKg, plates, Infinity, maxKg);
   for (let t = table.top; t > 0; t--) {
     if (Number.isFinite(table.best[t])) return { plates: table.read(t), madeKg: (t * table.unit) / 100 };
   }
@@ -75,21 +79,26 @@ export function usesPlates(exercise: Exercise | undefined): boolean {
   return exercise?.resistance === 'barbell' || exercise?.resistance === 'machine_plates';
 }
 
+const setupOf = (exercise: Exercise | undefined, profile: GymProfile): MachineSetup | undefined =>
+  exercise?.resistance === 'machine_plates' ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
+
 // The weight on one side: without the bar, without the own weight of a plate machine, and not halved when the number
-// already is for one side.
+// already is for one side or when the plates hang anywhere.
 function sideKg(totalKg: number, barKg: number, exercise: Exercise | undefined, profile: GymProfile): number {
-  const setup = exercise?.resistance === 'machine_plates' ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
-  return (totalKg - barKg - (setup?.baseKg ?? 0)) / (setup?.loading === 'per_side' ? 1 : 2);
+  const setup = setupOf(exercise, profile);
+  return (totalKg - barKg - (setup?.baseKg ?? 0)) / platesInNumber(setup);
 }
 
 export function plateLoad(totalKg: number, exercise: Exercise | undefined, profile: GymProfile, barKg?: number): PlateLoad | undefined {
   if (!usesPlates(exercise) || !(totalKg > 0)) return undefined;
   const bar = exercise?.resistance === 'barbell' ? (barKg ?? barFor(profile, totalKg)) : 0;
   const side = sideKg(totalKg, bar, exercise, profile);
-  if (side < -1e-9) return { barKg: bar, perSide: [], shortKg: 0 };
+  const setup = setupOf(exercise, profile);
+  const how = isOneTotal(setup) ? { oneTotal: { baseKg: setup?.baseKg ?? 0 } } : {};
+  if (side < -1e-9) return { barKg: bar, perSide: [], shortKg: 0, ...how };
   // The heaviest weight not above the side that the plates can make.
-  const made = closestPlates(side, profile.platesKg);
-  return { barKg: bar, perSide: made.plates, shortKg: Math.max(0, cents(side) - cents(made.madeKg)) / 100 };
+  const made = closestPlates(side, profile.platesKg, maxKgOf(how));
+  return { barKg: bar, perSide: made.plates, shortKg: Math.max(0, cents(side) - cents(made.madeKg)) / 100, ...how };
 }
 
 function diff(from: number[], to: number[]): { add: number[]; remove: number[] } {
@@ -118,7 +127,7 @@ export function nextLoad(previous: PlateLoad | undefined, totalKg: number, exerc
     const kept = previous.perSide.slice(0, keep);
     const rest = side - kept.reduce((n, p) => n + p, 0);
     const cap = kept.length > 0 ? kept[kept.length - 1] : Infinity;
-    const add = fewestPlates(rest, profile.platesKg, cap);
+    const add = fewestPlates(rest, profile.platesKg, cap, maxKgOf(fresh));
     if (!add) continue;
     const moves = previous.perSide.length - keep + add.length;
     const count = keep + add.length;
@@ -126,7 +135,7 @@ export function nextLoad(previous: PlateLoad | undefined, totalKg: number, exerc
   }
   if (!best) return { ...fresh, ...diff(previous.perSide, fresh.perSide) };
   return {
-    barKg: fresh.barKg,
+    ...fresh,
     perSide: [...previous.perSide.slice(0, best.keep), ...best.add],
     shortKg: 0,
     add: best.add,

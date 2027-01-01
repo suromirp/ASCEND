@@ -4,7 +4,6 @@ import { doneText } from '../../text/doneScreen';
 import { leftOutText } from '../../text/leftOut';
 import { coachText } from '../../text/coach';
 import { effectiveStrengthData } from '../forge/exercises/exerciseCorrection';
-import { buildSessionBrief } from './sessionBrief';
 import { isShortTraining, SHORT_TRAINING_TEXT } from './shortTraining';
 import { isStopPain, painReports, significantPain } from '../body/pain';
 import type { Program } from '../../models/program';
@@ -13,11 +12,7 @@ import { complaintPart, sameSpot } from '../body/painComplaint';
 import { isOpenOn, isSoreness } from '../body/injuryKind';
 import type { SessionLog, SessionTemplate } from '../../models/training';
 import { buildWorkoutPlan } from '../forge/session/workoutPlan';
-import { progressionTarget } from '../planning/programProgression';
 import { INTENSITY } from '../../data/workoutStructure';
-import { isLegHeavyTemplate } from '../planning/scheduler';
-import { flatVersionText } from '../../text/flatVersion';
-import { strengthStartText } from '../../text/strengthStart';
 import { addDays } from '../../utils/dates';
 import { hasRole } from '../planning/templateRoles';
 import { joinNL } from '../../utils/joinNL';
@@ -48,24 +43,14 @@ export function feltHeavy(log: SessionLog, template: SessionTemplate | undefined
 
 export interface CoachLineInputs {
   template: SessionTemplate;
-  date: string;
   program: Program | null | undefined;
-  tomorrow: SessionTemplate[];
   yesterdayLogs: SessionLog[];
   templateById: Map<string, SessionTemplate>;
-  // The flat version of a training with climb: the tips about the hill are not true then.
-  flat?: boolean;
 }
 
-// The same zone as on the Briefing and the mission card.
-function briefZone(template: SessionTemplate, date: string, program: Program | null | undefined, templateById: Map<string, SessionTemplate>): number | undefined {
-  const fact = buildSessionBrief(template, date, program, { templates: [...templateById.values()] }).facts.find((f) => /^zone \d/i.test(f.value));
-  return fact ? Number(/\d/.exec(fact.value)![0]) : undefined;
-}
-
-// One sentence, the most useful one first.
-export function coachLineForToday({ template, date, program, tomorrow, yesterdayLogs, templateById, flat }: CoachLineInputs): string {
-  const note = progressionTarget(template, program, date)?.step.note ?? '';
+// Only after pain yesterday and on the day of a test or race. Any other day it is silent: a fixed sentence per kind of
+// training knows nothing about how the day is.
+export function coachLineForToday({ template, program, yesterdayLogs, templateById }: CoachLineInputs): string | undefined {
   const soreYesterday = yesterdayLogs.flatMap((l) => significantPain(l).map((r) => r.area));
   // A test or race has no short version. After pain or a heavy day a test moves to another day and a race starts
   // slower.
@@ -84,48 +69,8 @@ export function coachLineForToday({ template, date, program, tomorrow, yesterday
   if (soreYesterday.length > 0) {
     return `Gisteren pijn aan je ${joinNL([...new Set(soreYesterday)].map((a) => a.toLowerCase()))}. Voelt het nog niet goed, neem dan de korte versie of verplaats de training.`;
   }
-  const heavyYesterday = yesterdayLogs.find((l) => feltHeavy(l, templateById.get(l.templateId), program));
-  if (heavyYesterday) {
-    const heavyName = templateById.get(heavyYesterday.templateId)?.name;
-    return `${heavyName ? `${heavyName} voelde gisteren zwaar` : 'Gisteren voelde zwaar'}. Begin rustig; gaat het vandaag niet, neem dan de korte versie.`;
-  }
-  if (/rustweek/i.test(note)) return 'Rustweek: korter en rustiger is precies goed. Zo komt de opbouw binnen.';
-  if (/^Kort en fris|Minder volume/.test(note)) return 'Afbouwen voor de start: minder, maar wel in hetzelfde tempo. Fris aankomen is het doel.';
-
-  // During the light start the first thing is a weight that is light enough.
-  if (template.startStage) return strengthStartText.coach;
-  const legsTomorrow = tomorrow.find((t) => isLegHeavyTemplate(t) && t.type !== 'recovery');
-  switch (template.id) {
-    case 'tpl_mountain_hike':
-      return 'De belangrijkste training van de week. Rustig tempo, elk uur iets eten en drinken, en beheerst dalen.';
-    case 'tpl_hike_day_one':
-      return 'Dag 1 van 2: bewust rustig. Morgen moet je gewoon weer kunnen vertrekken.';
-    case 'tpl_long_run':
-      if (flat) return flatVersionText.tipLong;
-      return 'De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling; wandelen bergop mag.';
-    case 'tpl_stairs_down':
-      return 'Een trappenhuis, duin of helling. Kleine passen en beheerst omlaag, niet rennen.';
-    case 'tpl_ijktocht':
-      return 'Een meting, geen wedstrijd. Zelfde route en rugzak, rustig tempo, horloge met hartslag aan.';
-    case 'tpl_hill_intervals':
-      if (flat) return flatVersionText.tipBlocks;
-      return 'Kwaliteit boven aantal: hard bergop, rustig terug. Stop als je techniek rommelig wordt.';
-    case 'tpl_lower_a':
-    case 'tpl_full_body':
-      return legsTomorrow
-        ? `Zware beendag. Morgen staat ${legsTomorrow.name}, dus houd een herhaling in de tank.`
-        : 'Zware beendag. Techniek eerst.';
-  }
-  // Above zone 2 the talk rule of the Briefing holds ("korte zinnen"), never "hele zinnen" or "rustig".
-  const zone = template.type === 'cardio' || template.type === 'hiking' ? briefZone(template, date, program, templateById) : undefined;
-  const legsNote = legsTomorrow ? ` Morgen staat ${legsTomorrow.name}.` : '';
-  if (zone === 3) return `Stevig en gelijkmatig. Praten gaat in korte zinnen; lukt dat niet meer, dan loop je te hard.${legsNote}`;
-  if (zone !== undefined && zone > 3) return `Hard in de zware stukken, rustig ertussen. Praten lukt dan nauwelijks.${legsNote}`;
-  if (legsTomorrow && (template.type === 'cardio' || template.type === 'hiking')) {
-    return `Houd het vandaag rustig: morgen staat ${legsTomorrow.name}.`;
-  }
-  if (template.type === 'strength') return 'Techniek eerst.';
-  return 'Rustig en gelijkmatig. Kun je hele zinnen praten, dan zit je goed.';
+  // A normal day says nothing: the mission card already says what today is.
+  return undefined;
 }
 
 // Days back in which the same sore spot counts as "again".

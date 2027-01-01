@@ -16,12 +16,14 @@ import {
 } from '../../../engine/forge/session/forgeInput';
 import type { PlateStep } from '../../../engine/forge/session/forgeWorkout/plateLoad';
 import { forgeLockText } from '../../../text/forgeLock';
+import { gymWeightsText } from '../../../text/gymWeights';
 import { haptics } from '../../../utils/haptics';
 import { decimalSign, formatNumberNL } from '../../../utils/number';
 import { useSheetClose } from '../../../utils/useSheetClose';
 import { Icon } from '../../core/icons';
 import { Portal } from '../../core/Portal';
 import { PlateBar } from '../exercises/PlateBar';
+import { PlateLoadingSwitch, type PlateLoadingProps } from './PlateLoadingSwitch';
 
 export interface DockProps {
   // What you edit, in words: "Gewicht, set 2".
@@ -50,6 +52,8 @@ export interface DockProps {
   onTogglePlates: () => void;
   // On a machine with stops: the weight less and more jump to, small under the key.
   stepHints?: { down?: number; up?: number };
+  // Only for a machine with plates: the switch under the keys.
+  loading?: PlateLoadingProps;
 }
 
 const DIGITS: PadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -72,7 +76,7 @@ function Key({ children, onPress, label, className = '', style, disabled }: { ch
 }
 
 export function InputDock(props: DockProps) {
-  const { label, fieldKey, value, decimals, onChange, onStep, onSelected, onNext, onClose, onClosing, onHeight, overLock, last, plate, plateOn, onTogglePlates, stepHints } = props;
+  const { label, fieldKey, value, decimals, onChange, onStep, onSelected, onNext, onClose, onClosing, onHeight, overLock, last, plate, plateOn, onTogglePlates, stepHints, loading } = props;
   const { closing, requestClose } = useSheetClose(onClose, 200);
   useEffect(() => {
     if (closing) onClosing?.();
@@ -181,9 +185,9 @@ export function InputDock(props: DockProps) {
           {showPlates && plate && (
             <div className="border-b px-4 pb-2 pt-3" style={{ borderColor: 'var(--color-card-border)' }}>
               <div className="flex items-center gap-4">
-                <PlateBar perSide={plate.perSide} />
-                <ul className="flex min-w-0 flex-1 flex-col gap-1 font-sans text-sm tabular-nums" style={{ color: 'var(--color-ink)' }} aria-label="Schijven per kant">
-                  {plate.perSide.length === 0 && <li style={{ color: 'var(--color-ink-dim)' }}>Alleen de stang</li>}
+                <PlateBar perSide={plate.perSide} oneTotal={!!plate.oneTotal} />
+                <ul className="flex min-w-0 flex-1 flex-col gap-1 font-sans text-sm tabular-nums" style={{ color: 'var(--color-ink)' }} aria-label={plate.oneTotal ? gymWeightsText.loading.plates : 'Schijven per kant'}>
+                  {plate.perSide.length === 0 && <li style={{ color: 'var(--color-ink-dim)' }}>{plate.oneTotal ? gymWeightsText.loading.noPlates : 'Alleen de stang'}</li>}
                   {plateGroups(plate.perSide).map((g) => (
                     <li key={g.kg} className="flex items-center gap-2">
                       <span className="h-3 w-3 shrink-0 rounded-[3px]" style={{ background: plateTone(g.kg) }} aria-hidden="true" />
@@ -229,6 +233,7 @@ export function InputDock(props: DockProps) {
               <Key label={last ? forgeLockText.typed : 'Volgende'} onPress={() => { haptics.tap(); onNext(requestClose); }} className="w-full" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}>{last && !overLock ? <span className="text-base font-semibold">{forgeLockText.typed}</span> : <Icon name={last ? 'vinkje' : 'pijlrechts'} size={26} />}</Key>
             </div>
           </div>
+          {loading && <PlateLoadingSwitch key={loading.exerciseId} {...loading} />}
         </div>
       </div>
     </Portal>

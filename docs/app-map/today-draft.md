@@ -37,7 +37,7 @@ Je dag
 [button: Rekken afvinken]
 [button: Gewicht bijwerkenGewicht]
 [button: Loggen of plannen]
-[button: Niet fit?]
+[button: Niet fit]
 
 --- card 6 ---
 Advies, gemist
