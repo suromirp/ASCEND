@@ -1,5 +1,6 @@
 // What the rows of the weather and routes say.
 
+import { offlineText } from '../../../text/offline';
 import { choiceShort } from '../../../data/settingsChoices';
 import { resolveRouteStyle } from '../../route/routeTarget';
 import { resolveDriveFactor } from '../../route/placeAdvice';
@@ -25,6 +26,8 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
   const follows = isMyLocation(place) && o.weatherFollowsLocation;
 
   switch (rowId) {
+    case 'zonder-internet':
+      return { sub: offlineText.rowLine };
     case 'bundel-weer': {
       // A switch that is out of sight does not count in "x van y" (fixedSettings.ts).
       const switches: [string, boolean][] = [
@@ -36,6 +39,7 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
         ['route-voorstel', s.routeProposal !== false],
         ['loop-ondergrond', s.runGround !== false],
         ['route-grote-wegen', s.routeAvoidBigRoads !== false],
+        ['route-opnieuw', s.routeNewWay !== false],
         ['route-wind', s.routeWind !== false],
         ['plek-onthouden', s.rememberStartPlace !== false],
         ['route-bij-plek', s.routeAtPlace !== false],
@@ -101,6 +105,8 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
       return { checked: s.runGround !== false };
     case 'route-grote-wegen':
       return { checked: s.routeAvoidBigRoads !== false };
+    case 'route-opnieuw':
+      return { checked: s.routeNewWay !== false };
     case 'route-wind':
       return { checked: s.routeWind !== false };
     case 'route-donker':

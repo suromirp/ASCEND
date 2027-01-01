@@ -59,6 +59,7 @@ public class RunLogTest {
                 String sound = follower.fix(y, x, accuracy, speed, bearing, ms);
                 log.place(ms, null, 0, 0.6, y, x, accuracy, speed, bearing, "on", follower.alongM(), sound);
                 if (sound != null) log.heard(ms, sound, "tone", null);
+                log.heart(ms + 300, 150, true);
             }
         }
         if (!cutOff) log.close(ms, "app", 88);
@@ -74,6 +75,43 @@ public class RunLogTest {
         assertTrue(replay.report(), replay.missed().isEmpty());
         assertTrue(replay.report().contains("End: app, battery 88%"));
     }
+
+    // The strap writes between the places: every heart rate as it came, a gap as a gap, and the cues stay the same.
+    @Test
+    public void theHeartRateStandsBesideTheRun() throws IOException {
+        long startedMs = 5000;
+        RunLog log = RunLog.open(folder.getRoot(), START);
+        double[] lat = {54, 54 + 600 * M_LAT};
+        double[] lon = {4, 4};
+        log.route(lat, lon, Collections.emptyList(), 8);
+        HeartLog.heard(startedMs, message(0x16, 99));
+        HeartLog.open(log, startedMs);
+        HeartLog.phase(startedMs + 100, "searching");
+        HeartLog.phase(startedMs + 200, "searching");
+        for (int s = 1; s <= 60; s++) {
+            if (s > 20 && s <= 50) continue;
+            HeartLog.phase(startedMs + s * 1000L, "on");
+            HeartLog.heard(startedMs + s * 1000L, s == 60 ? message(0x14, 0) : message(0x16, 100 + s));
+        }
+        HeartLog.close();
+        HeartLog.heard(startedMs + 61_000, message(0x16, 99));
+        log.close(100_000, "app", 88);
+        HeartLog.open(log, startedMs);
+        HeartLog.heard(startedMs + 62_000, message(0x16, 99));
+        HeartLog.close();
+
+        File file = new File(folder.getRoot(), log.name);
+        String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        assertTrue(text, text.contains("{\"ms\":1000,\"heart\":101}\n"));
+        assertTrue(text, text.contains("{\"ms\":60000,\"heart\":0,\"loose\":1}\n"));
+        assertFalse(text, text.contains("\"heart\":99"));
+        assertEquals(text, 2, text.split("strap ", -1).length - 1);
+        String report = RunReplay.of(file).report();
+        assertTrue(report, report.contains("Heart rate: 29 messages with a number and 1 without, 1 without skin, first 0:01, last 0:59, longest gap 41 s, 2 gaps over 5 s"));
+        assertFalse(report, report.contains("\"heart\""));
+    }
+
+    private static HeartReading message(int flags, int bpm) { return HeartReading.of(new byte[] {(byte) flags, (byte) bpm}); }
 
     @Test
     public void aReplayFollowsTheOtherWayYouChose() throws IOException {
@@ -91,7 +129,7 @@ public class RunLogTest {
                 RouteFollower other = new RouteFollower(lat, left, leftCue, 8);
                 other.goOnFrom(follower, 600);
                 follower = other;
-                log.route(ms, 600, lat, left, leftCue, 8);
+                log.route(ms, 600, lat, left, leftCue, 8, new int[0]);
             }
             double y = 54 + Math.min(600, m) * M_LAT;
             double x = 4 - Math.max(0, m - 600) * M_LON;

@@ -108,7 +108,7 @@ import { Facts } from '../../route/start/RouteBlock';
 import { useWithoutRoute } from './useWithoutRoute';
 import { HowSheet, WithoutRouteGround } from './WithoutRoute';
 import { IndoorGround, MapGround, PlainGround, WeatherChips } from './BriefingGround';
-import { EffortCard, FiguresRow, PanelCard, StopTile, TileGrid } from './PanelParts';
+import { EffortCard, FiguresRow, NoBar, PanelCard, StopTile, TileGrid } from './PanelParts';
 import { RouteNotes } from './RouteNotes';
 import { StartTile } from './StartTile';
 import { IndoorHow, IndoorNumbers } from './IndoorProgramme';
@@ -371,7 +371,7 @@ export function TrainingBriefing({
   const away = showSaved ? undefined : wayThere;
   const shareLabel = model.sender ? watchText.route.label : routeStartText.gpx;
   const shareRoute = () => { if (sendable) { model.hold?.(); void send.go(sendable.style, sendable.proposal, false, takeRoute); } };
-  const runRoute = () => { if (sendable) { model.hold?.(); takeRoute(); openGuidedRun(sendable.proposal.points, template.id); } };
+  const runRoute = () => { if (sendable) { model.hold?.(); takeRoute(); openGuidedRun(sendable.proposal.points, template.id, session?.id); } };
   // Without a watch that ticks off you do it yourself, also beside the route.
   const byHand = view.state.kind === 'manual' ? manual : undefined;
   const doneLabel = <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap"><CheckGlyph size={18} />{BRIEFING_TEXT.doneButton}</span>;
@@ -547,6 +547,7 @@ export function TrainingBriefing({
             </div>
           </div>
         )}
+        {!footer && <NoBar panel={!!ground} />}
       </div>
 
       {sheet === 'menu' && (
@@ -588,7 +589,7 @@ export function TrainingBriefing({
       )}
       {sheet === 'route' && (
         // Indoors the screen shows what you do there in place of the map.
-        <RouteStartScreen share={mapShare} template={template} model={model} date={date} onClose={closeRoute} onDecline={decline} onWithout={goWithout} onTake={takeRoute} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme: <IndoorNumbers facts={heart.facts} plan={plan} />, how: <IndoorHow place={view.place} plan={plan} treadmill={treadmill} /> }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
+        <RouteStartScreen sessionId={session?.id} share={mapShare} template={template} model={model} date={date} onClose={closeRoute} onDecline={decline} onWithout={goWithout} onTake={takeRoute} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme: <IndoorNumbers facts={heart.facts} plan={plan} />, how: <IndoorHow place={view.place} plan={plan} treadmill={treadmill} /> }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
       )}
       {sheet === 'why' && adviceLine && (
         <WhyAdviceSheet eyebrow={template.name} view={adviceLine} {...(longer && advice ? { longer: longerForDriveText(longer, advice).why } : {})} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />

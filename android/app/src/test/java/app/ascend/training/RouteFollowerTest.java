@@ -26,14 +26,14 @@ public class RouteFollowerTest {
 
     private static RouteFollower.Cue cue(String key, double at) { return new RouteFollower.Cue(key, at, at); }
 
-    private static RouteFollower follower(double[][] line, List<RouteFollower.Cue> cues) {
+    private static RouteFollower follower(double[][] line, List<RouteFollower.Cue> cues, int... jumps) {
         double[] lat = new double[line.length];
         double[] lon = new double[line.length];
         for (int i = 0; i < line.length; i++) {
             lat[i] = LAT + line[i][1] * M_LAT;
             lon[i] = LON + line[i][0] * M_LON;
         }
-        return new RouteFollower(lat, lon, cues, 8);
+        return new RouteFollower(lat, lon, cues, 8, jumps);
     }
 
     // One run: what was heard, and where along the way.
@@ -119,6 +119,165 @@ public class RouteFollowerTest {
             Run run = goOn(before, 500).to(0, at, 0, 1000);
             assertEquals("chosen at " + at, Collections.singletonList("off"), run.heard);
         }
+    }
+
+    // Off the route a new line comes: as before up to where you left it, straight to where you are, and on from there.
+    private static Run newRoute(Run run, double[][] line, List<RouteFollower.Cue> cues, double sameM, int jump) {
+        RouteFollower other = follower(line, cues, jump);
+        other.goOnFrom(run.follower, sameM);
+        Run next = new Run(other);
+        next.now = run.now;
+        return next;
+    }
+
+    @Test
+    public void offTheRouteItGoesOnOnANewOneFromWhereYouAre() {
+        Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+        assertEquals(Arrays.asList("right", "off"), left.heard);
+        double[][] line = {{0, 0}, {0, 1000}, {0, 1060}, {0, 1200}, {500, 1200}, {500, 1000}, {1000, 1000}, {1000, 0}, {0, 0}};
+        List<RouteFollower.Cue> cues = Arrays.asList(cue("right", 1200), cue("right", 1700), cue("left", 1900), cue("right", 2400), cue("right", 3400));
+        Run next = newRoute(left, line, cues, left.follower.alongM(), 2);
+        assertTrue(next.follower.isOff());
+        next.along(new double[] {0, 1060}, new double[] {0, 1200}, new double[] {500, 1200}, new double[] {500, 1000}, new double[] {1000, 1000}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("on", "right", "right", "left", "right", "right", "end"), next.heard);
+    }
+
+    @Test
+    public void theNewRouteCanAskYouToTurnRoundFirst() {
+        Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+        double[][] line = {{0, 0}, {0, 1000}, {0, 1060}, {0, 1020}, {500, 1020}, {500, 1000}, {1000, 1000}, {1000, 0}, {0, 0}};
+        Run next = newRoute(left, line, Arrays.asList(cue("right", 1100), cue("right", 1600), cue("left", 1620), cue("right", 2120), cue("right", 3120)), left.follower.alongM(), 2);
+        next.to(0, 1060, 0, 1160);
+        assertEquals("running on is not on it", Collections.emptyList(), next.heard);
+        next.to(0, 1160, 0, 1020).to(0, 1020, 200, 1020);
+        assertEquals("on", next.heard.get(0));
+        assertFalse(next.follower.isOff());
+        assertTrue(next.follower.alongM() > 1200);
+    }
+
+    @Test
+    public void aRunThatNeverFoundItsRouteBeginsOnTheNewOne() {
+        Run far = new Run(follower(SQUARE, RIGHTS)).to(1400, 700, 1300, 500);
+        assertEquals(Collections.singletonList("off"), far.heard);
+        double[][] line = {{0, 0}, {1300, 500}, {1000, 500}, {1000, 0}, {0, 0}};
+        double gap = Math.hypot(1300, 500);
+        Run next = newRoute(far, line, Arrays.asList(cue("left", gap + 300), cue("right", gap + 800)), 0, 1);
+        next.along(new double[] {1300, 500}, new double[] {1000, 500}, new double[] {1000, 0}, new double[] {0, 0});
+        assertEquals(Arrays.asList("on", "left", "right", "end"), next.heard);
+    }
+
+    // Running on, away from where the new route goes, is not being on it: silence would mean straight on.
+    @Test
+    public void standingWhereTheNewRouteBeginsIsNotBeingOnIt() {
+        for (double[] to : new double[][] {{400, 1060}, {-400, 1060}, {346, 860}, {0, 660}}) {
+            for (boolean found : new boolean[] {true, false}) {
+                Run left = found ? new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060) : new Run(follower(new double[][] {{0, 0}, {500, -500}, {900, -900}}, Collections.emptyList())).to(0, 700, 0, 1060);
+                double[][] line = {{0, 0}, {0, found ? 1000 : 100}, {0, 1060}, to, {to[0] + 300, to[1] + 300}, {2000, 0}};
+                Run next = newRoute(left, line, Collections.emptyList(), found ? left.follower.alongM() : 0, 2);
+                next.noise = 3;
+                next.to(0, 1060, 0, 1300);
+                assertEquals(Arrays.toString(to) + found, Collections.emptyList(), next.heard);
+                assertTrue(next.follower.isOff());
+            }
+        }
+    }
+
+    @Test
+    public void theNewRouteIsYoursOnceYouRunIt() {
+        Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+        Run next = newRoute(left, new double[][] {{0, 0}, {0, 1000}, {0, 1060}, {400, 1060}, {400, 2000}, {2000, 0}}, Collections.singletonList(cue("left", 1460)), left.follower.alongM(), 2);
+        next.to(0, 1060, 400, 1060).to(400, 1060, 400, 1200);
+        assertEquals(Arrays.asList("on", "left"), next.heard);
+        assertTrue(next.atM.get(0) < 1110);
+    }
+
+    @Test
+    public void aTurnJustAfterTheNewRouteBeganIsAtMostSaidJustPastIt() {
+        for (double corner : new double[] {8, 15, 22, 26, 30, 45}) {
+            for (double step : new double[] {1.4, SPEED}) {
+                Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+                Run next = newRoute(left, new double[][] {{0, 0}, {0, 1000}, {0, 1060}, {corner, 1060}, {corner, 2000}, {2000, 0}}, Collections.singletonList(cue("left", 1060 + corner)), left.follower.alongM(), 2);
+                next.step = step;
+                next.to(0, 1060, corner, 1060).to(corner, 1060, corner, 1200);
+                assertTrue(next.heard.toString(), next.heard.contains("on"));
+                int at = next.heard.indexOf("left");
+                assertTrue(corner + " " + step + " " + next.atM, at < 0 || next.atM.get(at) <= 1060 + corner + 26);
+            }
+        }
+    }
+
+    @Test
+    public void anUnsurePlaceDoesNotHideTheFirstTurnOfANewRoute() {
+        int silent = 0;
+        for (int seed = 0; seed < 100; seed++) {
+            Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1060);
+            Run next = newRoute(left, new double[][] {{0, 0}, {0, 1000}, {0, 1060}, {40, 1060}, {40, 2000}, {2000, 0}}, Collections.singletonList(cue("left", 1100)), left.follower.alongM(), 2);
+            next.noise = 6;
+            next.random.setSeed(seed);
+            // Straight past the corner.
+            next.to(0, 1060, 90, 1060);
+            if (next.heard.contains("on") && !next.heard.contains("left") && !next.follower.isOff()) silent++;
+        }
+        assertTrue("silent " + silent, silent <= 15);
+    }
+
+    @Test
+    public void walkingToTheStartInsteadOfTheNewRouteDoesNotEndTheRun() {
+        for (double[] at : new double[][] {{-160, 0}, {0, -160}, {-110, -110}, {110, -110}}) {
+            Run far = new Run(follower(SQUARE, RIGHTS)).stand(at[0], at[1], 70);
+            double gap = Math.hypot(at[0], at[1]);
+            double way = Math.hypot(at[0], at[1] - 250);
+            Run next = newRoute(far, new double[][] {{0, 0}, at, {0, 250}, {0, 1000}, {1000, 1000}, {1000, 0}, {0, 0}}, Arrays.asList(cue("right", gap + way + 750), cue("right", gap + way + 1750), cue("right", gap + way + 2750)), 0, 1);
+            next.to(at[0], at[1], 0, 0).along(SQUARE);
+            assertEquals(Arrays.toString(at), Arrays.asList("right", "right", "right", "end"), next.heard.subList(Math.max(0, next.heard.size() - 4), next.heard.size()));
+        }
+    }
+
+    @Test
+    public void theWayToTheStartBeforeYouBeganIsFoundToo() {
+        Run far = new Run(follower(SQUARE, RIGHTS)).to(-300, -200, -300, 40);
+        assertEquals(Collections.singletonList("off"), far.heard);
+        Run next = newRoute(far, new double[][] {{0, 0}, {-300, 40}, {-150, 40}, {0, 0}}, Collections.emptyList(), 0, 1);
+        next.along(new double[] {-300, 40}, new double[] {-150, 40}, new double[] {0, 0});
+        assertEquals(Arrays.asList("on", "end"), next.heard);
+    }
+
+    @Test
+    public void theStraightPieceToWhereYouWereIsNoRoad() {
+        Run left = new Run(follower(SQUARE, RIGHTS)).to(0, 0, 0, 1000).to(0, 1000, -300, 1200);
+        double jump = Math.hypot(300, 200);
+        Run next = newRoute(left, new double[][] {{0, 0}, {0, 1000}, {-300, 1200}, {-300, 1600}, {1000, 1600}, {1000, 0}, {0, 0}}, Collections.emptyList(), left.follower.alongM(), 2);
+        assertTrue(jump > 300);
+        // Round the block, and over it from the south to the north, and along it.
+        next.to(-300, 1200, -500, 1000).to(-500, 1000, -150, 1000).to(-150, 1000, -150, 1200).to(-240, 1160, -30, 1020);
+        assertEquals(Collections.emptyList(), next.heard);
+        assertTrue(next.follower.isOff());
+    }
+
+    // Out over a road, a round at its end, and home over the same road.
+    private static final double[][] STEM = {{0, 0}, {0, 1000}, {500, 1000}, {500, 1500}, {0, 1500}, {0, 1000}, {0, 0}};
+    private static final List<RouteFollower.Cue> STEM_CUES = Arrays.asList(cue("right", 1000), cue("left", 1500), cue("left", 2000), cue("left", 2500));
+
+    @Test
+    public void turningRoundOnTheWayHomeIsNotTheWayOutOnceMore() {
+        for (double noise : new double[] {0, 4}) {
+            Run run = new Run(follower(STEM, STEM_CUES));
+            run.noise = noise;
+            run.along(new double[] {0, 0}, new double[] {0, 1000}, new double[] {500, 1000}, new double[] {500, 1500}, new double[] {0, 1500}, new double[] {0, 1000}, new double[] {0, 600});
+            assertEquals(3400, run.follower.alongM(), 20);
+            run.to(0, 600, 0, 900);
+            assertTrue("the way home stays the way home", run.follower.alongM() > 3300);
+            assertTrue(run.follower.isOff());
+            run.to(0, 900, 0, 0);
+            assertEquals(Arrays.asList("right", "left", "left", "left", "off", "on", "end"), run.heard);
+        }
+    }
+
+    @Test
+    public void onTheWayOutTurningRoundTwiceGoesOnWhereYouWere() {
+        Run run = new Run(follower(STEM, STEM_CUES)).to(0, 0, 0, 600).to(0, 600, 0, 300).to(0, 300, 0, 900);
+        assertEquals(900, run.follower.alongM(), 30);
+        assertFalse(run.follower.isOff());
     }
 
     @Test

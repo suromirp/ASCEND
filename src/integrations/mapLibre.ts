@@ -2,15 +2,19 @@
 // code. The worker comes from the app's own build (setWorkerUrl), not from a CDN.
 
 import type { MapLib } from '../components/route/routeMapView';
+import { wakeKeptMap, withKeptMap } from './keptMap';
+
+let keptLib: MapLib | undefined;
 
 export async function loadMapLibre(): Promise<MapLib> {
   const [lib, worker] = await Promise.all([
     import('maplibre-gl'),
     import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'),
     import('maplibre-gl/dist/maplibre-gl.css'),
+    wakeKeptMap(),
   ]);
   lib.setWorkerUrl(worker.default);
-  return lib as unknown as MapLib;
+  return (keptLib ??= withKeptMap(lib as unknown as MapLib));
 }
 
 /** MapLibre 6 needs WebGL2. Without it there is a line of text instead of the map. */

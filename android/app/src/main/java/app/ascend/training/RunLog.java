@@ -13,7 +13,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-// The log of one run in the test mode: every place and every cue, one line of JSON each. Pure Java, so it is tested
+// The log of one run in the test mode: every place, every cue and every heart rate, one line of JSON each. Pure Java, so it is tested
 // without a phone (RunLogTest), and RunReplay runs such a file again. It holds real places, so it is made only when
 // you turned the test mode on, stays in the app's own folder (outside the backup, res/xml/backup_rules.xml) and leaves the
 // phone only when you share it.
@@ -48,16 +48,18 @@ final class RunLog {
         write("{\"log\":1,\"started\":" + wallMs + ",\"phone\":" + text(phone) + ",\"battery\":" + battery + (about == null ? "" : ",\"about\":" + about.replace('\n', ' ')) + "}");
     }
 
-    void route(double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec) { route(-1, 0, lat, lon, cues, leadSec); }
+    void route(double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec) { route(-1, 0, lat, lon, cues, leadSec, new int[0]); }
 
     /** `ms` from 0 on: another way chosen during the run, the same as the one before up to `sameM`. */
-    void route(long ms, double sameM, double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec) {
+    void route(long ms, double sameM, double[] lat, double[] lon, List<RouteFollower.Cue> cues, double leadSec, int[] jumps) {
         StringBuilder row = new StringBuilder(ms < 0 ? "{" : "{\"ms\":" + ms + ",\"sameM\":" + sameM + ",").append("\"leadSec\":").append(leadSec).append(",\"cues\":[");
         for (int i = 0; i < cues.size(); i++) {
             RouteFollower.Cue cue = cues.get(i);
             row.append(i == 0 ? "" : ",").append('[').append(text(cue.key)).append(',').append(cue.atM).append(',').append(cue.lastM).append(']');
         }
-        row.append("],\"line\":[");
+        row.append("],");
+        if (jumps.length > 0) row.append("\"jumps\":").append(java.util.Arrays.toString(jumps).replace(" ", "")).append(',');
+        row.append("\"line\":[");
         for (int i = 0; i < lat.length; i++) row.append(i == 0 ? "" : ",").append('[').append(lat[i]).append(',').append(lon[i]).append(']');
         write(row.append("]}").toString());
     }
@@ -82,6 +84,9 @@ final class RunLog {
     void heard(long ms, String key, String how, String said) {
         write("{\"ms\":" + ms + ",\"heard\":" + text(key) + ",\"how\":" + text(how) + (said == null ? "" : ",\"said\":" + text(said)) + "}");
     }
+
+    /** One message of the chest strap, as it came. 0 is a message without a heart rate; `worn` false is a strap that feels no skin. */
+    void heart(long ms, int bpm, boolean worn) { write("{\"ms\":" + ms + ",\"heart\":" + bpm + (worn ? "" : ",\"loose\":1") + "}"); }
 
     void event(long ms, String what) { write("{\"ms\":" + ms + ",\"event\":" + text(what) + "}"); }
 

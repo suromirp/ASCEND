@@ -125,7 +125,7 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
   const stepDock = (direction: 1 | -1) => (dock ? stepField(dock, direction) : 0);
 
   function goNext(close: () => void) {
-    const n = dock ? nextField(workout, dock) : undefined;
+    const n = dock ? nextField(dock) : undefined;
     if (!n) {
       close();
       return;
@@ -134,7 +134,6 @@ export function useForgeDock({ workout, setWorkout, setActiveRef, begin, markCau
     renewDockIfClosing();
     setDock(n);
     setSelected(true);
-    setActiveRef({ slot: n.slot, rowId: n.rowId });
   }
 
   return { dock, dockTaps, dockEpoch, selected, setSelected, dockH, platesOn, setPlatesOn, onDockClosing, onDockHeight, closeDock, closeDockIfCurrent, openField, changeField, changeValue, stepDock, stepField, goNext };

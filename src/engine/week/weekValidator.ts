@@ -7,7 +7,7 @@ import type { LeavePeriod } from '../../models/leave';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../../models/goalEngineConfig';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek, weekdayOf, weekdayInTextNL } from '../../utils/dates';
 import { isSportLogSession, sportDayTemplate, sportLogDays } from '../history/sportDays';
-import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isLooseLogSession, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
+import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isLooseLogSession, isTestOnly, looseLogId, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
 import { patternSlotOf } from '../planning/programLayout';
 import { FATIGUE_THRESHOLDS } from '../body/legFatigue';
 import { leaveDays, lightDays } from './leave';
@@ -66,6 +66,8 @@ export type CheckRule =
   | 'TEST-REST'
   // One full long session a week.
   | 'ONE-LONG'
+  // Full long sessions of two weeks at least four days apart. Reported for Week only.
+  | 'LONG-APART'
   // The same training twice in a week, because you moved one to it from another week. Reported for Week only.
   | 'TWICE'
   // The same training twice on one day.
@@ -74,6 +76,10 @@ export type CheckRule =
   | 'DAY-FULL'
   // A session belongs to the week of its date.
   | 'WEEK-START';
+
+/** ASCEND_HEURISTIC(LONG-APART): two full long sessions stand at least this many days apart. No study tested the days
+ * between two long runs, so this is a choice: a long run keeps the middle of its week free of a second one. */
+const LONG_APART_DAYS = 4;
 
 export interface Finding {
   rule: CheckRule;
@@ -101,6 +107,8 @@ export interface Finding {
   limit?: number;
   // TEST-REST only: the last heavy day before the test (a planned session or a log) and the hours asked for.
   rest?: { date: string; templateId: string; name: string; hours: number; limitHours: number };
+  // LONG-APART only: the days of the two, a done one on the day it was done.
+  longs?: { first: string; last: string };
 }
 
 export interface CheckInput {
@@ -475,6 +483,38 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
     const subject = sorted.find((s) => level(s) === 3 && s !== sorted[sorted.length - 1]) ?? sorted[0];
     // A sport template never has the role long, so this finding carries no `sport`.
     findings.push({ rule: 'ONE-LONG', date: subject.scheduledDate, sessionIds: list.map((s) => s.id), subjectId: subject.id, level: level(subject), message: `Twee volle lange trainingen in de week van ${day(mondayOfWeek(subject.scheduledDate))}.` });
+  }
+
+  // The same across the border of the week, where ONE-LONG does not look. Only for Week, so the planning run moves
+  // nothing for it. A done one counts on the day it was done and only when it was a full one, also without a planned row.
+  if (input.reportYours) {
+    const logOf = new Map(input.logs.flatMap((l) => (l.plannedSessionId ? [[l.plannedSessionId, l] as const] : [])));
+    const rowIds = new Set(input.sessions.map((s) => s.id));
+    const isLong = (s: PlannedSession) => idHasRole(s.templateId, 'long', byId) && !s.plannedMinutes && !leave.inTrek(s);
+    const wasFull = (l: SessionLog) => l.variant !== 'short' && l.variant !== 'minimum' && l.durationMinutes > (byId.get(l.templateId)?.durationVariants.short ?? 0);
+    const longs = [
+      ...all.filter(isLong).flatMap((s) => { const l = logOf.get(s.id); return !l ? [{ id: s.id, date: s.scheduledDate, done: false }] : wasFull(l) ? [{ id: s.id, date: l.completedDate, done: true }] : []; }),
+      ...input.logs.filter((l) => (!l.plannedSessionId || !rowIds.has(l.plannedSessionId)) && idHasRole(l.templateId, 'long', byId) && wasFull(l) && leave.days.get(l.completedDate)?.kind !== 'trek').map((l) => ({ id: looseLogId(l.id), date: l.completedDate, done: true })),
+    ];
+    // The same run twice in the log, linked and as a loose import, is one long run.
+    const doneDays = new Set<string>();
+    const once = longs.filter((l) => !l.done || (!doneDays.has(l.date) && !!doneDays.add(l.date)));
+    const seen = new Set<string>();
+    for (const s of active) {
+      if (!isLong(s) || s.scheduledDate > until) continue;
+      const own = { id: s.id, date: s.scheduledDate, done: false };
+      for (const o of once) {
+        // Two in one week that both still come are ONE-LONG.
+        if (o.id === s.id || Math.abs(daysBetween(o.date, own.date)) >= LONG_APART_DAYS || (!o.done && mondayOfWeek(o.date) === mondayOfWeek(own.date))) continue;
+        const [first, last] = o.date < own.date ? [o, own] : [own, o];
+        const pair = `${first.id},${last.id}`;
+        if (seen.has(pair)) continue;
+        seen.add(pair);
+        const later = active.find((x) => x.id === last.id);
+        const subject = later && level(later) !== 0 ? later : s;
+        findings.push({ rule: 'LONG-APART', date: subject.scheduledDate, sessionIds: [first.id, last.id], subjectId: subject.id, level: level(subject), longs: { first: first.date, last: last.date }, message: weekText.longApart.headline });
+      }
+    }
   }
   return findings;
 }

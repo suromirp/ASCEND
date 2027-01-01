@@ -182,7 +182,8 @@ export interface RouteSearchModel {
   // keeps it and it does not return.
   ascent?: { view: AscentAskView; accept: () => void; later: () => void; undo: () => void };
   // The area map was missing: the line and "Opnieuw proberen" (only the map, then search again).
-  mapRetry?: { line: string; busy: boolean; run: () => void };
+  /** `calm`: you have no internet and nothing to do about it, so no amber. */
+  mapRetry?: { line: string; calm: boolean; busy: boolean; run: () => void };
 }
 
 export type RouteSearchFor = { template: SessionTemplate; walk?: undefined } | { template?: undefined; walk: RouteTarget };

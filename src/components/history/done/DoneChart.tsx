@@ -70,7 +70,8 @@ function Lines({ chart, strips }: { chart: DoneChartModel; strips: Record<'heart
 export function DoneChart({ chart, phase, hike, onOpen }: { chart?: DoneChartModel; phase: LinePhase; hike: boolean; onOpen?: () => void }) {
   if (phase === 'none') return null;
   const strips = hike ? STRIPS.hike : STRIPS.run;
-  const label = 'absolute text-xs tabular-nums leading-4';
+  // A veil of the background keeps the words readable where a line runs under them.
+  const label = 'absolute rounded-full bg-bg/80 px-1.5 text-xs tabular-nums leading-4';
   const body = (
     <>
       {chart ? <Legend chart={chart} /> : <div className="h-5" />}
@@ -78,9 +79,9 @@ export function DoneChart({ chart, phase, hike, onOpen }: { chart?: DoneChartMod
         {chart ? (
           <>
             <Lines chart={chart} strips={strips} />
-            {chart.band && <span className={`${label} left-4`} style={{ ...dim, top: Math.max(0, yOf(chart.band.to, strips.heart) - 20) }}>{guideText.zone(chart.band.zone)}</span>}
-            {chart.paceStart && <span className={`${label} left-4`} style={{ color: 'var(--color-sage)', top: yOf(chart.paceStart.at, strips.pace) + 6 }}>{chart.paceStart.text}</span>}
-            {chart.paceEnd && <span className={`${label} right-4`} style={{ color: 'var(--color-sage)', top: yOf(chart.paceEnd.at, strips.pace) + 6 }}>{chart.paceEnd.text}</span>}
+            {chart.band && <span className={`${label} left-2.5`} style={{ ...dim, top: Math.max(0, yOf(chart.band.to, strips.heart) - 20) }}>{guideText.zone(chart.band.zone)}</span>}
+            {chart.paceStart && <span className={`${label} left-2.5`} style={{ color: 'var(--color-sage)', top: yOf(chart.paceStart.at, strips.pace) + 6 }}>{chart.paceStart.text}</span>}
+            {chart.paceEnd && <span className={`${label} right-2.5`} style={{ color: 'var(--color-sage)', top: yOf(chart.paceEnd.at, strips.pace) + 6 }}>{chart.paceEnd.text}</span>}
           </>
         ) : (
           <>

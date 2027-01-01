@@ -256,3 +256,8 @@ export function StopTile({ signals }: { signals: string[] }) {
     </div>
   );
 }
+
+/** In place of the button bar (a done training, or a watch that ticks off): the last words end above the buttons of the phone. */
+export function NoBar({ panel }: { panel: boolean }) {
+  return <div aria-hidden="true" className="shrink-0" style={{ height: 'var(--edge-bottom)', background: panel ? 'var(--color-surface)' : 'var(--color-bg)' }} />;
+}

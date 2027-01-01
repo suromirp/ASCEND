@@ -17,11 +17,15 @@ const FLAT_M = 15;
 
 export type GuidePanel = 'cue' | 'legend' | 'runs';
 
-export function GuideStart({ points, along, terrain, turns, stage, step, problem, choice, earbuds, saver, onSaver, canTest, test, onTest, onStart, onRetry, onOpen }: {
+export function GuideStart({ points, along, terrain, turns, around, newWay, stage, step, problem, choice, earbuds, saver, onSaver, canTest, heart, test, onTest, onStart, onRetry, onOpen }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
   turns: number;
+  /** So often the route goes back the way it came. */
+  around: number;
+  /** Off the route a new one is asked, and your place goes out for that. */
+  newWay: boolean;
   stage: GuideStage;
   step: TurnStep;
   problem: string | undefined;
@@ -32,6 +36,8 @@ export function GuideStart({ points, along, terrain, turns, stage, step, problem
   onSaver: () => void;
   /** Undefined until the phone has answered; false in an app from before the test mode. */
   canTest: boolean | undefined;
+  /** The test mode keeps the heart rate of a chest strap too. */
+  heart: boolean;
   test: boolean;
   onTest: (on: boolean) => void;
   onStart: () => void;
@@ -57,6 +63,7 @@ export function GuideStart({ points, along, terrain, turns, stage, step, problem
         {climb !== undefined && climb > 0 && <Fact label={guideText.climb} value={climb} unit="m" />}
         {stage === 'reading' ? <FactToCome label={guideText.turns} /> : stage !== 'unread' && <Fact label={guideText.turns} value={turns} />}
       </div>
+      {around > 0 && <p className="-mt-2 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{guideText.turnsBack(around)}</p>}
       <div>
         <TerrainGraph terrain={terrain} height={flat ? 24 : 58}>
           <div className="mb-2 mt-1.5"><GroundBand terrain={terrain} height={8} /></div>
@@ -72,7 +79,7 @@ export function GuideStart({ points, along, terrain, turns, stage, step, problem
           <div className="flex min-h-[68px] items-center gap-3 px-4 py-2">
             <div className="min-w-0 flex-1">
               <p className="text-[15px] leading-snug">{guideText.testMode}</p>
-              <p className="mt-0.5 text-[13px] leading-snug" style={dim}>{!canTest ? guideText.testModeNew : test ? guideText.testPrivacy : guideText.testModeSub}</p>
+              <p className="mt-0.5 text-[13px] leading-snug" style={dim}>{!canTest ? guideText.testModeNew : test ? (heart ? guideText.testPrivacyHeart : guideText.testPrivacy) : guideText.testModeSub}</p>
               {!canTest && __RELEASES_URL__ && <TextLink href={__RELEASES_URL__}>{guideText.getApp}</TextLink>}
             </div>
             {canTest && <Toggle checked={test} label={guideText.testMode} onChange={onTest} />}
@@ -80,7 +87,7 @@ export function GuideStart({ points, along, terrain, turns, stage, step, problem
           {canTest && <SheetRow title={guideText.testRuns} onClick={() => onOpen('runs')} />}
         </SheetRows>
       )}
-      {!(canTest && test) && <p className="text-[13px] leading-snug" style={dim}>{guideText.privacy}</p>}
+      {(newWay || !(canTest && test)) && <p className="text-[13px] leading-snug" style={dim}>{newWay ? guideText.privacyNewWay : guideText.privacy}</p>}
       {/* Start stays in sight, however long the rest is on a short phone. */}
       <div className="sticky -mx-5 flex flex-col gap-3 px-5 pt-3" style={{ background: 'var(--color-bg)', bottom: 'calc(-1 * max(var(--edge-bottom), 16px))', marginBottom: 'calc(-1 * max(var(--edge-bottom), 16px))', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
         {saver && !problem && (
