@@ -116,6 +116,20 @@ describe('the switch in the number pad', () => {
     expect(setups()).toEqual([{ since: '2026-09-01', baseKg: 10, loading: 'per_side' }]);
   });
 
+  it('waits after a ticked set where one side is written, and says why', async () => {
+    start([{ since: '2026-09-01', loading: 'per_side' }]);
+    open();
+    await tap(field('Hack Squat'));
+    await type('40');
+    expect(pad().getByText('Je schrijft het gewicht van één kant.')).toBeTruthy();
+    await tap(within(screen.getByRole('region', { name: 'Hack Squat' })).getAllByRole('checkbox', { name: /gedaan$/ })[0]);
+    await tap(field('Hack Squat'));
+    expect(choice('Totaal')).toHaveProperty('disabled', true);
+    expect(pad().getByText('Na een vinkje wissel je dit pas bij je volgende training.')).toBeTruthy();
+    await tap(choice('Totaal'));
+    expect(setups()).toEqual([{ since: '2026-09-01', loading: 'per_side' }]);
+  });
+
   it('is not there for a barbell, and there is no pad when you only look', async () => {
     open();
     await tap(field(exerciseById('bench-press')!.name));

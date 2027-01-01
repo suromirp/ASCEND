@@ -143,8 +143,21 @@ export function readKg(text: string): number | undefined {
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
-/** Empty is allowed. */
-export const baseKgBad = (kg: number | undefined): boolean => kg !== undefined && (Number.isNaN(kg) || kg <= 0 || kg > MACHINE_SETUP_LIMITS.maxBaseKg);
+/** Whether what is written down for this machine is, or comes back as, the weight of one side. */
+export function writesPerSide(profile: GymProfile | undefined, exerciseId: string): boolean {
+  const now = currentSetup(profile, exerciseId);
+  return now?.loading === 'per_side' || now?.twoSides === 'per_side';
+}
+
+/**
+ * A way of loading holds for a whole day. Between one side and a total a number counts half or double, so once a set of
+ * the exercise is ticked the switch waits for the next training; between two sides and one total it stays free.
+ */
+export const loadingHeld = (profile: GymProfile | undefined, exerciseId: string, ticked: boolean): boolean => ticked && writesPerSide(profile, exerciseId);
+
+/** Empty is allowed. The own weight of both sides together may be twice that of one side. */
+export const baseKgMax = (bothSides: boolean): number => MACHINE_SETUP_LIMITS.maxBaseKg * (bothSides ? 2 : 1);
+export const baseKgBad = (kg: number | undefined, max = baseKgMax(false)): boolean => kg !== undefined && (Number.isNaN(kg) || kg <= 0 || kg > max);
 
 export function withSavedMachineSetup(model: StrengthSettings | undefined, profile: GymProfile, exerciseId: string, input: { today: string; kg: number | undefined; loading: MachineLoading; twoSides?: MachineSetup['twoSides'] }): StrengthSettings {
   const setup: MachineSetup = {

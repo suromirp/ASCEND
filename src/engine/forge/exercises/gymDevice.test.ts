@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseById } from '../../../data/exercises';
-import { baseKgBad, currentSetup, gymBound, gymView, gymViewLine, readKg, machineSetupSub, setupAt, withMachineSetup, withPlateLoading, withSavedMachineSetup } from './gymDevice';
+import { baseKgBad, baseKgMax, loadingHeld, currentSetup, gymBound, gymView, gymViewLine, readKg, machineSetupSub, setupAt, withMachineSetup, withPlateLoading, withSavedMachineSetup } from './gymDevice';
 import { gymCandidates } from '../program/strengthWeights';
 import { makeSnap, weightStepFor } from '../session/forgeInput';
 import { plateLoad } from '../session/forgeWorkout/plateLoad';
@@ -277,5 +277,20 @@ describe('2 kanten of Totaal in the number pad', () => {
     expect(machineSetupSub(p, press.id)).toBe('Totaal, eigen gewicht 20 kg.');
     expect(machineSetupSub(B, press.id)).toBe('2 kanten, zonder eigen gewicht.');
     expect(machineSetupSub(withMachineSetup(B, press.id, { since: '2026-12-10', loading: 'per_side' }), press.id)).toBe('2 kanten, per kant, zonder eigen gewicht.');
+  });
+
+  it('a ticked set holds the switch only where it would count half or double', () => {
+    const on = (setup: { loading: 'per_side' | 'one_total'; twoSides?: 'per_side' }) => withMachineSetup(B, press.id, { since: '2026-12-10', ...setup });
+    expect(loadingHeld(on({ loading: 'per_side' }), press.id, true)).toBe(true);
+    expect(loadingHeld(on({ loading: 'one_total', twoSides: 'per_side' }), press.id, true)).toBe(true);
+    expect(loadingHeld(on({ loading: 'per_side' }), press.id, false)).toBe(false);
+    expect(loadingHeld(B, press.id, true)).toBe(false);
+    expect(loadingHeld(on({ loading: 'one_total' }), press.id, true)).toBe(false);
+  });
+
+  it('takes an own weight of both sides together up to twice that of one side', () => {
+    expect(baseKgBad(300)).toBe(true);
+    expect(baseKgBad(300, baseKgMax(true))).toBe(false);
+    expect(baseKgBad(401, baseKgMax(true))).toBe(true);
   });
 });

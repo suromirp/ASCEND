@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { exerciseById } from '../../../data/exercises';
 import { gymSwitchLine } from '../../../engine/forge/exercises/gymSwitch';
-import { baseAfterSwitch, baseKgBad, currentSetup, readKg, withSavedMachineSetup } from '../../../engine/forge/exercises/gymDevice';
-import { isOneTotal, MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
+import { baseAfterSwitch, baseKgBad, baseKgMax, currentSetup, readKg, withSavedMachineSetup } from '../../../engine/forge/exercises/gymDevice';
+import { isOneTotal, type GymProfile, type MachineLoading, type MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import type { StrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import { gymWeightsText } from '../../../text/gymWeights';
@@ -77,7 +77,8 @@ function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; 
   const [twoSides, setTwoSides] = useState<MachineSetup['twoSides']>(now?.loading === 'per_side' ? 'per_side' : now?.twoSides);
   const loading: MachineLoading = oneTotal ? 'one_total' : (twoSides ?? 'total');
   const kg = readKg(base);
-  const bad = baseKgBad(kg);
+  const max = baseKgMax(oneTotal && twoSides === 'per_side');
+  const bad = baseKgBad(kg, max);
   // The same switch as in the number pad, so the own weight goes along the same way.
   const chooseOneTotal = (next: boolean) => {
     if (next === oneTotal) return;
@@ -111,7 +112,7 @@ function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; 
           style={{ background: 'var(--color-charcoal)', borderColor: bad ? 'var(--color-danger-text)' : 'var(--color-control-border)', color: 'var(--color-ink)' }}
         />
         <p id={`${id}-info`} className="text-xs leading-snug" role={bad ? 'alert' : undefined} style={{ color: bad ? 'var(--color-danger-text)' : 'var(--color-ink-dim)' }}>
-          {bad ? `Een getal tot ${MACHINE_SETUP_LIMITS.maxBaseKg} kg.` : 'Wat het toestel zelf weegt, zonder schijven. Het zit in het getal dat je schrijft.'}
+          {bad ? `Een getal tot ${max} kg.` : 'Wat het toestel zelf weegt, zonder schijven. Het zit in het getal dat je schrijft.'}
         </p>
       </div>
       <div className="flex flex-col gap-2">
