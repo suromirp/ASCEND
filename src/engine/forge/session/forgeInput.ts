@@ -7,7 +7,7 @@ import { decimalSign, formatNumberNL, parseNumberNL } from '../../../utils/numbe
 import { MAX_ROW_KG, MAX_ROW_REPS, updateRow } from './forgeWorkout/tickRow';
 import type { PlateStep } from './forgeWorkout/plateLoad';
 import { forgeWrites, type RowTarget, type WorkoutExercise, type WorkoutRow } from './forgeWorkout/workoutRow';
-import type { GymProfile } from '../program/strengthSettings/gymProfile';
+import { isOneTotal, type GymProfile } from '../program/strengthSettings/gymProfile';
 import { isLightWeight } from '../program/strengthModel/warmupSets';
 import { barFor, candidatesFor, nearestIndex, stepFor } from '../program/strengthWeights';
 import { isOwnRow } from './forgeRows';
@@ -16,6 +16,7 @@ import { dumbbellWeights } from '../exercises/gymProfileEdit';
 import { learnedWeightsFor } from '../exercises/learnedWeights';
 import { r2 } from '../../../utils/round';
 import { kgLabel } from '../../../utils/kg';
+import { gymWeightsText } from '../../../text/gymWeights';
 import { addedKgOf } from '../program/forgeLadder';
 import { leftAlone, warmNow } from './warmupLater';
 import { partnerOf, supersetTurn } from './superset';
@@ -23,7 +24,8 @@ import { partnerOf, supersetTurn } from './superset';
 
 /**
  * The step of the plus and minus keys. Your own step for the exercise comes first; a bar and a machine with plates go
- * by the smallest pair of plates, dumbbells by your rack, a vest by 1 kg, the rest by the step of the stack.
+ * by the smallest pair of plates (one plate when they hang anywhere), dumbbells by your rack, a vest by 1 kg, the rest
+ * by the step of the stack.
  */
 export function weightStepFor(exercise: Exercise | undefined, profile: GymProfile, currentKg?: number): number {
   const own = exercise && profile.exerciseStepKg?.[exercise.id];
@@ -32,8 +34,9 @@ export function weightStepFor(exercise: Exercise | undefined, profile: GymProfil
   const added = addedKgOf(exercise);
   if (added !== undefined) return added;
   switch (exercise?.resistance) {
-    case 'barbell':
     case 'machine_plates':
+      return r2(Math.min(...profile.platesKg) * (isOneTotal(profile.exerciseMachine?.[exercise.id]?.at(-1)) ? 1 : 2));
+    case 'barbell':
     case 'bodyweight':
       return r2(Math.min(...profile.platesKg) * 2);
     case 'dumbbell': {
@@ -417,17 +420,30 @@ export function plateHeight(kg: number): number {
   return r2(0.3 + 0.7 * Math.sqrt(Math.min(Math.max(kg, 0), 20) / 20));
 }
 
-/** The total the plates reach, bar included. */
-export const plateClosest = (step: Pick<PlateStep, 'perSide' | 'barKg'>): number => r2(step.barKg + 2 * step.perSide.reduce((n, p) => n + p, 0));
+type PlateWords = Pick<PlateStep, 'perSide' | 'barKg' | 'oneTotal'>;
 
-export const plateShortText = (step: Pick<PlateStep, 'perSide' | 'barKg'>): string => `kan niet precies, dichtstbij ${formatNumberNL(plateClosest(step), 2)}`;
+/** The total the plates reach, bar included. */
+export const plateClosest = (step: PlateWords): number => r2((step.oneTotal?.baseKg ?? step.barKg) + (step.oneTotal ? 1 : 2) * step.perSide.reduce((n, p) => n + p, 0));
+
+export const plateShortText = (step: PlateWords): string => `kan niet precies, dichtstbij ${formatNumberNL(plateClosest(step), 2)}`;
 
 export function plateSideText(step: Pick<PlateStep, 'perSide'>): string {
   return step.perSide.length > 0 ? step.perSide.map((p) => formatNumberNL(p, 2)).join(' + ') : 'alleen de stang';
 }
 
-export function plateSentence(step: Pick<PlateStep, 'perSide' | 'barKg'>): string {
+/** The line under one set in the table. */
+export function plateRowText(step: PlateWords): string {
+  if (step.oneTotal) return step.perSide.length > 0 ? plateSideText(step) : gymWeightsText.loading.noPlates;
+  return step.perSide.length > 0 ? `per kant ${plateSideText(step)}` : plateSideText(step);
+}
+
+export function plateSentence(step: PlateWords): string {
   const side = r2(step.perSide.reduce((n, p) => n + p, 0));
+  if (step.oneTotal) {
+    const { baseKg } = step.oneTotal;
+    const all = kgLabel(plateClosest(step), 2);
+    return baseKg > 0 ? gymWeightsText.loading.totalWithMachine(kgLabel(side, 2), kgLabel(baseKg, 2), all) : gymWeightsText.loading.total(all);
+  }
   const total = r2(step.barKg + 2 * side);
   const sideText = `${kgLabel(side, 2)} per kant`;
   return step.barKg > 0 ? `${sideText} + stang ${kgLabel(step.barKg, 2)} = ${kgLabel(total, 2)}` : `${sideText} = ${kgLabel(total, 2)}`;

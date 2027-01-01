@@ -4,13 +4,15 @@
 // Own weight and way of loading count only forward: a log reads the rule of its own day.
 
 import type { Exercise } from '../../../models/exercise';
-import { formatNumberNL } from '../../../utils/number';
+import { gymWeightsText } from '../../../text/gymWeights';
+import { kgLabel } from '../../../utils/kg';
+import { r2 } from '../../../utils/round';
 import { countsForProfile } from './machineWeights';
 import { scaledSession } from '../program/strengthModel/scaledSession';
 import type { SessionInput } from '../program/strengthModel/sessionAnalysis';
 import { strengthPoints, strengthRatio } from '../program/strengthRatio';
-import { MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../program/strengthSettings/gymProfile';
-import { normalizeStrengthSettings } from '../program/strengthSettings/strengthSettings';
+import { isOneTotal, loadFactor, MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../program/strengthSettings/gymProfile';
+import { normalizeStrengthSettings, resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import type { ResolvedStrengthSettings, StrengthSettings } from '../program/strengthSettings/strengthSettingsShape';
 
 /** A weight that means something else per gym. A bar, dumbbells and body weight are the same everywhere. */
@@ -35,14 +37,13 @@ export function currentSetup(profile: GymProfile | undefined, exerciseId: string
   return profile?.exerciseMachine?.[exerciseId]?.at(-1);
 }
 
-// How much load one number in the row is: twice when you write one side.
-const loadFactor = (setup: MachineSetup | undefined): number => (setup?.loading === 'per_side' ? 2 : 1);
-
 /** Only forward: older rules stay, one per day. */
 export function withMachineSetup(profile: GymProfile, exerciseId: string, setup: MachineSetup): GymProfile {
   const before = (profile.exerciseMachine?.[exerciseId] ?? []).filter((s) => s.since !== setup.since);
   return { ...profile, exerciseMachine: { ...(profile.exerciseMachine ?? {}), [exerciseId]: [...before, setup].sort((a, b) => a.since.localeCompare(b.since)) } };
 }
+
+const sameNumbers = (a: MachineSetup | undefined, b: MachineSetup | undefined): boolean => loadFactor(a) === loadFactor(b) && (a?.baseKg ?? 0) === (b?.baseKg ?? 0);
 
 const hasWork = (s: SessionInput): boolean => s.sets.some((x) => (x.kind ?? 'work') === 'work' && (x.weightKg ?? 0) > 0 && x.reps > 0);
 
@@ -92,7 +93,8 @@ export function gymView<S extends SessionInput>(input: { exercise: Exercise | un
   const fromName = otherProfile?.name ?? OTHER_GYM_NAME;
   // As load, with the way of loading of its day in that gym.
   const otherLoad = sessions.filter((s) => otherId !== undefined && s.gymProfileId === otherId).map((s) => scaledSession(s, factorAt(otherProfile, s.date)));
-  const newSetup = !!lastOwn && !!setups?.at(-1) && setups.at(-1)!.since > lastOwn;
+  // Hanging the plates anywhere leaves the total what it was, so that alone asks for no measuring set.
+  const newSetup = !!lastOwn && !sameNumbers(currentSetup(active, exId), setupAt(active, exId, lastOwn));
 
   if (lastOwn) {
     if (otherLast && otherLast > lastOwn) {
@@ -130,9 +132,8 @@ export function gymViewLine(view: Pick<GymView<SessionInput>, 'start' | 'convert
 
 export function machineSetupSub(profile: GymProfile, exerciseId: string): string {
   const s = currentSetup(profile, exerciseId);
-  if (!s) return 'Totaal, zonder eigen gewicht.';
-  const how = s.loading === 'per_side' ? 'Per kant' : 'Totaal';
-  return s.baseKg !== undefined ? `${how}, eigen gewicht ${formatNumberNL(s.baseKg, 2)} kg.` : `${how}, zonder eigen gewicht.`;
+  const text = gymWeightsText.loading.menu;
+  return text.line(text[s?.loading ?? 'total'], s?.baseKg === undefined ? undefined : kgLabel(s.baseKg, 2));
 }
 
 // Reads "4,5" and "4.5". Undefined when empty, NaN when it is not a number.
@@ -142,13 +143,62 @@ export function readKg(text: string): number | undefined {
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
-/** Empty is allowed. */
-export const baseKgBad = (kg: number | undefined): boolean => kg !== undefined && (Number.isNaN(kg) || kg <= 0 || kg > MACHINE_SETUP_LIMITS.maxBaseKg);
+/** Whether what is written down for this machine is, or comes back as, the weight of one side. */
+export function writesPerSide(profile: GymProfile | undefined, exerciseId: string): boolean {
+  const now = currentSetup(profile, exerciseId);
+  return now?.loading === 'per_side' || now?.twoSides === 'per_side';
+}
 
-export function withSavedMachineSetup(model: StrengthSettings | undefined, profile: GymProfile, exerciseId: string, input: { today: string; kg: number | undefined; loading: MachineLoading }): StrengthSettings {
-  const setup: MachineSetup = { since: input.today, ...(input.kg !== undefined ? { baseKg: Math.round(input.kg * 100) / 100 } : {}), ...(input.loading === 'per_side' ? { loading: input.loading } : {}) };
+/**
+ * A way of loading holds for a whole day. Between one side and a total a number counts half or double, so once a set of
+ * the exercise is ticked the switch waits for the next training; between two sides and one total it stays free.
+ */
+export const loadingHeld = (profile: GymProfile | undefined, exerciseId: string, ticked: boolean): boolean => ticked && writesPerSide(profile, exerciseId);
+
+/** Empty is allowed. The own weight of both sides together may be twice that of one side. */
+export const baseKgMax = (bothSides: boolean): number => MACHINE_SETUP_LIMITS.maxBaseKg * (bothSides ? 2 : 1);
+export const baseKgBad = (kg: number | undefined, max = baseKgMax(false)): boolean => kg !== undefined && (Number.isNaN(kg) || kg <= 0 || kg > max);
+
+export function withSavedMachineSetup(model: StrengthSettings | undefined, profile: GymProfile, exerciseId: string, input: { today: string; kg: number | undefined; loading: MachineLoading; twoSides?: MachineSetup['twoSides'] }): StrengthSettings {
+  const setup: MachineSetup = {
+    since: input.today,
+    ...(input.kg !== undefined ? { baseKg: Math.round(input.kg * 100) / 100 } : {}),
+    ...(input.loading !== 'total' ? { loading: input.loading } : {}),
+    ...(input.loading === 'one_total' && input.twoSides ? { twoSides: input.twoSides } : {}),
+  };
   const nextProfile = withMachineSetup(profile, exerciseId, setup);
   const base = model ?? {};
   const profiles = (base.profiles ?? [profile]).map((p) => (p.id === profile.id ? nextProfile : p));
   return normalizeStrengthSettings({ ...base, profiles, activeProfileId: profile.id }) ?? {};
+}
+
+/** The own weight in the number after a switch between two sides and one total: of one side, or of the machine. */
+export function baseAfterSwitch(kg: number | undefined, twoSides: MachineSetup['twoSides'], oneTotal: boolean): number | undefined {
+  if (kg === undefined || twoSides !== 'per_side') return kg;
+  return r2(oneTotal ? kg * 2 : kg / 2);
+}
+
+const sameSetup = (a: MachineSetup | undefined, b: MachineSetup): boolean => sameNumbers(a, b) && (a?.loading ?? 'total') === (b.loading ?? 'total') && a?.twoSides === b.twoSides;
+
+/**
+ * The switch "2 kanten" or "Totaal" of the number pad, from today. Back to two sides gives what stood there: the total
+ * of both, or one side. Switching back on the same day leaves no entry behind. Undefined when the gym is gone.
+ */
+export function withPlateLoading(model: StrengthSettings | undefined, gymId: string, exerciseId: string, input: { today: string; oneTotal: boolean }): StrengthSettings | undefined {
+  const { profiles } = resolveStrengthSettings(model);
+  const profile = profiles.find((p) => p.id === gymId);
+  if (!profile) return undefined;
+  const now = currentSetup(profile, exerciseId);
+  if (isOneTotal(now) === input.oneTotal) return model ?? {};
+  const twoSides = input.oneTotal ? (now?.loading === 'per_side' ? 'per_side' : undefined) : now?.twoSides;
+  const baseKg = baseAfterSwitch(now?.baseKg, twoSides, input.oneTotal);
+  const loading = input.oneTotal ? 'one_total' : twoSides;
+  // An entry of a later day (a phone that crossed a time zone) would stay the newest one.
+  const since = now && now.since > input.today ? now.since : input.today;
+  const setup: MachineSetup = { since, ...(baseKg !== undefined ? { baseKg } : {}), ...(loading ? { loading } : {}), ...(input.oneTotal && twoSides ? { twoSides } : {}) };
+  const before = (profile.exerciseMachine?.[exerciseId] ?? []).filter((s) => s.since !== since);
+  const next = sameSetup(before.at(-1), setup)
+    ? { ...profile, exerciseMachine: { ...profile.exerciseMachine, [exerciseId]: before } }
+    : withMachineSetup(profile, exerciseId, setup);
+  return normalizeStrengthSettings({ ...model, profiles: profiles.map((p) => (p.id === gymId ? next : p)), activeProfileId: model?.activeProfileId ?? gymId }) ?? {};
 }

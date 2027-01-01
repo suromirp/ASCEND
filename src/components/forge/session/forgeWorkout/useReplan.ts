@@ -21,6 +21,9 @@ import { gymBound } from '../../../../engine/forge/exercises/gymDevice';
 import { withProfile } from '../../../../engine/forge/program/strengthSettings/strengthSettingsChange';
 import { stillTicked, weightsOfWorkout } from '../../../../engine/forge/exercises/gymWeightMove';
 import { useGymWeightMove, type MovedTraining } from '../../exercises/useGymWeightMove';
+import { useLearnedWeightsIo } from '../../exercises/useLearnedWeights';
+import { savePlateLoadingNow } from '../../../../storage/forge/learnedWeights';
+import { todayISO } from '../../../../utils/dates';
 import { allSetsOn, useForgeStop, useRestartStop } from '../useRestartStop';
 import { withRampFull } from '../../../../engine/forge/program/strengthRamp';
 import type { AppData } from '../../../../state/appDataTypes';
@@ -242,6 +245,16 @@ export function useReplan({ session, planned, hints, workout, setWorkout, forgeL
       return 'failed';
     }
   };
+  // "2 kanten" or "Totaal" in the number pad. No number on the screen moves: only what is planned from here on, such as a
+  // swap, follows the new way.
+  const io = useLearnedWeightsIo();
+  const loadPlates = async (exerciseId: string, oneTotal: boolean): Promise<boolean> => {
+    const saved = await savePlateLoadingNow({ gymId: strength.profile.id, exerciseId, oneTotal, today: todayISO() }, io);
+    if (saved.kind !== 'saved') return false;
+    const { profile, profiles } = resolveStrengthSettings(saved.settings);
+    setBaseCtx((c) => ({ ...c, settings: { ...c.settings, profile, profiles } }));
+    return true;
+  };
   // "Deze week volle volume" marks this week and reckons again with all your sets, only while nothing is ticked.
   const rampFull = useForgeStop(started, (m) => withRampFull(m, strategyId ?? '', date), (canReplan) => {
     const { ramp: _gone, rampSets: _goneSets, ...rest } = baseCtx;
@@ -251,5 +264,5 @@ export function useReplan({ session, planned, hints, workout, setWorkout, forgeL
     if (canReplan) replan(easeOn, rest);
   });
 
-  return { replan, restartStop, gymOpen, setGymOpen, setupFor, setSetupFor, gymNote, gymInfo, gymMove, applyStrength, switchGym, saveGear, rampFull };
+  return { replan, restartStop, gymOpen, setGymOpen, setupFor, setSetupFor, gymNote, gymInfo, gymMove, applyStrength, switchGym, saveGear, loadPlates, rampFull };
 }

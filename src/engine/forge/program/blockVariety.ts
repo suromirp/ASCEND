@@ -4,7 +4,7 @@
 // progress on them stays readable. Pure: what you accept is stored by session/exerciseSwaps.ts.
 
 import { exerciseById } from '../../../data/exercises';
-import { FAMILY_ONLY } from '../../../data/exerciseFamilies';
+import { FAMILY_ONLY, ONLY_BY_CHOICE } from '../../../data/exerciseFamilies';
 import { LADDER_PLACE } from '../../../data/skillLadders';
 import type { Exercise } from '../../../models/exercise';
 import type { InjuryNote } from '../../../models/injury';
@@ -93,7 +93,7 @@ function knownExercises(logs: readonly SessionLog[], today: string): Set<string>
 // what you do now, on equipment this block already uses.
 function fitsUnseen(from: Exercise, to: Exercise, gear: ReadonlySet<string>): boolean {
   if (to.resistance === 'barbell' || to.resistance === 'bodyweight' || to.resistance === 'assisted_bodyweight') return false;
-  if (ADVANCED.has(to.id) || FAMILY_ONLY.has(to.id) || to.nuance?.includes('negative')) return false;
+  if (ADVANCED.has(to.id) || FAMILY_ONLY.has(to.id) || ONLY_BY_CHOICE.has(to.id) || to.nuance?.includes('negative')) return false;
   if (!!to.perSide !== !!from.perSide || !!to.nuance?.includes('single') !== !!from.nuance?.includes('single')) return false;
   return to.resistance === from.resistance || gear.has(to.resistance);
 }
