@@ -6,10 +6,10 @@ export const nl = {
   sheet: 'Niet fit',
   reasons: { tired: 'Moe', noTime: 'Geen tijd', pain: 'Pijn', ill: 'Ziek' },
   now: 'Nu',
-  later: 'Straks',
+  later: 'Daarna',
   rest: 'Rust',
-  // No day that needs no further question.
-  noDay: 'Deze week is er geen vrije dag voor deze training.',
+  // No day the app proposes by itself: every day asks a question, or it is a test or a race.
+  noDay: 'Voor deze training kies je zelf een andere dag.',
   otherDay: 'Andere dag kiezen',
   shorter: 'Liever korter vandaag',
   floor: 'Alleen het belangrijkste deze week',

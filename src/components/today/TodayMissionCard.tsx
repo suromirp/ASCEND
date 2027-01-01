@@ -451,6 +451,7 @@ export function TodayMissionCard({
           onAccept={onPickSuggestion}
           onOtherDay={() => setShowMove(true)}
           onShorter={showShorterRow && !testDay ? () => setShowShorter(true) : undefined}
+          ownDay={testDay}
           onFloor={program && weekFloor ? () => setFloor(weekFloor) : undefined}
           onIll={(kind) => { void illness.request({ action: 'report', kind }); }}
           onClose={() => setShowNotFit(false)}

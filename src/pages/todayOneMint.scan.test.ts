@@ -84,7 +84,7 @@ describe('Vandaag: at most one filled mint button (rule 5)', () => {
     // The two are outlined and never a filled button: a fourth PrimaryButton would be a second mint.
     const action = card.slice(card.indexOf('function MissionAction('), card.indexOf('export function TodayMissionCard'));
     expect(action).toContain('border');
-    expect(action).not.toMatch(/PrimaryButton|bg-mint|bg-accent/);
+    expect(action).not.toMatch(/PrimaryButton|--color-action/);
     expect(card.match(/<PrimaryButton/g)).toHaveLength(3);
     expect(card).not.toContain('<NotFitLink');
   });

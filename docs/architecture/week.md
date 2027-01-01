@@ -257,3 +257,17 @@ touches such a row, the notice takes over the new state only if the row still wa
 
 The settings and goals behind the change go back as they were, without that check. The program goes back only when it is
 still what the change wrote.
+
+## "Niet fit" on the mission card
+
+- The mission card has two equal outlined buttons under the main button: Verplaatsen and Niet fit. Neither is ever a
+  filled button. Niet fit is absent while an illness is reported.
+- Niet fit asks one reason in one tap (`engine/today/notFit.ts`, `NOT_FIT_REASONS`) and the person starts it: no rule
+  speaks here by itself. The reason is not stored.
+- Tired and no time show the first move of Verplaatsen that needs no further question (`bestMove`: the same list
+  and order, so the same day rules; never for a test or a race, which the person moves himself) with every touched day and its date before and after (`movePreview`), and it happens only
+  after Akkoord. A day that asks a question stays with "Andere dag kiezen".
+- Pain leads to Lichaam and illness keeps its own choices and words: the safety paths are never replaced by a move.
+- The rule file holds no sentence: every text is in `src/text/notFit/`, Dutch and English in the same change.
+- The line above the mission (`coachLineForToday`) speaks only on a test day, a race day and after pain yesterday.
+  An ordinary day has no tip.

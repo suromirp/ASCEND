@@ -58,7 +58,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function card(id: string, { quickComplete = false, plan = program.program }: { quickComplete?: boolean; plan?: Program } = {}) {
+function card(id: string, { quickComplete = false, plan = program.program, ill = false }: { quickComplete?: boolean; plan?: Program; ill?: boolean } = {}) {
   const template = tpl(id);
   const session: PlannedSession = { id: `ps-${id}`, templateId: id, scheduledDate: TODAY, status: 'planned' } as PlannedSession;
   const fullDuration = resolveEffectiveFullDuration(template, TODAY, plan);
@@ -76,6 +76,7 @@ function card(id: string, { quickComplete = false, plan = program.program }: { q
         paceNote: facts.paceNote,
         zone: zoneOfTemplate(template, TODAY, plan, program.templates),
         quickComplete,
+        ill,
         onStart: () => undefined,
         onLog: () => undefined,
         onShowPlan: () => undefined,
@@ -109,6 +110,13 @@ describe('the mission card: one mint, the rest quiet', () => {
       expect(html).not.toContain('color:var(--color-progress)');
     });
   }
+
+  it('while an illness is reported: Verplaatsen stays, Niet fit is absent', () => {
+    const html = card('tpl_easy_run', { ill: true });
+    expect(html).toContain('>Verplaatsen<');
+    expect(html).not.toContain('>Niet fit<');
+    expect(mint(html)).toBe(1);
+  });
 
   it('with a watch that ticks off: the button is Briefing, still one mint', () => {
     app.watchTicks = true;
