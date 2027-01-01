@@ -10,7 +10,7 @@ import { plansWithPriority, proposeRoutes } from './planner/proposeRoutes';
 import { proposeSimple } from './planner/outAndBack';
 import { metersBetween, offsetPoint } from './routeGeometry';
 import { ASCENT_LENGTH_ADVICE, ascentLengthFor, choiceSum, loopChoiceRows, outdoorPlus, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, driveLimitMinutes, TREADMILL_LINE } from './routeClimbPlan';
-import { MAP_FAILED_LINE, MAP_FETCHING_LINE, MAP_MISSING_LINE, mapMissing, mapRetryLine, pickTransition, routeSheetParts } from './routeSheet';
+import { MAP_FAILED_LINE, MAP_FETCHING_LINE, MAP_MISSING_LINE, mapMissing, mapMissingCalm, mapRetryLine, pickTransition, routeSheetParts } from './routeSheet';
 
 const START: RoutePoint = { lat: 52.1, lon: 5.9 };
 const TARGET: RouteTarget = { distanceKm: 10, ascentM: 300 };
@@ -176,6 +176,13 @@ describe('without a map', () => {
     for (const o of [plans.simple, plans.adventure]) if (o.ok) expect(proposalNotes(o.proposal, TARGET).join(' ')).not.toMatch(/steilste/);
     expect(mapRetryLine('idle')).toBe(MAP_MISSING_LINE);
     // Retrying with the same error gives a new sentence: the second try names itself.
+    // Without internet nothing pushes you to try again, unless the training needs the hills.
+    const offline = { at: '2026-10-31T08:00:00.000Z', tries: [{ server: 'main' as const, kind: 'offline' as const, ms: 1 }] };
+    expect(mapRetryLine('idle', 1, offline)).not.toContain('opnieuw');
+    expect(mapMissingCalm('idle', offline, { ascentM: 0 })).toBe(true);
+    expect(mapMissingCalm('idle', offline, { ascentM: 200 })).toBe(false);
+    expect(mapMissingCalm('failed', offline, { ascentM: 0 })).toBe(false);
+    expect(mapMissingCalm('idle', undefined, { ascentM: 0 })).toBe(false);
     expect(mapRetryLine('failed', 1)).toBe(MAP_FAILED_LINE);
     expect(mapRetryLine('failed', 2)).not.toBe(mapRetryLine('failed', 1));
     expect(mapRetryLine('failed', 3)).not.toBe(mapRetryLine('failed', 2));

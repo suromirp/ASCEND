@@ -11,6 +11,16 @@ export const en: SettingsText = {
     advanced: 'Fine tuning',
     noBackup: 'No backup',
   },
+  newWay: {
+    title: 'New route when you leave it',
+    note: 'If you leave your route while running, the app finds a new one by itself. The advice is on.',
+    lead: 'If you leave your route while running, the app finds a new one by itself that joins your route further on. The advice is on.',
+    points: [
+      { head: 'On', text: 'your place at that moment goes to the route planner, without your name. Your old route stays one tap away for two minutes.' },
+      { head: 'Off', text: 'your place stays on your phone. An arrow points to the nearest piece you still have to run.' },
+      { head: 'Without a network', text: 'there is no new route and the arrow shows the way.' },
+    ],
+  },
   runGround: {
     title: 'Surface of your run',
     note: 'After a run with a route ASCEND looks at the map of OpenFreeMap how much was paved and unpaved, so that road runs stand apart from hills and trail. The map only hears which squares are needed, never those of your start and finish. Your route is not kept.',

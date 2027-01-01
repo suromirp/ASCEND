@@ -1,7 +1,7 @@
 // Shows the input panel under the workout screen; the actions come from `useForgeDock.ts`.
 
 import { useMemo } from 'react';
-import { dockFieldKey, learnedWeightHints } from '../../../engine/forge/session/forgeInput';
+import { dockFieldKey, learnedWeightHints, nextField } from '../../../engine/forge/session/forgeInput';
 import { exerciseOf, type WorkoutExercise } from '../../../engine/forge/session/forgeWorkout/workoutRow';
 import { plateSteps, usesPlates } from '../../../engine/forge/session/forgeWorkout/plateLoad';
 import type { ResolvedStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
@@ -39,8 +39,8 @@ export function ForgeDock({ api, workout, strength, readOnly, overLock }: { api:
       onChange={(v) => api.changeValue(dock.field === 'weightKg' && isAssisted(dockEx) && v !== undefined ? -v : v)}
       onStep={api.stepDock}
       onSelected={api.setSelected}
-      onNext={overLock && dock.field !== 'weightKg' ? (close) => close() : api.goNext}
-      last={overLock && dock.field !== 'weightKg'}
+      onNext={api.goNext}
+      last={!nextField(dock)}
       overLock={overLock}
       onClose={() => api.closeDockIfCurrent(dockEpoch)}
       onClosing={api.onDockClosing}

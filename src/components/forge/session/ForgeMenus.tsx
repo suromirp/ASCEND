@@ -3,7 +3,7 @@
 
 import { forgeLabels, type ForgeWords } from '../../../engine/forge/session/forgeWords';
 import { canRemoveRow, reasonWithOwnCount } from '../../../engine/forge/session/forgeRows';
-import { canSwap, isAddedSlot } from '../../../engine/forge/session/addedExercises';
+import { isAddedSlot, swapBlock } from '../../../engine/forge/session/addedExercises';
 import { canRemoveExtra } from '../../../engine/forge/session/sessionExtras';
 import { useState } from 'react';
 import { resolveExerciseArt, showsExerciseArt } from '../../../engine/settings/exerciseArtSettings';
@@ -26,6 +26,7 @@ import { formatNumberNL } from '../../../utils/number';
 import { gymWeightsText } from '../../../text/gymWeights';
 import { leftOutText } from '../../../text/leftOut';
 import { supersetText } from '../../../text/superset';
+import { swapText } from '../../../text/swap';
 import { Icon } from '../../core/icons';
 import { ExerciseGuideInline } from '../exercises/ExerciseGuide';
 import { PrimaryButton, SecondaryButton, Toggle } from '../../core/ui';
@@ -88,7 +89,7 @@ export function RowMenuSheet({ words, ex, rowId, onTake, onCopy, onRemove, onCle
   );
 }
 
-export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, templateId, settings, strength, onSwapBack, onPickSwap, onSuperset, onStopSuperset, onNote, onArt, onFill, onAddOn, onGear, onMachineSetup, onRemoveAdded, onRemoveExtra, leftOutOn, onRemoveLeftOut, onUndoStep, insteadOf, onUndoBlockSwap, onAddSet, onTickAll, onRemoveLast, onRestSeconds, onStartRest, onClose }: {
+export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, templateId, settings, strength, onSwapBack, onPickSwap, onAddInstead, onSuperset, onStopSuperset, onNote, onArt, onFill, onAddOn, onGear, onMachineSetup, onRemoveAdded, onRemoveExtra, leftOutOn, onRemoveLeftOut, onUndoStep, insteadOf, onUndoBlockSwap, onAddSet, onTickAll, onRemoveLast, onRestSeconds, onStartRest, onClose }: {
   ex: WorkoutExercise;
   // The whole training, because what is ticked elsewhere decides whether a muted warm-up set may be left.
   workout: readonly WorkoutExercise[];
@@ -100,6 +101,8 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
   strength: Strength;
   onSwapBack: () => void;
   onPickSwap: () => void;
+  // "Oefening erbij", the way on when swapping is not possible; absent when nothing can be added.
+  onAddInstead?: () => void;
   onSuperset: () => void;
   onStopSuperset: () => void;
   onNote: () => void;
@@ -143,6 +146,7 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
         const allDone = allTicked(workout, ex);
         const partner = readOnly ? undefined : partnerOf(workout, ex);
         const added = !readOnly && !preview && isAddedSlot(settings.strengthModel, templateId, ex.slot);
+        const blocked = readOnly ? undefined : swapBlock(effSlots, ex);
         return (
           <div className="flex flex-col">
             {(why || ex.notice) && (
@@ -154,10 +158,13 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
               </SheetGroup>
             )}
             <SheetGroup title="Oefening">
-              {!readOnly && canSwap(effSlots, ex) && (ex.swappedFrom ? (
+              {blocked && (
+                <MenuRow icon="ruilen" title={swapText.title} sub={onAddInstead ? swapText[`${blocked}Add`] : swapText[blocked]} {...(onAddInstead ? { onClick: () => { close(); onAddInstead(); } } : {})} />
+              )}
+              {!readOnly && !blocked && (ex.swappedFrom ? (
                 <MenuRow icon="ruilen" title={`Terug naar ${ex.swappedFrom}`} onClick={() => { onSwapBack(); close(); }} />
               ) : (
-                <MenuRow icon="ruilen" title="Ruilen" sub="Zelfde spieren, met wat je sportschool heeft. Alleen voor deze training." onClick={() => { close(); onPickSwap(); }} />
+                <MenuRow icon="ruilen" title={swapText.title} sub={swapText.sub} onClick={() => { close(); onPickSwap(); }} />
               ))}
               {partner && <MenuRow icon="koppel" title={supersetText.stop} sub={supersetText.stopSub(partner.name)} onClick={() => { onStopSuperset(); close(); }} />}
               {!readOnly && supersetChoices(workout, ex).length > 0 && (

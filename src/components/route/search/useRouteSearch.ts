@@ -33,6 +33,7 @@ import type { Place } from '../../../models/place';
 import { makeId } from '../../../utils/id';
 import { todayISO } from '../../../utils/dates';
 import { searchLimitLine, searchSteps } from '../../../engine/route/routeSearchSteps';
+import { phoneCovers } from '../../../integrations/phoneRoutes';
 import { isOffline } from '../../../integrations/routing';
 import { routeSender } from '../../../storage/route/routeSend';
 import { withTimeout } from '../../../utils/withTimeout';
@@ -443,7 +444,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     }
     : undefined;
   const choiceRows = loopChoiceRows(searchedPlans, trainingTarget, advisedPriority, priority);
-  const { showMapRetry, mapRetry } = useMapRetry({ searchKeyNow: key, lat, lon, exactLat, exactLon, terrainLat, terrainLon, mounted, setAttempt, plans, okStyles });
+  const { showMapRetry, mapRetry } = useMapRetry({ searchKeyNow: key, lat, lon, exactLat, exactLon, terrainLat, terrainLon, mounted, setAttempt, plans, okStyles, target });
   const need = template ? placeNeed(template, trainingTarget) : undefined;
   const nearby: NearbyAsk | undefined = need && need.kind !== 'none' && lat !== undefined && lon !== undefined && showHillsNearby(settings.overviews)
     ? { lat, lon, radiusKm: placeReachKm(need), needsClimb: need.kind === 'ascent', relief: settings.adventureRelief !== false, exclude: [...(guide.own ?? []).map((x) => x.name), ...allPlaces.map((x) => x.name)] }
@@ -533,7 +534,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
       setStartPicked('here');
       setAttempt((n) => n + 1);
     },
-    failLine: search !== 'busy' && search.kind !== 'plans' ? searchFailLine(search.kind, running.step, !isOffline()) : '',
+    failLine: search !== 'busy' && search.kind !== 'plans' ? searchFailLine(search.kind, running.step, !isOffline() || (!!yourPlace && phoneCovers([yourPlace]))) : '',
     sender,
     trainingTarget,
     adjust,

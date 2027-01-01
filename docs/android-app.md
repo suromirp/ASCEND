@@ -34,6 +34,11 @@ That is also when GitHub makes a new release: when `android/`, `capacitor.config
 older than the site. After a first install, open the app with internet, wait a minute, close it and open it again
 before you restore a backup.
 
+## Without internet
+
+Instellingen, De app, Zonder internet keeps the routes of the Netherlands (about 107 MB) and the map around a place on the phone
+(`docs/architecture/routes-on-the-phone.md`). It is optional and starts only after a tap.
+
 ## Test build
 
 Every Android build, also on a pull request that changes something native, makes a test APK (Actions, the run of the Android workflow, Artifacts, `ascend-proef-apk`). It is

@@ -18,9 +18,10 @@ import { placeBrief } from '../../data/placeBrief';
 import type { HeartRateSettings } from '../body/heartRateZones';
 import { walkBpm, walkBpmText } from '../body/walkHeartRate';
 import { stringHashKey } from '../../utils/stringHash';
-import { SHORT_TEST_RUN_ID, clockPace, shortTestFits, shortTestRunMinutes, shortTestWay } from '../running/shortTest';
+import { SHORT_TEST_RUN_ID, clockPace, shortTestFits, shortTestRunMinutes, shortTestSteps, shortTestWay } from '../running/shortTest';
 import { SHORT_TEST_RULES } from '../running/shortTestRules';
 import { inDutch } from '../../text/language';
+import { paceInWords } from '../../utils/paceInWords';
 
 export const WATCH_EXTERNAL_PREFIX = 'ascend:';
 /** intervals.icu sends about the coming week to the watch (observed), so the agenda is filled no further. */
@@ -81,9 +82,9 @@ export interface WatchWorkout {
 // A race is never sent, whatever its structure says: you run your own race.
 const NOT_SENT = new Set(['tpl_race']);
 // The test is a distance and not a time. It has no target, because a beep would spoil a test that is run by feel.
-const DISTANCE_STEPS: Record<string, string> = { tpl_test_run: '5km' };
+export const DISTANCE_STEPS: Record<string, string> = { tpl_test_run: '5km' };
 // Sessions whose hard blocks run on pace when there is a test.
-const PACE_SESSIONS = new Set(['tpl_tempo_run', 'tpl_intervals']);
+export const PACE_SESSIONS = new Set(['tpl_tempo_run', 'tpl_intervals']);
 
 const HR_MIN_SECONDS = 120;
 const PACE_MIN_SECONDS = 60;
@@ -148,6 +149,10 @@ function beatsOf(plan: WorkoutPlan, template: SessionTemplate, hr: WatchHrPlan |
   return out.length > 0 ? out : undefined;
 }
 
+// The step that the rest of a run with the short test goes on with.
+const restStep = (plan: WorkoutPlan): PlanStep => plan.timeline.find((s) => s.kind === 'run') ?? plan.timeline[0];
+const planSeconds = (plan: WorkoutPlan): number => plan.timeline.reduce((sum, s) => sum + s.seconds, 0);
+
 const HEADER: Partial<Record<StepKind, string>> = { warmup: 'Warming-up', cooldown: 'Cooling-down' };
 
 interface WorkoutText {
@@ -186,24 +191,24 @@ function intervalsWorkoutText(plan: WorkoutPlan, template: SessionTemplate, pace
   return { text: blocks.join('\n\n'), target };
 }
 
-// The rest of the run has no target, so that the whole workout keeps one kind: pace.
-function shortTestWorkoutText(totalSec: number, paceSecKm: number): WorkoutText {
-  const r = SHORT_TEST_RULES;
-  const band = { fast: paceSecKm * (1 - r.paceTolerance), slow: paceSecKm * (1 + r.paceTolerance) };
-  const rest = totalSec - r.warmupSec - r.testSec - r.standSec;
-  const blocks = [
-    `Warming-up\n- Inlopen ${formatStepDuration(r.warmupSec)}`,
-    `- Korte test ${formatStepDuration(r.testSec)} ${paceTarget(band)}`,
-    `- Stilstaan ${formatStepDuration(r.standSec)}`,
-    `- Hardlopen ${formatStepDuration(rest)}`,
-  ];
-  return { text: blocks.join('\n\n'), target: 'PACE' };
+// intervals.icu passes on one kind of target per workout, so the whole run steers on heart rate and the test piece says its
+// pace in the cue. The rest of the run is the easy run it was, with the same target.
+function shortTestWorkoutText(plan: WorkoutPlan, paceSecKm: number, hr: WatchHrPlan | undefined): WorkoutText {
+  const run = restStep(plan);
+  const lines = shortTestSteps(planSeconds(plan)).map(({ part, seconds }) => {
+    const time = formatStepDuration(seconds);
+    if (part === 'warmup') return `Warming-up\n- Inlopen ${time}`;
+    if (part === 'test') return `- Korte test ${paceInWords(paceSecKm)} ${time}`;
+    if (part === 'stand') return `- Stilstaan ${time}`;
+    return ['-', cue(run.label), time, hrTarget({ ...run, seconds }, hr)].filter(Boolean).join(' ');
+  });
+  return { text: lines.join('\n\n'), target: 'HR' };
 }
 
 // One rule for the workout that is sent and for the steps to build by hand, with the same conditions as the Briefing
 // (engine/running/shortTest.ts#shortTestBriefing). The chosen way is read from the stored choice also with
 // `placeWorkout` off, and the test must fit in the shorter of the planned minutes and the workout.
-function carriedShortTest(
+export function carriedShortTest(
   session: Pick<PlannedSession, 'id' | 'plannedMinutes'>,
   template: SessionTemplate,
   raw: WorkoutPlan,
@@ -217,8 +222,9 @@ function carriedShortTest(
 }
 
 /**
- * The same steps as shortTestWorkoutText, in the words of the other workouts to build by hand. Undefined when this run
- * does not carry the test; then watchManualFor holds.
+ * The same steps as shortTestWorkoutText, in the words of the other workouts to build by hand. By hand the test piece
+ * does get its pace as a target, because Garmin Connect takes another kind per step. Undefined when this run does not
+ * carry the test; then watchManualFor holds.
  */
 export function shortTestManualFor(
   session: Pick<PlannedSession, 'id' | 'plannedMinutes'> | undefined,
@@ -232,17 +238,16 @@ export function shortTestManualFor(
   const test = carriedShortTest(session, template, plan, stored, placeWorkout, shortTest);
   if (!test) return undefined;
   const r = SHORT_TEST_RULES;
-  const totalSec = plan.timeline.reduce((sum, step) => sum + step.seconds, 0);
-  const rest = totalSec - r.warmupSec - r.testSec - r.standSec;
+  const [warmup, piece, stand, rest] = shortTestSteps(planSeconds(plan)).map((s) => formatClock(s.seconds));
   const fast = clockPace(test.paceSecKm * (1 - r.paceTolerance));
   const slow = clockPace(test.paceSecKm * (1 + r.paceTolerance));
   return {
     sport: plan.garmin.sport,
     lines: [
-      `Warming-up · ${formatClock(r.warmupSec)} · geen doel`,
-      `Hardlopen · ${formatClock(r.testSec)} · doel: tempo ${fast} tot ${slow} per km`,
-      `Herstel · ${formatClock(r.standSec)} · stilstaan`,
-      `Hardlopen · ${formatClock(rest)} · geen doel`,
+      `Warming-up · ${warmup} · geen doel`,
+      `Hardlopen · ${piece} · doel: tempo ${fast} tot ${slow} per km`,
+      `Herstel · ${stand} · stilstaan`,
+      `Hardlopen · ${rest} · doel: hartslag zone ${restStep(plan).intensity}`,
     ],
     note: `Met de korte test aan het begin: 4 minuten op ${clockPace(test.paceSecKm)} per km, daarna 1 minuut rechtop stilstaan.`,
     tag: 'met de korte test',
@@ -279,7 +284,7 @@ function renamedPlan(plan: WorkoutPlan, templateId: string, place: string): Work
 }
 
 // The flat version stays a run with the same steps; only "bergop" is not true there. `placeWorkout` off keeps the plan.
-function flatRunPlan(plan: WorkoutPlan, templateId: string, stored: unknown, placeWorkout?: boolean): WorkoutPlan {
+export function flatRunPlan(plan: WorkoutPlan, templateId: string, stored: unknown, placeWorkout?: boolean): WorkoutPlan {
   const flat = flatChoice(templateId, stored);
   return placeWorkout !== false && flat ? renamedPlan(plan, templateId, flat) : plan;
 }
@@ -362,11 +367,11 @@ function watchWorkoutInDutch(
   const walking = type === 'Walk' || type === 'Hike';
   const bpm = walking ? walkBpm(plan, options.walkHr) : undefined;
   const bpmLine = bpm ? walkBpmText(bpm) : undefined;
-  const planSec = plan.timeline.reduce((sum, s) => sum + s.seconds, 0);
+  const planSec = planSeconds(plan);
   // The same conditions as the Briefing, so that the watch never gets a test that the Briefing does not show.
   const shortTest = carriedShortTest(session, template, raw, options.places?.[session.id], options.placeWorkout, options.shortTest);
   const built = shortTest
-    ? shortTestWorkoutText(planSec, shortTest.paceSecKm)
+    ? shortTestWorkoutText(plan, shortTest.paceSecKm, options.hr)
     : intervalsWorkoutText(plan, template, place ? undefined : paces, type === 'Run' ? options.hr : walking && options.walkHr ? 'none' : undefined);
   const target = built.target;
   const prefix = WATCH_NAME_PREFIXES[options.namePrefix ?? DEFAULT_WATCH_NAME_PREFIX];
@@ -376,7 +381,7 @@ function watchWorkoutInDutch(
   const text = marked ? `Gepland door ASCEND voor ${formatWeekdayDayMonthNL(session.scheduledDate)}\n\n${steps}` : steps;
   const movingTimeSec = planSec;
   const base0 = { plannedId: session.id, externalId: externalIdFor(session.id), date: session.scheduledDate, name: `${prefix}${template.name}`, type, description: text, movingTimeSec, target };
-  const beats = type === 'Run' && target === 'HR' ? beatsOf(plan, template, options.hr) : undefined;
+  const beats = type === 'Run' && target === 'HR' ? beatsOf(shortTest ? { ...plan, timeline: [restStep(plan)] } : plan, template, options.hr) : undefined;
   return {
     ...base0,
     fingerprint: fingerprintOf(JSON.stringify([base0.date, base0.name, base0.type, base0.description, base0.movingTimeSec, base0.target])),

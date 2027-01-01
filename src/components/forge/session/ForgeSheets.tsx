@@ -161,6 +161,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           strength={strength}
           onSwapBack={() => p.swap(menuEx.slot, null)}
           onPickSwap={() => sh.setSwapFor(menuEx.slot)}
+          onAddInstead={p.onAddExtra ? () => p.later(() => p.onAddExtra?.(), 230) : undefined}
           onSuperset={() => sh.setSupersetFor(menuEx.slot)}
           onStopSuperset={() => p.stopTurns(menuEx.slot)}
           onNote={() => sh.setNoteFor(menuEx.slot)}

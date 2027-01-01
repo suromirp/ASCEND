@@ -126,6 +126,25 @@ describe('other roads', () => {
     expect(list).toHaveLength(7);
     expect(list.at(-1)).toMatchObject({ week: '2026-10-19', now: true, done: 1 });
   });
+  it('leaves what comes after the block out of the last bar, and gives that part week no number', () => {
+    // Four weeks from a Tuesday: the block ends before the Tuesday of the fifth calendar week.
+    const start = addDays(mondayOfWeek(TODAY), -13);
+    const end = addDays(start, 28);
+    const block = { id: 's', source: 'ascend', startDate: start, plannedBlockWeeks: 4, sessionsPerWeek: 2, splitType: 'upper_lower', sessionTemplateIds: ['tpl_upper_a'], status: 'active' } as unknown as StrengthProgramStrategy;
+    const lifts = [plan('a', 'tpl_upper_a', addDays(end, -1)), plan('b', 'tpl_upper_a', end), plan('c', 'tpl_upper_a', addDays(end, 3))];
+    const bars = road(log('tpl_upper_a', TODAY), { strategies: [block], plannedSessions: lifts })?.bars;
+    const one = road(log('tpl_upper_a', TODAY), { strategies: [block], plannedSessions: lifts.slice(0, 1) })?.bars;
+    expect(bars?.list).toHaveLength(5);
+    expect(bars?.list.at(-1)?.planned).toBe(one?.list.at(-1)?.planned);
+    expect(bars?.axis.map((a) => a.text)).toEqual(['week 1', 'week 3']);
+  });
+  it('counts the sets a training gets on top, like the card that names them', () => {
+    const block = { id: 's', source: 'ascend', startDate: mondayOfWeek(TODAY), plannedBlockWeeks: 4, sessionsPerWeek: 2, splitType: 'upper_lower', sessionTemplateIds: ['tpl_upper_a'], status: 'active' } as unknown as StrengthProgramStrategy;
+    const forgeAdd = { kind: 'topup' as const, proposalId: 'p', at: '2026-10-20T10:00:00.000Z', from: ['missed'], add: [{ exerciseId: 'back-squat', sets: 4 }] };
+    const lifts = [plan('a', 'tpl_upper_a', addDays(TODAY, 7)), plan('b', 'tpl_upper_a', addDays(TODAY, 14), { forgeAdd })];
+    const list = road(log('tpl_upper_a', TODAY), { strategies: [block], plannedSessions: [plan('missed', 'tpl_lower_a', TODAY, { status: 'skipped' }), ...lifts] })!.bars!.list;
+    expect(list[2].planned).toBeGreaterThan(list[1].planned);
+  });
   it('without a goal only the week, as dots', () => {
     const l = run(TODAY, 5, { plannedSessionId: 'p1' });
     const r = road(l, { plannedSessions: [plan('p1', 'tpl_easy_run', TODAY), plan('p2', 'tpl_long_run', '2026-10-24')] });

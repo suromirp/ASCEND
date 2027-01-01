@@ -14,4 +14,20 @@ describe('the bottom edge', () => {
       .map(([path]) => path);
     expect(files).toEqual([]);
   });
+
+  // A screen of its own has no sheet rule to lean on: without a bar its last line falls behind the buttons of the phone.
+  it('every full screen keeps the bottom edge free', () => {
+    // Where another part of the same screen does it, or the room below is always larger than the edge.
+    const elsewhere = [
+      'route/start/RouteStartScreen.tsx', // StartTray
+      '/stage/Stage.tsx', // StageBar
+      'forge/session/lock/ForgeLockScreen.tsx', // LockTraining
+      'running/runDetail/RunDetailScreen.tsx', // 64 px below the last block
+    ];
+    const files = Object.entries(SOURCES)
+      .filter(([path, src]) => path.endsWith('.tsx') && !src.includes('--edge-bottom') && !elsewhere.some((e) => path.endsWith(e)))
+      .filter(([, src]) => src.split('\n').some((l) => /fixed inset-0/.test(l) && !/items-end|aria-label="Menu sluiten"|data-closing/.test(l)))
+      .map(([path]) => path);
+    expect(files).toEqual([]);
+  });
 });

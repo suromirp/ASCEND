@@ -57,6 +57,9 @@ import { ClimbChoice, LoopChoiceTiles } from './ClimbChoice';
 import { useClimbTiles } from './useClimbTiles';
 import { RouteDetails } from './RouteDetails';
 import { WishChips } from './WishChips';
+import { hasOfflineKeeping } from '../../../integrations/deviceShell';
+import { nameAround } from '../../../state/offline';
+import { OfflineSheet } from '../../offline/OfflineSheet';
 import { SourcesSheet } from './SourcesSheet';
 import { Ground, PreStartCard } from './PreStart';
 import { TurnsAhead } from '../guide/TurnsAhead';
@@ -70,7 +73,7 @@ type Done = { send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | un
 
 // What the main button does with this route, and the outcome of the last tap. In the Android app you run the route
 // with cues and the watch is the button beside it; elsewhere sharing the route is the main button.
-function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string, templateId: string, onTake?: () => void) {
+function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string, templateId: string, onTake?: () => void, sessionId?: string) {
   const brand = useWatchBrand();
   const [done, setDone] = useState<Done>();
   const mounted = useRef(true);
@@ -105,7 +108,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
     if (mounted.current && sigNow.current === asked) setDone(result);
   };
   const line = routeOutcomeLine(!!model.sender, done === 'busy' ? undefined : done, brand);
-  return { canRun, ahead: canRun ? proposal.points : undefined, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => { if (proposal) { onTake?.(); openGuidedRun(proposal.points, templateId); } } };
+  return { canRun, ahead: canRun ? proposal.points : undefined, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => { if (proposal) { onTake?.(); openGuidedRun(proposal.points, templateId, sessionId); } } };
 }
 
 // `ways`: the other ways to do this training, as a switch above the row of places; `programme` is what the screen
@@ -114,7 +117,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
 // route on the screen, or it went out. `onWithout`: your own way, without a route.
 export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; how?: ReactNode }
 
-export function RouteStartScreen({ template, model, date, onClose, onDecline, onWithout, onTake, advisedSpot, ways, keep, share, kept: keptNow }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; onWithout?: () => void; onTake?: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi }) {
+export function RouteStartScreen({ sessionId, template, model, date, onClose, onDecline, onWithout, onTake, advisedSpot, ways, keep, share, kept: keptNow }: { /** The planned training, for its steps while you run. */ sessionId?: string; template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; onWithout?: () => void; onTake?: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi }) {
   const screenRef = useRef<HTMLDivElement>(null);
   const grow = useMapGrow(share, screenRef);
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
@@ -127,6 +130,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
   const detailsOpen = details && size === 'open';
   const openDetails = () => { setSize('open'); setDetails(!detailsOpen); };
   const [sources, setSources] = useState(false);
+  const [offline, setOffline] = useState<{ name: string; lat: number; lon: number }>();
   const { stage, picked, pickedOutcome, other } = model;
   const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
   // While a kept route is being removed it stays on the screen, so nothing changes under your finger as it closes.
@@ -157,7 +161,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
   const avoidCount = model.adjust?.avoid.length ?? 0;
   // The stretch of the old loop you tapped, as long as that holds.
   const avoidedStretch = avoidCount > 0 ? avoidedLines[avoidCount - 1] : undefined;
-  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date, template.id, onTake);
+  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date, template.id, onTake, sessionId);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
   const waysNow = switchWays(ways);
@@ -200,6 +204,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
   const town = model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined;
   const around = locating || asks ? waitMapCenter({ ...(asks && model.askCenter ? { ask: model.askCenter } : {}), ...(model.homePoint ? { home: model.homePoint } : {}), ...(town ? { town } : {}) }) : undefined;
   const noStart = locating || asks;
+  const at = places.cards.find((c) => c.chosen && !c.origin);
+  // The town, so a kept map still says something when you see it in a list.
+  const openOffline = (point: RoutePoint) => void (at ? Promise.resolve(at.name) : nameAround(point)).then((name) => setOffline({ name, lat: point.lat, lon: point.lon }));
   const onMap = asks || (!!start && (showKept || failed || stage === 'plans' || stage === 'searching'));
   const searching = stage === 'searching';
   const beside = searching && besideSearch(shown?.points[0], model.mapStartPoint);
@@ -371,7 +378,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
         <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{why ?? text.noRoute}</p>
         {size !== 'strip' && model.mapRetry && (
           <div className="flex items-center justify-between gap-2">
-            <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{model.mapRetry.line}</p>
+            <p role="status" className="min-w-0 text-sm leading-snug" style={model.mapRetry.calm ? dim : amber}>{model.mapRetry.line}</p>
             <TextButton tone="dim" disabled={model.mapRetry.busy} onClick={model.mapRetry.run}>{text.again}</TextButton>
           </div>
         )}
@@ -478,12 +485,14 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, on
                 {...(showKept || places.listed ? {} : { keepName: model.keepName, onKeep: model.keepPlace })}
                 {...(tapActions ? { tapActions } : {})}
                 onInfo={() => setSources(true)}
+                {...(start && hasOfflineKeeping() ? { onOffline: () => openOffline(start) } : {})}
               />}
             </div>
             <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{size !== 'strip' && tray ? <>{tray}<MoreBelow /></> : tray}</StartTray></div>
           </div>
         )}
       </div>
+      {offline && <OfflineSheet place={offline} onClose={() => setOffline(undefined)} />}
       {searchPlace && <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setSearchPlace(false)} />}
       {/* While it closes nothing acts: not the screen (inert) and not the page below, or a double tap would hit the
           main button or "Terug" of the Briefing. A tap meant for that page in this short moment is lost, which is the

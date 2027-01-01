@@ -21,7 +21,7 @@ import { ownTurnBeside, twiceWords } from './twiceInWeek';
  * HARD-DAYS only occurs with a sport in the week: a fixed appointment set to Zwaar or a logged hard sport day. When
  * the length after a sport is changed only through a proposal, it stays until you give Akkoord.
  */
-export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'TEST-FRESH', 'TEST-REST', 'TWICE'];
+export const CONCERN_RULES: readonly CheckRule[] = ['LEAVE-OFF', 'ILL', 'NO-GYM', 'REST-DAY', 'LEG-SPACING', 'TWO-HARD-RUNS', 'HARD-DAYS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'LONG-APART', 'TEST-FRESH', 'TEST-REST', 'TWICE'];
 
 interface ConcernText {
   // The same key as the finding, so it changes when something in the week changes.
@@ -313,6 +313,11 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
           notes: { [last.id]: 'tweede lange training' },
         };
       }
+      case 'LONG-APART': {
+        const { first, last } = f.longs ?? { first: dateOf(a), last: dateOf(b) };
+        const { fact, note, ...words } = weekText.longApart;
+        return { ...base, ...words, fact: fact(nameOf(a), dayName(first), nameOf(b), dayName(last), daysBetween(first, last)), notes: { [f.subjectId]: note } };
+      }
       case 'TWICE': {
         const row = byId.get(a);
         const beside = row && ownTurnBeside(row, { sessions: input.sessions, logs: input.logs, templateById: new Map(input.templates.map((t) => [t.id, t])), today: input.today, leave: input.leave, illness: input.illness });
@@ -331,7 +336,7 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
           headline: `Je testloop staat ${rest.hours} uur na een zware dag.`,
           fact: `${heavyName} op ${dayName(rest.date)} en je testloop op ${dayName(dateOf(test))}. Liefst ${rest.limitHours} uur ertussen.`,
           title: 'Meer rust voor je testloop',
-          why: `Een test laat zien wat je kunt met frisse benen. Liefst zit er ${rest.limitHours} uur tussen een zware loop- of beendag en een test. Bij Rust voor een test kies je ook ${rest.limitHours === 72 ? '48' : '72'} uur. ${f.subjectId === test ? 'De zware dag is gedaan, dus alleen je testloop kan schuiven, niet zonder jouw Akkoord.' : 'Jij of een voorstel zette dit zo neer, dus er verschuift niets zonder jouw Akkoord.'}`,
+          why: `Een test laat zien wat je kunt met frisse benen. Liefst zit er ${rest.limitHours} uur tussen een zware loop- of beendag en een test. Bij Rust voor een test kies je ook ${rest.limitHours === 72 ? '48' : '72'} uur. ${f.subjectId === test ? 'De zware dag is gedaan en blijft staan. Er verschuift niets zonder jouw Akkoord.' : 'Jij of een voorstel zette dit zo neer, dus er verschuift niets zonder jouw Akkoord.'}`,
           notes: { ...(heavy ? { [heavy]: `${rest.hours} uur voor je testloop` } : {}), [test]: `${rest.hours} uur na ${heavyName}` },
         };
       }

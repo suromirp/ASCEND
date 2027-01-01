@@ -1,6 +1,7 @@
 // Only loads in the settings or when you tap the i (data/settingsHelpKeys.ts), so it is no part of the start of the
 // app.
 
+import { offlineText } from '../../../../text/offline';
 import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
 import { forgeLockText } from '../../../../text/forgeLock';
@@ -231,6 +232,15 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
       { head: 'Je plaats', text: 'het weer volgt de plaats die je bij Plaats koos.' },
     ],
   },
+  'zonder-internet': {
+    title: offlineText.title,
+    lead: offlineText.helpLead,
+    points: [
+      { head: offlineText.help.mapHead, text: offlineText.help.mapText },
+      { head: offlineText.help.routesHead, text: offlineText.help.routesText },
+      { head: offlineText.help.roomHead, text: offlineText.help.roomText },
+    ],
+  },
   'beste-moment': {
     title: 'Beste moment tonen',
     lead: 'Is het weer eerder of later op de dag beter dan op je gewone uur, dan staat er onder het weer één regel, zoals "Beste moment: 16:00 tot 17:30, droog".',
@@ -305,6 +315,11 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
       { head: 'Uit', text: 'de routeplanner kiest de kortste goede weg, ook langs een drukke weg.' },
       { head: 'Altijd', text: 'loopt er 300 m of meer langs een grote weg, dan zegt een regel bij de route dat.' },
     ],
+  },
+  'route-opnieuw': {
+    title: settingsText.newWay.title,
+    lead: settingsText.newWay.lead,
+    points: settingsText.newWay.points,
   },
   'route-wind': {
     title: 'Wind bepaalt de richting',

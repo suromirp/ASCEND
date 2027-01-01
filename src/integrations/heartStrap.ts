@@ -1,5 +1,5 @@
 // A chest strap on Android: HeartStrap.java reads the heart rate over Bluetooth and connects again by itself after a drop.
-// The heart rate stays in memory. Which strap is yours is kept on the phone itself and is in no backup. An installed
+// The heart rate stays in memory, except in the test mode of a guided run (HeartLog.java). Which strap is yours is kept on the phone itself and is in no backup. An installed
 // app from before this part does not have it.
 
 import { Capacitor, registerPlugin } from '@capacitor/core';

@@ -17,6 +17,9 @@ export const SHORT_TEST_RULES = {
   // The fastest 4 minutes is a test within 8% of the test pace, comparable within 2%.
   foundTolerance: 0.08,
   paceTolerance: 0.02,
+  // A pause splits the test with this much running on both sides, within 15% of the test pace: short pieces swing.
+  splitSideSec: 30,
+  splitTolerance: 0.15,
   // Heart rate of the test: mean of the last 60 seconds.
   lastSec: 60,
   // A longer heart rate gap in that minute voids the test.

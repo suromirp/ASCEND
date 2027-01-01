@@ -36,7 +36,7 @@ export function hardRunApart(date: string, session: Pick<PlannedSession, 'id'>, 
 // give no new concern about this training, across the week border too, so no proposal is rejected by
 // Week afterwards (2026-11-15-week-counting-without-gym.md). The rest day the proposal removes does
 // not count.
-const CATCH_UP_CHECK_RULES: readonly CheckRule[] = ['LEG-SPACING', 'TWO-HARD-RUNS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'TEST-FRESH', 'TEST-REST'];
+const CATCH_UP_CHECK_RULES: readonly CheckRule[] = ['LEG-SPACING', 'TWO-HARD-RUNS', 'TEST-DAY', 'AFTER-TEST', 'ONE-LONG', 'LONG-APART', 'TEST-FRESH', 'TEST-REST'];
 
 export interface WeekAcceptInputs extends HardApartInputs {
   templates: readonly SessionTemplate[];

@@ -175,26 +175,12 @@ export interface FieldRef {
   field: FieldName;
 }
 
-// From kg to the reps of the same set, then to the next set that is not ticked, also in a next exercise. A hold goes
-// from seconds to seconds, and a timed set has no fields.
+// From kg to the reps of the same set. Reps and seconds are the last field: then the pad closes and the tick box is
+// free.
 export const firstField = (ex: Pick<WorkoutExercise, 'hold'>): FieldName => (ex.hold ? 'seconds' : 'weightKg');
 
-export function nextField(workout: WorkoutExercise[], at: FieldRef): FieldRef | undefined {
-  if (at.field === 'weightKg') {
-    const row = workout.find((e) => e.slot === at.slot)?.rows.find((r) => r.id === at.rowId);
-    if (row && !row.done) return { ...at, field: 'reps' };
-  }
-  const exIndex = workout.findIndex((e) => e.slot === at.slot);
-  if (exIndex < 0) return undefined;
-  const rowIndex = workout[exIndex].rows.findIndex((r) => r.id === at.rowId);
-  for (let i = exIndex; i < workout.length; i++) {
-    const ex = workout[i];
-    if (ex.timed) continue;
-    const from = i === exIndex ? rowIndex + 1 : 0;
-    const row = ex.rows.slice(from).find((r) => !r.done);
-    if (row) return { slot: ex.slot, rowId: row.id, field: firstField(ex) };
-  }
-  return undefined;
+export function nextField(at: FieldRef): FieldRef | undefined {
+  return at.field === 'weightKg' ? { ...at, field: 'reps' } : undefined;
 }
 
 export interface RowRef {

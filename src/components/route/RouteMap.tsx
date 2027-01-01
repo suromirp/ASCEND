@@ -4,6 +4,7 @@
 // quiet (onOpen) and a tap opens the large one.
 
 import { routeWayText } from '../../text/routeWay';
+import { offlineText } from '../../text/offline';
 import { routeStartText } from '../../text/routeStart';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
@@ -12,6 +13,7 @@ import { groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered,
 import { CONTROLS_ROOM_PX, routeLabels, shownRoutes } from '../../engine/route/routeAlternatives';
 import { ROUTE_MAP_HEIGHT, mapFallbackLine } from '../../engine/route/routeSheet';
 import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
+import { keptMapAt } from '../../integrations/keptMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 import { OSM_COPYRIGHT } from '../../integrations/overpass';
 import { MAPTERHORN_ATTRIBUTION } from '../../integrations/elevationTiles';
@@ -32,7 +34,7 @@ type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: string }
 
 // A round button on the map, an exception to the shared primitives: 44 by 44 with the word as
 // label.
-function MapButton({ icon, label, onClick, disabled }: { icon: 'locatie' | 'inbeeld' | 'groter' | 'info'; label: string; onClick: () => void; disabled?: boolean }) {
+function MapButton({ icon, label, onClick, disabled }: { icon: 'locatie' | 'inbeeld' | 'groter' | 'info' | 'ophalen'; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -81,7 +83,7 @@ const GRIP_OVER_PX = 20;
 // The height a lone button above the panel takes.
 const LONE_ROW_PX = 54;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, pieceAvoided = false, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false, tapActions, onInfo, edge, openLabel }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, pieceAvoided = false, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false, tapActions, onInfo, onOffline, edge, openLabel }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -144,6 +146,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   tapActions?: (point: RoutePoint) => { label: string; run: () => void }[];
   // An "i" on the map for the sources and licences.
   onInfo?: () => void;
+  // Keeps this place on the phone for without internet.
+  onOffline?: () => void;
   // Pick mode of "Via een punt": a tap sets a pin, "Route erlangs" searches the loop. A tap does
   // no "Start hier" meanwhile.
   viaPick?: { onApply: (point: RoutePoint) => void; onCancel: () => void };
@@ -246,7 +250,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     const create = (host: HTMLElement, on: MapViewEvents, data: MapViewData) => createRouteMapView(host, base, data, on, {
       load: loadMapLibre,
       colors: () => readMapColors((token) => getComputedStyle(document.documentElement).getPropertyValue(token)),
-      online: () => typeof navigator === 'undefined' || navigator.onLine !== false,
+      // A kept map of this place needs no internet.
+      online: () => typeof navigator === 'undefined' || navigator.onLine !== false || keptMapAt(latest.current.dots.start ?? latest.current.routes[0]?.points[0] ?? latest.current.center),
       webgl: hasWebGL2,
       motion: () => latest.current.motion,
       ...(quietAtStart.current ? { padding: quietPadding.current } : {}),
@@ -553,6 +558,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
             {!noPin && <MapButton icon="locatie" label={onMe ? routeStartText.fromHere : routeWayText.map.toMe} disabled={busy !== undefined} onClick={() => { if (!onMe?.()) void goToMe(); }} />}
             <MapButton icon="inbeeld" label={routeWayText.map.all} onClick={() => view.current?.fitAll()} />
             {onBigger && !full && <MapButton icon="groter" label={routeWayText.map.whole} onClick={onBigger} />}
+            {onOffline && <MapButton icon="ophalen" label={offlineText.button} onClick={onOffline} />}
             {onInfo && <MapButton icon="info" label={routeStartText.sources} onClick={onInfo} />}
           </div>
         )}

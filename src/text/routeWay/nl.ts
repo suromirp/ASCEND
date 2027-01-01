@@ -74,6 +74,7 @@ export const nl = {
     pickHint: 'De gekozen route is groen, de andere blauwgrijs. Bij die route staat wat er anders is. Tik erop om hem te kiezen.',
     mapMissing: `${noMapSearch} ${chooseFirst}`,
     mapMissingWhy: (reason: string) => `${noMapSearch} ${reason} ${chooseFirst}`,
+    mapOffline: 'Je hebt geen internet, dus deze route is zonder heuvels, bos en water gezocht.',
     mapFetching: 'De kaart ophalen.',
     mapFailed: `De kaart kwam niet binnen. ${again}`,
     mapFailedWhy: (reason: string) => `De kaart kwam niet binnen. ${reason} ${again}`,

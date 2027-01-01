@@ -1,6 +1,6 @@
 // A guided run on Android: RouteCueService.java follows your place, also with the screen off, and plays the cues. The
-// place stays on the phone, in memory, and is gone when the run stops; only the test mode keeps it, in a file on the
-// phone that nobody sees until you share it. The line, the cues, the sounds and the texts go
+// place stays on the phone, in memory, and is gone when the run stops; only the test mode keeps it, with the heart rate
+// of a chest strap, in a file on the phone that nobody sees until you share it. The line, the cues, the sounds and the texts go
 // from here to there, so they change without a new APK. An older app does not have this part.
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -17,7 +17,9 @@ export interface CueAudio {
   pan?: number;
 }
 
-export type CueSounds = Partial<Record<CueSound, CueAudio>>;
+/** Said with the metres when you go on on a new route: a much longer one, one that turns you round too, or turning back. */
+type LongerSound = 'longer' | 'aroundLonger' | 'aroundBack';
+export type CueSounds = Partial<Record<CueSound | LongerSound | `step${number}`, CueAudio>>;
 
 /** What is needed before a run can start. */
 interface RouteCuesCheck {
@@ -27,6 +29,8 @@ interface RouteCuesCheck {
   earbuds: boolean;
   /** Left out by an installed app from before these parts. */
   testMode?: boolean;
+  /** The test mode also keeps the heart rate of a chest strap. */
+  heartLog?: boolean;
   spokenMetres?: boolean;
   changeSound?: boolean;
   /** Knows the cues for a roundabout. */
@@ -35,6 +39,12 @@ interface RouteCuesCheck {
   saver?: boolean;
   /** Can go on on another line during a run. */
   otherWay?: boolean;
+  /** It can go on on a new route from where you are, and knows when you are on it. */
+  newRoute?: boolean;
+  /** It keeps the clock of the steps of your training, and says each one. */
+  steps?: boolean;
+  /** Words that are no turn do not change when a turn sounds. */
+  saysLonger?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -53,6 +63,8 @@ interface GuidedRun {
   vibrate: boolean;
   leadSec: number;
   language: string;
+  /** Seconds per step of the training, 0 for one that ends with a tap. Their sounds are `step0` and on, the last one for the end. */
+  steps?: number[];
   /** The test mode keeps the run, with this on top of it. */
   log?: Record<string, unknown>;
   texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; /** With "{km}". */ distanceKm: string; left: string; /** With "{time}". */ back: string; saver: string; labels: Record<CueSound, string> };
@@ -84,12 +96,17 @@ export interface GuidedState {
   /** The phone is locked and shows the run above its lock screen. */
   locked?: boolean;
   /** The last cue that sounded, and how long ago. */
-  heardKey?: CueSound;
+  heardKey?: CueSound | LongerSound;
   heardSec?: number;
   /** The phone saves power. */
   saver?: boolean;
   /** You chose silence for this run. */
   silent?: boolean;
+  /** The step you are in, counted from 0; as many as there are when the training is over. Left out without steps. */
+  step?: number;
+  /** Left out for a step that ends with a tap. */
+  stepLeftSec?: number;
+  stepSec?: number;
   /** Only in the test mode: whether the run is being kept. */
   log?: 'on' | 'failed';
 }
@@ -98,7 +115,8 @@ interface RouteCuesPlugin {
   check(): Promise<RouteCuesCheck>;
   start(options: Omit<GuidedRun, 'points'> & { line: [number, number][] }): Promise<void>;
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
-  goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number }): Promise<void>;
+  goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number; jumps?: number[]; say?: CueSound | LongerSound; sayM?: number }): Promise<void>;
+  nextStep(options: { from: number }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
   overLock(options: { on: boolean }): Promise<void>;
@@ -117,8 +135,10 @@ export interface RouteCues {
   start(run: GuidedRun): Promise<boolean>;
   /** Another sound while you run. Empty sounds without vibration are silence. */
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
-  /** The run goes on on this line, the same as the one before up to `sameM`. False when the phone stays on the old one. */
-  goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number }): Promise<boolean>;
+  /** The run goes on on this line, the same as the one before up to `sameM`. False when the phone stays on the old one. `jumps` are the points that end a straight piece nobody runs, `say` is heard at once; an older app reads neither. */
+  goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number; jumps?: number[]; say?: CueSound | LongerSound; sayM?: number }): Promise<boolean>;
+  /** On to the step after `from`, before its time. False when you were already further. */
+  nextStep(from: number): Promise<boolean>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
   /** The run stands above the lock screen; an older app leaves it behind the lock. */
@@ -155,6 +175,7 @@ export function routeCues(): RouteCues | 'missing' | null {
     },
     change: (options) => native.change(options),
     goOn: ({ points, ...rest }) => native.goOn({ ...rest, line: pairs(points) }).then(() => true, () => false),
+    nextStep: (from) => native.nextStep({ from }).then(() => true, () => false),
     stop: () => native.stop(),
     status: () => native.status(),
     overLock: (on) => native.overLock({ on }).catch(() => undefined),

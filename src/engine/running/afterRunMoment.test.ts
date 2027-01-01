@@ -108,10 +108,10 @@ describe('afterRunMoment: the gap to your target time after a new test (moment 2
 
 
 describe('afterRunMoment: the short test', () => {
-  const shortTest = { facts: ['Je liep 5:40 per km; je testtempo is 5:40.'], line: 'Geen teststuk gevonden.', headline: 'Geen teststuk gevonden.', askStrap: false };
+  const shortTest = { facts: ['Je liep 5:40 per km en je testtempo is 5:40.'], line: 'In deze loop is geen test te lezen.', headline: 'In deze loop is geen test te lezen.', askStrap: false };
   const input = (templateId: string) => ({ log: { id: 'a', templateId, type: 'cardio', completedDate: '2026-11-17' } as never, logs: [], judgment: {} as never, advice: [], strengthExternal: false, shortTest });
   it('puts the row on the moment of an easy run', () => {
-    expect(afterRunMoment(input('tpl_easy_run')).shortTest).toEqual({ headline: 'Geen teststuk gevonden.', note: 'Je liep 5:40 per km; je testtempo is 5:40.' });
+    expect(afterRunMoment(input('tpl_easy_run')).shortTest).toEqual({ headline: 'In deze loop is geen test te lezen.', note: 'Je liep 5:40 per km en je testtempo is 5:40.' });
   });
   it('and on no other training', () => {
     expect(afterRunMoment(input('tpl_long_run')).shortTest).toBeUndefined();

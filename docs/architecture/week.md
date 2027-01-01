@@ -39,7 +39,13 @@ off. A past week reports nothing.
 - HARD-DAYS: more hard days than the limit, only in a week with a hard sport of your own.
 - TEST-DAY, AFTER-TEST, TEST-FRESH and TEST-REST: the room around a test. TEST-REST asks 72 hours after a heavy day, or
   48 with the setting; its repair moves the heavy day or the test and never lets anything go.
+  In a full week the test trades days with strength and short runs first, also with three at once, and with the long run
+  only when nothing else fits.
 - ONE-LONG: two long trainings in one week.
+- LONG-APART: two full long trainings of different weeks fewer than four days apart (`weekValidator.ts#LONG_APART_DAYS`),
+  only in Week. A done one counts on its own day, also without a planned row, unless it was done short. The number is a
+  choice; no study tested it.
+- A proposal of Week is judged with the lock Akkoord gives, because TEST-REST and LEG-SPACING read that lock.
 
 The full week (WEEK-FULL) comes on top, first in the list and without a button. Two hard days that the program puts
 together on purpose (`pairingOverride`) count as intended only on their own days of the pattern. Elsewhere, with one of

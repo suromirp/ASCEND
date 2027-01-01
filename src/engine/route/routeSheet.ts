@@ -121,11 +121,12 @@ function tryText(t: TerrainServerFailure): string {
   if (t.status === 504) return routeWayText.sheet.tooBusy;
   return t.status !== undefined ? routeWayText.sheet.refusedStatus(t.status) : routeWayText.sheet.refused;
 }
+const noInternet = (failure: TerrainFailure | undefined): boolean => !!failure?.tries.some((t) => t.kind === 'offline');
 function mapFailureLine(failure: TerrainFailure | undefined): string {
   if (!failure) return '';
   if (failure.gaveUpAfterS !== undefined) return routeWayText.sheet.gaveUp(failure.gaveUpAfterS);
   if (failure.tries.length === 0) return '';
-  if (failure.tries.some((t) => t.kind === 'offline')) return routeWayText.sheet.noNetwork;
+  if (noInternet(failure)) return routeWayText.sheet.noNetwork;
   const text = failure.tries.map((t) => `${t.server === 'main' ? routeWayText.sheet.mainServer : routeWayText.sheet.spareServer} ${tryText(t)}`).join(', ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
@@ -137,8 +138,12 @@ export function mapRetryLine(state: MapRetryState, tries = 1, failure?: TerrainF
   const reason = mapFailureLine(failure);
   if (state === 'busy') return MAP_FETCHING_LINE;
   if (state === 'failed') return tries > 1 ? mapFailedAgainLine(tries, reason) : reason ? routeWayText.sheet.mapFailedWhy(reason) : MAP_FAILED_LINE;
+  // Without internet, trying again before you choose helps nobody: the route of the phone itself is there.
+  if (noInternet(failure)) return routeWayText.sheet.mapOffline;
   return reason ? routeWayText.sheet.mapMissingWhy(reason) : MAP_MISSING_LINE;
 }
+/** Nothing to act on now: no internet, and the training asks for no hills. */
+export const mapMissingCalm = (state: MapRetryState, failure: TerrainFailure | undefined, target: { ascentM?: number } | undefined): boolean => state === 'idle' && noInternet(failure) && !target?.ascentM;
 // Only when the area map is really missing, not merely old.
 export const mapMissing = (plans: { map?: 'none' | 'old' } | undefined): boolean => plans?.map === 'none';
 

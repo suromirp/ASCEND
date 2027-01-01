@@ -157,7 +157,7 @@ describe('an answer to a wish', () => {
     expect(document.querySelector('[data-said]')!.textContent).toContain('Bekijk');
   });
   it('puts safety in amber right under the numbers, above the message', () => {
-    show(model({ other: answering as never, mapRetry: { line: 'De kaart van het gebied ontbreekt.', busy: false, run: vi.fn() } }));
+    show(model({ other: answering as never, mapRetry: { line: 'De kaart van het gebied ontbreekt.', calm: false, busy: false, run: vi.fn() } }));
     const safety = document.querySelector('[data-route-card] [data-safety]')!;
     expect(safety.textContent).toContain('ontbreekt');
     expect(before(safety, document.querySelector('[data-said]')!)).toBe(true);
@@ -263,7 +263,7 @@ describe('safety on the screen itself', () => {
   });
   it('a missing map of the area with its retry, and the licence of the heights', () => {
     const run = vi.fn();
-    show(model({ mapRetry: { line: 'De kaart van het gebied ontbreekt.', busy: false, run }, heightFromTiles: true }));
+    show(model({ mapRetry: { line: 'De kaart van het gebied ontbreekt.', calm: false, busy: false, run }, heightFromTiles: true }));
     expect(said()).toContain('De kaart van het gebied ontbreekt.');
     act(() => button('Opnieuw')!.click());
     expect(run).toHaveBeenCalledOnce();

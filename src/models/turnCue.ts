@@ -25,6 +25,12 @@ export interface Roundabout {
 export interface TurnLine {
   points: RoutePoint[];
   hints: TurnHint[];
+  /** After a new route: the straight pieces from where you left your route to where you were then, in metres along the line. Nobody runs them. */
+  jumps?: Jump[];
+}
+export interface Jump {
+  fromM: number;
+  toM: number;
 }
 
 /** 'busy': the service refuses or does not answer now, so waiting helps. 'none': it has no turns for this loop. */

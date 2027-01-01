@@ -1,5 +1,6 @@
 // The weather location and the weather lines.
 
+import { offlineText } from '../../../../text/offline';
 import { settingsText } from '../../../../text/settings';
 import { B } from '../parts';
 import type { SettingDef } from '../types';
@@ -34,6 +35,18 @@ export const TODAY_WEATHER: SettingDef[] = [
     sheet: { eyebrow: settingsText.groups.app, title: 'Weer, routes en kleding', line: 'Het weer onderweg, je routes en je kleding.' },
     help: true,
     helpKey: 'bundelWeer',
+  },
+  {
+    // What is kept stands on this phone (state/offline.ts) and in no backup, so there is no value here.
+    id: 'zonder-internet',
+    page: 'app',
+    place: { row: true },
+    title: offlineText.title,
+    note: offlineText.settingNote,
+    keywords: ['offline', 'internet', 'bereik', 'kaart', 'route', 'download', 'nederland', 'vliegtuigstand', 'navigatie', 'ruimte'],
+    help: true,
+    helpKey: 'zonderInternet',
+    showWhen: [B.offline],
   },
   {
     id: 'dagweer',
