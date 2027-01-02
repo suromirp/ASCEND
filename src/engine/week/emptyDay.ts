@@ -30,7 +30,7 @@ export function emptyDays({ today, leave, illness, holidays }: EmptyDayFacts): (
 
 /** The word and the line of an empty day in Week. `own` is what the week already knows about your rest. */
 export function emptyDayWords(date: string, kind: EmptyDayKind, own: { rest: boolean; line: string }, week: { today: string; logged: ReadonlySet<string | undefined>; sessions: readonly PlannedSession[]; templateById: ReadonlyMap<string, SessionTemplate>; holidays?: ReadonlyMap<string, string> }): { title: string; line: string } {
-  if (kind === 'ill') return { title: weekText.empty.ill, line: weekText.empty.illLine };
+  if (kind === 'ill') return { title: weekText.empty.ill, line: date < week.today ? weekText.empty.nothing : weekText.empty.illLine };
   if (kind === 'free') return { title: weekText.empty.free, line: week.holidays?.get(date) ?? weekText.empty.nothing };
   if (own.rest) return { title: weekText.empty.rest, line: own.line };
   // A training you missed gives nothing to recover from.

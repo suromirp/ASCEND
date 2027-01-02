@@ -1,25 +1,25 @@
-// "Toch trainen" on an empty day: which trainings of the coming days fit today, and the week after the move.
-// Nothing here moves anything; the person picks one and agrees.
+// "Toch trainen" on an empty day: which trainings of the rest of this week fit today, and the week after the move.
+// Nothing here moves anything; the person picks one and agrees. `resolved: true` can still push another training aside,
+// even a test or a race, so only a move of one training on its own is offered.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { weekText } from '../../text/week';
 import { capitalize } from '../../utils/capitalize';
-import { addDays, mondayOfWeek, weekdayLongNL } from '../../utils/dates';
+import { mondayOfWeek, weekdayLongNL } from '../../utils/dates';
 import type { ScheduleProposal } from '../planning/scheduleProposals';
 import { isTestOrRace } from '../planning/templateRoles';
 import { isTrekWalk } from '../week/leave';
-import { keptAskLine, keptDay, moveRules, type KeptReason, type MoveContext } from '../week/moveSuggestions';
-import { twiceAfterMove } from '../week/twiceInWeek';
+import { keptDay, moveRules, type KeptReason, type MoveContext } from '../week/moveSuggestions';
+import { withRestDayFollow } from '../week/restDayFollows';
 
-const LOOK_AHEAD_DAYS = 7;
 const MAX_OPTIONS = 3;
-// Opening the sheet already answers these: the person sees that the day is empty and wants to train.
+// Opening the sheet already answers these. Any other reason to keep the day free means that the training does not fit.
 const ANSWERED: readonly KeptReason[] = ['off', 'rest'];
 
 export interface TrainAnywayOption {
   session: PlannedSession;
   template: SessionTemplate;
-  // What the day it comes from looks like afterwards, and what to know about today.
+  // What the day it comes from looks like afterwards.
   line: string;
   proposal: ScheduleProposal;
 }
@@ -27,10 +27,14 @@ export interface TrainAnywayOption {
 export interface TrainAnywayFacts {
   today: string;
   sessions: readonly PlannedSession[];
-  logs: SessionLog[];
+  logs: readonly Pick<SessionLog, 'plannedSessionId'>[];
   templateById: ReadonlyMap<string, SessionTemplate>;
   context: MoveContext;
   propose: (sessionId: string, date: string) => ScheduleProposal;
+  // Two heavy leg days in a row on the new spot.
+  legsClose: (sessionId: string, date: string) => boolean;
+  // The rest day that goes along to the freed day.
+  restFollow: (proposal: ScheduleProposal) => ScheduleProposal | undefined;
 }
 
 /** The planned week with a proposal applied, for the picture only. */
@@ -42,37 +46,26 @@ export function afterProposal(sessions: readonly PlannedSession[], proposal: Sch
   });
 }
 
-/** At most three, the best first. A training that lands too close to another heavy one is not offered. */
-export function trainAnywayOptions({ today, sessions, logs, templateById, context, propose }: TrainAnywayFacts): TrainAnywayOption[] {
+/** At most three, the nearest first. */
+export function trainAnywayOptions({ today, sessions, logs, templateById, context, propose, legsClose, restFollow }: TrainAnywayFacts): TrainAnywayOption[] {
   const logged = new Set(logs.map((l) => l.plannedSessionId));
-  const last = addDays(today, LOOK_AHEAD_DAYS);
   const rules = moveRules(context, today);
-  const options = sessions
-    .filter((s) => s.scheduledDate > today && s.scheduledDate <= last && s.status !== 'skipped' && !logged.has(s.id) && !isTrekWalk(s))
+  return sessions
+    // A row that is fixed or that a period placed has its own reason to stand there.
+    .filter((s) => s.scheduledDate > today && mondayOfWeek(s.scheduledDate) === mondayOfWeek(today) && s.status !== 'skipped' && !logged.has(s.id) && !s.fixed && !s.leave && !isTrekWalk(s))
+    .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order)
     .flatMap((session) => {
       const template = templateById.get(session.templateId);
       if (!template || template.type === 'recovery' || isTestOrRace(template)) return [];
       const kept = keptDay(context, template, today, today, rules);
-      if (kept && kept.asks.length === 0) return [];
-      if (twiceAfterMove(session, today, { sessions: [...sessions], logs, templateById: new Map(templateById), today, leave: context.leave, illness: context.illness })) return [];
-      const proposal = propose(session.id, today);
-      if (!proposal.resolved || proposal.changes.length === 0) return [];
-      const asks = kept?.asks.filter((c) => !ANSWERED.includes(c)) ?? [];
-      return [{ session, template, proposal, asks }];
-    });
-  const nextWeek = (s: PlannedSession) => Number(mondayOfWeek(s.scheduledDate) !== mondayOfWeek(today));
-  options.sort((a, b) =>
-    a.asks.length - b.asks.length
-    || a.proposal.changes.length - b.proposal.changes.length
-    || nextWeek(a.session) - nextWeek(b.session)
-    || a.session.scheduledDate.localeCompare(b.session.scheduledDate)
-    || a.session.order - b.session.order);
-  return options.slice(0, MAX_OPTIONS).map(({ session, template, proposal, asks }) => ({
-    session,
-    template,
-    proposal,
-    line: [...(asks.length > 0 ? [keptAskLine(asks)] : []), dayAfter(session, proposal, sessions, templateById)].join(' '),
-  }));
+      if (kept && (kept.asks.length === 0 || kept.asks.some((c) => !ANSWERED.includes(c)))) return [];
+      const move = propose(session.id, today);
+      if (!move.resolved || move.changes.length !== 1 || legsClose(session.id, today)) return [];
+      const follow = restFollow(move);
+      const proposal = follow ? withRestDayFollow(move, follow) : move;
+      return [{ session, template, proposal, line: dayAfter(session, proposal, sessions, templateById) }];
+    })
+    .slice(0, MAX_OPTIONS);
 }
 
 function dayAfter(session: PlannedSession, proposal: ScheduleProposal, sessions: readonly PlannedSession[], templateById: ReadonlyMap<string, SessionTemplate>): string {

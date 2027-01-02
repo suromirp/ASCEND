@@ -192,13 +192,15 @@ reported), `free` (a holiday, a trek, a free day or a public holiday) or `rest` 
 review read it through `state/usePublicHolidays.ts#useEmptyDays`.
 
 "Toch trainen" stands on the card of an empty day on Vandaag and behind the plus of today in Week.
-`engine/today/trainAnyway.ts` offers at most three trainings of the coming seven days that fit today, each with the week
-after the move. It leaves out a test, a walk of a trek, a training that would stand in this week twice and one that lands
-too close to another heavy one. With a fever there is no button. Nothing moves before "Zet op vandaag".
+`engine/today/trainAnyway.ts` offers at most three trainings of the rest of this week that fit today, each with the week
+after the move. It offers only a move of one training on its own, because a resolved proposal can still push a test
+aside. It leaves out a test, a fixed appointment, a row of a period, two heavy leg days in a row and anything heavy while
+you are ill. Your rest day goes along to the freed day, in the same Akkoord. When nothing fits there is no button, and
+the plus logs a training at once. Nothing moves before "Zet op vandaag".
 
 ## The rest day
 
-An empty day on your fixed rest day reads "Rustdag" with "je vaste rustdag". When that day is taken by a training,
+An empty day on your fixed rest day reads "Rust" with "je vaste rustdag". When that day is taken by a training,
 `engine/week/restDayThisWeek.ts` names the first free day of the week the rest day, preferably not before a heavy day.
 Both are display only.
 A planned rest row says nothing about resting on purpose beside a training that is done or still open that day

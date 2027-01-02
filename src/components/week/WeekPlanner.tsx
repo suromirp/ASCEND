@@ -469,7 +469,7 @@ export function WeekPlanner({
         const quietWord = quietWordOn(periodWeek, date, rows.length + loose.length + gone.length);
         // An empty day is rest, a day off or a day you are ill, each with its own picture.
         const kind = emptyKind(date);
-        const empty = emptyDayWords(date, kind, emptyDayText(date, settings.restDay ?? (program ? 1 : undefined), sessions, templateById, { logs, today, leave }), { today, logged: loggedIds, sessions, templateById, holidays: holidayNames });
+        const empty = emptyDayWords(date, kind, emptyDayText(date, settings.restDay ?? (program ? 1 : undefined), sessions, templateById, { logs, today, leave }), { today, logged: loggedIds, sessions: plannedSessions, templateById, holidays: holidayNames });
         return (
           <Fragment key={date}>
           <div
