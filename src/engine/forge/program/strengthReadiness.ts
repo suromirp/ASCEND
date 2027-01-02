@@ -48,9 +48,13 @@ interface ExerciseRead {
   historyDays: number;
 }
 
-function readExercise(target: { exercise: string; kg: number; reps: number }, logs: SessionLog[], date: string, growth: GrowthChoice): ExerciseRead | undefined {
-  const name = norm(target.exercise);
-  const targetId = listId(target.exercise);
+/**
+ * What the meter counts as your strength on this exercise now: the best estimate of the last four weeks, with what you
+ * had left in a set counted in. `first` is the day of your first log of it.
+ */
+export function strengthNow(exerciseName: string, logs: readonly SessionLog[], date: string): { best: number; first: string } | undefined {
+  const name = norm(exerciseName);
+  const targetId = listId(exerciseName);
   const from = addDays(date, -STRENGTH_WINDOW_DAYS);
   let best: number | undefined;
   let first: string | undefined;
@@ -71,10 +75,19 @@ function readExercise(target: { exercise: string; kg: number; reps: number }, lo
       }
     }
   }
-  if (best === undefined || !first) return undefined;
+  return best === undefined || !first ? undefined : { best, first };
+}
+
+/** The strength a target asks for, on the same scale as `strengthNow`. */
+export const strengthNeeded = (target: { kg: number; reps: number }): number => epley(target.kg, target.reps);
+
+function readExercise(target: { exercise: string; kg: number; reps: number }, logs: SessionLog[], date: string, growth: GrowthChoice): ExerciseRead | undefined {
+  const now = strengthNow(target.exercise, logs, date);
+  if (!now) return undefined;
+  const { best, first } = now;
   const historyDays = Math.max(0, daysBetween(first, date));
   const level = strengthLevelFor(historyDays);
-  const need = epley(target.kg, target.reps);
+  const need = strengthNeeded(target);
   const weeks = weeksOfWork({ now: best, need, lowerIsBetter: false, weeklyGain: growthPer(STRENGTH_GROWTH[level], growth) });
   const kgNow = best / (1 + target.reps / EPLEY_DIVISOR);
   const missingKg = Math.round((target.kg - kgNow) * 2) / 2;

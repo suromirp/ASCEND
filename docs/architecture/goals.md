@@ -131,8 +131,10 @@ weight is used (setting "Eten onderweg").
 `components/goals/stronger/StrongerGoalScreen.tsx` opens on a ready proposal in the frame of a race and a trek (`live/`), new or
 changed. "Je volgende stap" comes from `engine/forge/program/strengthNextStep.ts#nextSteps`: at most three of your own big
 exercises with a weight, one per movement first, each with the heaviest work set of the last four weeks, the best weight per
-week as a small line and the next weight your gym can make (`forgeInput.ts#weightStepFor`, the step of plus and minus in
-Forge). A tap takes a step or leaves it out; "Zelf een gewicht kiezen" sets another weight for an exercise you trained in
+week as a small line and the next weight your gym can make (`strengthNextStep.ts#kgBeside`: where plus goes in Forge, from
+stand to stand on a machine that has them). The step is the first such weight the meter does not count as reached already
+(`strengthReadiness.ts#strengthNow`), because a set with reps left shows more strength than the weight on the bar. A goal
+holds eight targets at most and no set of more than thirty reps, as storage reads them back. A tap takes a step or leaves it out; "Zelf een gewicht kiezen" sets another weight for an exercise you trained in
 twelve weeks. Without such a training it asks nothing. A step is a target (`GoalDetails.strengthTargets`): only the meter
 reads it, it changes no training and promises no date, and one exercise is never converted to another.
 
@@ -141,8 +143,12 @@ Maximale kracht, apart from the draft the page Krachtblok keeps. Only a number o
 (`blockRoom.ts`). One Akkoord stores the goal through the horizon pipeline first and the block after it, because a block is
 placed on the plan as it stands. The block's notice joins the goal's (`engine/goals/goalBlockNotice.ts#joinGoalAndBlock`), so
 one Ongedaan maken puts back the goal, the settings, the block and the rows in one transaction
-(`storage/history/undoPlanChange.ts`). A block that cannot be stored takes the goal back and the screen says nothing changed;
-a half stored block keeps the goal and says so. With strength training off, or with a block that already has this aim, only
+(`storage/history/undoPlanChange.ts`) and reverts the record of both in the change log (`BlockUndo.joined`). The joined notice
+says in one line what moved, never that the planning stayed the same when one of the two moved trainings. A block that cannot
+be stored takes the goal back and the screen stays open on a sentence that nothing changed. A half stored block, or a goal
+that was stored late, keeps the goal: the screen closes on a sentence that says so, because a screen that stayed would offer
+to add the same goal again. The bar names the strength trainings that come and go (`BlockEffect.headline`) and a run that
+falls away or moves before anything else; the tile "Wat verandert in je planning" is the one of the page Krachtblok. With strength training off, or with a block that already has this aim, only
 the goal is stored. Test: `components/goals/stronger/goalAndBlock.test.ts`. Decision
 `2027-01-02-goal-stronger-one-akkoord.md`.
 

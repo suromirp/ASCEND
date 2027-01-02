@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { detailsFromGoal } from '../../../engine/goals/goalDraft';
 import { nextSteps, targetOfStep } from '../../../engine/forge/program/strengthNextStep';
 import { lengthChoices, NO_LENGTH } from '../../../engine/forge/program/strengthBlockDraft';
+import { NO_CHANGE_LINE } from '../../../engine/forge/program/strengthBlockChange';
 import { trainingDays } from '../../../engine/forge/program/strengthBlockWizard/weekBars';
 import { MIN_DAYS } from '../../../engine/forge/program/strengthBlockWizard/wizardTrainings';
 import { resolveStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
@@ -14,16 +15,19 @@ import type { StrengthTarget } from '../../../engine/forge/program/strengthTarge
 import type { GoalDetails } from '../../../models/goals';
 import { useAppData } from '../../../state/AppDataContext';
 import { ACCEPT_FAILED } from '../../../storage/forge/strengthBlockAccept';
+import { strengthBlockText } from '../../../text/strengthBlock';
 import { strongerGoalText } from '../../../text/strongerGoal';
-import { formatWeekdayDayMonthNL } from '../../../utils/dates';
+import { formatDateNL, formatWeekdayDayMonthNL } from '../../../utils/dates';
+import { TextButton } from '../../core/TextButton';
 import { ChoicePills } from '../../core/stage/ChoicePills';
 import { OpenRow, StepperRow } from '../../core/stage/rows';
 import { DataTile, ListTile, NoteTile } from '../../core/stage/tiles';
 import { useWizard } from '../../forge/strengthBlock/useWizard';
 import { WeekBars } from '../../forge/strengthBlock/WeekBars';
+import { APPLIED_NOTE } from '../horizonOutcome';
 import { GoalStage } from '../live/GoalStage';
-import { LabelAndNameRows } from '../live/goalRows';
-import { useGoalScreen, type GoalScreenProps } from '../live/useGoalScreen';
+import { LabelAndNameRows, WhenField } from '../live/goalRows';
+import { rowOf, useGoalScreen, type GoalScreenProps } from '../live/useGoalScreen';
 import { NextSteps } from './NextSteps';
 
 const START = { aim: 'kracht', apart: true } as const;
@@ -33,7 +37,7 @@ const NOTICE_WAIT_MS = 50;
 
 export function StrongerGoalScreen(props: GoalScreenProps) {
   const { goal, initialDetails, onBack } = props;
-  const { sessionLogs, settings, recentChange, undoRecentChange } = useAppData();
+  const { sessionLogs, settings, recentChange, undoRecentChange, trainingGoals } = useAppData();
   const text = strongerGoalText;
   const w = useWizard(START);
   const today = w.today;
@@ -53,33 +57,37 @@ export function StrongerGoalScreen(props: GoalScreenProps) {
   const strengthOn = strengthTrainingOn(settings);
   const withBlock = strengthOn && w.changed && !!w.proposal;
 
-  // The notice and its undo as they are after the goal was stored, not as they were when Akkoord was tapped.
-  const latest = useRef({ recentChange, undoRecentChange });
-  const goalSame = useRef(false);
-  useEffect(() => { latest.current = { recentChange, undoRecentChange }; });
+  // The notice, its undo and the goals as they are after the goal was stored, not as they were when Akkoord was tapped.
+  const latest = useRef({ recentChange, undoRecentChange, trainingGoals, id: '' });
+  const until = async (done: () => boolean) => {
+    for (let i = 0; i < NOTICE_TRIES && !done(); i++) await new Promise((resolve) => setTimeout(resolve, NOTICE_WAIT_MS));
+  };
 
   const s = useGoalScreen<never>(props, {
     tile: 'stronger', details, was, mayStayEmpty: was, firstDay: () => '', dateless: true, alsoChanges: withBlock,
+    thenSkipped: withBlock ? text.blockSkipped : undefined,
     then: async (changeId) => {
       if (!withBlock) return undefined;
       const outcome = await w.accept(changeId);
-      if (outcome.saved) return undefined;
+      if (outcome.saved) return { close: APPLIED_NOTE };
       // Anything but a clean failure may have stored part of the block, so the goal stays and the sentence says so.
-      if (outcome.note !== ACCEPT_FAILED) return text.blockHalf;
-      // Only the block was to change, so nothing of the goal was stored.
-      if (goalSame.current) return ACCEPT_FAILED;
+      if (outcome.note !== ACCEPT_FAILED) return { close: text.blockHalf };
       // The goal's notice carries its undo. It is set a moment after the goal is stored, so wait for it, but not long.
-      for (let i = 0; i < NOTICE_TRIES && latest.current.recentChange?.id !== changeId; i++) await new Promise((resolve) => setTimeout(resolve, NOTICE_WAIT_MS));
+      await until(() => latest.current.recentChange?.id === changeId);
       const { recentChange: now, undoRecentChange: undo } = latest.current;
-      if (now?.id !== changeId || now.failed) return text.goalStays;
+      const stored = () => latest.current.trainingGoals.some((g) => g.id === latest.current.id);
+      // Without its notice nothing can be taken back here: say what stands.
+      if (now?.id !== changeId) return goal || !stored() ? { stay: ACCEPT_FAILED } : { close: text.goalStays };
+      if (now.failed) return { close: text.goalStays };
       await undo();
-      // The undo says so itself when the goal could not go back.
-      for (let i = 0; i < NOTICE_TRIES && latest.current.recentChange?.id === changeId; i++) await new Promise((resolve) => setTimeout(resolve, NOTICE_WAIT_MS));
-      return latest.current.recentChange ? text.goalStays : text.blockFailed;
+      await until(() => latest.current.recentChange?.id !== changeId);
+      const left = latest.current.recentChange;
+      // The undo says so itself when it could not put things back.
+      if (left?.id === changeId || left?.failed) return { close: text.goalStays };
+      return { stay: goal ? ACCEPT_FAILED : text.blockFailed };
     },
   });
-
-  useEffect(() => { if (!s.saving) goalSame.current = !!goal && s.unchanged; });
+  useEffect(() => { latest.current = { recentChange, undoRecentChange, trainingGoals, id: s.id }; });
 
   const { draft, week, room, proposal } = w;
   if (!draft || !proposal) return null;
@@ -90,31 +98,43 @@ export function StrongerGoalScreen(props: GoalScreenProps) {
   const noLength = draft.weeks === NO_LENGTH;
   const more = room?.more;
 
-  const runs = w.runs.gone > 0 ? text.bar.runsGone(w.runs.gone) : w.runs.moved > 0 ? text.bar.runsMove : days.some((d) => d.parts.some((p) => p.sport === 'run')) ? text.bar.runsStay : '';
+  const effect = w.effect;
+  const has = (sport: string, stroll?: boolean) => days.some((d) => d.parts.some((p) => p.sport === sport && (stroll === undefined || (p.label === 'stroll') === stroll)));
+  // The colours of the chart, only for what it shows, in the words of the page Krachtblok.
+  const legend = [
+    has('strength') ? strengthBlockText.screen.legendStrength : '', has('run') ? strengthBlockText.screen.legendRun : '',
+    has('walk', false) ? strengthBlockText.screen.legendWalk : has('walk', true) ? strengthBlockText.screen.legendStroll : '', has('other') ? strengthBlockText.screen.legendOther : '',
+  ];
+  // What goes is said before what only changes: a run that falls away, then one that moves, then another length.
+  const runs = w.runs.gone > 0 ? text.bar.runsGone(w.runs.gone) : w.runs.moved > 0 ? text.bar.runsMove : s.moves ? text.bar.runsLength : has('run') ? text.bar.runsStay : '';
+  // A day never breaks off from its month.
+  const day = week ? formatWeekdayDayMonthNL(week.monday).replace(/ /g, '\u00a0') : '';
   const goalLine = s.moves ? s.line : '';
-  // What the goal itself does to your runs stands in the list "Wat er verandert"; here one sentence says it does.
+  // Other trainings than you have now are named; otherwise the number and the day.
   const own = withBlock && week
-    ? [text.bar.after(draft.days, formatWeekdayDayMonthNL(week.monday)), w.effect?.warning || (s.moves ? text.bar.runsLength : runs)].filter(Boolean).join(' ')
+    ? [effect?.headline ? text.bar.swap(effect.headline.charAt(0).toLowerCase() + effect.headline.slice(1)) : text.bar.after(draft.days, day), runs].filter(Boolean).join(' ')
     : goalLine || (goal ? text.bar.stepsOnly : strengthOn ? text.bar.goalOnly : text.bar.offOnly);
   // A question of the plan, something missing or a proposal still in the making keeps its own sentence.
   const settled = !s.blocked && s.fresh && !!s.plan && !s.waitsForRaces && !s.clashOpen && (!s.unchanged || withBlock);
   const screen = { ...s, line: settled ? own : s.line, canAgree: s.canAgree && (!withBlock || (w.canAccept && !w.busy)) };
+  const blockChanges = withBlock && effect && effect.where !== NO_CHANGE_LINE ? [effect.where, ...effect.firstWeek, ...(effect.more ? [strengthBlockText.screen.moreInWeek(effect.more)] : [])] : [];
+  const noSteps = steps.length === 0 && targets.length === 0;
 
   return (
     <GoalStage<never>
       screen={screen}
       hero={strengthOn
         ? { label: withBlock ? text.proposal : text.current, value: { number: draft.days, unit: text.perWeek }, caption: !withBlock ? text.captionSame : noLength ? text.captionOpen : text.caption(draft.weeks) }
-        : { value: { sentence: s.draft.name }, caption: text.bar.offOnly }}
+        : { value: { sentence: text.off }, caption: text.offCaption }}
       countdown={false}
       onBack={onBack}
       road={(
         <>
-          <NextSteps steps={steps} targets={targets} logs={sessionLogs} today={today} profile={profile} onChange={(next) => { s.change(); setTargets(next); }} />
+          <NextSteps steps={steps} targets={targets} logs={sessionLogs} today={today} profile={profile} empty={strengthOn ? text.steps.empty : text.steps.emptyOff} onChange={(next) => { s.change(); setTargets(next); }} />
           {strengthOn && (
             <DataTile
               title={text.week.title}
-              caption={text.week.caption(training, 7 - training)}
+              caption={[text.week.caption(training, 7 - training), ...legend].filter(Boolean).join(' ')}
               rows={(
                 <OpenRow title={text.week.adjust} sub={text.week.adjustSub} open={blockOpen} onToggle={() => setBlockOpen((v) => !v)}>
                   <div className="-mr-4">
@@ -131,10 +151,30 @@ export function StrongerGoalScreen(props: GoalScreenProps) {
               <WeekBars days={days} />
             </DataTile>
           )}
+          {blockChanges.length > 0 && (
+            <ListTile title={strengthBlockText.screen.plan}>
+              {blockChanges.map((l, i) => <p key={i} className="border-t py-3 pr-4 text-sm first:border-t-0" style={{ color: 'var(--color-ink)', borderColor: 'var(--color-card-border)' }}>{l}</p>)}
+            </ListTile>
+          )}
         </>
       )}
-      notes={<NoteTile>{steps.length === 0 && targets.length === 0 ? text.noteEmpty : text.note}</NoteTile>}
-      adjust={<ListTile><LabelAndNameRows<never> screen={s} /></ListTile>}
+      notes={(
+        <>
+          {withBlock && effect?.warning && <NoteTile warn>{effect.warning}</NoteTile>}
+          {(strengthOn || !noSteps) && <NoteTile>{noSteps ? text.noteEmpty : text.note}</NoteTile>}
+        </>
+      )}
+      adjust={(
+        <ListTile>
+          {goal?.targetDate && (
+            <OpenRow title={text.when} value={s.date ? formatDateNL(s.date) : text.noDate} {...rowOf<never>(s, 'when')}>
+              <WhenField<never> screen={s} title={text.when} />
+              {s.date && <TextButton tone="dim" onClick={() => s.pickDate('')}>{text.noDate}</TextButton>}
+            </OpenRow>
+          )}
+          <LabelAndNameRows<never> screen={s} />
+        </ListTile>
+      )}
     />
   );
 }

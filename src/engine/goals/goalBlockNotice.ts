@@ -3,7 +3,9 @@
 
 import type { RecentPlanChange } from '../../models/planChange';
 import type { PlannedSession } from '../../models/training';
+import { inDutch } from '../../text/language';
 import { strongerGoalText } from '../../text/strongerGoal';
+import { weekText } from '../../text/week';
 
 /**
  * `goal` is the notice of the goal as it stands, `block` the one the strength block would show alone. Undefined when
@@ -33,17 +35,26 @@ export function joinGoalAndBlock(goal: RecentPlanChange | null, block: RecentPla
   const { strategiesBefore: _was, ...rest } = goal;
   void _was;
   const t = strongerGoalText.notice;
+  // One line says what happened to the planning: that of the step that moved trainings, or one for both.
+  const blockMoved = block.before.length + block.addedIds.length > 0;
+  // The goal's line that no training moved says nothing beside a block that did move them. A notice is written in Dutch.
+  const same = [weekText.nothingMoved, inDutch(() => weekText.nothingMoved)];
+  const goalLines = blockMoved ? goal.lines.filter((l) => !same.includes(l)) : goal.lines;
+  const summary = !blockMoved ? goal.summary : goalLines.length > 0 ? t.both : block.summary;
+  const { summary: _old, ...kept } = rest;
+  void _old;
   return {
-    ...rest,
+    ...kept,
     title: t.title,
-    lines: [...goal.lines, block.title, ...block.lines],
-    summary: block.summary ?? goal.summary,
-    why: t.why,
+    lines: [...goalLines, block.title, ...block.lines],
+    ...(summary ? { summary } : {}),
+    why: goal.goalsAdded?.length ? t.why : t.whyChanged,
     before,
     addedIds,
     written: [...written.values()],
     ...(left.length > 0 ? { strategiesBefore: left } : {}),
-    blockUndo: { ...block.blockUndo, strategiesBefore },
+    // The block keeps its own record in the change log, so undo reverts that one as well.
+    blockUndo: { ...block.blockUndo, strategiesBefore, joined: { id: block.id, trigger: block.trigger, title: block.title, lines: block.lines } },
     createdAt: block.createdAt,
   };
 }

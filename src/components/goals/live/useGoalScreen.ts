@@ -60,10 +60,13 @@ interface Choices {
   /** Something beside the goal changes with Akkoord, so a goal you left as it was can still be agreed. */
   alsoChanges?: boolean;
   /**
-   * What Akkoord stores after the goal, with the id of the goal's change. It gives back a sentence when it failed;
-   * the screen then stays open and shows it.
+   * What Akkoord stores after the goal, with the id of the goal's change. `stay` keeps the screen open on a sentence,
+   * and is only for an outcome that left nothing of this Akkoord stored. `close` closes it with that sentence, also
+   * when the goal is stored and the rest is not: a screen that stayed would offer to add the same goal again.
    */
-  then?: (changeId: string) => Promise<string | undefined>;
+  then?: (changeId: string) => Promise<{ stay: string } | { close: string } | undefined>;
+  /** The sentence when the goal was stored late or half, so that what `then` does was not done. */
+  thenSkipped?: string;
 }
 
 export type GoalScreen<Row extends string> = ReturnType<typeof useGoalScreen<Row>>;
@@ -73,7 +76,7 @@ export function rowOf<Row extends string>(s: GoalScreen<Row>, key: Row | SharedR
   return { open: s.open === key, onToggle: () => s.setOpen(s.open === key ? undefined : key) };
 }
 
-export function useGoalScreen<Row extends string = never>(props: GoalScreenProps, { tile, details, was, mayStayEmpty, firstDay, problems: typed = [], finish = (g) => g, dateless = false, alsoChanges = false, then }: Choices) {
+export function useGoalScreen<Row extends string = never>(props: GoalScreenProps, { tile, details, was, mayStayEmpty, firstDay, problems: typed = [], finish = (g) => g, dateless = false, alsoChanges = false, then, thenSkipped }: Choices) {
   const { goal, mainGoalId, asksBeginner, inputFor, onDone, declined, onClose } = props;
   const { trainingGoals, planHorizonChange, applyHorizonPlan } = useAppData();
   const { bar } = runGoalText;
@@ -159,14 +162,19 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
     setAlert(undefined);
     const status = await applyHorizonPlan(plan).catch(() => 'failed' as const);
     // The rest of this Akkoord only follows a goal that is stored for certain.
-    const after = then && (status === 'applied' || status === 'unchanged') ? await then(plan.proposal.id).catch(() => FAILED_NOTE) : undefined;
+    const after = then && (status === 'applied' || status === 'unchanged') ? await then(plan.proposal.id).catch(() => ({ close: FAILED_NOTE })) : undefined;
     setSaving(false);
-    if (after) {
+    if (after && 'stay' in after) {
       setHeldAsks(undefined);
       setPicked(picked);
       setDate(pickedDate);
-      setAlert(after);
+      setAlert(after.stay);
       proposal.again();
+      return;
+    }
+    if (after || (then && thenSkipped && (status === 'pending' || status === 'partial'))) {
+      onDone(after ? after.close : `${outcomeNote(plan, status)} ${thenSkipped}`);
+      requestClose();
       return;
     }
     if (status === 'failed' || status === 'stale') {

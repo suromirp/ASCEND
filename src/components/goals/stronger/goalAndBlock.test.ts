@@ -8,12 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const app: Record<string, unknown> = {};
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => app }));
 
-const block = vi.hoisted(() => ({ fails: false }));
+const block = vi.hoisted(() => ({ fails: false as false | 'clean' | 'half' }));
 vi.mock('../../../storage/forge/strengthBlockAccept', async (original) => {
   const real = await original<typeof import('../../../storage/forge/strengthBlockAccept')>();
-  return { ...real, acceptStrengthBlock: async (...args: Parameters<typeof real.acceptStrengthBlock>) => (block.fails ? { saved: false, undone: true, note: real.ACCEPT_FAILED } : real.acceptStrengthBlock(...args)) };
+  return { ...real, acceptStrengthBlock: async (...args: Parameters<typeof real.acceptStrengthBlock>) => (block.fails ? { saved: false, undone: block.fails === 'clean', note: block.fails === 'clean' ? real.ACCEPT_FAILED : real.ACCEPT_FAILED_HALF } : real.acceptStrengthBlock(...args)) };
 });
 
+import { buildGoalDraft } from '../../../engine/goals/goalDraft';
 import { buildFirstPlan, defaultAnswers } from '../../../engine/planning/firstPlan';
 import { activeStrengthStrategy } from '../../../engine/forge/program/strengthProgram';
 import type { RecentPlanChange } from '../../../models/planChange';
@@ -26,10 +27,11 @@ import { primePlanningRegisters } from '../../../state/planningSync';
 import { useStrengthAndReplan } from '../../../state/strengthAndReplan';
 import { runBootMigrations } from '../../../storage/core/bootMigrations';
 import {
-  GoalEngineConfigRepo, GoalMilestonesRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo,
+  GoalEngineConfigRepo, GoalMilestonesRepo, PlanChangeProposalsRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo,
   syncProgramHorizon, TrainingGoalsRepo, wipeAllData,
 } from '../../../storage/core/database';
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from '../../../storage/planning/horizonPlan';
+import { ACCEPT_FAILED_HALF } from '../../../storage/forge/strengthBlockAccept';
 import { strongerGoalText } from '../../../text/strongerGoal';
 import { addDays } from '../../../utils/dates';
 import { useGoalInputs } from '../ascend/useGoalInputs';
@@ -38,6 +40,9 @@ import { StrongerGoalScreen } from './StrongerGoalScreen';
 const TODAY = '2027-01-04';
 const deps = { prime: primePlanningRegisters };
 const none = () => undefined;
+const told: { done: string[]; closed: number } = { done: [], closed: 0 };
+const onDone = (note: string) => { told.done.push(note); };
+const onClose = () => { told.closed += 1; };
 
 async function stored() {
   const [trainingGoals, goalMilestones, plannedSessions, templates, settings, programs, sessionLogs, strengthProgramStrategies, goalEngineConfig] = await Promise.all([
@@ -66,7 +71,7 @@ function App({ first, goal }: { first: Stored; goal?: TrainingGoal }) {
 }
 function Host({ goal }: { goal?: TrainingGoal }) {
   const { newGoalInput, changedGoalInput } = useGoalInputs(TODAY);
-  return createElement(StrongerGoalScreen, { goal, asksBeginner: () => false, inputFor: (next: TrainingGoal, b: boolean | undefined) => (goal ? changedGoalInput(goal, next, b) : newGoalInput(next, b)), onDone: none, declined: '', onClose: none });
+  return createElement(StrongerGoalScreen, { goal, asksBeginner: () => false, inputFor: (next: TrainingGoal, b: boolean | undefined) => (goal ? changedGoalInput(goal, next, b) : newGoalInput(next, b)), onDone, declined: 'Niets toegevoegd.', onClose });
 }
 const open = async (goal?: TrainingGoal) => render(createElement(App, { first: await stored(), goal }));
 
@@ -98,6 +103,8 @@ beforeEach(async () => {
   vi.setSystemTime(new Date(`${TODAY}T08:00:00`));
   sessionStorage.clear();
   block.fails = false;
+  told.done = [];
+  told.closed = 0;
   await wipeAllData();
   await runBootMigrations({ build: 'test' });
   await primePlanningRegisters();
@@ -111,10 +118,11 @@ describe('Sterker worden: one Akkoord, one undo', () => {
     await open();
     await ready();
     const shown = text();
-    // The steps come from the logs: the heaviest set and one step of the gym above it.
+    // The steps come from the logs: the heaviest set, and the first weight above it the meter does not call reached
+    // (the sets had two reps left, so one step up is already within reach).
     expect(shown).toContain('Barbell Back Squat');
     expect(shown).toContain(strongerGoalText.steps.now('80 kg'));
-    expect(shown).toContain('82,5');
+    expect(shown).toContain('85 kg');
     // The bar says what Akkoord does, in two sentences at most.
     expect(shown).toContain(strongerGoalText.bar.runsLength);
     expect(shown).not.toContain(strongerGoalText.bar.runsStay);
@@ -125,7 +133,7 @@ describe('Sterker worden: one Akkoord, one undo', () => {
     await waitFor(async () => expect((await SettingsRepo.get()).strengthModel?.strengthAim).toBe('kracht'), { timeout: 30000 });
 
     const goal = (await TrainingGoalsRepo.getAll()).find((g) => g.kind === 'stronger')!;
-    expect(goal.details?.strengthTargets).toEqual([{ exercise: 'Barbell Back Squat', kg: 82.5, reps: 5 }]);
+    expect(goal.details?.strengthTargets).toEqual([{ exercise: 'Barbell Back Squat', kg: 85, reps: 5 }]);
     const block = activeStrengthStrategy(await StrengthProgramStrategiesRepo.getAll())!;
     // The screen promised this many times a week.
     expect(shown).toContain(`${block.sessionsPerWeek}${strongerGoalText.perWeek}`);
@@ -133,10 +141,19 @@ describe('Sterker worden: one Akkoord, one undo', () => {
     // One notice for both, and its undo puts the goal, the block, the settings and the rows back.
     await waitFor(() => expect((app.recentChange as RecentPlanChange | null)?.blockUndo).toBeTruthy(), { timeout: 30000 });
     const notice = app.recentChange as RecentPlanChange;
+    await waitFor(() => expect(told.closed).toBe(1), { timeout: 30000 });
+    expect(told.done).toHaveLength(1);
     expect(notice.goalsAdded).toEqual([goal.id]);
     expect(notice.title).toBe(strongerGoalText.notice.title);
+    // The goal shortened runs, so the folded notice may not say the planning stays the same.
+    expect(notice.lines.length).toBeGreaterThan(1);
+    expect(notice.summary ?? '').not.toMatch(/verandert niet|hoefde niet/);
+    const blockRecord = notice.blockUndo!.joined!.id;
     await act(async () => { await (app.undoRecentChange as () => Promise<void>)(); });
     expect(app.recentChange).toBeNull();
+    // Both records of this Akkoord are reverted in the change log.
+    const reverted = (await PlanChangeProposalsRepo.getAll()).map((p) => p.revertsProposalId).filter(Boolean);
+    expect(reverted).toEqual(expect.arrayContaining([notice.id, blockRecord]));
     expect(await TrainingGoalsRepo.getAll()).toEqual(before.goals);
     expect(await StrengthProgramStrategiesRepo.getAll()).toEqual(before.strategies);
     expect((await SettingsRepo.get()).strengthModel).toEqual(before.model);
@@ -145,7 +162,7 @@ describe('Sterker worden: one Akkoord, one undo', () => {
 
   it('a block that cannot be stored takes the goal back and says so', async () => {
     const before = { rows: await rows(), goals: await TrainingGoalsRepo.getAll(), strategies: await StrengthProgramStrategiesRepo.getAll(), settings: await SettingsRepo.get() };
-    block.fails = true;
+    block.fails = 'clean';
     await open();
     await ready();
     await act(async () => { fireEvent.click(button('Akkoord')); });
@@ -171,9 +188,39 @@ describe('Sterker worden: one Akkoord, one undo', () => {
     await ready();
     expect(text()).toContain(strongerGoalText.bar.stepsOnly);
     await act(async () => { fireEvent.click(button('Akkoord')); });
-    await waitFor(async () => expect((await TrainingGoalsRepo.getAll()).find((g) => g.id === goal.id)!.details?.strengthTargets).toEqual([{ exercise: 'Barbell Back Squat', kg: 82.5, reps: 5 }]), { timeout: 30000 });
+    await waitFor(async () => expect((await TrainingGoalsRepo.getAll()).find((g) => g.id === goal.id)!.details?.strengthTargets).toEqual([{ exercise: 'Barbell Back Squat', kg: 85, reps: 5 }]), { timeout: 30000 });
     expect(await StrengthProgramStrategiesRepo.getAll()).toEqual(before.strategies);
     expect((await SettingsRepo.get()).strengthModel).toEqual(before.model);
     expect(await rows()).toBe(before.rows);
+    // The screen tells the page and closes; wait for it, so nothing of this Akkoord runs into the next test.
+    await waitFor(() => expect(told.closed).toBe(2), { timeout: 30000 });
+  }, 120000);
+
+  it('a block that is half stored closes the screen on a sentence that the goal stands, so it cannot be added twice', async () => {
+    block.fails = 'half';
+    await open();
+    await ready();
+    await act(async () => { fireEvent.click(button('Akkoord')); });
+    await waitFor(() => expect(told.done).toEqual([strongerGoalText.blockHalf]), { timeout: 30000 });
+    await waitFor(() => expect(told.closed).toBe(1), { timeout: 30000 });
+    expect(ACCEPT_FAILED_HALF).not.toBe(strongerGoalText.blockHalf);
+    expect((await TrainingGoalsRepo.getAll()).filter((g) => g.kind === 'stronger')).toHaveLength(1);
+    // The goal's own notice still takes the goal back.
+    expect((app.recentChange as RecentPlanChange).goalsAdded).toHaveLength(1);
+  }, 120000);
+
+  it('a goal with a date can lose it', async () => {
+    const dated = buildGoalDraft({ id: 'dated', now: `${TODAY}T08:00:00.000Z`, tile: 'stronger', details: {}, date: addDays(TODAY, 70), name: 'Sterker', priority: 'verkenning', order: 5 });
+    await applyHorizonPlanNow(await computeHorizonPlan({ title: 'Test', why: 'Test.', explanation: 'Test.', trigger: 'goal_created', goals: [dated] } as HorizonChangeInput, deps), deps);
+    await primePlanningRegisters();
+    const goal = (await TrainingGoalsRepo.getAll()).find((g) => g.id === 'dated')!;
+    expect(goal.targetDate).toBe(addDays(TODAY, 70));
+    await open(goal);
+    await waitFor(() => expect([...document.querySelectorAll('button[aria-expanded]')].some((b) => b.textContent?.startsWith(strongerGoalText.when))).toBe(true), { timeout: 30000 });
+    fireEvent.click([...document.querySelectorAll('button[aria-expanded]')].find((b) => b.textContent?.startsWith(strongerGoalText.when))!);
+    fireEvent.click(button(strongerGoalText.noDate));
+    await ready();
+    await act(async () => { fireEvent.click(button('Akkoord')); });
+    await waitFor(async () => expect((await TrainingGoalsRepo.getAll()).find((g) => g.id === 'dated')!.targetDate).toBeUndefined(), { timeout: 30000 });
   }, 120000);
 });

@@ -2,7 +2,7 @@
 // open ring. A tap takes a step or leaves it out. The numbers come from engine/forge/program/strengthNextStep.ts.
 
 import { useState } from 'react';
-import { exercisesToChoose, kgStep, ownStepTargets, stepTaken, toggleStep, type NextStep } from '../../../engine/forge/program/strengthNextStep';
+import { exercisesToChoose, kgBeside, ownStepTargets, stepFits, stepTaken, toggleStep, type NextStep } from '../../../engine/forge/program/strengthNextStep';
 import type { GymProfile } from '../../../engine/forge/program/strengthSettings/gymProfile';
 import { addStrengthTarget, MAX_STRENGTH_TARGETS, removeStrengthTarget, type StrengthTarget } from '../../../engine/forge/program/strengthTargetsDraft';
 import type { SessionLog } from '../../../models/training';
@@ -59,10 +59,10 @@ function StepRow({ step, on, onToggle }: { step: NextStep; on: boolean; onToggle
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-base font-medium" style={INK}>{step.exercise}</span>
-        <span className="mt-1 flex items-center justify-between gap-2 tabular-nums">
-          <span className="min-w-0 flex-1 text-sm" style={DIM}>{text.now(kgLabel(step.nowKg))}<br />{text.reps(step.reps)}</span>
+        <span className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 tabular-nums">
+          <span className="shrink-0 whitespace-nowrap text-sm" style={DIM}>{text.now(kgLabel(step.nowKg))}<br />{text.reps(step.reps)}</span>
           <Climb points={step.points} to={step.nextKg} on={on} />
-          <span className="min-w-0 flex-1 text-right">
+          <span className="ml-auto shrink-0 whitespace-nowrap text-right">
             <span className="block whitespace-nowrap text-xl font-semibold leading-6" style={on ? INK : DIM}>{kg(step.nextKg)}<span className="text-sm font-medium" style={DIM}>{` ${text.kg}`}</span></span>
             <span className="block text-sm" style={DIM}>{text.reps(step.reps)}</span>
           </span>
@@ -84,7 +84,9 @@ function OwnWeight({ targets, steps, logs, today, profile, onChange }: { targets
     const from = targets.find((t) => t.exercise === exercise) ?? choices.find((c) => c.exercise === exercise);
     setPicked({ exercise, kg: from?.kg ?? 20, reps: from?.reps ?? 5 });
   };
-  const step = picked ? kgStep(picked.exercise, picked.kg, profile) : 0;
+  // Where minus goes in your gym, as long as that is still a weight.
+  const down = picked ? kgBeside(picked.exercise, picked.kg, profile, -1) : 0;
+  const lighter = picked && down > 0 && down < picked.kg ? down : undefined;
   const full = !!picked && targets.length >= MAX_STRENGTH_TARGETS && !targets.some((t) => t.exercise === picked.exercise);
   return (
     <OpenRow title={text.own} value={own.length > 0 ? text.ownCount(own.length) : undefined} open={open} onToggle={() => setOpen((v) => !v)}>
@@ -105,8 +107,8 @@ function OwnWeight({ targets, steps, logs, today, profile, onChange }: { targets
         <>
           <div className="-mr-4">
             <StepperRow title={text.weight} value={`${kg(picked.kg)} ${text.kg}`} lessLabel={text.lighter} moreLabel={text.heavier}
-              {...(picked.kg > step ? { onLess: () => setPicked({ ...picked, kg: Math.round((picked.kg - step) * 100) / 100 }) } : {})}
-              onMore={() => setPicked({ ...picked, kg: Math.round((picked.kg + step) * 100) / 100 })} />
+              {...(lighter !== undefined ? { onLess: () => setPicked({ ...picked, kg: lighter }) } : {})}
+              onMore={() => setPicked({ ...picked, kg: kgBeside(picked.exercise, picked.kg, profile, 1) })} />
             <StepperRow title={text.repsTitle} value={picked.reps} lessLabel={text.fewer} moreLabel={text.more}
               {...(picked.reps > 1 ? { onLess: () => setPicked({ ...picked, reps: picked.reps - 1 }) } : {})}
               {...(picked.reps < MAX_REPS ? { onMore: () => setPicked({ ...picked, reps: picked.reps + 1 }) } : {})} />
@@ -119,7 +121,7 @@ function OwnWeight({ targets, steps, logs, today, profile, onChange }: { targets
   );
 }
 
-export function NextSteps({ steps, targets, logs, today, profile, onChange }: { steps: readonly NextStep[]; targets: StrengthTarget[]; logs: readonly SessionLog[]; today: string; profile: GymProfile; onChange: (next: StrengthTarget[]) => void }) {
+export function NextSteps({ steps, targets, logs, today, profile, empty, onChange }: { steps: readonly NextStep[]; targets: StrengthTarget[]; logs: readonly SessionLog[]; today: string; profile: GymProfile; empty: string; onChange: (next: StrengthTarget[]) => void }) {
   const text = strongerGoalText.steps;
   // Without a training with weights and without a weight of your own there is nothing to choose, so no row either.
   const own = exercisesToChoose(steps, logs, today).length > 0 || ownStepTargets(targets, steps).length > 0
@@ -127,7 +129,7 @@ export function NextSteps({ steps, targets, logs, today, profile, onChange }: { 
   if (steps.length === 0) {
     const dots = [[10, 54], [90, 44], [170, 34], [250, 24], [330, 12]];
     return (
-      <DataTile title={text.title} caption={text.empty} rows={own}>
+      <DataTile title={text.title} caption={empty} rows={own}>
         <svg viewBox="0 0 340 64" className="block w-full" role="img" aria-label={text.emptyPicture}>
           <path d={dots.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')} fill="none" stroke="var(--color-control-border)" strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />
           {dots.map(([x, y], i) => <circle key={x} cx={x} cy={y} r={i === dots.length - 1 ? 6 : 4.5} fill="var(--color-card)" stroke={i === dots.length - 1 ? LINE : 'var(--color-control-border)'} strokeWidth={2} />)}
@@ -142,6 +144,7 @@ export function NextSteps({ steps, targets, logs, today, profile, onChange }: { 
       rows={(
         <>
           {steps.map((s) => <StepRow key={s.exercise} step={s} on={stepTaken(targets, s)} onToggle={() => onChange(toggleStep(targets, s))} />)}
+          {steps.some((s) => !stepTaken(targets, s) && !stepFits(targets, s)) && <p role="status" className="border-t py-3 pr-4 text-sm" style={{ ...DIM, borderColor: 'var(--color-card-border)' }}>{text.full(MAX_STRENGTH_TARGETS)}</p>}
           {own}
         </>
       )}

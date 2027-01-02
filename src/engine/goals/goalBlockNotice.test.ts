@@ -33,7 +33,10 @@ describe('one notice for the goal and its strength block', () => {
     expect(one.written).toEqual([row('a', '2027-01-09'), row('b', '2027-01-10'), row('new_block_row', '2027-01-11')]);
     expect(one.goalsAdded).toEqual(['goal_1']);
     expect(one.settingsBefore).toEqual(goal.settingsBefore);
-    expect(one.blockUndo).toEqual(block.blockUndo);
+    expect(one.blockUndo).toEqual({ ...block.blockUndo, joined: { id: 'change_block', trigger: 'strength_program_changed', title: 'Nieuw krachtblok', lines: ['Kracht op dinsdag'] } });
+    // Both moved trainings, so one line says both.
+    expect(one.summary).toBe(strongerGoalText.notice.both);
+    expect(one.why).toBe(strongerGoalText.notice.why);
     expect(one.createdAt).toBe(block.createdAt);
   });
 
@@ -42,6 +45,23 @@ describe('one notice for the goal and its strength block', () => {
     const one = joinGoalAndBlock(moved, block, 'change_goal')!;
     expect(one.blockUndo!.strategiesBefore).toEqual([strategy('old', 'active', 3)]);
     expect(one.strategiesBefore).toEqual([strategy('other', 'completed')]);
+  });
+
+  it('never says the planning stayed the same when one of the two moved trainings', () => {
+    const still = { ...block, before: [], addedIds: [], written: [], summary: 'Je planning verandert niet' } as RecentPlanChange;
+    // Only the goal moved trainings: its own line stands, or none.
+    expect(joinGoalAndBlock({ ...goal, summary: '18 trainingen anders' } as RecentPlanChange, still, 'change_goal')!.summary).toBe('18 trainingen anders');
+    expect(joinGoalAndBlock(goal, still, 'change_goal')!.summary).toBeUndefined();
+    // Only the block moved trainings: the goal's line that nothing moved is left out.
+    const same = { ...goal, lines: ['Je planning hoefde niet te veranderen.'], before: [], addedIds: [], written: [] } as RecentPlanChange;
+    const one = joinGoalAndBlock(same, block, 'change_goal')!;
+    expect(one.lines).toEqual(['Nieuw krachtblok', 'Kracht op dinsdag']);
+    expect(one.summary).toBe('3 trainingen veranderen');
+  });
+
+  it('says what undo does to a goal that was there already', () => {
+    const edited = { ...goal, goalsAdded: [], goalsBefore: [{ id: 'goal_1' }] } as unknown as RecentPlanChange;
+    expect(joinGoalAndBlock(edited, block, 'change_goal')!.why).toBe(strongerGoalText.notice.whyChanged);
   });
 
   it('stays two notices when they do not belong together', () => {
