@@ -30,6 +30,7 @@ import { GymGearSheet } from '../exercises/GymGear';
 import { NoteSheet } from '../exercises/ExerciseSheets';
 import { FinishSheet } from './FinishSheet';
 import { MoreSheet } from './ExtraSheets';
+import { ShortVersionSheet, type ShortSheetActions } from './ShortVersionSheet';
 import { SupersetSheet } from './SupersetSheet';
 import { questionAfterSave, withMoreAccepted, type MoreQuestion } from '../../../engine/forge/session/sessionExtras';
 import { AwaySheet, DiscardSheet, ExerciseMenuSheet, RirSheet, RowMenuSheet, SpotterSheet, SwapSheet, WorkoutMenuSheet } from './ForgeMenus';
@@ -105,6 +106,8 @@ interface ForgeSheetsProps {
   dismissBreak: () => void;
   answerBreak: (counts: boolean) => void;
   later: (fn: () => void, ms: number) => void;
+  // The short version; absent when only looking or without exercises.
+  short?: ShortSheetActions;
   // Absent when no exercise can be added: read only, or already full.
   onAddExtra?: () => void;
   dropDraft: () => void;
@@ -270,6 +273,8 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           onTogglePause={p.togglePause}
           onLayout={(on) => void updateSettings({ forgeLayout: on ? 'scherm' : 'lijst' })}
           onGuide={() => sh.setShowGuide(true)}
+          onShort={p.short ? () => p.later(() => sh.setShortOpen(true), 230) : undefined}
+          shortMinutes={p.short?.current?.minutes}
           onAddExtra={p.onAddExtra ? () => p.later(() => p.onAddExtra?.(), 230) : undefined}
           {...(!readOnly && !preview ? { onGear: () => p.later(() => sh.setGearFor({ slot: p.activeSlot ?? null }), 230), gymName: strength.profile.name } : {})}
           onSettings={() => p.later(() => setSettingsOpen(true), 230)}
@@ -277,6 +282,8 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           onClose={() => sh.setWorkoutMenu(false)}
         />
       )}
+
+      {sh.shortOpen && p.short && <ShortVersionSheet name={template.name} short={p.short} onClose={() => sh.setShortOpen(false)} />}
 
       {settingsOpen && <Suspense fallback={null}><ForgeSettingsSheet onClose={() => setSettingsOpen(false)} /></Suspense>}
 
@@ -302,7 +309,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           onSave={async (extra, seen) => {
             // The planned session no longer exists (the planning was replaced), so this is a loose training.
             const plannedStill = !!plannedSessionId && plannedSessions.some((s) => s.id === plannedSessionId);
-            const input = forgeLogInput({ template, variant: initialVariant, extra, workout, readOnly, plannedSessionId, plannedStill, gymProfileId: strength.profile.id, forgeLog: p.forgeLog });
+            const input = forgeLogInput({ template, variant: p.short?.less && initialVariant === 'full' ? 'short' : initialVariant, extra, workout, readOnly, plannedSessionId, plannedStill, gymProfileId: strength.profile.id, forgeLog: p.forgeLog });
             // A real write error throws: the draft and the sheet stay, and the sheet shows it. A no only means that
             // it already is in the logbook, and then the draft is done. When nobody reads the sheet any more
             // (`seen`), the error goes to the top of the app instead.

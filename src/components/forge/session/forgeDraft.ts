@@ -12,6 +12,7 @@ import { normalizeStepSwaps, type StepSwaps } from '../../../engine/goals/stepSw
 import { normalizeExerciseSwaps, type ExerciseSwaps } from '../../../engine/forge/session/exerciseSwaps';
 import { normalizeAddedExercises, type AddedExercises } from '../../../engine/forge/session/addedExercises';
 import { normalizeSessionExtras } from '../../../engine/forge/session/sessionExtras';
+import type { ShortVersion } from '../../../engine/forge/session/shortPlan';
 import type { Rest } from './forgeWorkoutHelpers';
 
 export const DRAFT_VERSION = 1;
@@ -45,6 +46,8 @@ export interface WorkoutDraft {
   calAccepted?: boolean;
   // The exercises you added in this session, only for today.
   extra?: string[];
+  // The short version you chose for this training.
+  short?: ShortVersion;
   // The slots in the order this session opened with. Without the field, a draft from before it, the order of the training
   // holds.
   order?: string[];

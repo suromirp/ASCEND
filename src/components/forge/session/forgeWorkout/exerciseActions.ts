@@ -8,7 +8,7 @@ import { canPickExtra, extraSlotId, isExtraSlot, planExtra, planWithExtras, step
 import { isLeftOutSlot } from '../../../../engine/forge/session/forgeSlots';
 import { activeRow, type RowRef } from '../../../../engine/forge/session/forgeInput';
 import type { ComesBack } from '../../../../engine/forge/session/leftOutFacts';
-import { supersetTurn } from '../../../../engine/forge/session/superset';
+import { partnerOf, supersetTurn } from '../../../../engine/forge/session/superset';
 import { startSuperset, stopSuperset, type PlanInPairs } from '../../../../engine/forge/session/supersetPlan';
 import { supersetsFor, withoutSuperset, withSuperset } from '../../../../engine/forge/session/supersetStore';
 import { addDays, todayISO } from '../../../../utils/dates';
@@ -161,7 +161,9 @@ export function exerciseActions({ template, plannedSessionId, leftOut, session, 
     markCause({ kind: 'negeer' });
     const next = startSuperset(workout, [slot, other], planPairs);
     setWorkout(next);
-    if (![slot, other].some((s) => isExtraSlot(s) || isLeftOutSlot(s))) saveStrength(withSuperset(settings.strengthModel, template.id, [slot, other]));
+    // Nor when it would break a stored superset with an exercise the short version left out today.
+    const breaks = supersetsFor(settings.strengthModel, template.id).some((p) => p.some((s) => s === slot || s === other) && p.some((s) => session.short?.sets[s] === 0));
+    if (!breaks && ![slot, other].some((s) => isExtraSlot(s) || isLeftOutSlot(s))) saveStrength(withSuperset(settings.strengthModel, template.id, [slot, other]));
     const turn = supersetTurn(next, next.find((e) => e.slot === slot));
     if (!turn) return;
     setActiveRef({ slot: turn.slot, rowId: turn.row.id });
@@ -180,9 +182,11 @@ export function exerciseActions({ template, plannedSessionId, leftOut, session, 
     if (readOnly) return;
     haptics.tap();
     markCause({ kind: 'negeer' });
+    const other = partnerOf(workout, workout.find((e) => e.slot === slot))?.slot;
     const next = stopSuperset(workout, slot, sessionSlots.map((s) => s.id), planPairs);
     setWorkout(next);
-    if (supersetsFor(settings.strengthModel, template.id).some((p) => p.includes(slot))) saveStrength(withoutSuperset(settings.strengthModel, template.id, slot));
+    // A superset of the short version is only for today: your stored one stays.
+    if (supersetsFor(settings.strengthModel, template.id).some((p) => p.includes(slot) && !!other && p.includes(other))) saveStrength(withoutSuperset(settings.strengthModel, template.id, slot));
     // Stays at the exercise you were looking at, on its next set.
     const row = next.find((e) => e.slot === slot)?.rows.find((r) => r.kind === 'work' && !r.done);
     const at = row ? { slot, rowId: row.id } : activeRow(next);

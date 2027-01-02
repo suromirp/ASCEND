@@ -49,7 +49,7 @@ describe('less time today', () => {
     expect(r.kind).toBe('ok');
     if (r.kind !== 'ok') return;
     expect(r.minutes).toBe(45);
-    expect(r.lines).toEqual(['Duur: 75 min wordt 45 min.', 'Je doet de kernoefeningen: Bankdrukken en Roeien. Schouderdrukken en Biceps laat je vandaag liggen.', FORGE_NOTE]);
+    expect(r.lines).toEqual(['Duur: 75 min wordt 45 min.', 'Je doet vandaag Bankdrukken en Roeien. Schouderdrukken en Biceps laat je vandaag liggen.', FORGE_NOTE]);
   });
 
   it('strength with less volume: all exercises, fewer sets', () => {
@@ -61,7 +61,7 @@ describe('less time today', () => {
     // The core is 8 of 14 sets, about 42 of 75 minutes, so it does not fit in 30.
     const r = planShorter({ template: strength, fullMinutes: 75, available: 30, how: 'kern' });
     expect(r.kind === 'ok' && r.how).toBe('kern');
-    expect(r.kind === 'ok' && r.lines[1]).toBe('Je doet de kernoefeningen, met een set minder per oefening: Bankdrukken en Roeien. Schouderdrukken en Biceps laat je vandaag liggen.');
+    expect(r.kind === 'ok' && r.lines[1]).toBe('Je doet vandaag Bankdrukken en Roeien, met een set minder per oefening. Schouderdrukken en Biceps laat je vandaag liggen.');
   });
 
   it('a shorter choice never asks more sets than a longer one', () => {
@@ -87,7 +87,7 @@ describe('less time today', () => {
 
   it('a run with blocks: the core stays, or fewer repetitions', () => {
     const core = planShorter({ template: tempo, fullMinutes: 60, available: 45, how: 'kern' });
-    expect(core.kind === 'ok' && core.lines[1]).toBe('De kern blijft zoals hij is; het inlopen en uitlopen worden korter.');
+    expect(core.kind === 'ok' && core.lines[1]).toBe('Het hoofddeel blijft zoals het is; het inlopen en uitlopen worden korter.');
     const vol = planShorter({ template: tempo, fullMinutes: 60, available: 45, how: 'volume' });
     expect(vol.kind === 'ok' && vol.lines[1]).toBe('Minder herhalingen of een korter blok, in hetzelfde tempo.');
     const calm = planShorter({ template: easy, fullMinutes: 50, available: 30, how: 'kern' });

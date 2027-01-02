@@ -149,6 +149,7 @@ function TodayContent() {
   const [loggingVariant, setLoggingVariant] = useState<SessionVariant>('full');
   // "Gedaan" opens the logger right at the how-did-it-go form.
   const [loggingAtForm, setLoggingAtForm] = useState(false);
+  const [loggingShort, setLoggingShort] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const [actionSheetSession, setActionSheetSession] = useState<PlannedSession | null>(null);
@@ -367,6 +368,7 @@ function TodayContent() {
       ill={!!illness}
       onPickSuggestion={handleSuggestion}
       originalDate={primary.movedFromDate}
+      onShortVersion={() => { setLoggingVariant('full'); setLoggingAtForm(false); setLoggingShort(true); setLoggingSession(primary); }}
       onShorter={shorterSetting === 'off' ? undefined : (minutes) => proposeShorter(primary, primaryTemplate, minutes)}
     />
   ) : restToday && !allTodayDone && !(looseDone && !walk) ? (
@@ -579,7 +581,7 @@ function TodayContent() {
 
       <BodyCheckCard />
 
-      <TodaySheets program={program} settings={settings} templateById={templateById} loggingSession={loggingSession} loggingTemplate={loggingTemplate} loggingVariant={loggingVariant} loggingAtForm={loggingAtForm} setLoggingSession={setLoggingSession} setLoggingVariant={setLoggingVariant} setLoggingAtForm={setLoggingAtForm} watchAskOpen={watchAskOpen} setWatchAskOpen={setWatchAskOpen} watchQuestion={watchQuestion} actionSheetSession={actionSheetSession} actionSheetTemplate={actionSheetTemplate} actionSheetLog={actionSheetLog} setActionSheetSession={setActionSheetSession} briefingFor={briefingFor} openLog={openLog} setOpenLog={setOpenLog} shorter={shorter} setShorter={setShorter} pendingProposal={pendingProposal} setPendingProposal={setPendingProposal} suggestMoves={suggestMoves} applyProposal={applyOrTell} proposeBackOnPlan={proposeBackOnPlan} showFailure={showFailure} undoLog={undoLog} isQuickComplete={isQuickComplete} startSession={startSession} handleMove={handleMove} handleSuggestion={handleSuggestion} handleSkip={handleSkip} onWalkDone={doneAsPlanned} />
+      <TodaySheets program={program} settings={settings} templateById={templateById} loggingSession={loggingSession} loggingTemplate={loggingTemplate} loggingVariant={loggingVariant} loggingAtForm={loggingAtForm} loggingShort={loggingShort} setLoggingShort={setLoggingShort} setLoggingSession={setLoggingSession} setLoggingVariant={setLoggingVariant} setLoggingAtForm={setLoggingAtForm} watchAskOpen={watchAskOpen} setWatchAskOpen={setWatchAskOpen} watchQuestion={watchQuestion} actionSheetSession={actionSheetSession} actionSheetTemplate={actionSheetTemplate} actionSheetLog={actionSheetLog} setActionSheetSession={setActionSheetSession} briefingFor={briefingFor} openLog={openLog} setOpenLog={setOpenLog} shorter={shorter} setShorter={setShorter} pendingProposal={pendingProposal} setPendingProposal={setPendingProposal} suggestMoves={suggestMoves} applyProposal={applyOrTell} proposeBackOnPlan={proposeBackOnPlan} showFailure={showFailure} undoLog={undoLog} isQuickComplete={isQuickComplete} startSession={startSession} handleMove={handleMove} handleSuggestion={handleSuggestion} handleSkip={handleSkip} onWalkDone={doneAsPlanned} />
 
     </div>
   );

@@ -1,7 +1,7 @@
 // Other exercises for a new strength block, offered when the last one is done.
 
 export const nl = {
-  line: 'Meteen in je nieuwe blok. Zelfde spieren, evenveel sets, en je kernoefeningen blijven.',
+  line: 'Meteen in je nieuwe blok. Zelfde spieren, evenveel sets, en je grote oefeningen blijven.',
   insteadOfIn: (name: string, training: string) => `${training}, in plaats van ${name}`,
   backTitle: (name: string) => `Terug naar ${name} in je plan`,
   backDoneTitle: (name: string) => `Je plan staat weer op ${name}`,
@@ -17,7 +17,7 @@ export const nl = {
     keywords: ['forge', 'afwisseling', 'variatie', 'andere oefeningen', 'wisselen', 'saai', 'krachtblok', 'rekenmodel'],
     lead: 'Lijken twee trainingen in je krachtblok op elkaar, dan stelt de app aan het eind van het blok voor een paar oefeningen in de latere training te wisselen. Hoogstens drie per blok.',
     staysHead: 'Blijft',
-    stays: 'je kernoefeningen, squats en deadlifts, zodat je vooruitgang daar te volgen blijft.',
+    stays: 'je grote oefeningen, squats en deadlifts, zodat je vooruitgang daar te volgen blijft.',
     setsHead: 'Aantal sets',
     sets: 'evenveel, voor dezelfde spieren.',
     offHead: 'Uit',

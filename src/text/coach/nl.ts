@@ -112,7 +112,7 @@ export const nl = {
     },
   },
   // A strength training with less time: `less` when even the core does not fit.
-  shorterCore: (core: string, rest: string | undefined, less: boolean) => `Je doet de kernoefeningen${less ? ', met een set minder per oefening' : ''}: ${core}.${rest ? ` ${rest} laat je vandaag liggen.` : ''}`,
+  shorterCore: (core: string, rest: string | undefined, less: boolean) => `Je doet vandaag ${core}${less ? ', met een set minder per oefening' : ''}.${rest ? ` ${rest} laat je vandaag liggen.` : ''}`,
   // After a training with a set under its range: which exercise and which set.
   lastSets: (before: string, last: string) => `${before} en ${last}`,
   setOf: (exercise: string, numbers: string) => `${exercise}, set ${numbers}`,

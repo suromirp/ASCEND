@@ -42,10 +42,10 @@ Standaard
 Lichter bij vermoeide benen
 [button: Uitleg: Lichter bij vermoeide benen]
 Voorstel
-[button: Minder tijd vandaag, Kernsets]
+[button: Minder tijd vandaag, Hoofddeel]
 Minder tijd vandaag
 [button: Uitleg: Minder tijd vandaag]
-Kernsets
+Hoofddeel
 [button: Testloop, 72 uur rust]
 Testloop
 72 uur rust

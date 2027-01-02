@@ -17,6 +17,7 @@ import type { Program } from '../../../../models/program';
 import type { SessionTemplate, SessionVariant } from '../../../../models/training';
 import { clearDraft, loadDraft } from '../../../../utils/loggerDraft';
 import { calAcceptedOf, draftFromStore, sessionAddedExercises, sessionExtrasOf, sessionExerciseSwaps, sessionStepSwaps, type WorkoutDraft } from '../forgeDraft';
+import { shortFromDraft, type ShortVersion } from '../../../../engine/forge/session/shortPlan';
 import type { ResolvedStrengthSettings } from '../../../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import type { AppData } from '../../../../state/appDataTypes';
 
@@ -69,6 +70,8 @@ export function useSessionContent({ key, template, plannedSessionId, program, in
   // Exercises you added in this session: only today and only in the draft. The time limit never drops them, because
   // you chose them yourself.
   const [sessionExtras, setSessionExtras] = useState<string[]>(() => sessionExtrasOf(restored));
+  // The short version you chose for this training (`shortVersion.ts`), only in the draft.
+  const [short, setShort] = useState<ShortVersion | undefined>(() => shortFromDraft(restored?.short));
   // The supersets this session opens with; after that the exercises hold them. A draft only has its own.
   const [openPairs] = useState<readonly SupersetPair[]>(() => (restored ? pairsOf(restored.exercises) : strengthExternal ? [] : [...supersetsFor(settings.strengthModel, template.id), ...leftOutPairs(plannedSessions.find((s) => s.id === plannedSessionId), settings.strengthModel)]));
   const [addingExtra, setAddingExtra] = useState(false);
@@ -99,7 +102,7 @@ export function useSessionContent({ key, template, plannedSessionId, program, in
   });
   const slots = useMemo(() => inFixedOrder(capped.slots, order), [capped.slots, order]);
 
-  return { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, setSessionAdded, sessionExtras, setSessionExtras, openPairs, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, order, slots };
+  return { restored, calAccepted, setCalAccepted, sessionSwaps, blockSwaps, sessionAdded, setSessionAdded, sessionExtras, setSessionExtras, short, setShort, openPairs, addingExtra, setAddingExtra, allSlots, capped, reference, priorityOf, order, slots };
 }
 
 export type SessionContent = ReturnType<typeof useSessionContent>;

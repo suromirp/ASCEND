@@ -43,6 +43,13 @@ export interface PlanExerciseOptions {
   ladderStep?: boolean;
 }
 
+// The first work sets, for the short version. The model has reckoned for the whole exercise, so the weights stay the same.
+function firstWorkSets(rows: WorkoutRow[], keep: number | undefined): WorkoutRow[] {
+  if (keep === undefined) return rows;
+  let left = keep;
+  return rows.filter((r) => r.kind !== 'work' || left-- > 0);
+}
+
 export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, state: PlanState, swapTo?: Exercise, opts: PlanExerciseOptions = {}): WorkoutExercise {
   // The build-up takes sets off the prescription itself, so that the model reckons for that number of sets.
   const planned = ctx.ramp ? rampSlot(asPlanned, ctx.ramp, ctx.rampSets?.[asPlanned.id]) : asPlanned;
@@ -84,7 +91,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       exerciseId,
       name,
       known: true,
-      rows: ctx.light ? lightRows(made.rows, ctx.light) : made.rows,
+      rows: firstWorkSets(ctx.light ? lightRows(made.rows, ctx.light) : made.rows, ctx.short?.[slot.id]),
       ...(last ? { previous: last.sets } : {}),
       trainings: ownHistory?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
       restSec: restFor(exerciseId, exercise, made.hold ? undefined : made.rows[0]?.target.repsHigh, ctx.settings.restSeconds, ctx.settings.restLength),
@@ -97,7 +104,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
 
   if (base.timedSec !== undefined) {
     const timedRows: WorkoutRow[] = Array.from({ length: setCount }, (_, i) => ({ id: `${slot.id}:s${i}`, kind: 'work', target: base, done: false }));
-    const rows = ctx.light ? lightRows(timedRows, ctx.light) : timedRows;
+    const rows = firstWorkSets(ctx.light ? lightRows(timedRows, ctx.light) : timedRows, ctx.short?.[slot.id]);
     return { slot: slot.id, exerciseId, name, known: !!exercise, rows, restSec: restFor(exerciseId, exercise, undefined, ctx.settings.restSeconds, ctx.settings.restLength), timed: true, ...(swapTo ? { swappedFrom: cleanExerciseName(slot.exerciseName) } : {}) };
   }
 
@@ -271,6 +278,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
   }
   // The light week comes after the prescription and the fatigue, and before everything that counts what will be done.
   if (ctx.light) rows = lightRows(rows, ctx.light);
+  rows = firstWorkSets(rows, ctx.short?.[slot.id]);
   // The band of your last time is ready on the work sets.
   if (bandOn && exercise?.assist === 'band') rows = withLastBand(rows, last?.sets);
   // A warm-up set on a pattern that is already warm stays, muted. This must come before `noteWorked`, or this

@@ -8,8 +8,6 @@ import type { BlockActions } from '../forgeWorkoutHelpers';
 // What an exercise on the workout screen shows; the parent works it out.
 export interface ExerciseBlockProps {
   ex: WorkoutExercise;
-  // The role in the training (core, accessory or extra), first in the line under the name.
-  role?: string;
   // Whether the advice for a first weight is here; the parent sets it once per kind.
   startAdviceOn?: boolean;
   first: boolean;
