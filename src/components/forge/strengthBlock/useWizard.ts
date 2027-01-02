@@ -29,6 +29,7 @@ import { muscleVolumeByWeek } from '../../../engine/forge/muscles/muscleVolume';
 import { fixedSetsStay, rampEntryFor, rampPreview, withRampKept } from '../../../engine/forge/program/strengthRamp';
 import { planningAvailability } from '../../../engine/week/timeBudget';
 import { useDraftContext } from './useDraftContext';
+import type { StrengthAim } from '../../../engine/forge/program/strengthSettings/strengthChoices';
 
 /**
  * `silent`: a second tap while the first Akkoord still runs; the screen says nothing about it, because the button is
@@ -36,7 +37,13 @@ import { useDraftContext } from './useDraftContext';
  */
 export type AcceptOutcome = { saved: true; newBlock: boolean; weeksChanged: number; blockId: string; merged: boolean; stamp?: string } | { saved: false; note: string; silent?: boolean };
 
-export function useWizard() {
+/**
+ * `aim`: the proposal opens on this aim, whatever the settings say (the goal Sterker worden). `apart`: the draft is
+ * not the one of the page Krachtblok, so it is neither read from nor kept in sessionStorage.
+ */
+export interface WizardStart { aim?: StrengthAim; apart?: boolean }
+
+export function useWizard(start: WizardStart = {}) {
   const app = useAppData();
   const { settings, templates, plannedSessions, sessionLogs, goalEngineConfig, goalOverviews, program, strengthProgramStrategies, activateStrengthProgram, updateSettings, loading, bootError } = app;
   const today = todayISO();
@@ -59,8 +66,8 @@ export function useWizard() {
   const stored = useMemo(() => {
     // Read again after Weggooien.
     void reset;
-    return ready ? loadConcept(base) : undefined;
-  }, [ready, base, reset]);
+    return ready && !start.apart ? loadConcept(base) : undefined;
+  }, [ready, base, reset, start.apart]);
   const adjusts = running && (edited ?? stored)?.blockChoice !== 'new' ? strategy : undefined;
   const ctx = useDraftContext(model, today, { strategy, over, adjusts });
   const names = useMemo(() => new Map(templates.map((t) => [t.id, t.name])), [templates]);
@@ -72,11 +79,18 @@ export function useWizard() {
     sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference, leave: settings.leavePeriods,
   }), [ctx, strategy, adjusts, templates, plannedSessions, availability, today, goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference, settings.leavePeriods]);
   const initial = useMemo(() => initialConcept({ strategy, over, aim, templates, model, ctx, hasRoom }), [strategy, over, aim, templates, model, ctx, hasRoom]);
+  // The block of now stays `initial`, so another aim counts as a change that Akkoord stores.
+  const opens = useMemo((): WizardConcept => {
+    if (!start.aim || start.aim === initial.draft.aim) return initial;
+    const draft = { ...initial.draft, aim: start.aim };
+    const s = settleLevels(draft, ctx);
+    return { ...initial, draft: { ...draft, levels: s.levels }, notes: [...new Set([...initial.notes, ...s.notes])] };
+  }, [initial, start.aim, ctx]);
 
   const planHolds = useMemo(() => !!adjusts && planHoldsBlock(adjusts, plannedSessions, today, settings.leavePeriods, adjusts.plannedEndDate), [adjusts, plannedSessions, today, settings.leavePeriods]);
 
   const concept = useMemo((): WizardConcept | undefined => {
-    const c = ready ? edited ?? stored ?? initial : undefined;
+    const c = ready ? edited ?? stored ?? opens : undefined;
     if (!c) return c;
     const weeks = settledWeeks(c.draft.weeks, running && c.blockChoice !== 'new' ? strategy : undefined, today);
     const settled = weeks === c.draft.weeks ? c : { ...c, draft: { ...c.draft, weeks } };
@@ -84,20 +98,21 @@ export function useWizard() {
     // holds it and Akkoord would keep its trainings.
     if (planHolds && !initial.adjusted && sameDraft(settled.draft, initial.draft, ctx) && !otherWeek(settled.draft, ctx)) return settled;
     return fittedConcept(settled, hasRoom, ctx);
-  }, [ready, edited, stored, initial, running, strategy, today, ctx, planHolds, hasRoom]);
+  }, [ready, edited, stored, initial, opens, running, strategy, today, ctx, planHolds, hasRoom]);
 
   // Only what differs from the present block is kept. Automatisch equals the layout it resolves to (sameDraft with
   // ctx).
   const differs = concept ? conceptDiffers({ concept, initial, ctx }) : false;
   useEffect(() => {
+    if (start.apart) return;
     const action = conceptStore(held, base, differs);
     if (action === 'save' && held) saveConcept(held.concept, base);
     else if (action === 'clear') clearConcept();
-  }, [held, differs, base]);
+  }, [held, differs, base, start.apart]);
 
   const set = useCallback((next: StrengthBlockDraft, blockChoice?: 'adjust' | 'new', askedLayout?: boolean) => {
     setHeld((prev) => {
-      const c = (prev && prev.base === base ? prev.concept : undefined) ?? stored ?? initial;
+      const c = (prev && prev.base === base ? prev.concept : undefined) ?? stored ?? opens;
       const rows = layoutRows({ draft: next, ctx, current: strategy, over, names });
       // Own trainings that did not fit come back with the number, unless you chose a layout since, or asked for
       // Automatisch with a button.
@@ -114,18 +129,18 @@ export function useWizard() {
       const choice = blockChoice ?? c.blockChoice;
       return { base, concept: { draft, notes, ...(choice ? { blockChoice: choice } : {}), ...(wanted === 'keep' && l.layout !== 'keep' ? { keepLost: true as const } : {}) } };
     });
-  }, [ctx, strategy, over, names, stored, initial, base, concept?.draft.weeks]);
+  }, [ctx, strategy, over, names, stored, initial, opens, base, concept?.draft.weeks]);
 
   const setBlockChoice = useCallback(
-    (choice: 'adjust' | 'new') => setHeld((prev) => ({ base, concept: { ...((prev && prev.base === base ? prev.concept : undefined) ?? stored ?? initial), blockChoice: choice } })),
-    [stored, initial, base],
+    (choice: 'adjust' | 'new') => setHeld((prev) => ({ base, concept: { ...((prev && prev.base === base ? prev.concept : undefined) ?? stored ?? opens), blockChoice: choice } })),
+    [stored, opens, base],
   );
 
   const discard = useCallback(() => {
-    clearConcept();
+    if (!start.apart) clearConcept();
     setHeld(undefined);
     setReset((n) => n + 1);
-  }, []);
+  }, [start.apart]);
 
   // The id of a new block. A fresh one after every Akkoord, or a second Nieuw blok overwrites the block just made.
   const [newId, setNewId] = useState(() => makeId('strength'));
@@ -233,7 +248,8 @@ export function useWizard() {
   const accepting = useRef(false);
   useEffect(() => () => { alive.current = false; }, []);
 
-  async function accept(): Promise<AcceptOutcome> {
+  /** `joins`: the change of a goal stored a moment ago in the same Akkoord; the notices become one. */
+  async function accept(joins?: string): Promise<AcceptOutcome> {
     // A ref and not only `busy`: two taps before the next render would both still see "not busy".
     if (busy || accepting.current) return { saved: false, note: '', silent: true };
     if (!proposal || !canAccept) return { saved: false, note: ACCEPT_FAILED };
@@ -242,7 +258,7 @@ export function useWizard() {
     try {
       const result = await acceptStrengthBlock(
         { templates: proposal.templates, strategy: proposal.strategy, strengthModel: proposal.strengthModel, previousModel: model },
-        strengthBlockStorageDeps({ updateSettings, activate: activateStrengthProgram }),
+        strengthBlockStorageDeps({ updateSettings, activate: activateStrengthProgram, ...(joins ? { joins } : {}) }),
       );
       if (!result.saved) {
         if (result.note === ACCEPT_FAILED_HALF && alive.current) setHalfFailed(true);
@@ -253,7 +269,7 @@ export function useWizard() {
       // Everything of the old block goes: sessionStorage, memory, the copy that was read and the id. The page stays
       // mounted, or the effect above would keep the draft again, the back button would show it, or a second Nieuw
       // blok would overwrite this block.
-      clearConcept();
+      if (!start.apart) clearConcept();
       if (alive.current) {
         setHeld(undefined);
         setReset((n) => n + 1);

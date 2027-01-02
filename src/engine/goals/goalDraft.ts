@@ -18,8 +18,8 @@ import { kindForShelter, shelterForKind, SHELTER_ADVICE, SHELTER_OPTIONS } from 
 export type AddTileId = 'trek' | Exclude<GoalKindId, 'trek_hut' | 'trek_tent'>;
 
 /** The kinds that are set on a live screen of their own instead of the form (components/goals/run/ and trek/). */
-export type ScreenTileId = 'run_race' | 'trek';
-export const hasOwnScreen = (id: AddTileId | undefined): id is ScreenTileId => id === 'run_race' || id === 'trek';
+export type ScreenTileId = 'run_race' | 'trek' | 'stronger';
+export const hasOwnScreen = (id: AddTileId | undefined): id is ScreenTileId => id === 'run_race' || id === 'trek' || id === 'stronger';
 
 export interface AddTile {
   id: AddTileId;

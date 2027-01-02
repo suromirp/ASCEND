@@ -386,3 +386,30 @@ describe('useWizard in a week with one free day', () => {
     expect(result.current.draft).toMatchObject({ days: 4, layout: 'keep' });
   });
 });
+
+describe('useWizard inside the goal Sterker worden (another aim, apart from the draft of the page)', () => {
+  const START = { aim: 'kracht', apart: true } as const;
+
+  it('opens on the block of now with the aim of the goal, and that counts as a change', () => {
+    startWith(DRAFT);
+    const { result } = renderHook(() => useWizard(START));
+    expect(result.current.draft).toMatchObject({ aim: 'kracht', days: DRAFT.days, minutes: DRAFT.minutes });
+    expect(result.current.changed).toBe(true);
+    // A block that already has this aim has nothing to change.
+    startWith({ ...DRAFT, aim: 'kracht' });
+    expect(renderHook(() => useWizard(START)).result.current.changed).toBe(false);
+  });
+
+  it('neither reads nor writes the draft the page Krachtblok keeps', async () => {
+    const block = startWith(DRAFT);
+    saveConcept({ draft: { ...DRAFT, minutes: 45 }, notes: [] }, conceptBase(block.id));
+    const kept = sessionStorage.getItem(CONCEPT_KEY);
+    const { result } = renderHook(() => useWizard(START));
+    expect(result.current.draft?.minutes).toBe(DRAFT.minutes);
+    act(() => result.current.set({ ...(result.current.draft as StrengthBlockDraft), days: 2 }));
+    expect(sessionStorage.getItem(CONCEPT_KEY)).toBe(kept);
+    await act(async () => { expect((await result.current.accept('change_goal')).saved).toBe(true); });
+    expect(sessionStorage.getItem(CONCEPT_KEY)).toBe(kept);
+    expect(app.state.model?.strengthAim).toBe('kracht');
+  });
+});

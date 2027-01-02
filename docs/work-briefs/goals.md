@@ -4,7 +4,7 @@ The Ascend tab: order, labels, conflicts, readiness, a race with a goal time, cl
 
 ## Files
 - `pages/Ascend.tsx` the tab: the goal list, one card per goal, or Je week without a goal
-- `components/goals/live/useGoalScreen.ts#useGoalScreen` a race (`run/`) and a trek (`trek/`) as one live proposal
+- `components/goals/live/useGoalScreen.ts#useGoalScreen` a race (`run/`), a trek (`trek/`), Sterker worden (`stronger/`): one live proposal
 - `engine/goals/goalList.ts#moveGoal` the order of goals, `goalList.ts#listedGoals` what it shows
 - `engine/goals/goalLabels.ts#sortedForList` the one sort key, also for `engine/goals/goalConflicts.ts#goalConflicts`
 - `engine/goals/goalReadinessFor.ts#goalReadinessFor` which calculation belongs to which goal
@@ -32,6 +32,7 @@ The Ascend tab: order, labels, conflicts, readiness, a race with a goal time, cl
   (`components/goals/ascend/useDirectionChange.tsx`).
 - Closing a goal by itself: a goal whose day has passed waits until the owner closes it, and a trek closes only with
   "Gelopen", "Ingekort" or "Niet gegaan".
+- A step of Sterker worden that changes a training: it only marks the meter.
 - Rewriting `MilestoneProgress` or `SkillStepProgress`: what you cleared stays cleared.
 
 ## Traps
@@ -39,23 +40,22 @@ The Ascend tab: order, labels, conflicts, readiness, a race with a goal time, cl
 ### Readiness
 - A component that picks its own calculation contradicts the card. Read `goalReadinessFor`, and use
   `goalReadinessFor.ts#usesMilestoneReadiness` only to show an explanation, never to choose a percentage.
-- A meter without weight must never become "Hier is nog het meeste te winnen" and must not keep the number under 100.
-- Without a test, or while the fastest 5 km waits for Akkoord, speed does not count. Say so in one line; do not show an
-  empty meter.
+- A meter without weight must never become "Hier is nog het meeste te winnen" and never keeps the number under 100.
+- Without a test, or while the fastest 5 km waits for Akkoord, speed does not count: say so in one line,
+  never an empty meter.
 - The proposal of TARGET-TIME is the smallest whole minute that fits (`wholeMinutes` of `raceOutlook`), so the
   card agrees. Off by default.
-- One "Liever niet" on TARGET-TIME holds for every later test, because the id contains the goal time. The proposal
-  returns only when the goal time changes.
+- One "Liever niet" on TARGET-TIME holds for every later test (the id contains the goal time) until the goal time changes.
 - A milestone cleared under an earlier requirement stays cleared (`gr5Profile.ts#keepClearedMilestones`).
 
 ### Times and dates
 - A goal time is typed as 49:30 or 1:45:00 (`engine/goals/raceTimeInput.ts#parseRaceTime`) and stored in minutes with
-  a fraction (49.5). Read it back with `raceTimeInput.ts#raceTimeText`, otherwise the seconds are lost.
+  a fraction (49.5). Read it back with `raceTimeInput.ts#raceTimeText`, or the seconds are lost.
 - `SessionLog.durationMinutes` is whole minutes, so never show it as mm:ss. Seconds come from
   `engine/goals/raceDay.ts#raceTimeOf`.
-- A goal has no start time. An hour from the plan is an estimate and is never shown as a fact.
-- An active goal always has a date. A goal such as "10 km without walking" does not exist as a kind.
-- The marathon goal is recognised by its slot (`engine/goals/mainGoal.ts#isMarathonGoal`), not by its name: the name
+- A goal has no start time: an hour from the plan is an estimate, never shown as a fact.
+- An active goal always has a date: "10 km without walking" does not exist as a kind.
+- The marathon goal is recognised by its slot (`engine/goals/mainGoal.ts#isMarathonGoal`), not by its name, which
   follows the distance.
 - The season strip rounds the weeks between two goals (24 days is 3). `weeksUntil` is only for "nog N weken" from today.
 
@@ -64,10 +64,10 @@ The Ascend tab: order, labels, conflicts, readiness, a race with a goal time, cl
   label (`components/goals/run/screenEqualsStored.test.ts`). `HorizonPlan.hikes` is in neither the items nor `lengths`. Count with `changeCounts`.
 
 ### Trek and shelter
-- Never import `data/gr5StagePaths.ts` statically, only through `data/gr5Tracks.ts`: the track lands in the bundle.
+- Never import `data/gr5StagePaths.ts` statically, only through `data/gr5Tracks.ts`: it lands in the bundle.
 - An entrance to a trek screen (`/reis`, `/reis/paklijst`, `/etappes`, `/onderweg`) exists only with
   `engine/goals/journeyAccess.ts#hasTrekGoal`, not with `programAnchorDate`.
-- A main goal without a kind counts as a trek (`journeyAccess.ts#effectiveGoalKind`); another goal without a kind does not.
+- A main goal without a kind counts as a trek (`journeyAccess.ts#effectiveGoalKind`); any other does not.
 - Only the GR5 has stages: ask `engine/route/trekStages.ts#stageRouteOf`.
 - The goal heading, the pack list and the trip planner read the shelter from `trekShelter.ts`, never the kind apart.
 - A new single source for something that came from the kind changes what existing goals show. Replay it with a migrated

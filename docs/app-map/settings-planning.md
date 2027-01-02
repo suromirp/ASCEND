@@ -8,7 +8,6 @@ Address: `#/more/planning`. Clock: 31 October 2026, 08:00. Width: 390 px.
 Je week
 [button: Dagen en tijd, 7 dagen]
 Dagen en tijd
-Elke dag
 7 dagen
 Sporten
 [button: Sporten, 2 gepland]

@@ -60,6 +60,6 @@ Je tocht: 14 kg, je traint iets zwaarder
 [button: Regelmatig gesportJa]
 [button: Hoe belangrijkTop]
 [button: NaamTrektocht]
-Na Akkoord blijven de komende 2 weken gelijk. Daarna veranderen 54 trainingen.
+Na Akkoord blijven de komende 2 weken gelijk. Daarna veranderen 48 trainingen.
 [button: Liever niet]
 [button: Akkoord]

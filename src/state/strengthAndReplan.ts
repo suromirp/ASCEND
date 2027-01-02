@@ -31,6 +31,7 @@ import type { BlockUndo, PlanChangeProposal, RecentPlanChange } from '../models/
 import type { PlannedSession } from '../models/training';
 import type { SyncTouch } from '../engine/history/undoGuard';
 import { blockNoticeText, placedNowNotice, touchedBlocks, type MovedBlock } from '../engine/forge/program/strengthBlockUndo';
+import { joinGoalAndBlock } from '../engine/goals/goalBlockNotice';
 import type { SwapMove } from '../engine/forge/session/exerciseSwaps';
 import { strengthBlockText } from '../text/strengthBlock';
 import { computeActiveGoalOverviews } from '../engine/goals/goalOverview';
@@ -149,7 +150,7 @@ export function useStrengthAndReplan(deps: {
       if (accepted && !ticket.released()) {
         const blockUndo: BlockUndo = { ...touchedBlocks(strategiesBefore, strategiesAfter), modelBefore: accepted.modelBefore, modelAfter: stored.strengthModel };
         const count = before.length + addedIds.length;
-        setRecentChange({
+        const notice: RecentPlanChange = {
           id: proposal.id,
           trigger: proposal.trigger,
           ...blockNoticeText(blockUndo),
@@ -160,7 +161,10 @@ export function useStrengthAndReplan(deps: {
           written,
           blockUndo,
           createdAt: new Date().toISOString(),
-        });
+        };
+        const { joins } = accepted;
+        // With the goal of the same Akkoord it is one notice, so one undo takes back both.
+        setRecentChange((prev) => (joins ? joinGoalAndBlock(prev, notice, joins) : undefined) ?? notice);
       }
       await refresh();
       return true;
