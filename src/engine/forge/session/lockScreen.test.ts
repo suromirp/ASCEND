@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { withPairs } from './superset';
 import type { WorkoutExercise, WorkoutRow } from './forgeWorkout/workoutRow';
-import { exerciseAfter, exerciseLine, exerciseShares, justDone, lockFields, lockGoal, lockNotice, lockSet, openRowOf, setTitle, soonText, soonTitle } from './lockScreen';
+import { changesExercise, exerciseAfter, exerciseLine, exerciseShares, justDone, lockFields, lockGoal, lockNotice, lockSet, nextFields, nextPicture, openRowOf, setTitle, soonText, soonTitle } from './lockScreen';
 
 // A made-up training.
 const row = (id: string, over: Partial<WorkoutRow> = {}): WorkoutRow => ({ id, kind: 'work', target: { weightKg: 60, repsLow: 6, repsHigh: 8, rir: 2 }, weightKg: 60, reps: 7, done: false, ...over });
@@ -41,6 +41,35 @@ describe('the set on the lock screen', () => {
     expect(lockGoal(set(row('r')))).toEqual({ aim: '6 tot 8', left: '2 over' });
     expect(lockGoal(set(row('r', { target: { repsLow: 9, repsHigh: 9, failure: true, rir: 0 } })))).toEqual({ aim: '9 of meer', left: '0 over' });
     expect(lockGoal(lockSet(training(), undefined)!)).toEqual({ aim: '8', left: undefined });
+  });
+});
+
+describe('the next set as a picture', () => {
+  it('has a round per set of its kind and a dot per rep', () => {
+    const w = ticked(training(), ['w', 'a1']);
+    const next = nextPicture(lockSet(w, undefined)!);
+    expect(next).toEqual({ rounds: [{ id: 'a1', is: 'done' }, { id: 'a2', is: 'next' }], dots: { reps: 7, left: 2 }, left: '2 over' });
+    expect(nextPicture(lockSet(training(), undefined)!)).toEqual({ rounds: [{ id: 'w', is: 'next' }] });
+  });
+  it('keeps the words and drops the dots where nobody can count them', () => {
+    expect(nextPicture(set(row('r', { reps: 18 }))).dots).toEqual({ reps: 18, left: 2 });
+    expect(nextPicture(set(row('r', { reps: 19 })))).toMatchObject({ left: '2 over' });
+    expect(nextPicture(set(row('r', { reps: 19 }))).dots).toBeUndefined();
+  });
+  it('leaves out a weight that is empty or nothing, and draws at most five open dots', () => {
+    expect(nextFields(set(row('r'))).map((f) => f.field)).toEqual(['weightKg', 'reps']);
+    expect(nextFields(set(row('r', { weightKg: 0 }))).map((f) => f.field)).toEqual(['reps']);
+    expect(nextPicture(set(row('r', { target: { repsLow: 6, repsHigh: 8, rir: 7 } })))).toMatchObject({ left: '5+ over', dots: { left: 5 } });
+  });
+  it('has no dots for a hold, which counts seconds', () => {
+    expect(nextPicture(set(row('r', { target: { repsLow: 1, repsHigh: 1, holdSec: 20, rir: 2 }, seconds: 20, reps: undefined }), 'l-sit', { hold: true })).dots).toBeUndefined();
+  });
+  it('names the exercise only when it is another one than you just did', () => {
+    const named = (ids: string[]) => { const w = ticked(training(), ids); return changesExercise(w, lockSet(w, undefined)!); };
+    expect(named([])).toBe(false);
+    expect(named(['w'])).toBe(false);
+    expect(named(['w', 'a1'])).toBe(false);
+    expect(named(['w', 'a1', 'a2'])).toBe(true);
   });
 });
 

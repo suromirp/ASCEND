@@ -3,9 +3,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type MouseEvent, type SetStateAction, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { exerciseShares, justDone, lockSet, openRowOf, setTitle, shownNumber, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
+import { changesExercise, exerciseShares, justDone, lockSet, openRowOf, setTitle, shownNumber, type LockSet } from '../../../../engine/forge/session/lockScreen';
 import type { FieldName, FieldRef, RowRef } from '../../../../engine/forge/session/forgeInput';
 import type { Pause } from '../../../../engine/forge/session/forgeSession';
+import type { GymProfile } from '../../../../engine/forge/program/strengthSettings/gymProfile';
 import { progress, type WorkoutExercise } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import { partnerOf } from '../../../../engine/forge/session/superset';
 import { forgeLockText } from '../../../../text/forgeLock';
@@ -21,6 +22,7 @@ import { useStillToCome } from '../useNow';
 import { ArtBox, LeftAsk, LockTiles, RestButtons, RestClock, RestRing, OverTime } from './LockParts';
 import { LockTraining } from './LockTraining';
 import type { Unsaid } from './LockWheel';
+import { NextSet } from './NextSet';
 import { useSettled } from './useSettled';
 
 const DOUBLE_TAP_MS = 600;
@@ -28,6 +30,8 @@ const DOUBLE_TAP_MS = 600;
 export interface ForgeLockScreenProps {
   title: string;
   workout: WorkoutExercise[];
+  /** The gym you train in, for the plates on the bar. */
+  profile: GymProfile;
   activeRef: RowRef | undefined;
   rest: Rest | undefined;
   setRest: Dispatch<SetStateAction<Rest | undefined>>;
@@ -57,7 +61,7 @@ export interface ForgeLockScreenProps {
   aside: () => void;
 }
 
-export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, around, onSet, onStep, onType, typing, onTyped, onLeft, onChoose, onFinish, unlock, restOver, aside }: ForgeLockScreenProps) {
+export function ForgeLockScreen({ title, workout, profile, activeRef, rest, setRest, startedAt, pauses, asks, restAuto, onTick, around, onSet, onStep, onType, typing, onTyped, onLeft, onChoose, onFinish, unlock, restOver, aside }: ForgeLockScreenProps) {
   const [open, setOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const tickedAt = useRef(-Infinity);
@@ -165,13 +169,13 @@ export function ForgeLockScreen({ title, workout, activeRef, rest, setRest, star
             </div>
           )}
 
-          <main key={resting ? 'rest' : 'set'} className="min-h-0 flex-1 overflow-y-auto px-5" inert={open} onClickCapture={stopDouble}>
+          <main key={resting ? 'rest' : 'set'} className={`min-h-0 flex-1 overflow-y-auto px-5 ${resting ? 'flex flex-col [&>*]:shrink-0' : ''}`} inert={open} onClickCapture={stopDouble}>
             {resting ? (
               <>
                 <RestRing rest={resting} />
                 {!open && buttons}
                 {ask}
-                {set && <Hero set={set} title={soonTitle(set)} sub={set.ex.slot === last?.ex.slot || !last ? soonText(set) : `${set.ex.name} · ${soonText(set)}`} />}
+                {set && <NextSet set={set} named={changesExercise(workout, set)} profile={profile} />}
               </>
             ) : set ? (
               <>

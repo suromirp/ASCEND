@@ -42,10 +42,21 @@ export function openRowOf(workout: WorkoutExercise[], slot: string): RowRef | un
   return row && { slot, rowId: row.id };
 }
 
-/** The set you ticked last, when "Hoeveel had je over?" fits it: a work set counted in reps. */
-export function justDone(workout: readonly WorkoutExercise[]): LockSet | undefined {
+function lastTicked(workout: readonly WorkoutExercise[]): LockSet | undefined {
   let last: LockSet | undefined;
   for (const ex of workout) for (const row of ex.rows) if (row.done && (row.doneAt ?? 0) >= (last?.row.doneAt ?? 0)) last = at(ex, row);
+  return last;
+}
+
+/** Whether the next set belongs to another exercise than the set you did, so its name has to stand there. */
+export const changesExercise = (workout: readonly WorkoutExercise[], next: LockSet): boolean => {
+  const last = lastTicked(workout);
+  return !!last && last.ex.slot !== next.ex.slot;
+};
+
+/** The set you ticked last, when "Hoeveel had je over?" fits it: a work set counted in reps. */
+export function justDone(workout: readonly WorkoutExercise[]): LockSet | undefined {
+  const last = lastTicked(workout);
   if (!last || last.row.kind !== 'work' || last.ex.timed || last.ex.hold || last.row.target.timedSec !== undefined) return undefined;
   return last;
 }
@@ -118,6 +129,22 @@ export function soonText(set: LockSet): string {
   const left = leftText(set.row);
   return `${loadText(set)}${left ? ` ${forgeLockText.withLeft} ${left}` : ''}`;
 }
+
+// More dots than this nobody counts at a glance.
+const MOST_DOTS = 20;
+
+/** The next set as a picture: a round per set of its kind, and a dot per rep with open ones for what you keep. */
+export function nextPicture({ ex, row }: LockSet): { rounds: { id: string; is: 'done' | 'next' | 'open' }[]; dots?: { reps: number; left: number }; left?: string } {
+  const rounds = ex.rows.filter((r) => r.kind === row.kind).map((r) => ({ id: r.id, is: r === row ? ('next' as const) : r.done ? ('done' as const) : ('open' as const) }));
+  const reps = secondsOf(row) === undefined && !ex.hold ? repsOf(row) : undefined;
+  const left = leftText(row);
+  if (reps === undefined || left === undefined) return { rounds, ...(left ? { left } : {}) };
+  const over = Math.min(5, Math.round(Math.max(0, row.target.rir ?? 0)));
+  return { rounds, left, ...(reps + over <= MOST_DOTS ? { dots: { reps, left: over } } : {}) };
+}
+
+/** The numbers of the next set that say something: your own weight with nothing added is no number. */
+export const nextFields = (set: LockSet): (LockField & { value: number })[] => lockFields(set).flatMap((f) => (f.value === undefined || (f.field === 'weightKg' && f.value === 0) ? [] : [{ ...f, value: f.value }]));
 
 /** The line under an exercise in "Je training". */
 export function exerciseLine(ex: WorkoutExercise, now: LockSet | undefined): string {

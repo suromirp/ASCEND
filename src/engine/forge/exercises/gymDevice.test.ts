@@ -3,7 +3,7 @@ import { exerciseById } from '../../../data/exercises';
 import { baseKgBad, baseKgMax, loadingHeld, currentSetup, gymBound, gymView, gymViewLine, readKg, machineSetupSub, setupAt, withMachineSetup, withPlateLoading, withSavedMachineSetup } from './gymDevice';
 import { gymCandidates } from '../program/strengthWeights';
 import { makeSnap, weightStepFor } from '../session/forgeInput';
-import { plateLoad } from '../session/forgeWorkout/plateLoad';
+import { loadFits, plateLoad } from '../session/forgeWorkout/plateLoad';
 import { DEFAULT_PROFILE, type GymProfile } from '../program/strengthSettings/gymProfile';
 import { normalizeStrengthSettings, resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import type { SessionInput } from '../program/strengthModel/sessionAnalysis';
@@ -267,6 +267,10 @@ describe('2 kanten of Totaal in the number pad', () => {
     const load = plateLoad(71.25, press, p)!;
     expect(load).toMatchObject({ perSide: [25, 25, 1.25], shortKg: 0, oneTotal: { baseKg: 20 } });
     expect(plateLoad(620, press, p)!.shortKg).toBe(0);
+    expect(loadFits(load, 71.25)).toBe(load.shortKg === 0);
+    // Below the bar there are no plates and nothing short, and still it is no load.
+    expect(plateLoad(7.5, press, p)).toMatchObject({ perSide: [], shortKg: 0 });
+    expect(loadFits(plateLoad(7.5, press, p)!, 7.5)).toBe(false);
     expect(plateLoad(10, press, p)).toMatchObject({ perSide: [], oneTotal: { baseKg: 20 } });
   });
 
