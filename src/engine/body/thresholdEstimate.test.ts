@@ -3,9 +3,10 @@ import type { SessionLog } from '../../models/training';
 import type { RunDetail, RunKm } from '../../models/runDetail';
 import type { StreamSet } from '../../models/activityDetail';
 import type { TestResult } from '../running/racePrediction';
+import { evenStreams } from '../../test/fixtures/thresholdRuns';
 import { TEST_TEMPLATE_ID } from '../running/raceBlock';
 import {
-  combinedLthr, lthrFromEffort, monthsBefore, notForThresholdLine, strapDuring, strapExpected,
+  combinedLthr, lthrFromEffort, monthsBefore, notForThresholdLine, strapDuring, strapExpected, strapThroughout,
   type EffortEstimate, type EffortRejected,
 } from './thresholdEstimate';
 
@@ -264,5 +265,16 @@ describe('12 months back', () => {
     expect(monthsBefore('2028-02-29', 12)).toBe('2027-02-28');
     expect(monthsBefore('2028-03-31', 1)).toBe('2028-02-29');
     expect(monthsBefore('2026-11-17', 12)).toBe('2025-11-17');
+  });
+});
+
+describe('the list of sensors in a stretch', () => {
+  const even = (o: Parameters<typeof evenStreams>[3], sensor: 'strap' | 'wrist') => ({ ...evenStreams(1800, 5, () => 165, o), heartSensor: sensor });
+  it('a strap of the list counts, unless its balance falls away there; the wrist never does', () => {
+    expect(strapDuring(even({ strap: false }, 'strap'), 600, 1800)).toBe(true);
+    const lost = even({}, 'strap');
+    lost.stanceBalanceLeftPct = lost.timeSec.map((t) => (t < 600 ? 50 : null)) as number[];
+    expect([strapDuring(lost, 0, 600), strapDuring(lost, 600, 1800), strapThroughout(lost)]).toEqual([true, false, false]);
+    expect(strapDuring(even({}, 'wrist'), 0, 1800)).toBe(false);
   });
 });

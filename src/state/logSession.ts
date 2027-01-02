@@ -1,6 +1,7 @@
 // Writing a log after "Gedaan", without React (the hook in logActions.ts passes it through). Decision:
 // 2026-11-12-double-log.md.
 
+import { heartRateByDay } from '../engine/body/heartAnchors';
 import { measureOf } from '../engine/planning/passedLengths';
 import { recordPainComplaints } from '../storage/body/painComplaints';
 import type { SessionLog } from '../models/training';
@@ -210,7 +211,7 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
       const madeNotes = await InjuryNotesRepo.getAll();
       const complaints = complaintsFromLog(log, madeNotes);
       const injuries = [...madeNotes.map((n) => complaints.raise.find((r) => r.id === n.id) ?? n), ...complaints.add];
-      let coachNote = coachReaction(log, coachTemplates.find((t) => t.id === log.templateId), currentProgram, allLogs, { hr: settings.heartRate, sessionMinutes, sportOff: logSport !== undefined && sportRole(storedSettings, logSport) === 'off', injuries });
+      let coachNote = coachReaction(log, coachTemplates.find((t) => t.id === log.templateId), currentProgram, allLogs, { hr: heartRateByDay(storedSettings), sessionMinutes, sportOff: logSport !== undefined && sportRole(storedSettings, logSport) === 'off', injuries });
       // Faster at the same heart rate over weeks, said once after an easy run. Logs set to "Niet meetellen voor
       // hartslag" stay out of the trend.
       const excluded = excludedLogIds(storedSettings.influences);

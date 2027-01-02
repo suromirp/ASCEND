@@ -22,14 +22,7 @@ import { intervalsActivityId } from '../../integrations/intervals/connection';
 import type { DataSourceAdapter } from '../../integrations/types';
 import { streamsToRequest, WANTED_STREAMS } from '../../integrations/intervals/streams';
 import { fetchPastWeather, type FetchOptions, type HourlyWindPoint } from '../../integrations/openMeteo';
-import {
-  buildRunDetail,
-  edgePausesOfStreams,
-  isStaleRunDetail,
-  type EdgePauses,
-  isUsableRunDetail,
-  runDetailFingerprint,
-} from '../../engine/running/detail/buildRunDetail';
+import { buildRunDetail, edgePausesOfStreams, isStaleRunDetail, type EdgePauses, isUsableRunDetail, runDetailFingerprint } from '../../engine/running/detail/buildRunDetail';
 import { windAgainstFn, windFromStored, windPerKm } from '../../engine/running/detail/wind';
 import { packStreams, unpackStreams } from '../../engine/integrations/streamPack';
 import { isWalkOrTripLog, logSport } from '../../engine/history/sports';
@@ -38,6 +31,7 @@ import { TimeoutError, withTimeout } from '../../utils/withTimeout';
 import { attachZone2PiecesFromStreams } from '../running/zone2Pieces';
 import { attachGroundFromStreams } from '../running/runGround';
 import type { GroundFn } from '../../integrations/groundTiles';
+import { sensorInTime } from './heartSensor';
 import { attachHrTimeFromStreams } from './hrTime';
 import type { HeightFn } from '../../models/route';
 import type { HeightCheck } from '../../models/heightCheck';
@@ -56,6 +50,8 @@ export interface AttachOptions extends FetchOptions {
   fresh?: boolean;
   // The start of the activity is only rebuilt from the log, so there is no weather lookup.
   skipWeather?: boolean;
+  // No extra request for the original recording: for many older runs at once that is a lot of data.
+  skipSensor?: boolean;
   // How long ensureRunDetail waits before it says so; a test makes it short.
   timeoutMs?: number;
   // A tap on "Details ophalen": ask once more, also when this log failed earlier this session.
@@ -64,7 +60,7 @@ export interface AttachOptions extends FetchOptions {
   heights?: HeightFn;
   ground?: GroundFn;
   // Where the series come from instead of intervals.icu: a file that is in memory now.
-  adapter?: Pick<DataSourceAdapter, 'fetchActivityStreams' | 'fetchActivityLaps'>;
+  adapter?: Pick<DataSourceAdapter, 'fetchActivityStreams' | 'fetchActivityLaps' | 'fetchHeartSensor'>;
   // Hears which error made an attempt fail: fetching older runs stops at the first request of the source to wait.
   onError?: (err: unknown) => void;
 }
@@ -157,6 +153,8 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
       });
       return 'skipped';
     }
+    // A new profile asks where the heart rate was measured; a log that has one keeps its mark. It runs beside the other requests.
+    const asked = needs.detail && !streams.heartSensor && !options.skipSensor && streams.heartRate?.some((v) => v !== null) ? sensorInTime(adapter, activity) : undefined;
     // The laps need a request of their own; without them the kilometres still work.
     let laps: StoredLap[] = stored?.laps ?? [];
     if (!storedSet && (needs.runDetail || needs.streams)) {
@@ -229,6 +227,8 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
       }
     }
 
+    const sensor = (await asked) ?? log.detail?.quality.heartSensor;
+    if (sensor) streams.heartSensor ??= sensor;
     const detail = needs.detail ? buildActivityDetail(streams, { source: activity.source, treadmill: activity.treadmill, reportedGainM: activity.elevationGainM, conditions }) : undefined;
 
     // The headwind per kilometre is worked out while the track is still in memory and kept as numbers. The track

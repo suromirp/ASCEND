@@ -32,6 +32,10 @@ needs a decision on migration. `strengthTrackedExternally()` is always false, so
 ago, over the period in `oldRunsMonths` (advice 12). The result says how many were left out and why.
 `components/settings/groups/OldRunsPanel.tsx` only renders.
 
+**The original recording** (`integrations/intervals/originalFile.ts`) is asked once per new run, only for the list of sensors: it
+says whether a chest strap or the wrist measured the heart rate (`integrations/activityFile/fitHeartSensor.ts`). It is read and
+dropped. When it fails or is no `.fit`, the run goes on without that proof. Fetching older runs asks for no recordings.
+
 **A file** (`integrations/activityFile/`) brings one training from another app without a link: a `.fit` file, also zipped.
 The user picks it under Losse training. It takes the same road as an activity of intervals.icu: a proposal for the
 planned training, or new numbers for a training filled in by hand, which can be put back. The series and laps come from

@@ -5,7 +5,7 @@
 import { ANCHOR_FIELDS, ANCHOR_SOURCES, LAB_METHODS, MAX_ANCHOR_ENTRIES, type AnchorEntry, type AnchorField, type AnchorSource, type LabMethod } from '../../models/heartAnchor';
 import type { ZoneAnswer } from '../../models/zoneAnswer';
 import { stableJson } from '../planning/weeklyPrescriptionDiff';
-import type { HeartRateSettings } from './heartRateZones';
+import type { HeartRateBasis, HeartRateSettings } from './heartRateZones';
 import { heartRateProblem } from '../forge/session/inputLimits';
 
 export interface AnchorSettings {
@@ -80,6 +80,29 @@ export function heartRateOn(settings: AnchorSettings, day: string): HeartRateSet
     out[field] = top?.value;
   }
   return out;
+}
+
+/**
+ * For reading one run back: the numbers of its own day, so that the picture and the verdict of an old run stay what they were.
+ * A run from before the first number gets that first one, because without any number it would have no zones at all. What
+ * counts towards the plan goes through `heartRateOn`, which leaves such a run to its purpose.
+ */
+export function runHeartRate(settings: AnchorSettings, day: string): HeartRateSettings | undefined {
+  const then = heartRateOn(settings, day);
+  if (!then || then.lthr !== undefined || then.maxHr !== undefined) return then;
+  const first = heartRateFields(settings).sort((a, b) => a.changedOn.localeCompare(b.changedOn))[0];
+  return first ? { ...then, [first.field]: first.value } : then;
+}
+
+// The bottom line of the threshold and of the maximum, as far as the number of now rests on it.
+function heartRateFields(settings: AnchorSettings): AnchorEntry[] {
+  const history = anchorHistory(settings);
+  return (['lthr', 'maxHr'] as const).flatMap((field) => (settings.heartRate?.[field] === undefined ? [] : anchorStack(history, field).slice(0, 1)));
+}
+
+/** For a view over many runs: each one by its own day. */
+export function heartRateByDay(settings: AnchorSettings): HeartRateBasis {
+  return (day) => runHeartRate(settings, day);
 }
 
 /** Where one tap back goes: the previous entry, or the top one when the current number has no entry of its own. */

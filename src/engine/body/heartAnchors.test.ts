@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnchorEntry } from '../../models/heartAnchor';
 import type { ZoneAnswer } from '../../models/zoneAnswer';
-import { heartRateOn, trimAnchors, anchorHistory, anchorStack, backAnchor, currentAnchor, previousAnchor, typeAnchor, type AnchorSettings } from './heartAnchors';
+import { heartRateOn, runHeartRate, trimAnchors, anchorHistory, anchorStack, backAnchor, currentAnchor, previousAnchor, typeAnchor, type AnchorSettings } from './heartAnchors';
 import { addDays } from '../../utils/dates';
 
 // Made-up numbers: threshold 170, maximum 190.
@@ -164,5 +164,23 @@ describe('heartRateOn: a run counts with the numbers of its own day', () => {
     expect(kept.length).toBeLessThanOrEqual(100);
     expect(on(165, kept, '2026-04-20')).toBe(176);
     expect(previousAnchor({ heartRate: { lthr: 165 }, heartRateHistory: kept }, 'lthr')?.value).toBe(176);
+  });
+});
+
+describe('runHeartRate: an old run is read with the zones of then', () => {
+  const settings: AnchorSettings = {
+    heartRate: { lthr: 176, maxHr: 196 },
+    heartRateHistory: [
+      { field: 'lthr', value: 170, source: 'testloop', changedOn: '2026-02-01', auto: true },
+      { field: 'lthr', value: 176, source: 'testloop', changedOn: '2026-05-01', auto: true },
+      { field: 'maxHr', value: 196, source: 'eigen logs', changedOn: '2026-03-01', auto: true },
+    ],
+  };
+  it('the number of its own day, and the first one for a run from before any number', () => {
+    expect(runHeartRate(settings, '2026-05-02')).toEqual({ lthr: 176, maxHr: 196 });
+    expect(runHeartRate(settings, '2026-04-30')).toEqual({ lthr: 170, maxHr: 196 });
+    expect(runHeartRate(settings, '2026-01-10')).toMatchObject({ lthr: 170 });
+    expect(heartRateOn(settings, '2026-01-10')?.lthr).toBeUndefined();
+    expect(runHeartRate({}, '2026-01-10')).toBeUndefined();
   });
 });

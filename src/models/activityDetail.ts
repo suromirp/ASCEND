@@ -43,6 +43,9 @@ export type StreamKind =
   // The time between two heartbeats (RR), only from a chest strap. Not aligned to the clock.
   | 'rr';
 
+/** Where the heart rate was measured, as the list of sensors of the recording says it. */
+export type HeartSensor = 'strap' | 'wrist';
+
 /**
  * What an adapter hands to engine/history/activityDetail.ts. Every series has the length of `timeSec` and holds null
  * where the source had a gap.
@@ -73,6 +76,8 @@ export interface StreamSet {
    * nothing is computed from it.
    */
   rrMs?: number[];
+  /** Absent when the source has no list of sensors, or the list does not decide. */
+  heartSensor?: HeartSensor;
   start?: { lat: number; lon: number };
   /** The track, needed for the heading per kilometre while a run is processed. Never store it, log it or pack it. */
   position?: { lat: (number | null)[]; lon: (number | null)[] };
@@ -138,10 +143,9 @@ export interface ActivityDetail {
     heartRateCoveragePct: number;
     /** Own climb against the climb the source reports; 100 is the same. */
     gainAgreementPct?: number;
-    /**
-     * The activity has a signal that only a chest strap or a pod gives (ground contact balance): an indication, not
-     * proof.
-     */
+    /** Measured with a chest strap, by the best proof there was (engine/history/activityDetail.ts#strapSeen). */
     chestStrapSeen?: boolean;
+    /** The list of sensors decided it. Absent: the heartbeats or the balance did, or nothing. */
+    heartSensor?: HeartSensor;
   };
 }

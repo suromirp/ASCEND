@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ActivityStreamsRepo, SessionLogsRepo, SettingsRepo, wipeAllData } from '../core/database';
 import { saveConnection, setWatchUse } from '../integrations/externalActivities';
-import { attachActivityDetail, attachDetailToStoredLog, wantsDetail } from './activityDetail';
+import { attachActivityDetail, attachDetailToStoredLog, forgetFailures, wantsDetail } from './activityDetail';
 import { buildBackupEnvelope } from '../integrations/backupExport';
 import { normalizeBackupToCurrentModel, parseBackupText } from '../integrations/backupNormalize';
 import { buildImportPreview } from '../integrations/backupPreview';
@@ -14,6 +14,7 @@ import { grantRouteConsent } from '../route/routeProposal';
 import { asProviderAnswer, makeStreams } from '../../test/fixtures/runStreams';
 import type { ExternalActivity } from '../../engine/integrations/activityImport/externalActivity';
 import type { ActivityDetail } from '../../models/activityDetail';
+import { FIT_START, fitFile, fitMessage, type RawField } from '../../test/fitTestKit';
 import type { SessionLog } from '../../models/training';
 import { addDays, todayISO } from '../../utils/dates';
 
@@ -335,5 +336,43 @@ describe('reading a profile from a file', () => {
     const out = migrateLogDetail(damaged);
     expect('detail' in out).toBe(false);
     expect(out.externalId).toBe(ACTIVITY.externalId);
+  });
+});
+
+describe('strap or wrist, from the original recording at the source', () => {
+  const sensorMessage = (fields: RawField[]) => fitMessage(23, [[253, 'u32', FIT_START], ...fields]);
+  const file = (...sensors: RawField[][]) => fitFile([...sensors.map(sensorMessage), fitMessage(18, [[2, 'u32', FIT_START]])]);
+  const WRIST: RawField[] = [[1, 'u8', 10], [25, 'u8', 5]];
+  const STRAP: RawField[] = [[1, 'u8', 120], [2, 'u16', 1], [4, 'u16', 3299], [25, 'u8', 1]];
+  const answering = (answer: () => Response) => vi.fn(async (url: string) => {
+    if (String(url).endsWith('/file')) return answer();
+    if (String(url).includes('open-meteo')) return new Response(JSON.stringify(WEATHER), { status: 200 });
+    return new Response(JSON.stringify(asProviderAnswer({ ...streams, stanceBalanceLeftPct: streams.timeSec.map(() => 50) })), { status: 200 });
+  });
+  const run = async (f: ReturnType<typeof requests>, options: { skipSensor?: boolean } = {}) => {
+    await wipeAllData();
+    forgetFailures();
+    await saveConnection({ athleteId: 'i1', apiKey: 'k' });
+    await setWatchUse({ activities: true, details: true });
+    await SessionLogsRepo.put(logFor(ACTIVITY));
+    const result = await attachActivityDetail({ ...ACTIVITY, streamsAvailable: [...ACTIVITY.streamsAvailable!, 'stanceBalance'] }, { fetchImpl: asFetch(f), ...options });
+    return { result, quality: (await SessionLogsRepo.getAll())[0].detail?.quality, kept: (await ActivityStreamsRepo.get('log_1'))?.heartSensor, asked: count(f, '/file') };
+  };
+
+  it('the outcome goes on the log and with the series; a file that is missing leaves it to the balance', async () => {
+    expect(await run(answering(() => new Response(file(WRIST) as BodyInit)))).toMatchObject({ result: 'attached', quality: { heartSensor: 'wrist' }, kept: 'wrist', asked: 1 });
+    expect((await SessionLogsRepo.getAll())[0].detail?.quality.chestStrapSeen).toBeUndefined();
+    expect(await run(answering(() => new Response(file(WRIST, STRAP) as BodyInit)))).toMatchObject({ quality: { heartSensor: 'strap', chestStrapSeen: true }, kept: 'strap' });
+    const missing = await run(answering(() => new Response('', { status: 404 })));
+    expect(missing).toMatchObject({ result: 'attached', quality: { chestStrapSeen: true }, kept: undefined });
+    expect(missing.quality?.heartSensor).toBeUndefined();
+  });
+  it('many older runs at once ask for no recording', async () => {
+    expect(await run(answering(() => new Response(file(WRIST) as BodyInit)), { skipSensor: true })).toMatchObject({ quality: { chestStrapSeen: true }, asked: 0 });
+  });
+  it('comes back from a back-up, and a damaged one is dropped alone', () => {
+    const detail = buildActivityDetail({ ...streams, heartSensor: 'strap' }, { source: 'garmin' })!;
+    expect(migrateActivityDetail(detail)?.quality).toEqual(detail.quality);
+    expect(migrateActivityDetail({ ...detail, quality: { ...detail.quality, heartSensor: 'arm' } })?.quality).toEqual({ ...detail.quality, heartSensor: undefined });
   });
 });

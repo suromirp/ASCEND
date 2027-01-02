@@ -78,8 +78,9 @@ Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate num
 ### Heart rate numbers
 - The sheet builds from what is in storage now (`patchSettings`), never its own copy; after a round call `refresh()`.
 - Own maximum: select on the sport, not `cardioData` or cadence.
-- Past weeks count with `heartRateOn`, so a plan stays.
-- `chestStrapSeen` is true from a tenth of a run: enough to raise the maximum, little else.
+- Past weeks count with `heartRateOn`, so a plan stays; showing an old run goes through `runHeartRate`, never `settings.heartRate`.
+- `chestStrapSeen` is true from a tenth of a run: enough to raise the maximum, little else. `heartSensor` goes before it.
+- The estimate of `body/ageMax.ts` is never stored and never judges, counts or goes to a watch.
 - After a change to `anchorsAfterImport` test the round after a restore.
 
 ### Body weight

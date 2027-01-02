@@ -5,7 +5,7 @@ import type { RecoveryMetric, BodyMetric, NutritionMetric } from '../models/metr
 import type { SessionLog } from '../models/training';
 import type { ExternalActivity } from '../engine/integrations/activityImport/externalActivity';
 import type { WellnessSeen } from '../engine/integrations/linkCheck';
-import type { StreamSet } from '../models/activityDetail';
+import type { HeartSensor, StreamSet } from '../models/activityDetail';
 import type { StoredLap } from '../models/activityStreams';
 import type { PublicHoliday } from '../models/publicHoliday';
 import type { SourceHeartAnchors } from '../models/sourceAnchors';
@@ -56,6 +56,8 @@ export interface DataSourceAdapter {
    * seconds.
    */
   fetchActivityLaps?: (activity: Pick<ExternalActivity, 'externalId'>, timeSec?: readonly number[]) => Promise<StoredLap[]>;
+  /** Where the heart rate was measured, from the recording itself. Undefined when it does not say. */
+  fetchHeartSensor?: (activity: Pick<ExternalActivity, 'externalId'>) => Promise<HeartSensor | undefined>;
   /** Of one year in one country (ISO 3166-1 alpha-2), only the ones that hold nationwide. */
   fetchPublicHolidays?: (year: number, country: string) => Promise<PublicHoliday[]>;
   /** For running, as the source holds them now. Undefined when the source is not linked; throws when reading fails. */

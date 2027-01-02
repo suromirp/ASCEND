@@ -68,7 +68,7 @@ export function readHrTime(raw: unknown): HrTime | undefined {
   return { version: 1, wholeKm: r.wholeKm, wholeMinutes: r.wholeMinutes, builtAt: r.builtAt, bins, ...(gap !== undefined ? { maxStepSec: gap } : {}) };
 }
 
-// Seconds in zones 1 to 5 with your current zones; undefined without heart rate settings.
+// Seconds in zones 1 to 5 with the zones you pass; undefined without heart rate settings.
 export function zoneSeconds(h: Pick<HrTime, 'bins'>, hr: HeartRateSettings | undefined): [number, number, number, number, number] | undefined {
   const tops = ([1, 2, 3] as Intensity[]).map((z) => zoneBpm(z, hr)?.[1]);
   const four = zoneBpm(4, hr);

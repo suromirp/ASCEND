@@ -4,6 +4,7 @@ import type { FetchOptions } from './request';
 import { fetchIntervalsActivities, fetchIntervalsActivitiesCounted } from './activities';
 import { fetchIntervalsWellness, fetchIntervalsWellnessSeen } from './wellness';
 import { fetchRunSetting } from './sportSettings';
+import { fetchOriginalHeartSensor } from './originalFile';
 import { fetchIntervalsStreams, fetchIntervalsLaps } from './streams';
 
 /**
@@ -39,6 +40,7 @@ export function createIntervalsIcuAdapter(connection: IntervalsConnection | null
       if (!connection) return [];
       return fetchIntervalsLaps(connection, activity, timeSec, options);
     },
+    fetchHeartSensor: async (activity) => (connection ? fetchOriginalHeartSensor(connection, activity, options) : undefined),
     fetchHeartAnchors: async () => {
       if (!connection) return undefined;
       const basis = await fetchRunSetting(connection, options);

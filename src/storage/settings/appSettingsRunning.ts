@@ -16,6 +16,8 @@ export interface RunningSettings {
   // Your own heart rates; the training screens then show the zones in bpm (engine/body/heartRateZones.ts). `lt1Hr` is the
   // first threshold from a lab test and sets the top of zone 2.
   heartRate?: { maxHr?: number; lthr?: number; lt1Hr?: number; restingHr?: number };
+  // Only for a first estimate of your maximum while there is no number (engine/body/ageMax.ts). Cleaned on import.
+  birthYear?: number;
   // How fast the long run grows toward a running race (engine/running/runGrowth.ts). Absent = 'weekly'. 'wave' grows
   // per block of four weeks.
   longRunGrowth?: 'weekly' | 'biweekly' | 'wave' | 'firm' | 'fast';

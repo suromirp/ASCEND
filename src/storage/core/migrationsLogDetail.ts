@@ -7,6 +7,7 @@ import { isGroundAnswer, readRunGround } from '../../engine/running/runGround';
 import { readHeightCheck } from '../../engine/route/heightCalibration';
 import type { ActivityStreams } from '../../models/activityStreams';
 import type { ActivityDetail, DetailConditions, DetailSlice, RunDynamics, TerrainStretch } from '../../models/activityDetail';
+import { isHeartSensor } from '../../engine/history/activityDetail';
 import type { SessionLog } from '../../models/training';
 import type { MetricSource, SessionTrim, SourceField, SourceNumbers, SourceSync, SourceUpdate, TrimField } from '../../models/sessionMeasures';
 import { isObj, fin, optFin } from './migrationsShared';
@@ -102,6 +103,7 @@ export function migrateActivityDetail(raw: unknown): ActivityDetail | undefined 
       heartRateCoveragePct: raw.quality.heartRateCoveragePct,
       ...(raw.quality.gainAgreementPct !== undefined ? { gainAgreementPct: raw.quality.gainAgreementPct as number } : {}),
       ...(raw.quality.chestStrapSeen === true ? { chestStrapSeen: true as const } : {}),
+      ...(isHeartSensor(raw.quality.heartSensor) ? { heartSensor: raw.quality.heartSensor } : {}),
     },
   };
 }

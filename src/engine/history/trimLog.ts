@@ -7,7 +7,7 @@ import type { ActivityDetail, StreamSet } from '../../models/activityDetail';
 import type { SessionLog } from '../../models/training';
 import type { CardioMetric, OutdoorMetric, SessionTrim, TrimField } from '../../models/sessionMeasures';
 import { formatNumberNL } from '../../utils/number';
-import { buildActivityDetail } from './activityDetail';
+import { buildActivityDetail, heartbeatsCover } from './activityDetail';
 import { sliceStreams, trimmedNumbers, type TrimCurrent, type TrimSuggestion } from './activityTrim';
 import { fromIntervals } from './logSource';
 import { isIndoorLog } from './sports';
@@ -91,12 +91,15 @@ export function trimLog(log: SessionLog, streams: StreamSet, startSec: number, e
   // The profile follows what is kept. A log without one does not get one.
   if (log.detail) {
     original.detail = log.detail;
-    const rebuilt = buildActivityDetail(sliceStreams(streams, startSec, endSec), {
+    const sensor = log.detail.quality.heartSensor ?? streams.heartSensor;
+    const rebuilt = buildActivityDetail({ ...sliceStreams(streams, startSec, endSec), ...(sensor ? { heartSensor: sensor } : {}) }, {
       source: log.detail.source,
       treadmill: noAltitude(log, block),
       reportedGainM: after.elevationGainM ?? before.elevationGainM,
       conditions: log.detail.conditions,
     });
+    // The heartbeats cannot be cut, so the whole run answers for the piece that stays.
+    if (rebuilt && !sensor && heartbeatsCover(streams)) rebuilt.quality.chestStrapSeen = true;
     if (rebuilt) next.detail = rebuilt;
     else delete next.detail;
   }
