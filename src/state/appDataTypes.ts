@@ -155,7 +155,7 @@ export interface AppData {
   planWeekLoadChange: (kind: WeekLoadKind, weekStart: string, on: boolean) => Promise<HorizonPlan>;
   moveSession: (sessionId: string, targetDate: string) => ScheduleProposal;
   // The best few days for this session, for one-tap move.
-  suggestMoves: (sessionId: string) => MoveSuggestion[];
+  suggestMoves: (sessionId: string, max?: number) => MoveSuggestion[];
   // What keeps a day closed or makes it ask, for the date picker in Week and Vandaag: the same context as dragging
   // and the suggested days.
   moveContext: () => MoveContext;

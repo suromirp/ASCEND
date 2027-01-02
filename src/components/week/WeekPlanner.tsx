@@ -53,6 +53,7 @@ import { WeekDragNote } from './WeekDragNote';
 import { useFlipList } from '../core/useFlipList';
 import { DRAG_FAILED, type useWeekDrag, type WeekHandle } from './useWeekDrag';
 import { weekText } from '../../text/week';
+import { isIllnessDay } from '../../engine/body/illness';
 
 const dayLabel = (date: string) => {
   const short = weekdayInTextNL(date);
@@ -140,7 +141,7 @@ function SessionRow({
   // At most one thing after the day and the duration. "aangepast" stands on exactly the rows that have a line in
   // "Aangepast door ASCEND", also when done. A rest day only adds a point of Let op and "aangepast".
   const extra = isRest ? rowExtra({ concern, adjusted }) : rowExtra({
-    concern, missed: status === 'missed', lapsed: shown === 'away', ill: reason?.kind === 'ill', before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, catchDropped, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, kindNote: kindFromNote(session, (id) => templates.find((t) => t.id === id)?.name), fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
+    concern, missed: status === 'missed', lapsed: shown === 'away', ill: reason?.kind === 'ill' || (shown === 'away' && isIllnessDay(session.scheduledDate, illnessEpisodes, todayISO())), before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, catchDropped, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, kindNote: kindFromNote(session, (id) => templates.find((t) => t.id === id)?.name), fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
     doneOn: status === 'completed' ? doneOnOtherDay(session, log) : undefined,
   });
   const note = extra && [extra.text, extra.also].filter(Boolean).join(', ');
