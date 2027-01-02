@@ -3,7 +3,7 @@
 // in the planning, and stands in Week as a done row on its day. The time above Week is what is done plus the planned
 // minutes of what is still open.
 
-import { mergedGuestIds } from '../history/sessionMerge';
+import { caughtUpFromIds, mergedGuestIds } from '../history/sessionMerge';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { addDays } from '../../utils/dates';
 import type { IllnessEpisode } from '../../models/illness';
@@ -91,8 +91,7 @@ export function leftOutOfCount(
   const removedBy = planRemovalTriggers(planChangeLog);
   const byId = new Map(plannedSessions.map((s) => [s.id, s]));
   // The old row of a missed training that you moved to later does not count, because the new row does.
-  const movedOn = new Set<string>();
-  for (const s of plannedSessions) if (s.catchUp?.fromId && s.status !== 'skipped') movedOn.add(s.catchUp.fromId);
+  const movedOn = caughtUpFromIds(plannedSessions);
   // Ill, away and the taper: the one rule for the count, in `dayRules`.
   const rules = pauseRules({ leave: away.periods, illness: illnessEpisodes, races: away.races }, asOf);
   // A missed training that merged into another training of the week (`sessionMerge`) counts as neither missed nor

@@ -150,8 +150,13 @@ not caught up.
 
 `engine/week/catchUp.ts#catchUpEligibility` allows a missed training of this week or last week to go to today or later.
 Tests, races, rest, fixed sports, trainings of a holiday and what was merged or topped up are refused. The old row stays
-on its day as skipped, and a new row with the same training and length stands on the chosen day. Week hides the old row,
-and the new one says "verplaatst van wo 28". The advice on Vandaag looks three days back, and not within seven days
+on its day as skipped, and a new row with the same training and length stands on the chosen day. The new
+row says "verplaatst van wo 28" and Week hides the old one. When the new day lies in another week, the old day keeps one
+line instead, "verplaatst naar zo 10 jan", and a tap opens that week (`components/week/MovedAwayRow.tsx`). Missed and
+moved more than once, every old row points at the last one (`engine/history/sessionMerge.ts#caughtUpRows`). Verplaatsen
+puts the days under "Deze week" and "Volgende week", and the question and the notice name the new week
+(`engine/week/weekName.ts`). An exercise that came back in the training goes along within its own week only, and
+Verplaatsen says so. The advice on Vandaag looks three days back, and not within seven days
 before a race.
 
 ### The question on Vandaag
