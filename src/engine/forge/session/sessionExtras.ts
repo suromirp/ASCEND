@@ -71,10 +71,11 @@ export function sessionSlotsWith(effSlots: readonly ExercisePrescription[], extr
 
 /**
  * With supersets the exercises are planned in the order you do them, so that the warm-up and the fatigue between
- * exercises reckon with that order.
+ * exercises reckon with that order. What the short version leaves out today is not planned at all.
  */
 export function planWithExtras(slots: readonly ExercisePrescription[], extras: readonly string[], ctx: PlanContext, pairs: readonly SupersetPair[] = []): WorkoutExercise[] {
-  return withPairs(planWorkout(inPairOrder([...slots, ...extraSlotsFor(extras)], (s) => s.id, pairs), ctx), pairs);
+  const today = [...slots, ...extraSlotsFor(extras)].filter((s) => ctx.short?.[s.id] !== 0);
+  return withPairs(planWorkout(inPairOrder(today, (s) => s.id, pairs), ctx), pairs);
 }
 
 /**

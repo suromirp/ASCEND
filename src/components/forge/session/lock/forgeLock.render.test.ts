@@ -107,6 +107,20 @@ describe('Forge above the lock screen', () => {
     expect(above().getByText('Set 2 van 2')).toBeTruthy();
     expect(above().queryByRole('group', { name: 'Hoeveel had je over?' })).toBeNull();
   });
+  it('draws the next set during the rest, and says it in one sentence', async () => {
+    open();
+    await wait();
+    lock(true);
+    await toWork();
+    await press('Set gedaan');
+    const next = above().getByTestId('forge-next-set');
+    expect([...next.querySelectorAll('[data-is]')].map((e) => e.getAttribute('data-is'))).toEqual(['done', 'next']);
+    expect(within(next).getByRole('heading').textContent).toBe('Straks set 2 van 2');
+    expect(next.querySelector('.sr-only + .sr-only')!.textContent).not.toContain('Dumbbell Bench Press');
+    await press('Overslaan');
+    await press('Set gedaan');
+    expect(above().getByTestId('forge-next-set').textContent).toContain('Seated Cable Row');
+  });
   it('goes on to the set by itself when the rest is over', async () => {
     open();
     await wait();

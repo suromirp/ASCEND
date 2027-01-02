@@ -63,10 +63,28 @@ The number pad (`components/forge/session/InputDock.tsx`) goes from the weight t
 them, so that the tick box is free. It stays open with a swipe or a tap on the strip. It closes at a tap outside the fields, with the back button and when Forge closes. What keeps it open carries
 `data-dock-keep`.
 
-Every exercise shows its role in the training: Kern, Bijwerk or Extra. Once the active time passes the reference (your own cap,
-else 60 minutes, or 75 on a leg day) and the core is ticked, one dim line says that stopping is fine
-(`engine/forge/session/forgeTimeCap.ts#overTimeLine`). Finishing with open accessory work is done, never missed: the status
+Once the active time passes the reference (your own cap, else 60 minutes, or 75 on a leg day) and the core is ticked, one dim
+line says that stopping is fine (`engine/forge/session/forgeTimeCap.ts#overTimeLine`). The role of an exercise (`priority`)
+only steers shortening and never stands on the screen. Finishing with open accessory work is done, never missed: the status
 comes from the log.
+
+## The short version
+"Verkorte versie" is in the menu of the training, and "Korter" on Vandaag opens it for strength. You pick 15, 30, 45 or 60
+minutes and the proposal is there at once (`engine/forge/session/shortVersion.ts#proposeShort`): the number of sets per
+exercise, none or at least two, that leaves every muscle of the day as much as possible of what the whole training does for
+it. Big muscles weigh more, and a muscle counts with the square root of its share, so that the first sets matter most and no
+big muscle is left out. Lifting every muscle above `LOW_SHARE` (below it the bar is amber) comes before more for one that has
+enough. The time is your own pace between two ticks (`ownMinutesPerSet`, 2.7 minutes without enough of
+them); a round of two exercises in turns is 1.4 times that and the warm-up of a part of the body 1.5 minutes. Those two are
+estimates. "Om en om" pairs only exercises that share no muscles, and only as many as the time asks for; your own supersets
+always stay. You can drag an exercise to the other side, or tap its handle.
+
+After Akkoord (`shortPlan.ts#withShortVersion`) ticked sets and what you changed stay, and during a training the minutes are
+what is left. What was yours and is not done today (a typed number, an added set) waits in `ShortVersion.away` and comes back
+with the whole training. Opening the sheet again starts from the rows that are there, not from `ShortVersion.sets`. A pair it
+made is for today: loosening it never touches the stored supersets. The choice is only in the draft (`WorkoutDraft.short`); every new plan of the session reads it as
+`PlanContext.short`. The planning, the template and the saved supersets do not change. The log gets the variant `short` when you
+did less, so that learned durations and left-out exercises are not about it.
 
 ## Estimated strength and the prescription
 `engine/forge/program/strengthModel/setEstimate.ts` turns each set into an estimated strength with Epley, using reps plus reps in reserve.
@@ -166,13 +184,17 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
   While it is open the pad says the number and the wheel only follows, without rolling.
 - Less and more go from dumbbell to dumbbell of the rack, also where the rack changes its step. From a weight you typed that
   is not in the series they keep the step, so 8 goes on to 10; in a rack with a missing or loose dumbbell they go to the next one.
+- During the rest the next set is a picture (`NextSet.tsx`, `nextPicture` in `lockScreen.ts`): a round per set, the weight with the
+  plates of your gym on one side, and a dot per rep with open ones for what you keep. It takes the room that is left: on a
+  short phone the drawing goes first, then the plates and the dots. A screen reader hears the old sentence. Plates that do
+  not make the weight are not drawn.
 - After a rest the clock counts on until your next set, on the screen (`useRestOver`) and in the notification.
 - Nothing on this screen redraws on a timer of its own. The clock counts on the second and only the clock (`useSecondsLeft`);
   the ring is one movement to the end of the rest, put right each second because it stands still while the phone sleeps.
 
 Decisions `2026-12-29-forge-above-the-lock-screen.md`, `2026-12-29-forge-lock-screen-choice-and-wheel.md`,
-`2026-12-29-forge-lock-screen-back-and-overtime.md` and
-`2026-12-29-forge-any-weight-on-the-lock-screen.md`.
+`2026-12-29-forge-lock-screen-back-and-overtime.md`,
+`2026-12-29-forge-any-weight-on-the-lock-screen.md` and `2027-01-02-forge-next-set-as-a-picture.md`.
 
 ## The course of a training
 The course (`engine/forge/session/forgeLog/`, shape in `models/forgeLog.ts`) shows per moment which set went from what to

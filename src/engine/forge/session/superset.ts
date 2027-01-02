@@ -1,5 +1,6 @@
 // A superset in a running training: two exercises you do in turns, set by set. It is always your own choice; no plan
-// makes one. Both exercises hold the slot of the other, and stand next to each other in the training.
+// makes one, only the proposal of a short version (`shortVersion.ts`), for that training. Both exercises hold the slot
+// of the other, and stand next to each other in the training.
 
 import { leftAlone, warmNow } from './warmupLater';
 import { shareMuscles } from './muscleShare';

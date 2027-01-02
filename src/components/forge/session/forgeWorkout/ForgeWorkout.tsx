@@ -11,7 +11,7 @@ import { swipeDeleteOn } from '../../../../engine/forge/session/forgeRows';
 import { canSwap } from '../../../../engine/forge/session/addedExercises';
 import { firstStrengthLine } from '../../../../engine/planning/beginnerPlan';
 import { startAdvice } from '../../../../engine/forge/session/forgeStartAdvice';
-import { capLineFor, capRemovedFor, capRemovedLine, roleLabel } from '../../../../engine/forge/session/forgeTimeCap';
+import { capLineFor, capRemovedFor, capRemovedLine } from '../../../../engine/forge/session/forgeTimeCap';
 import { activeStrengthStrategy } from '../../../../engine/forge/program/strengthProgram';
 import { canAddExtra, takenIds } from '../../../../engine/forge/session/sessionExtras';
 import { resolveForgeLayout } from '../../../../engine/forge/session/forgeLayout';
@@ -68,6 +68,7 @@ import { useForgeRowEdits } from '../useForgeRowEdits';
 import { ForgeDock } from '../ForgeDock';
 import { ForgeSheets } from '../ForgeSheets';
 import { REST_DONE_LINGER_MS, useRestAlert } from '../useRestAlert';
+import { doesLess } from '../../../../engine/forge/session/shortPlan';
 import { ladderHint, ladderLines } from '../../../../engine/forge/program/forgeLadder';
 import { ladderStateFor } from '../../../../engine/goals/skillLadder';
 import { useForgePager, useLater } from '../useForgePager';
@@ -86,6 +87,7 @@ import { comesBackSlots } from '../../../../engine/forge/session/leftOutFacts';
 import { warmSourceNow } from '../../../../engine/forge/session/warmupLater';
 import { calibrationProposal } from './calibrationProposal';
 import { exerciseActions } from './exerciseActions';
+import { shortActions } from './shortActions';
 import { tickActions } from './tickActions';
 import { useBlockActions } from './useBlockActions';
 import { useForgeHints } from './useForgeHints';
@@ -104,6 +106,8 @@ interface ForgeWorkoutProps {
   program?: Program | null;
   initialVariant?: SessionVariant;
   startAtForm?: boolean;
+  // Opens on "Verkorte versie".
+  startShort?: boolean;
   // The prescription for a training on a later day: no ticking, no finishing, no draft, and the screen may turn off.
   preview?: boolean;
   onClose: () => void;
@@ -135,6 +139,7 @@ function ForgeWorkoutInner({
   program,
   initialVariant = 'full',
   startAtForm = false,
+  startShort = false,
   preview = false,
   onClose,
 }: ForgeWorkoutProps) {
@@ -171,9 +176,10 @@ function ForgeWorkoutInner({
   const { baseCtx, rampWeekNo, legEase, easeHow, easeOn, effSlots, sessionSlots, calBlocked, opening } = planned;
   const [workout, setWorkout] = useState<WorkoutExercise[]>(opening.workout);
   // Says what fell away when the training opened, by the first state of the session, and then stays.
-  // In your very first strength training nothing was longer before, so a line about shortening means nothing.
+  // In your very first strength training nothing was longer before, so a line about shortening means nothing. What a
+  // short version leaves out is your own choice, not the limit.
   const [firstEver] = useState(() => !sessionLogs.some((l) => l.type === 'strength'));
-  const [capLine] = useState(() => (firstEver ? undefined : capLineFor(capped, workout)));
+  const [capLine] = useState(() => (firstEver || session.short ? undefined : capLineFor(capped, workout)));
   const words = strength.words;
   const [startLine] = useState(() => firstStrengthLine(template, date, program, sessionLogs));
   // The phone is locked and Forge stands above the lock with its own screen (`lock/ForgeLock.tsx`).
@@ -183,7 +189,7 @@ function ForgeWorkoutInner({
   const [rest, setRest] = useState<Rest | undefined>(() => (restored?.rest && restored.rest.endsAt > Date.now() - REST_DONE_LINGER_MS ? restored.rest : undefined));
   // The plan or what you did last time. Holds within this training; a new one starts on the plan.
   const [column, setColumn] = useState<'target' | 'previous'>(() => columnOfDraft(restored));
-  const sh = useForgeSheets(startAtForm && !preview);
+  const sh = useForgeSheets(startAtForm && !preview, startShort && !readOnly);
   const hints = useForgeHints();
   const { quickRir, cleanAsk, poundKept, lighter, setLighter, heavier, raised, fellBack, whyOpen, noFit, setNoFit, heavyTip, setHeavyTip } = hints;
   // The question and the band belong to the ladder lines, so they are off without them.
@@ -227,7 +233,7 @@ function ForgeWorkoutInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSlot]);
 
-  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, exerciseSwaps: blockSwaps, added: sessionAdded, calAccepted, extra: sessionExtras, order });
+  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, exerciseSwaps: blockSwaps, added: sessionAdded, calAccepted, extra: sessionExtras, short: session.short, order });
   // Your actions move the last moment of acting: ticking a set, typing, swapping an exercise.
   const firstWorkout = useRef(workout);
   useEffect(() => {
@@ -276,7 +282,8 @@ function ForgeWorkoutInner({
   // The numbers come from the same sets as Forge plans, never from a count of its own.
   const rampFullSets = setsOf(slots);
   const rampNowSets = baseCtx.ramp ? setsOf(slots.map((s) => rampSlot(s, baseCtx.ramp!, baseCtx.rampSets?.[s.id]))) : undefined;
-  const rampLine = !readOnly && baseCtx.ramp && rampWeekNo ? rampWorkoutLine(rampWeekNo, rampNowSets, rampFullSets) : undefined;
+  // The count of sets is that of the whole training, so it is no help in a short version.
+  const rampLine = !readOnly && !session.short && baseCtx.ramp && rampWeekNo ? rampWorkoutLine(rampWeekNo, rampNowSets, rampFullSets) : undefined;
   const easeState = readOnly ? undefined : legEase.state;
   const legPanel = easeState && (easeState.offer.state === 'offer' || easeState.offer.state === 'eased') ? (
     <LegEasePanel easeState={easeState} legEase={legEase} guard={guard} easeOn={easeOn} started={started} legLine={legLine} slots={slots} easeHow={easeHow} modelEnabled={strength.enabled} replan={replan} />
@@ -292,6 +299,8 @@ function ForgeWorkoutInner({
   const comesBack = useMemo(() => comesBackSlots(plannedSessions.find((s) => s.id === plannedSessionId), { sessions: plannedSessions, logs: sessionLogs, templates, model: settings.strengthModel }), [plannedSessions, plannedSessionId, sessionLogs, templates, settings.strengthModel]);
 
   const { stepTo, savePounds, swap, saveStrength, removeAddedExercise, addExtra, removeExtra, removeLeftOut, undoStepSwap, undoBlockSwap, startTurns, stopTurns, goToTurn } = exerciseActions({ template, plannedSessionId, leftOut: { back: comesBack, takeOff: leftOut.takeOff }, session, planned, hints, workout, setWorkout, setForgeLog, learned, strength, settings, updateSettings, readOnly, paged, begin, markCause, setExercise, later, jumpTo, setActiveRef, setRest, goToRow });
+
+  const { startShort: openShort, takeShort } = shortActions({ session, planned, workout, setWorkout, sessionLogs, forgeLog, begin, markCause, setActiveRef, setRest, later, goToRow });
 
   const actions = useBlockActions({ handlers: { tick, tickAll, openField, take, setExercise, takeLighter, takeHeavier, undoHeavier, takeBack, addSetLogged, removeSetLogged, undoRemove, chooseQuickRir, savePounds, learnedUndo: learned.undo, stepTo, goToTurn, chooseBand, chooseClean }, sheets: sh, hints, setColumn, setFolded, setBodyLoadSlot });
 
@@ -334,7 +343,6 @@ function ForgeWorkoutInner({
     <ExerciseBlock
               key={ex.slot}
               ex={ex}
-              role={roleLabel(priorityOf(ex.slot))}
               startAdviceOn={adviceSlots.has(ex.slot)}
               first={paged || i === 0}
               paged={paged}
@@ -454,6 +462,7 @@ function ForgeWorkoutInner({
         onLocked={setLocked}
         title={template.name}
         workout={workout}
+        profile={strength.profile}
         activeRef={activeRef}
         rest={rest}
         setRest={setRest}
@@ -528,6 +537,7 @@ function ForgeWorkoutInner({
         dismissBreak={dismissBreak}
         answerBreak={answerBreak}
         later={later}
+        short={!readOnly && workout.length > 0 ? { current: session.short, less: doesLess(session.short), start: openShort, take: takeShort } : undefined}
         onAddExtra={!readOnly && workout.length > 0 && canAddExtra(sessionExtras) ? () => setAddingExtra(true) : undefined}
         dropDraft={dropDraft}
         onClose={onClose}

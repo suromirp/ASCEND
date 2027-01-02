@@ -143,7 +143,7 @@ can a training with a log.
 `engine/route/placeReason.ts` reads why a training stands on its day from what is already stored: the lock and its
 proposal, a catch-up, a holiday, the race block or the pattern. When nothing is known it says so.
 `engine/today/shorterToday.ts` proposes the same training of today in 30, 45 or 60 minutes, never for a test or race
-(setting `shorterToday`).
+(setting `shorterToday`). Strength in Forge opens the short version there instead.
 
 ## Missed trainings
 
