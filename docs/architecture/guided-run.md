@@ -172,7 +172,7 @@ The route holds the hill once, or as often as the climb asks; the training says 
 
 - Your place on the route goes back with you, from 200 m before where the first climb began up to 100 m past the top of the route. Nothing is said about it, and no new route is looked for.
 - Further away than that, leaving the route and the wrong way round are heard as ever. In every other step nothing changed.
-- A turn just past the top or at the foot sounds the first time you run up to it, and after that only when you are almost at it: you may turn round there, or go home. After the hill every turn sounds as ever. The places where the route itself turns round on the hill are not said.
+- A turn just past the top or at the foot sounds the first time you run up to it, and after that only when you are almost at it: you may turn round there, or go home. The word for up or down does not wait for such a turn. After the hill every turn sounds as ever. The places where the route itself turns round on the hill are not said.
 - After the last hill step, or when you go home earlier, what the route still had of the same hill is skipped (`lastPass`): only a piece that comes back over its own line, within 600 m.
 - A short hill is no standing still, so the run does not stop by itself there.
 - Starting the climb more than 200 m up the hill and then walking down to the foot does sound as the wrong way: the phone knows where the step began, not where the hill does.

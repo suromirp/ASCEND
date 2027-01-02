@@ -187,9 +187,17 @@ public class HillRepeatsTest {
     }
 
     /** 400 m along a street, left up the hill, and after it left again along the same street. */
-    private static RouteFollower turnAtFoot() {
-        return follower(Arrays.asList(new double[] {0, 0}, new double[] {400, 0}, new double[] {400, UP_M}, new double[] {400, 0}, new double[] {800, 0}),
-            Arrays.asList(cue("left", 400), cue("around", 400 + UP_M), cue("left", 400 + 2 * UP_M)));
+    private static RouteFollower turnAtFoot(int times) {
+        List<double[]> line = new ArrayList<>(Arrays.asList(new double[] {0, 0}, new double[] {400, 0}));
+        List<RouteFollower.Cue> cues = new ArrayList<>(Collections.singletonList(cue("left", 400)));
+        for (int i = 0; i < times; i++) {
+            line.add(new double[] {400, UP_M});
+            line.add(new double[] {400, 0});
+            cues.add(cue("around", 400 + (2 * i + 1) * UP_M));
+            cues.add(cue(i < times - 1 ? "around" : "left", 400 + (2 * i + 2) * UP_M));
+        }
+        line.add(new double[] {800, 0});
+        return follower(line, cues);
     }
 
     private static Run onHill(RouteFollower follower, double noise, int seed, int times) {
@@ -205,7 +213,7 @@ public class HillRepeatsTest {
     public void aTurnAtTheFootSoundsWhenTheHillIsDone() {
         int silent = 0;
         for (int seed = 0; seed < 100; seed++) {
-            Run run = onHill(turnAtFoot(), 4, seed, 3);
+            Run run = onHill(turnAtFoot(1 + seed % 4), 4, seed, 3);
             int before = run.heard.size();
             run.done().to(800, 0, 2.6);
             List<String> after = run.heard.subList(before, run.heard.size());
@@ -219,12 +227,15 @@ public class HillRepeatsTest {
     @Test
     public void goingHomeDuringTheHillStepATurnSoundsEachTimeYouReachIt() {
         for (double noise : new double[] {0, 4}) for (int seed = 0; seed < 50; seed++) {
-            Run foot = onHill(turnAtFoot(), noise, seed, 2);
-            foot.to(400, UP_M, 2.8).to(400, 60, 1.4);
-            int before = foot.heard.size();
-            foot.to(400, 0, 1.4).to(800, 0, 2.6);
-            assertTrue("foot, noise " + noise + " seed " + seed, foot.heard.subList(before, foot.heard.size()).contains("left"));
-            assertEquals("end", foot.heard.get(foot.heard.size() - 1));
+            int before;
+            for (int drawn : new int[] {1, 3, 6}) for (int ran : new int[] {1, 2, 4, 6}) {
+                Run foot = onHill(turnAtFoot(drawn), noise, seed, ran - 1);
+                foot.to(400, UP_M, 2.8).to(400, 60, 1.4);
+                before = foot.heard.size();
+                foot.to(400, 0, 1.4).to(800, 0, 2.6);
+                String when = "drawn " + drawn + " ran " + ran + " noise " + noise + " seed " + seed;
+                assertEquals(when, Arrays.asList("left", "end"), foot.heard.subList(before, foot.heard.size()));
+            }
             for (double past : new double[] {20, 40, 60}) {
                 Run top = new Run(round(past), noise);
                 top.random.setSeed(seed);

@@ -234,6 +234,10 @@ final class RouteFollower {
     private double hillFromM = Double.NaN;
     /** The furthest you came on the hill since you last went back. */
     private double hillTopM;
+    /** The last time the route leaves the foot, when it draws the hill more often than once; NaN until it is asked. */
+    private double hillHomeM = Double.NaN;
+    /** You went away from the turn at the foot since it sounded. */
+    private boolean footAgain;
     /** The turns before this one sounded on the hill already. */
     private int saidOnHill;
 
@@ -362,6 +366,8 @@ final class RouteFollower {
         hill = on;
         if (!on && !Double.isNaN(hillFromM)) leaveHill();
         hillFromM = Double.NaN;
+        hillHomeM = Double.NaN;
+        footAgain = false;
     }
 
     /** How long it takes before you hear a cue: the age of the place and the start of the sound together. */
@@ -446,7 +452,9 @@ final class RouteFollower {
                 offUnsaid = false;
                 onRoute(nowMs);
                 if (said) return ON;
-                return nearEnd() && nowMs - progressMs >= NEAR_END_MS && !endsAtHill() ? finish() : cue();
+                if (nearEnd() && nowMs - progressMs >= NEAR_END_MS && !endsAtHill()) return finish();
+                String sound = cue();
+                return sound != null || done ? sound : atFoot(px, py);
             }
         }
         if (backwards) goesBack(px, py, moved);
@@ -540,6 +548,25 @@ final class RouteFollower {
         saidOnHill = Math.max(saidOnHill, next);
         half = -1;
         while (next > 0 && cues.get(next - 1).atM > alongM + HILL_AGAIN_M) next--;
+    }
+
+    /** On an earlier time up than the last one the route draws, you may go home too: then you take its turn at the foot. */
+    private String atFoot(double px, double py) {
+        if (Double.isNaN(hillHomeM)) hillHomeM = lastPass(hillFromM);
+        if (hillHomeM <= hillFromM) return null;
+        for (Cue cue : cues) {
+            if (cue.around() || cue.atM < hillHomeM - HILL_SAME_M) continue;
+            double[] turn = pointAt(cue.atM);
+            double far = Math.hypot(px - turn[0], py - turn[1]);
+            // On the last time up your place on the route says it itself.
+            if (cue.atM > hillHomeM + 2 * HILL_SAME_M || cue.atM - alongM < far + HILL_AGAIN_M) return null;
+            if (far > HILL_AGAIN_M) footAgain = true;
+            if (!footAgain || far > earlierM()) return null;
+            footAgain = false;
+            toTurnM = far;
+            return cue.key;
+        }
+        return null;
     }
 
     /** The hill is done: what the route still had of it is behind you, and the next turn is one on the way home. */
@@ -915,11 +942,13 @@ final class RouteFollower {
     /** What you chose, and earlier by what the phone runs behind, so that you hear it that far before the turn. */
     private double leadM(double roomM) {
         double chosen = Math.max(MIN_LEAD_M, Math.min(MAX_LEAD_M, speed * leadSec));
-        double earlier = Math.min(MAX_EARLIER_M, STREET_M + speed * (PLACE_LATE_SEC + lateSec) + unsureM * UNSURE_SHARE);
+        double earlier = earlierM();
         // Most times you turn round before it, so on the hill it sounds again only when you are there.
         if (onHill() && next < saidOnHill) return earlier;
         return Math.max(chosen, Math.min(chosen + earlier, roomM));
     }
+
+    private double earlierM() { return Math.min(MAX_EARLIER_M, STREET_M + speed * (PLACE_LATE_SEC + lateSec) + unsureM * UNSURE_SHARE); }
 
     /** The first piece of the line that ends at this distance or further on. */
     private int firstPiece(double fromM) {

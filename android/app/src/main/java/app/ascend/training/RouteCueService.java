@@ -284,9 +284,15 @@ public class RouteCueService extends Service implements LocationListener {
     private void sayStep(Guide now, long ms) {
         if (steps == null) return;
         int before = steps.index();
-        String key = steps.at(ms, heardMs, player.voiceComing() || turnSoon(now, ms));
+        String key = steps.at(ms, heardMs, player.voiceComing() || (!betweenHills(now, ms) && turnSoon(now, ms)));
         if (steps.index() != before) event("step " + steps.index());
         if (key != null) player.play(key, 0);
+    }
+
+    // Up and down you turn round on that word, and most times you do not take the turn beside it.
+    private boolean betweenHills(Guide now, long ms) {
+        int about = steps.about(ms);
+        return about > 0 && about < now.hills.length && now.hills[about] && now.hills[about - 1];
     }
 
     // From just before its sound until you took it.
