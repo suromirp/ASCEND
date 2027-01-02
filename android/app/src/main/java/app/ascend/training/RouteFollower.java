@@ -11,6 +11,7 @@ final class RouteFollower {
     /** You run the line from its end to its begin. */
     static final String WRONG_WAY = "wrongWay";
     static final String LOST = "lost";
+    private static final String AROUND = "around";
     static final String END = "end";
     /** The service stops by itself; you do not reach the end. */
     static final String STOP = "stop";
@@ -113,6 +114,18 @@ final class RouteFollower {
     private static final double CROSSING_M = 300;
     private static final double BEGUN_AGAIN_M = 100;
 
+    // Up and down a hill: so far before it you may run on, and so far past its top, before it counts as leaving the route.
+    private static final double HILL_BEFORE_M = 200;
+    private static final double HILL_PAST_M = 100;
+    // Further past the foot than this you may be on your way home already.
+    private static final double HILL_FOOT_M = 30;
+    // A route that draws the hill a number of times stays this close to it, and comes back over its own line.
+    private static final double HILL_REACH_M = 600;
+    private static final double HILL_SAME_M = 35;
+    private static final double HILL_STEP_M = 20;
+    // Up and down is at least this long, so that a place a little further on the same road is no second pass.
+    private static final double HILL_LAP_M = 80;
+
     static final class Cue {
         final String key;
         final double atM;
@@ -126,6 +139,8 @@ final class RouteFollower {
 
         /** Two turns in one word. A roundabout has a length too, but is one choice. */
         boolean two() { return key.indexOf('-') >= 0; }
+
+        boolean around() { return key.equals(AROUND); }
 
         /** Between two turns that were one cue only the second is left. */
         Cue second() {
@@ -208,6 +223,10 @@ final class RouteFollower {
     private boolean skipped;
     /** Where the new route begins that you are not on yet; NaN otherwise. */
     private double seamM = Double.NaN;
+    /** Your training has you run one hill up and down, as often as it says and not as often as the route does. */
+    private boolean hill;
+    /** Where that began; NaN as long as it did not. */
+    private double hillFromM = Double.NaN;
 
     RouteFollower(double[] lat, double[] lon, List<Cue> cues, double leadSec) { this(lat, lon, cues, leadSec, new int[0]); }
 
@@ -311,7 +330,7 @@ final class RouteFollower {
             Cue cue = cues.get(i);
             // Passed before you came onto the route: not yours any more.
             boolean behind = i < next && cue != heard;
-            if (cue.lastM + (behind ? 0 : CLEAR_M) <= alongM) continue;
+            if (cue.lastM + (behind ? 0 : CLEAR_M) <= alongM || (onHill() && cue.around())) continue;
             return i == half || cue.atM + CLEAR_M <= alongM ? cue.second() : cue;
         }
         return null;
@@ -325,6 +344,14 @@ final class RouteFollower {
 
     /** How long you have stayed in one place, on the route or beside it. */
     long stillMs(long nowMs) { return stillSinceMs < 0 ? 0 : nowMs - stillSinceMs; }
+
+    /** Whether the step of your training now is one on the hill. Going back over the same piece is no mistake then. */
+    void hill(boolean on) {
+        if (on == hill) return;
+        hill = on;
+        if (!on && !Double.isNaN(hillFromM)) leaveHill();
+        hillFromM = Double.NaN;
+    }
 
     /** How long it takes before you hear a cue: the age of the place and the start of the sound together. */
     void late(double sec) { lateSec = Math.max(0, sec); }
@@ -352,8 +379,16 @@ final class RouteFollower {
     private String guess(long nowMs) {
         long since = nowMs - lastFixMs;
         if (!matched || off || awaySinceMs >= 0 || holdUntilMs > 0 || speed < WALKING || since < GUESS_FROM_MS || since > GUESS_TO_MS) return null;
+        skipTops();
         return next < cues.size() ? sound(alongM + speed * since / 1000.0) : null;
     }
+
+    /** Your training says when you turn round on the hill, and not how the route draws it. */
+    private void skipTops() {
+        while (onHill() && next < cues.size() && cues.get(next).around()) next++;
+    }
+
+    private boolean onHill() { return hill && !Double.isNaN(hillFromM); }
 
     private boolean justAfterACue(double atM) {
         if (next == 0) return false;
@@ -391,6 +426,17 @@ final class RouteFollower {
         double heading = heading(px, py, speedMs, bearing);
         double limit = Math.max(OFF_M, accuracyM * 1.2);
         boolean moved = came(px, py, accuracyM, nowMs);
+        if (hill && matched && !backwards) {
+            if (!Double.isNaN(speedMs)) speed = speedMs;
+            if (Double.isNaN(hillFromM) && !off) hillFromM = alongM;
+            if (!Double.isNaN(hillFromM) && upAndDown(px, py, heading, limit, dt)) {
+                boolean said = isOff();
+                off = false;
+                offUnsaid = false;
+                onRoute(nowMs);
+                return said ? ON : cue();
+            }
+        }
         if (backwards) goesBack(px, py, moved);
         else if (moved && runsBackwards(Math.max(BACKWARDS_M, accuracyM * 6))) return wrongWay(px, py, nowMs);
         if (!matched) return first(px, py, heading, limit, nowMs);
@@ -449,6 +495,88 @@ final class RouteFollower {
             return OFF;
         }
         return null;
+    }
+
+    /**
+     * Follows you up and down: your place on the route goes back with you. False when you are somewhere else, so that
+     * leaving the route and running the wrong way round are heard as ever.
+     */
+    private boolean upAndDown(double px, double py, double heading, double limit, double dt) {
+        double expected = alongM + speed * dt;
+        Match here = best(px, py, hillFromM - HILL_BEFORE_M, Math.min(reachM(), expected + speed * dt + 50), expected, 0.1, Double.MAX_VALUE, Double.NaN, OTHER_WAY_DEG);
+        if (here.distance > limit || here.alongM < hillFromM - HILL_FOOT_M) {
+            // Past the foot the same road may be your way home.
+            double footM = lastPass(hillFromM);
+            Match home = best(px, py, footM, Math.min(reachM(), footM + SKIP_M), footM, 0, 0, heading, ALONG_DEG);
+            if (footM > hillFromM && home.distance <= Math.min(here.distance + STEP_M, limit)) {
+                alongM = home.alongM;
+                sayAgain();
+                return true;
+            }
+        }
+        if (here.distance > (off ? Math.max(BACK_M, unsureM) : Math.max(limit, here.alongM >= hillFromM ? HILL_PAST_M : 0))) return false;
+        alongM = here.alongM;
+        return true;
+    }
+
+    /** The hill is done: what the route still had of it is behind you, and the next turn is one on the way home. */
+    private void leaveHill() {
+        came.clear();
+        if (off) return;
+        double at = lastPass(alongM);
+        if (at > alongM + SKIP_M) skipped = true;
+        alongM = at;
+        sayAgain();
+    }
+
+    private void sayAgain() {
+        int before = next;
+        next = 0;
+        half = -1;
+        skipPassed(0, 0);
+        if (next != before) holdUntilMs = 0;
+    }
+
+    /** The last time the route comes past this place while it only goes up and down the same hill; `atM` itself when it does not. */
+    private double lastPass(double atM) {
+        double[] place = pointAt(atM);
+        double last = atM;
+        for (boolean further = true; further; ) {
+            further = false;
+            for (int i = x.length - 1; i > 0 && along[i] > last + HILL_LAP_M && !further; i--) {
+                Match pass = best(place[0], place[1], Math.max(last + HILL_LAP_M, along[i - 1]), along[i], along[i], 0, 0, Double.NaN, OTHER_WAY_DEG);
+                if (pass.distance > HILL_SAME_M || !thereAndBack(last, pass.alongM)) continue;
+                last = best(place[0], place[1], Math.max(last + HILL_LAP_M, pass.alongM - 2 * HILL_SAME_M), pass.alongM + 2 * HILL_SAME_M, pass.alongM, 0, 0, Double.NaN, OTHER_WAY_DEG).alongM;
+                further = true;
+            }
+        }
+        return last;
+    }
+
+    /** Whether the route comes back over its own line between these two, without going far. */
+    private boolean thereAndBack(double fromM, double toM) {
+        double[] begin = pointAt(fromM);
+        for (double m = 0; fromM + m < toM - m; m += HILL_STEP_M) {
+            double[] out = pointAt(fromM + m);
+            double[] back = pointAt(toM - m);
+            if (Math.hypot(out[0] - back[0], out[1] - back[1]) > HILL_SAME_M || Math.hypot(out[0] - begin[0], out[1] - begin[1]) > HILL_REACH_M) return false;
+        }
+        return true;
+    }
+
+    private double[] pointAt(double atM) {
+        int i = firstPiece(atM);
+        if (i >= x.length) i = x.length - 1;
+        double length = along[i] - along[i - 1];
+        double t = length <= 0 ? 0 : Math.max(0, Math.min(1, (atM - along[i - 1]) / length));
+        return new double[] {x[i - 1] + t * (x[i] - x[i - 1]), y[i - 1] + t * (y[i] - y[i - 1])};
+    }
+
+    /** The route ends at the foot, and you still go up again. */
+    private boolean endsAtHill() {
+        if (!onHill()) return false;
+        double[] foot = pointAt(hillFromM);
+        return Math.hypot(x[x.length - 1] - foot[0], y[y.length - 1] - foot[1]) <= HILL_BEFORE_M;
     }
 
     private String first(double px, double py, double heading, double limit, long nowMs) {
@@ -730,7 +858,7 @@ final class RouteFollower {
     }
 
     private String cue() {
-        if (alongM >= totalM() - END_M) return finish();
+        if (alongM >= totalM() - END_M) return endsAtHill() ? null : finish();
         if (holdUntilMs > 0) {
             if (lastFixMs < holdUntilMs) return null;
             holdUntilMs = 0;
@@ -740,6 +868,7 @@ final class RouteFollower {
             if (next != half && cues.get(next).two() && cues.get(next).lastM > alongM) half = next;
             else next++;
         }
+        skipTops();
         return next < cues.size() ? sound(alongM) : null;
     }
 

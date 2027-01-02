@@ -77,6 +77,8 @@ public class RouteCueService extends Service implements LocationListener {
         double leadSec;
         /** Seconds per step of the training, 0 for one that ends with a tap; empty without steps. */
         double[] steps = {};
+        /** Which of them are up or down a hill; may be shorter than the steps. */
+        boolean[] hills = {};
     }
 
     interface Started { void onStarted(boolean good); }
@@ -115,6 +117,8 @@ public class RouteCueService extends Service implements LocationListener {
         /** On the clock of SystemClock.elapsedRealtime: when it ends, or 0, and when it began. */
         long stepEndsMs;
         long stepSinceMs;
+        /** How far along the route you came in it. */
+        double stepM;
         /** Null without the test mode, otherwise "on" or "failed". */
         String log;
     }
@@ -184,6 +188,9 @@ public class RouteCueService extends Service implements LocationListener {
     };
     private Arrival arrival;
     private StepClock steps;
+    private boolean onHill;
+    private int measured;
+    private double stepFromM;
     private Pace pace;
     // Drawn once per turn, because the notification changes every few seconds.
     private String pictured;
@@ -265,6 +272,14 @@ public class RouteCueService extends Service implements LocationListener {
         return true;
     }
 
+    private void followHill(Guide now) {
+        boolean hill = steps != null && steps.index() < now.hills.length && now.hills[steps.index()];
+        if (hill != onHill) event(hill ? RunLog.HILL : RunLog.HILL_DONE);
+        onHill = hill;
+        // Each time: another way or a new route has a follower of its own.
+        now.follower.hill(hill);
+    }
+
     // Never at the same moment as a turn, and never in the way of one that comes close.
     private void sayStep(Guide now, long ms) {
         if (steps == null) return;
@@ -339,6 +354,8 @@ public class RouteCueService extends Service implements LocationListener {
         arrival = new Arrival();
         pace = new Pace();
         steps = next.steps.length == 0 ? null : new StepClock(next.steps, SystemClock.elapsedRealtime());
+        onHill = false;
+        measured = -1;
         pictured = null;
         state = new State();
         stopWhy = "system";
@@ -543,6 +560,7 @@ public class RouteCueService extends Service implements LocationListener {
         if (age < 0 || age > MAX_AGE_MS) age = 0;
         double late = age / 1000.0 + player.startSec() + (source == null ? 0 : SparePlaces.BEHIND_SEC);
         now.follower.late(late);
+        followHill(now);
         String sound = now.follower.fix(place.getLatitude(), place.getLongitude(),
             place.hasAccuracy() ? place.getAccuracy() : Double.NaN,
             place.hasSpeed() ? place.getSpeed() : Double.NaN,
@@ -580,6 +598,7 @@ public class RouteCueService extends Service implements LocationListener {
         askAgain(ms);
         double late = player.startSec();
         now.follower.late(late);
+        followHill(now);
         String sound = now.follower.tick(ms);
         if (sound == null) sayStep(now, ms);
         State made = after(now, sound, null, ms);
@@ -611,6 +630,9 @@ public class RouteCueService extends Service implements LocationListener {
             long nowMs = SystemClock.elapsedRealtime();
             long leftMs = steps.leftMs(nowMs);
             next.step = steps.index();
+            if (measured != next.step) stepFromM = follower.alongM();
+            measured = next.step;
+            next.stepM = Math.max(0, follower.alongM() - stepFromM);
             next.stepEndsMs = leftMs < 0 ? 0 : nowMs + leftMs;
             next.stepSinceMs = nowMs - steps.goneMs(nowMs);
         }
@@ -623,7 +645,7 @@ public class RouteCueService extends Service implements LocationListener {
         next.alongM = follower.alongM();
         if (place != null) pace.at(ms, place.hasSpeed() ? place.getSpeed() : Double.NaN, place.hasAccuracy() ? place.getAccuracy() : Double.NaN);
         next.speedMps = pace.now(ms);
-        arrival.at(ms, next.alongM, next.phase.equals("on"));
+        arrival.at(ms, next.alongM, next.phase.equals("on") && !onHill);
         long left = follower.isDone() || !next.found ? -1 : arrival.leftMs(follower.totalM() - next.alongM);
         next.backAtMs = left < 0 ? 0 : System.currentTimeMillis() + left;
         RouteFollower.Cue cue = follower.nextCue();

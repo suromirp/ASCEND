@@ -166,6 +166,18 @@ without a pace to aim for a strap that dropped out keeps its place with an empty
 - An emulator has virtual Bluetooth (netsim): a made-up strap in Python (bumble) shows that a drop with the screen off is
   repaired and the cues go on. How a watch takes it only a real run can show.
 
+## Up and down a hill
+
+The route holds the hill once, or as often as the climb asks; the training says how often you really run it. So during a hill step (`hills` in `start`, only for an app that reports `hills` in `check()`) `RouteFollower.hill(true)` holds:
+
+- Your place on the route goes back with you, from 200 m before where the first climb began up to 100 m past the top of the route. Nothing is said about it, and no new route is looked for.
+- Further away than that, leaving the route and the wrong way round are heard as ever. In every other step nothing changed.
+- A turn sounds the first time you run up to it, and again when you take it after the hill. The places where the route itself turns round on the hill are not said.
+- After the last hill step, or when you go home earlier, what the route still had of the same hill is skipped (`lastPass`): only a piece that comes back over its own line, within 600 m.
+- A route that ends at the foot does not end while you still go up. The log of the test mode holds `hill` and `hill done`, and the replay follows them.
+
+Tried with made-up hills only (`HillRepeatsTest`, and once 400 random ones), never on a real one.
+
 ## The steps of your training
 
 `src/engine/running/runSteps.ts` makes the steps from the same plan as the watch (`buildWorkoutPlan`, `carriedShortTest`); never a second list.
@@ -175,6 +187,10 @@ The phone keeps their clock (`StepClock.java`), so they go on with the screen of
 - A turn goes first: the word never comes over a turn that just sounded, and waits for one that comes close (or for the voice of the phone to start), at most 15 seconds and a quarter of the step. After a clock that stood still only the step you are in is said.
 - "Nu beginnen" goes to the next step before its time; a second tap does not skip one. A distance (the test run) has no time and waits for that tap. After the last step the run goes on until you stop it.
 - The run ends where the route ends, also when the training is not over yet: then the last steps are not said.
+- A block that comes back says which time it is ("3 van 9", `turn`), on the screen in every step and aloud only where it begins again. Two equal pieces after each other without anything between them are one step.
+- On a hill (the roles `hills` and `descent`, not in the flat version) the steps are up and down. The clock leads: after the minute you turn round where you are, and "Ik ben boven" ends the climb sooner. The rest down keeps its own time.
+- A hard piece in zone 4 without a pace has the rim on that zone. A piece of at most 30 seconds (the strides) goes by feel: heart rate and the pace of the gps both come too late for it.
+- In the test over a distance the phone also says how far you came along the route in this step (`stepM`), so the screen counts down. It is the route and not your watch that is measured, and you still tap when you are done.
 - The steps stand with the kept line, so that they come back with the map, and are fixed from Start on. A new route or another sound leaves the clock alone.
 - A step with a pace has the bar of your pace, also with a chest strap. An easy step, or a training in one piece, has one heart rate to steer on: the middle of the zone
   (`zoneAim`), as a small number and a mark on the bar. The edges of the zone never stand there as numbers. Without a strap or without zones it is the bar of the pace.
