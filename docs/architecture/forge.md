@@ -87,6 +87,10 @@ Lichter, a coarse step and the back-off sets, so these never disagree. When you 
 reserve, the next training starts one step heavier, with a line and "Terugzetten". On a set whose reserve is only assumed
 that takes three reps over the top.
 
+Without a program the first work set gets the reps the prescription works out, and a later set starts at the middle of the
+range. It never asks more than the first set promises at its weight: the same weight asks no more reps, a heavier one fewer
+(`engine/forge/session/forgeWorkout/laterSets.ts#laterReps`).
+
 Warm-up steps follow from the jump: a full ladder when cold, one or two steps when other work warmed the muscles, and after the
 same pattern only the steps above what you already did (`engine/forge/program/strengthModel/warmupSets.ts#topSetWarmups`).
 

@@ -28,6 +28,7 @@ import { lightRows } from '../../program/lightWeek';
 import { rampSlot } from '../../program/strengthRamp';
 import { parseReps, midReps, type RowTarget, type WorkoutRow, type WorkoutExercise } from './workoutRow';
 import { restFor } from './workoutRest';
+import { laterReps } from './laterSets';
 import { doneBefore, noteDone, planState, loggedHard, crossFor, type PlanContext, type PlanState } from './planState';
 
 function lastSession(history: ExerciseHistory | undefined, date: string) {
@@ -249,6 +250,16 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       }
     }
   }
+  if (rx && !targets) {
+    const first = rows.find((r) => r.kind === 'work');
+    if (first) {
+      rows = rows.map((r) => {
+        if (r === first || r.kind !== 'work') return r;
+        const reps = laterReps({ ...first, reps: first.reps ?? 0 }, { ...r, reps: r.reps ?? 0 }, exercise, ctx.bodyKg, dumbbellTotal, baseRir);
+        return reps === r.reps ? r : { ...r, reps, forgeReps: reps };
+      });
+    }
+  }
   // The measuring set, only with a prescription: without the model there is no estimate to name or to reckon with.
   const gymLine = gym && rx ? gymViewLine(gym) : undefined;
   if (gym?.measure && rx) {
@@ -297,6 +308,10 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
           const w = backSets[k].weightKg;
           if (w !== undefined && w > eased.weightKg) backSets[k] = { ...backSets[k], weightKg: eased.weightKg };
         }
+      }
+      const firstBack = backSets[0];
+      if (!targets && firstBack) {
+        for (let k = 1; k < backSets.length; k++) backSets[k] = { ...backSets[k], reps: laterReps(firstBack, backSets[k], exercise, ctx.bodyKg, dumbbellTotal, baseRir) };
       }
       // In a light week "Terugzetten" puts the light sets back: the same rows, with fewer reps.
       const lightBack = ctx.light;
