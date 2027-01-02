@@ -170,6 +170,9 @@ export function plateSteps(ex: WorkoutExercise, profile: GymProfile): (PlateStep
   });
 }
 
+/** Whether the plates make the weight. Below the bar `plateLoad` gives no plates and nothing short, which is not a load. */
+export const loadFits = (load: PlateLoad, totalKg: number): boolean => load.shortKg === 0 && load.barKg + (load.oneTotal?.baseKg ?? 0) <= totalKg;
+
 /** "1 × 10, 1 × 2,5", counted per weight and heaviest first. */
 export function plateList(plates: number[]): string {
   const counts = new Map<number, number>();

@@ -139,9 +139,12 @@ export function nextPicture({ ex, row }: LockSet): { rounds: { id: string; is: '
   const reps = secondsOf(row) === undefined && !ex.hold ? repsOf(row) : undefined;
   const left = leftText(row);
   if (reps === undefined || left === undefined) return { rounds, ...(left ? { left } : {}) };
-  const over = Math.round(Math.max(0, row.target.rir ?? 0));
+  const over = Math.min(5, Math.round(Math.max(0, row.target.rir ?? 0)));
   return { rounds, left, ...(reps + over <= MOST_DOTS ? { dots: { reps, left: over } } : {}) };
 }
+
+/** The numbers of the next set that say something: your own weight with nothing added is no number. */
+export const nextFields = (set: LockSet): (LockField & { value: number })[] => lockFields(set).flatMap((f) => (f.value === undefined || (f.field === 'weightKg' && f.value === 0) ? [] : [{ ...f, value: f.value }]));
 
 /** The line under an exercise in "Je training". */
 export function exerciseLine(ex: WorkoutExercise, now: LockSet | undefined): string {

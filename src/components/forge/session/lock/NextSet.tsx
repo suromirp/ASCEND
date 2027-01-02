@@ -1,8 +1,8 @@
 // The set that comes after your rest, as a picture: a round per set, the weight with its plates, and a dot per rep.
 // A screen reader hears it as one sentence.
 
-import { lockFields, lockNumber, nextPicture, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
-import { plateSteps } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
+import { lockNumber, nextFields, nextPicture, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
+import { loadFits, plateSteps } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
 import type { GymProfile } from '../../../../engine/forge/program/strengthSettings/gymProfile';
 import { forgeLockText } from '../../../../text/forgeLock';
 import { Icon } from '../../../core/icons';
@@ -22,7 +22,7 @@ export function NextSet({ set, named, profile }: { set: LockSet; named: boolean;
   const warm = row.kind === 'warmup';
   const load = plateSteps(ex, profile)[ex.rows.indexOf(row)];
   // Plates that do not make the weight would be a wrong picture.
-  const plates = load && load.shortKg === 0 ? load : undefined;
+  const plates = load && loadFits(load, row.weightKg ?? 0) ? load : undefined;
   return (
     <div className="next-set" data-testid="forge-next-set">
       <h2 className="sr-only">{soonTitle(set)}</h2>
@@ -43,13 +43,13 @@ export function NextSet({ set, named, profile }: { set: LockSet; named: boolean;
           </div>
         </div>
         <div className="flex gap-3">
-          {lockFields(set).filter((f) => f.value !== undefined).map(({ field, what, value }) => {
+          {nextFields(set).map(({ field, what, value }) => {
             const reps = field === 'reps';
             const beside = reps ? '×' : what === forgeLockText.kg ? what : undefined;
             return (
               <div key={field} className="next-tile border" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
                 <p className="next-digits whitespace-nowrap font-semibold leading-none tabular-nums tracking-tight">
-                  {lockNumber(value!)}{beside && <span className="ml-1.5 text-lg font-normal" style={DIM}>{beside}</span>}
+                  {lockNumber(value)}{beside && <span className="ml-1.5 text-lg font-normal" style={DIM}>{beside}</span>}
                 </p>
                 {field === 'weightKg' && plates && <span className="next-more h-9 items-center [&>svg]:h-9 [&>svg]:w-auto"><PlateBar perSide={plates.perSide} oneTotal={!!plates.oneTotal} /></span>}
                 {reps && dots && (
