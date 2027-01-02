@@ -53,7 +53,7 @@ export interface RouteMapView {
   // A panel lies over the bottom of the map, this many pixels high: everything fits in the part above it. The map
   // follows the panel as long as you did not move the map yourself.
   setCover(px: number): void;
-  goTo(point: RoutePoint): void;
+  goTo(point: RoutePoint, zoom?: number): void;
   // A tap on the layer above the still map, in pixels, becomes a tap on the map.
   tapAt(x: number, y: number): void;
   // Where a point lies on the screen, in pixels of the map; undefined while there is no map.
@@ -490,11 +490,11 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       const styles = loopsAt([x, y]);
       return latest.chosen && styles.includes(latest.chosen) ? undefined : styles[0];
     },
-    goTo(point) {
+    goTo(point, zoom = POINT_ZOOM) {
       if (!map) return;
       moved = true;
       try {
-        map.easeTo({ center: [point.lon, point.lat], zoom: POINT_ZOOM, duration: cameraDuration(deps.motion()), ...(cover > 0 ? { offset: coverOffset() } : {}) });
+        map.easeTo({ center: [point.lon, point.lat], zoom, duration: cameraDuration(deps.motion()), ...(cover > 0 ? { offset: coverOffset() } : {}) });
       } catch {
         // Without a size there is no movement.
       }

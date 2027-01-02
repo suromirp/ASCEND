@@ -1,5 +1,5 @@
 import type { RoutePoint } from '../../../models/route';
-import { roundExact, startFailureReason, type resolveRouteStart, type StartPick } from '../../../engine/route/routeStart';
+import { roundExact, roundHere, startFailureReason, type resolveRouteStart, type StartPick } from '../../../engine/route/routeStart';
 import { saveRouteStartPoint, START_LOCATE_LIMIT_MS, startFromMap, type StartLocation } from '../../../storage/route/routeStart';
 import type { StartChip } from '../../../engine/route/places';
 import { placeLabel, placeToSave, pointToSave, sameWithin, savedAt, type FoundPlace } from '../../../engine/route/placeSearch';
@@ -61,7 +61,7 @@ export function startActions({ locateStop, mounted, setStartPlace, setMapStart, 
 
   // A chip holds for this training. A tapped point lapses and a running search stops (new key).
   // "Andere plek" opens the new place sheet.
-  function pickStart(chip: StartChip) {
+  function pickStart(chip: StartChip, home = allPlaces.find((p) => p.home)) {
     if (chip.kind === 'other') return;
     setMapStart(undefined);
     if (chip.kind === 'place') {
@@ -73,7 +73,8 @@ export function startActions({ locateStop, mounted, setStartPlace, setMapStart, 
       return;
     }
     setStartPlace(undefined);
-    remember(undefined);
+    // Rounded: only that it was Thuis counts when you come back. Where Thuis is the setting there is nothing to remember.
+    remember(chip.kind === 'home' && home && mode !== 'exact' ? { name: home.name, ...roundHere(home), placeId: home.id } : undefined);
     const next: StartPick = chip.kind === 'home' ? 'home' : 'here';
     setStartPicked(next);
     // After a failed position, tapping "Waar je nu bent" is a new attempt with one new request.
@@ -89,7 +90,7 @@ export function startActions({ locateStop, mounted, setStartPlace, setMapStart, 
       setHomeKept(kept);
     } else if (kept) setPlaces((list) => [...list.filter((p) => p.id !== kept.id), kept]);
     const known = kept ?? savedAt(found, allPlaces, sameWithin(found));
-    if (known?.home) return pickStart({ kind: 'home', label: known.name, placeId: known.id });
+    if (known?.home) return pickStart({ kind: 'home', label: known.name, placeId: known.id }, known);
     setMapStart(undefined);
     if (known) {
       setStartPlace({ key: known.id, name: known.name, point: { lat: known.lat, lon: known.lon } });

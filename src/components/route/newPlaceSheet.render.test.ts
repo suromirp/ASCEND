@@ -28,6 +28,13 @@ describe('the sheet Andere plek', () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>.*Bosrand West/);
     expect(html).toMatch(/aria-pressed="false"[^>]*>.*Thuis/);
   });
+  it('a start you searched and did not keep has the check', () => {
+    for (const places of [saved, []]) {
+      const html = render({ saved: places, chosen: 'other', onPickSaved: () => undefined, loose: 'Bergweg 1' });
+      expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+      expect(html).toMatch(/aria-pressed="true"[^>]*>.*Bergweg 1/);
+    }
+  });
   it('who gets the address stands behind the i, not on the screen', () => {
     const html = render();
     expect(html).not.toContain('PDOK');

@@ -13,13 +13,14 @@ const fake = vi.hoisted(() => ({
   map: undefined as undefined | { center?: { lat: number; lon: number; zoom?: number }; pinPick: { onPin: (p: { lat: number; lon: number }) => void } },
   streetAt: vi.fn(),
   savePlace: vi.fn(),
+  removePlace: vi.fn(),
   saveHome: vi.fn(),
 }));
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: fake.settings, updateSettings: async () => undefined }) }));
 vi.mock('../../core/Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../RouteMap', () => ({ RouteMap: (props: typeof fake.map) => { fake.map = props; return null; } }));
 vi.mock('../../../integrations/pdok', () => ({ streetAt: fake.streetAt }));
-vi.mock('../../../storage/route/places', () => ({ savePlace: fake.savePlace }));
+vi.mock('../../../storage/route/places', () => ({ savePlace: fake.savePlace, removePlace: fake.removePlace }));
 vi.mock('../../../storage/route/routeStart', () => ({ saveRouteStartPoint: fake.saveHome }));
 const { SpotScreen } = await import('./SpotScreen');
 
@@ -46,6 +47,7 @@ beforeEach(() => {
   fake.settings = {};
   fake.streetAt.mockReset().mockResolvedValue({ name: 'Dalstraat', lat: 52, lon: 5, kind: 'street', region: 'Fopdorp' });
   fake.savePlace.mockReset().mockResolvedValue(true);
+  fake.removePlace.mockReset().mockResolvedValue(true);
   fake.saveHome.mockReset().mockResolvedValue(true);
 });
 afterEach(() => vi.useRealTimers());
@@ -117,6 +119,16 @@ describe('keeping the spot', () => {
     await x.press(text.saveAndStart);
     expect(fake.saveHome).toHaveBeenCalledWith({ lat: 52, lon: 5 }, 'map', 'Bergweg 1, Fopdorp');
     expect(fake.savePlace).not.toHaveBeenCalled();
+    await x.done();
+  });
+  it('Thuis after a save of Werk that did not answer leaves no Werk behind', async () => {
+    fake.savePlace.mockResolvedValueOnce(false);
+    const x = await mount();
+    await x.press(text.keep);
+    await x.press(text.saveAndStart);
+    await x.press(text.home);
+    await x.press(text.saveAndStart);
+    expect(fake.removePlace).toHaveBeenCalledWith((fake.savePlace.mock.calls[0][0] as { id: string }).id);
     await x.done();
   });
   it('back from the name goes to the spot you tapped, not out of the map', async () => {

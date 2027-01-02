@@ -1,3 +1,4 @@
+import { runMinutes } from '../../../engine/route/planner/runTime';
 import { routeFigures } from '../../../engine/route/routeAlternatives';
 import { useMemo, useState } from 'react';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
@@ -94,7 +95,7 @@ export function useShownPlans({ first, search, priority, target, template, sessi
   const picked = keepsTap && okStyles.includes(chosen.style) ? chosen.style : okStyles[0];
   const pickedOutcome = plans && picked ? plans[picked] : undefined;
   // For a "Rondje" the part walked twice outside the approach is dotted.
-  const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; if (!o.ok) return []; const repeat = repeatPercent(o.proposal) >= 1 ? loopShapeOf(o.proposal).pieces : undefined; return [{ style: s, points: o.proposal.points, ...routeFigures(o.proposal), ...(o.proposal.hill ? { hill: o.proposal.hill } : {}), ...(repeat ? { repeat } : {}) }]; }) : [];
+  const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; if (!o.ok) return []; const minutes = isTimedRun(target) ? runMinutes(o.proposal, target) : undefined; const repeat = repeatPercent(o.proposal) >= 1 ? loopShapeOf(o.proposal).pieces : undefined; return [{ style: s, points: o.proposal.points, ...routeFigures(o.proposal), ...(minutes !== undefined ? { minutes: Math.round(minutes) } : {}), ...(o.proposal.hill ? { hill: o.proposal.hill } : {}), ...(repeat ? { repeat } : {}) }]; }) : [];
   const pickedRoute = mapRoutes.find((r) => r.style === picked);
   const pieces = pickedOutcome?.ok ? loopPieces(pickedOutcome.proposal.points, pickedOutcome.proposal.height?.kind) : [];
 

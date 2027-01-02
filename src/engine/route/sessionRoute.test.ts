@@ -33,6 +33,7 @@ describe('sessionRouteFrom', () => {
 
   it('names the kind, the km and the metres of climb in the quiet line', () => {
     expect(sessionRouteLine(route('ps1'))).toBe('Route: Rondje, 10,2 km, 310 m');
+    expect(sessionRouteLine({ style: 'simple', distanceM: 8600, ascentM: 219 })).toMatch(/220 m$/);
     expect(sessionRouteFacts({ distanceM: 14000, ascentM: 300, repeats: 4 })).toBe('14,0 km, 300 hoogtemeters, 4 keer op en neer');
   });
 });

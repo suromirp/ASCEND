@@ -166,6 +166,7 @@ export const en: RouteWayText = {
 
   adjust: {
     tooShort: (km) => `Shorter is not possible: a route is at least ${km} km.`,
+    fewestTimes: 'Shorter is not possible: with even fewer climbs the route is too short.',
     tooLongWalk: (km) => `Longer is not possible: ${km} is the most for this walk.`,
     tooLong: (km) => `Longer is not possible: ${km} is the most for this session.`,
     unknownHeight: 'height unknown',
@@ -283,6 +284,7 @@ export const en: RouteWayText = {
     stays: 'The loop stays as it was.',
     offline: 'Without a network no other route can come.',
     slow: 'The route planner did not answer in time.',
+    noAnswer: 'The route planner gave no usable answer.',
     notFound: 'No other route was found.',
     avoided: 'That point lies in a stretch you avoid.',
     noPath: 'There is no path at that point that the route planner knows.',
