@@ -44,7 +44,6 @@ export const nl = {
   setShort: (n: number) => `set ${n}`,
   sets: (n: number, what: string) => `${n} ${n === 1 ? 'set' : 'sets'} van ${what}`,
   code: 'Afronden en wisselen vragen je code',
-  lookBack: 'Tik om je hele training terug te zien.',
   allDone: 'Al je sets zijn gedaan',
   finish: 'Afronden',
   notice: {

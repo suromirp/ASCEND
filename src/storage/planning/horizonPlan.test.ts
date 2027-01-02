@@ -4,7 +4,7 @@ import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, Trai
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from './horizonPlan';
 import { previewProposal } from '../../engine/planning/proposalPreview';
 import type { TrainingGoal } from '../../models/goals';
-import { templateSport } from '../../engine/history/sports';
+import { isRestTemplate, templateSport } from '../../engine/history/sports';
 import { isHardSameDayAllowed, isLongRunThenLegsAllowed, setHardSameDayAllowed, withHardSameDay } from '../../engine/planning/scheduler';
 import { addDays, daysBetween } from '../../utils/dates';
 
@@ -36,7 +36,9 @@ describe('goal or planning setting as a proposal with Akkoord', () => {
   it('an earlier goal date: the proposal names what lapses and what you pinned, nothing changes before Akkoord', async () => {
     const g = await goal('2027-08-01');
     await syncProgramHorizon();
-    const mine = (await PlannedSessionsRepo.getAll()).find((s) => s.scheduledDate > '2027-03-01' && s.status !== 'skipped')!;
+    // The list comes in the order of random ids. A rest day is no training, so the plan rightly says nothing about it.
+    const rest = new Set((await SessionTemplatesRepo.getAll()).filter(isRestTemplate).map((t) => t.id));
+    const mine = (await PlannedSessionsRepo.getAll()).find((s) => s.scheduledDate > '2027-03-01' && s.status !== 'skipped' && !rest.has(s.templateId))!;
     await PlannedSessionsRepo.put({ ...mine, lock });
     const before = JSON.stringify(await PlannedSessionsRepo.getAll());
 

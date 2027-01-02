@@ -44,7 +44,6 @@ export const en: ForgeLockText = {
   setShort: (n) => `set ${n}`,
   sets: (n, what) => `${n} ${n === 1 ? 'set' : 'sets'} of ${what}`,
   code: 'Finishing and swapping ask for your code',
-  lookBack: 'Tap to look back at your whole training.',
   allDone: 'All your sets are done',
   finish: 'Finish',
   notice: {

@@ -329,6 +329,9 @@ describe('Forge above the lock screen', () => {
     await wait();
     lock(true);
     for (let i = 0; i < 40 && !above().queryByText('Al je sets zijn gedaan'); i++) await press(above().queryByText('Overslaan') ? 'Overslaan' : 'Set gedaan');
+    // Nothing comes next, so only the edge of the sheet stays, and it still opens.
+    expect(document.querySelector('[data-lock-next]')).toBeNull();
+    expect(above().getByRole('button', { name: 'Je hele training tonen' })).toBeTruthy();
     expect(above().getByText('4 van 4', { exact: false })).toBeTruthy();
     await press('Afronden');
     expect(phone.unlock).toHaveBeenCalledTimes(1);
