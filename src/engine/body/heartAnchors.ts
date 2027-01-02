@@ -92,7 +92,7 @@ export function heartRateOn(settings: AnchorSettings, day: string): HeartRateSet
 export function runHeartRate(settings: AnchorSettings, day: string): HeartRateSettings | undefined {
   const then = settings.heartRate && { ...settings.heartRate };
   const history = anchorHistory(settings);
-  for (const field of ['lthr', 'maxHr'] as const) {
+  for (const field of ['lthr', 'lt1Hr', 'maxHr'] as const) {
     const stack = anchorStack(history, field);
     if (!then || stack.at(-1)?.value !== then[field]) continue;
     let top = stack.pop();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnchorEntry } from '../../models/heartAnchor';
 import type { ZoneAnswer } from '../../models/zoneAnswer';
+import { zoneBpm } from './heartRateZones';
 import { heartRateOn, runHeartRate, trimAnchors, anchorHistory, anchorStack, backAnchor, currentAnchor, previousAnchor, typeAnchor, type AnchorSettings } from './heartAnchors';
 import { addDays } from '../../utils/dates';
 
@@ -193,6 +194,13 @@ describe('runHeartRate: an old run is read with the zones of then', () => {
       expect(on({ source }, '2026-06-10')).toBe(176);
     }
     expect(on({ source: 'zelf' }, '2026-05-01')).toBe(176);
+    const lab = { heartRate: { lthr: 170, lt1Hr: 133 }, heartRateHistory: [
+      { field: 'lthr' as const, value: 165, source: 'testloop' as const, changedOn: '2026-02-01' },
+      { field: 'lthr' as const, value: 170, source: 'labtest' as const, changedOn: '2026-06-10' },
+      { field: 'lt1Hr' as const, value: 133, source: 'labtest' as const, changedOn: '2026-06-10', wasEmpty: true as const },
+    ] };
+    expect(zoneBpm(2, runHeartRate(lab, '2026-05-01'))).toEqual(zoneBpm(2, { lthr: 165 }));
+    expect(zoneBpm(2, runHeartRate(lab, '2026-06-10'))).toEqual(zoneBpm(2, lab.heartRate));
     // A restored back-up writes its own day on an old measurement.
     expect(on({ measuredOn: '2026-04-01' }, '2026-05-01')).toBe(176);
     const accepted = { heartRate: { lthr: 176 }, heartRateHistory: [{ field: 'lthr' as const, value: 160, source: 'zelf' as const, changedOn: '2026-02-01' }], zoneAnswers: [{ date: '2026-06-10', lthrFrom: 160, lthrTo: 176, answer: 'accepted' } as ZoneAnswer] };

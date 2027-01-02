@@ -31,7 +31,7 @@ import { TimeoutError, withTimeout } from '../../utils/withTimeout';
 import { attachZone2PiecesFromStreams } from '../running/zone2Pieces';
 import { attachGroundFromStreams } from '../running/runGround';
 import type { GroundFn } from '../../integrations/groundTiles';
-import { sensorInTime } from './heartSensor';
+import { markStoredSeries, sensorInTime } from './heartSensor';
 import { attachHrTimeFromStreams } from './hrTime';
 import type { HeightFn } from '../../models/route';
 import type { HeightCheck } from '../../models/heightCheck';
@@ -227,8 +227,7 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions, sin
     }
 
     const sensor = (await asked) ?? log.detail?.quality.heartSensor;
-    // Also with the series that were stored already: what moves a number reads those.
-    if (stored && storedSet && sensor && !stored.heartSensor) await putStreamsIfLogStays({ ...stored, heartSensor: sensor });
+    if (sensor && !needs.streams) await markStoredSeries(log.id, sensor);
     if (sensor) streams.heartSensor ??= sensor;
     const detail = needs.detail ? buildActivityDetail(streams, { source: activity.source, treadmill: activity.treadmill, reportedGainM: activity.elevationGainM, conditions }) : undefined;
 

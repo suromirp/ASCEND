@@ -80,7 +80,7 @@ Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate num
 - Own maximum: select on the sport, not `cardioData` or cadence.
 - Past weeks count with `heartRateOn`, so a plan stays; show an old run with `runHeartRate`.
 - `chestStrapSeen` is true from a tenth of a run: enough to raise the maximum, little else. `heartSensor` goes first.
-- A sensor in `device_info` without a type proves nothing, not even the wrist.
+- A sensor in `device_info` without a type proves nothing.
 - The estimate of `body/ageMax.ts` only explains.
 - After a change to `anchorsAfterImport` test the round after a restore.
 

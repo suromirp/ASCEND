@@ -120,7 +120,7 @@ export const en: typeof nl = {
     birthYearWrong: (from: number, to: number) => `Enter a year between ${from} and ${to}. What you typed now was not saved.`,
     leadMax: 'Your zones now come from your maximum. A test run gives you your threshold too.',
     leadNone: "Run a few times with your chest strap on and you'll know your maximum. Tap Maximum for a first estimate.",
-    leadNoneHand: 'Tap Maximum and fill in what you know, or let it adjust by itself.',
+    leadNoneHand: 'Tap Maximum and fill in what you know, or choose Automatic there.',
     lead: 'That is the highest heart rate you can hold for about an hour.',
     within: (low: number, high: number) => `A new test run will probably come out between ${low} and ${high}.`,
     rough: 'The number stays a rough estimate until you do a test run with a chest strap.',

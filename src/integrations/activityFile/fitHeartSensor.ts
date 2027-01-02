@@ -22,8 +22,10 @@ const ANT_HEART = 120;
 const BLUETOOTH_HEART = 1;
 
 const GARMIN = 1;
-// HRM-Tri, HRM-Run, HRM4-Run, HRM-Dual, HRM-Pro, HRM-Pro Plus, HRM-Fit, HRM 200, HRM 600. The running pod (2593) is not one.
+// HRM-Tri, HRM-Run, HRM4-Run, HRM-Dual, HRM-Pro, HRM-Pro Plus, HRM-Fit, HRM 200, HRM 600.
 const STRAPS = new Set([1743, 1752, 2327, 3299, 3300, 4130, 4446, 4606, 4607]);
+// The running pod: it gives the balance, never a heart rate.
+const POD = 2593;
 // The short numbers the same straps give over ANT+; they only say so for a heart rate sensor.
 const SHORT_STRAPS = new Set([1, 5, 7, 8, 12, 13, 22, 23, 24]);
 
@@ -56,8 +58,9 @@ export function heartSensorOf(messages: readonly FitMessage[], startSec: number)
     }
     const heart = (type === ANT_HEART && (source === undefined || ANT.has(source))) || (type === BLUETOOTH_HEART && source !== undefined && BLUETOOTH.has(source));
     // Without a type it can be anything, a strap too, so the list does not prove the wrist.
-    if (heart || (type === undefined && source !== undefined)) external = true;
     const product = num(m, PRODUCT);
+    const pod = num(m, MANUFACTURER) === GARMIN && product === POD;
+    if (heart || (type === undefined && source !== undefined && !pod)) external = true;
     if (num(m, MANUFACTURER) !== GARMIN || product === undefined) continue;
     if (STRAPS.has(product) || (heart && SHORT_STRAPS.has(product))) strapAt = Math.min(strapAt ?? Infinity, at);
   }

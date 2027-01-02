@@ -367,6 +367,16 @@ describe('strap or wrist, from the original recording at the source', () => {
     expect(missing).toMatchObject({ result: 'attached', quality: { chestStrapSeen: true }, kept: undefined });
     expect(missing.quality?.heartSensor).toBeUndefined();
   });
+  it('series that were there before the answer get it too', async () => {
+    const answer = answering(() => new Response(file(WRIST) as BodyInit));
+    await run(answer);
+    const { heartSensor: _gone, ...row } = (await ActivityStreamsRepo.get('log_1'))!;
+    await ActivityStreamsRepo.put(row);
+    const { detail: _detail, ...log } = (await SessionLogsRepo.getAll())[0];
+    await SessionLogsRepo.put(log);
+    await attachActivityDetail({ ...ACTIVITY, streamsAvailable: [...ACTIVITY.streamsAvailable!, 'stanceBalance'] }, { fetchImpl: asFetch(answer) });
+    expect((await ActivityStreamsRepo.get('log_1'))?.heartSensor).toBe('wrist');
+  });
   it('many older runs at once ask for no recording', async () => {
     expect(await run(answering(() => new Response(file(WRIST) as BodyInit)), { skipSensor: true })).toMatchObject({ quality: { chestStrapSeen: true }, asked: 0 });
   });

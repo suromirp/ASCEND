@@ -3,6 +3,7 @@
 import type { HeartSensor } from '../../models/activityDetail';
 import type { ExternalActivity } from '../../engine/integrations/activityImport/externalActivity';
 import type { DataSourceAdapter } from '../../integrations/types';
+import { getDB } from '../core/database';
 import { withTimeout } from '../../utils/withTimeout';
 
 // Counted from the start of the whole fetch: the kilometres wait for it, and the screen that waits for those gives up after
@@ -21,4 +22,12 @@ export async function sensorInTime(adapter: Pick<DataSourceAdapter, 'fetchHeartS
   } finally {
     stop.abort();
   }
+}
+
+/** For series that were stored before the answer came: what moves a number reads those, not the log. */
+export async function markStoredSeries(logId: string, heartSensor: HeartSensor): Promise<void> {
+  const tx = (await getDB()).transaction('activityStreams', 'readwrite');
+  const row = await tx.store.get(logId);
+  if (row && !row.heartSensor) await tx.store.put({ ...row, heartSensor });
+  await tx.done;
 }

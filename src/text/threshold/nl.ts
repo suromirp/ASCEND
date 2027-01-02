@@ -121,7 +121,7 @@ export const nl = {
     birthYearWrong: (from: number, to: number) => `Vul een jaar in tussen ${from} en ${to}. Wat je nu typte is niet bewaard.`,
     leadMax: 'Je zones komen nu uit je maximum. Met een testloop vind je ook je drempel.',
     leadNone: 'Loop een paar keer met je borstband om, dan ken je je maximum. Tik op Maximaal voor een eerste schatting.',
-    leadNoneHand: 'Tik op Maximaal en vul in wat je weet, of laat het vanzelf bijstellen.',
+    leadNoneHand: 'Tik op Maximaal en vul in wat je weet, of kies daar Automatisch.',
     lead: 'Dat is de hoogste hartslag die je ongeveer een uur volhoudt.',
     within: (low: number, high: number) => `Een nieuwe testloop komt waarschijnlijk uit tussen ${low} en ${high}.`,
     rough: 'Het getal blijft een ruwe schatting tot je een testloop met borstband doet.',

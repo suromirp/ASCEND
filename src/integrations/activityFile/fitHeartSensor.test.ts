@@ -34,8 +34,10 @@ async function read(devices: Device[], balance = false) {
 
 describe('strap or wrist, from the list of sensors', () => {
   it('a pod at the waist with the heart rate of the wrist is the wrist, although the balance is there', async () => {
-    const pod: Device = { maker: 1, product: 2593, source: 1, type: 30 };
-    expect(await read([WATCH, WRIST, pod], true)).toEqual({ sensor: 'wrist', seen: false, throughout: false });
+    for (const type of [30, undefined]) {
+      const pod: Device = { maker: 1, product: 2593, source: 1, type };
+      expect(await read([WATCH, WRIST, pod], true)).toEqual({ sensor: 'wrist', seen: false, throughout: false });
+    }
   });
   it('a strap without running dynamics counts, over ANT+ and over Bluetooth, next to the sensor of the wrist', async () => {
     for (const strap of [{ type: 120, source: 1, maker: 1, product: 3299 }, { type: 1, source: 3, maker: 1, product: 4606 }, { type: 120, source: 1, maker: 1, product: 23 }]) {
