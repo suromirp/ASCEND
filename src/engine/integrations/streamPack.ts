@@ -4,6 +4,7 @@
 // base64.
 
 import type { StreamSet } from '../../models/activityDetail';
+import { isHeartSensor } from '../history/activityDetail';
 import type {
   ActivityStreams,
   PackType,
@@ -164,6 +165,7 @@ export function packStreams(set: StreamSet, meta: PackMeta): ActivityStreams | u
   if (meta.unknownKinds && meta.unknownKinds.length > 0) out.unknownKinds = meta.unknownKinds;
   const rr = packRr(set.rrMs);
   if (rr) out.rrMs = rr;
+  if (set.heartSensor) out.heartSensor = set.heartSensor;
   return out;
 }
 
@@ -182,6 +184,7 @@ export function unpackStreams(stored: ActivityStreams): StreamSet | undefined {
     (set as unknown as Record<string, unknown>)[spec.field] = values;
   }
   if (stored.rrMs && stored.rrMs.byteLength >= 2) set.rrMs = Array.from(new Uint16Array(stored.rrMs));
+  if (stored.heartSensor) set.heartSensor = stored.heartSensor;
   return set;
 }
 
@@ -314,6 +317,7 @@ export function deserializeStreams(raw: unknown): ActivityStreams | undefined {
     const names = r.unknownKinds.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 40).slice(0, 30);
     if (names.length > 0) out.unknownKinds = names;
   }
+  if (isHeartSensor(r.heartSensor)) out.heartSensor = r.heartSensor;
   // An older backup has no RR intervals, and damaged ones are dropped alone.
   if (r.rrMs !== undefined) {
     const rr = bytesOf(r.rrMs);

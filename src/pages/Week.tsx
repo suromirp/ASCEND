@@ -1,3 +1,4 @@
+import { heartRateByDay } from '../engine/body/heartAnchors';
 import { resolveIntensityCounting } from '../engine/settings/intensitySettings';
 import { canChangeKind, kindChoices, validKindFrom, type KindChoiceGroup } from '../engine/week/kindChoice';
 import { KIND_STALE } from '../storage/history/kindChange';
@@ -194,7 +195,7 @@ export function WeekPage() {
   // Top-up: the same test, only in the sheet of the missed training.
   const selectedTopUp = selected && selectedCatchUp ? topUpOfferFor(selected, true) : undefined;
   const progress = weekProgress(sessions, sessionLogs, templateById, leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program?.startDate, { periods: settings.leavePeriods, templates: templateById, loggedIds, races, openDraft: openDraftId }));
-  const review = weekStart <= today ? buildWeekReview({ weekStart, plannedById, plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: settings.heartRate, intensityCounting: resolveIntensityCounting(settings), keyFocus, injuries: injuryNotes }) : null;
+  const review = weekStart <= today ? buildWeekReview({ weekStart, plannedById, plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: heartRateByDay(settings), intensityCounting: resolveIntensityCounting(settings), keyFocus, injuries: injuryNotes }) : null;
   const heading = weekHeading(position);
   // A week without trainings says so in the sky; the rows about your week are absent.
   const trainings = sessions.filter((s) => templateById.get(s.templateId)?.type !== 'recovery').length;

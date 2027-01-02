@@ -29,7 +29,7 @@ import type { IllnessEpisode } from '../../models/illness';
 import type { LeavePeriod } from '../../models/leave';
 import { weekKeySession, type KeyFocus } from '../planning/keySession';
 import { kgLabel } from '../../utils/kg';
-import type { HeartRateSettings } from '../body/heartRateZones';
+import type { HeartRateBasis } from '../body/heartRateZones';
 import type { IntensityCounting } from '../settings/intensitySettings';
 import { effortMinutes, type EffortMinutes } from './weekEffort';
 import { caughtUpMap } from './catchUp';
@@ -140,7 +140,7 @@ interface ReviewInputs {
   // The planned session with an unfinished draft in Forge (`openDraftId`): still running, so neither missed nor done.
   openDraft?: string;
   weeklyChecks?: WeeklyHealthCheck[];
-  heartRate?: HeartRateSettings;
+  heartRate?: HeartRateBasis;
   // The setting to count intensity. With "plan" the heart rate does not count.
   intensityCounting?: IntensityCounting;
   // What the key training is (`keyFocusOf`), the same as on Ascend and for catching up. Without it, the long run or the

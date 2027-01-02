@@ -1,6 +1,8 @@
 // The full series of one activity, packed as binary numbers and kept on this device only. They have a store of their
 // own (`activityStreams`), so loading the logs stays fast and a series can go without a log losing anything.
 
+import type { HeartSensor } from './activityDetail';
+
 /** The series that are kept. 'position' is left out on purpose: the track is never stored. */
 export type StreamKindStored =
   | 'time'
@@ -88,6 +90,8 @@ export interface ActivityStreams {
    * backup has none.
    */
   rrMs?: ArrayBuffer;
+  /** An older backup has none. */
+  heartSensor?: HeartSensor;
 }
 
 /** The same, as it travels in a backup file: the binary data as base64. */

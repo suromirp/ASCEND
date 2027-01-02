@@ -16,6 +16,7 @@ import {
   type WatchActivityState,
 } from '../../storage/integrations/externalActivities';
 import { getHealthConnectState, onHealthConnectChange } from '../../storage/integrations/healthConnect';
+import { heartRateByDay } from '../../engine/body/heartAnchors';
 import { offeredActivities } from '../../engine/integrations/sourcePrecedence';
 import { planAutoTicks } from '../../engine/core/autoTick';
 import { attachActivityDetail } from '../../storage/history/activityDetail';
@@ -89,7 +90,8 @@ export function WatchActivityCard({ quiet = false }: { quiet?: boolean } = {}) {
   );
 
   const easyPace = useEasyPace();
-  const fit = useMemo<ImportFit>(() => ({ hr: settings.heartRate, easyPace, kindCheck: resolveWatchKindCheck(settings.watchKindCheck), program }), [settings.heartRate, settings.watchKindCheck, easyPace, program]);
+  const { heartRate, heartRateHistory, zoneAnswers } = settings;
+  const fit = useMemo<ImportFit>(() => ({ hr: heartRateByDay({ heartRate, heartRateHistory, zoneAnswers }), easyPace, kindCheck: resolveWatchKindCheck(settings.watchKindCheck), program }), [heartRate, heartRateHistory, zoneAnswers, settings.watchKindCheck, easyPace, program]);
 
   const activities = useMemo(() => (state ? offeredActivities(state.activities, fromHealth, sessionLogs, state.history) : []), [state, fromHealth, sessionLogs]);
 

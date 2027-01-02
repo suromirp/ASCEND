@@ -5,7 +5,7 @@
 import type { SessionLog, SessionTemplate } from '../../models/training';
 import type { Program } from '../../models/program';
 import type { PaceRange } from '../running/racePaces';
-import { zoneBpm, type HeartRateSettings } from '../body/heartRateZones';
+import { heartRateFor, zoneBpm, type HeartRateBasis } from '../body/heartRateZones';
 import { buildWorkoutPlan } from '../forge/session/workoutPlan';
 import { logSport, templateSport } from '../history/sports';
 import { SHORT_TRAINING_SHARE } from '../today/shortTraining';
@@ -29,6 +29,8 @@ export interface MeasuredRun {
   avgHr?: number;
   treadmill?: boolean;
   gainM?: number;
+  /** The day it was run, for the zones of then. */
+  day?: string;
 }
 
 export function resolveWatchKindCheck(raw: unknown): boolean {
@@ -36,7 +38,7 @@ export function resolveWatchKindCheck(raw: unknown): boolean {
 }
 
 export interface FitContext {
-  hr?: HeartRateSettings;
+  hr?: HeartRateBasis;
   /** Seconds per km, for the judgement without heart rate and for where walking begins. */
   easyPace?: PaceRange;
   /** Turns a run at walking pace into a walk, and a hard run that is not planned into a tempo run. */
@@ -84,7 +86,7 @@ export interface HardJudgment {
 
 /** Undefined means easy, or nothing to judge by. */
 export function hardEffort(run: MeasuredRun, ctx: Pick<FitContext, 'hr' | 'easyPace'>): HardJudgment | undefined {
-  const zone2 = zoneBpm(2, ctx.hr);
+  const zone2 = zoneBpm(2, heartRateFor(ctx.hr, run.day ?? ''));
   if (run.avgHr !== undefined && run.avgHr > 0 && zone2) {
     const value = Math.round(run.avgHr);
     return value > zone2[1] + HARD_HR_MARGIN ? { by: 'hr', value, limit: zone2[1] } : undefined;
@@ -118,9 +120,9 @@ export function isShortFor(minutes: number, plannedMinutes: number): boolean {
   return plannedMinutes > 0 && minutes < plannedMinutes * SHORT_TRAINING_SHARE;
 }
 
-function measuredOfLog(log: Pick<SessionLog, 'durationMinutes' | 'cardioData' | 'outdoorData'>): MeasuredRun {
+function measuredOfLog(log: Pick<SessionLog, 'completedDate' | 'durationMinutes' | 'cardioData' | 'outdoorData'>): MeasuredRun {
   const m = log.cardioData ?? log.outdoorData;
-  return { minutes: log.durationMinutes, km: m?.distanceKm, avgHr: m?.avgHeartRate, treadmill: m?.environment === 'treadmill', gainM: m?.elevationGainM };
+  return { minutes: log.durationMinutes, km: m?.distanceKm, avgHr: m?.avgHeartRate, treadmill: m?.environment === 'treadmill', gainM: m?.elevationGainM, day: log.completedDate };
 }
 
 export function hardLogOnEasy(

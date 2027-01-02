@@ -23,7 +23,7 @@ const FROM_SOURCE = { source: 'intervals.icu', maxHr: 193, readAt: '2026-11-30T0
 
 // Settings whose value cannot be guessed from the type.
 const VALUES: Record<string, unknown> = {
-  language: 'en', reentry: 'half', homeLocation: { name: 'Verzonnen plek', lat: 1, lon: 1 }, knowledge: { read: ['t1'] }, startChoices: { beginnerStart: 'ja' }, routeRunOver: 0.08,
+  birthYear: 1986, language: 'en', reentry: 'half', homeLocation: { name: 'Verzonnen plek', lat: 1, lon: 1 }, knowledge: { read: ['t1'] }, startChoices: { beginnerStart: 'ja' }, routeRunOver: 0.08,
   routeLoopBand: 0.1, routeLoopRepeat: 0.1, raceLeadInMode: 'plan', weekBudget: { strength: 2 }, waves: { length: 3 },
   heartRateHistory: [{ field: 'maxHr', value: 190, source: 'zelf', changedOn: '2026-11-01' }],
   morningNotice: { enabled: true }, watchBrand: 'apple', watchModel: Object.keys(WATCH_MODELS)[0], watchFieldVersions: { zone2: { v2: { pages: [['timer']] } } }, sportCounting: { askNew: false },

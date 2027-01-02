@@ -2,7 +2,7 @@
 // or without a threshold and a maximum, there is no result and the caller falls back on the purpose of the training.
 
 import type { SessionLog } from '../../models/training';
-import { zoneBpm, type HeartRateSettings } from './heartRateZones';
+import { heartRateFor, zoneBpm, type HeartRateBasis } from './heartRateZones';
 
 export interface ZoneMinutes {
   easy: number;
@@ -13,7 +13,8 @@ export interface ZoneMinutes {
 // With less heart rate than this share of the time the profile says too little.
 const MIN_HEART_RATE_COVERAGE_PCT = 80;
 
-export function minutesByZone(log: SessionLog, hr: HeartRateSettings | undefined): ZoneMinutes | undefined {
+export function minutesByZone(log: SessionLog, basis: HeartRateBasis | undefined): ZoneMinutes | undefined {
+  const hr = heartRateFor(basis, log.completedDate);
   const detail = log.detail;
   const zone3 = zoneBpm(3, hr);
   const zone4 = zoneBpm(4, hr);

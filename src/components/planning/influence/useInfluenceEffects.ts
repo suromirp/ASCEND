@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { heartRateByDay } from '../../../engine/body/heartAnchors';
 import { judgmentsInUse } from '../../../engine/body/shortNight';
 import { useAppData } from '../../../state/AppDataContext';
 import { resolveRunInsight } from '../../../engine/running/runInsightSettings';
@@ -28,6 +29,7 @@ export function useInfluenceEffects(): { entries: InfluenceEntry[]; all: Influen
   const facts = useFactEntries(metrics);
   const judgments = judgmentsInUse(settings);
   const legs = useLegFatigueInputs();
+  const hr = useMemo(() => heartRateByDay(settings), [settings]);
   const detailsOn = useDetailsOn();
   const entries = settings.influences ?? NONE;
   const chestStrap = resolveRunInsight(settings.runInsight).chestStrap;
@@ -43,10 +45,10 @@ export function useInfluenceEffects(): { entries: InfluenceEntry[]; all: Influen
         logs: sessionLogs,
         templates,
         program,
-        run: detailsOn ? { hr: settings.heartRate, legs, chestStrap } : undefined,
+        run: detailsOn ? { hr, legs, chestStrap } : undefined,
       })
       : []),
-    [all, entries, facts, settings.illnessEpisodes, metrics, judgments, sessionLogs, templates, program, detailsOn, settings.heartRate, legs, chestStrap],
+    [all, entries, facts, settings.illnessEpisodes, metrics, judgments, sessionLogs, templates, program, detailsOn, hr, legs, chestStrap],
   );
   return { entries, all, effects };
 }
@@ -56,6 +58,7 @@ export function useLooksLike(date: string, measure: InfluenceMeasure): LooksLike
   const { settings, sessionLogs, templates, program } = useAppData();
   const metrics = useRecoveryMetrics();
   const legs = useLegFatigueInputs();
+  const hr = useMemo(() => heartRateByDay(settings), [settings]);
   const detailsOn = useDetailsOn();
   const entries = settings.influences ?? NONE;
   const facts = useFactEntries(metrics);
@@ -73,12 +76,12 @@ export function useLooksLike(date: string, measure: InfluenceMeasure): LooksLike
         logs: sessionLogs,
         templates,
         program,
-        run: detailsOn ? { hr: settings.heartRate, legs, chestStrap } : undefined,
+        run: detailsOn ? { hr, legs, chestStrap } : undefined,
         cause,
         measure,
         date,
       })
       : undefined),
-    [entries, facts, settings.illnessEpisodes, cause, metrics, judgments, sessionLogs, templates, program, detailsOn, settings.heartRate, legs, chestStrap, measure, date],
+    [entries, facts, settings.illnessEpisodes, cause, metrics, judgments, sessionLogs, templates, program, detailsOn, hr, legs, chestStrap, measure, date],
   );
 }

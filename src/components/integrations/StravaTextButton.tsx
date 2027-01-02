@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { SessionLog, SessionTemplate } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
+import { heartRateByDay } from '../../engine/body/heartAnchors';
 import { resolveStravaTextParts, stravaCopyText, stravaGoalName, stravaText, type StravaTextParts } from '../../engine/integrations/activityText';
 import { copyText } from '../../utils/shareText';
 import { TextButton } from '../core/TextButton';
@@ -24,7 +25,7 @@ export function StravaTextButton({ log, template }: { log: SessionLog; template:
   if (settings.stravaText === false) return null;
 
   const planned = log.plannedSessionId ? plannedSessions.find((s) => s.id === log.plannedSessionId) : undefined;
-  const text = stravaText({ log, template, planned, program, goalName: stravaGoalName(trainingGoals, goalMilestones), fit: { hr: settings.heartRate } });
+  const text = stravaText({ log, template, planned, program, goalName: stravaGoalName(trainingGoals, goalMilestones), fit: { hr: heartRateByDay(settings) } });
   const withLine = resolveStravaTextParts(settings.stravaTextParts) === 'title-line' && text.line !== undefined;
 
   async function copy(parts: StravaTextParts) {

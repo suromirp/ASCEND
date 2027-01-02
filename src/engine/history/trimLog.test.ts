@@ -3,6 +3,7 @@ import { buildActivityDetail } from './activityDetail';
 import { trimActivity } from './activityTrim';
 import { clockLabel, isTrimmable, previewTrim, trimLog, trimOriginalLine, trimRangeLine, undoTrim } from './trimLog';
 import { joinStreams, makeDrive, makeStreams } from '../../test/fixtures/runStreams';
+import type { StreamSet } from '../../models/activityDetail';
 import type { SessionLog } from '../../models/training';
 
 // An hour of running, then a drive home with the watch still running.
@@ -189,5 +190,19 @@ describe('the words', () => {
 
   it('tells the numbers from before', () => {
     expect(trimOriginalLine({ ...base, startSec: 0, endSec: 3180 })).toBe('Eerst 62 min, 9,8 km, 410 m D+, hartslag 141');
+  });
+});
+
+describe('the strap of a run that was cut', () => {
+  const quality = (from: StreamSet) => {
+    const log = watchLog({ detail: buildActivityDetail(from, { source: 'garmin' }) });
+    return [log, trimLog(log, { ...from, heartSensor: undefined }, 0, 3600, NOW)!].map((l) => l.detail?.quality);
+  };
+  it('stays, from the list of sensors and from the heartbeats; the wrist stays the wrist', () => {
+    const balance = { ...streams, stanceBalanceLeftPct: streams.timeSec.map(() => 50) };
+    for (const q of quality({ ...streams, heartSensor: 'strap' })) expect(q).toMatchObject({ chestStrapSeen: true, heartSensor: 'strap' });
+    for (const q of quality({ ...streams, rrMs: Array.from({ length: Math.ceil(total / 0.5) }, () => 500) })) expect(q?.chestStrapSeen).toBe(true);
+    for (const q of quality({ ...balance, heartSensor: 'wrist' })) expect(q?.chestStrapSeen).toBeUndefined();
+    for (const q of quality(balance)) expect(q?.chestStrapSeen).toBe(true);
   });
 });
