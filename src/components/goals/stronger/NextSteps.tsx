@@ -106,10 +106,10 @@ function OwnWeight({ targets, steps, logs, today, profile, onChange }: { targets
       {picked && (
         <>
           <div className="-mr-4">
-            <StepperRow title={text.weight} value={`${kg(picked.kg)} ${text.kg}`} lessLabel={text.lighter} moreLabel={text.heavier}
+            <StepperRow wrap title={text.weight} value={`${kg(picked.kg)} ${text.kg}`} lessLabel={text.lighter} moreLabel={text.heavier}
               {...(lighter !== undefined ? { onLess: () => setPicked({ ...picked, kg: lighter }) } : {})}
               onMore={() => setPicked({ ...picked, kg: kgBeside(picked.exercise, picked.kg, profile, 1) })} />
-            <StepperRow title={text.repsTitle} value={picked.reps} lessLabel={text.fewer} moreLabel={text.more}
+            <StepperRow wrap title={text.repsTitle} value={picked.reps} lessLabel={text.fewer} moreLabel={text.more}
               {...(picked.reps > 1 ? { onLess: () => setPicked({ ...picked, reps: picked.reps - 1 }) } : {})}
               {...(picked.reps < MAX_REPS ? { onMore: () => setPicked({ ...picked, reps: picked.reps + 1 }) } : {})} />
           </div>

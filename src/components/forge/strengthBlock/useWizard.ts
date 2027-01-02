@@ -19,6 +19,7 @@ import { settleLevels } from '../../../engine/forge/program/strengthBlockWizard/
 import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptStrengthBlock, strengthBlockStorageDeps } from '../../../storage/forge/strengthBlockAccept';
 import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../../utils/strengthBlockConcept';
 import { isLegHeavyTemplate } from '../../../engine/planning/scheduler';
+import { isStrengthTemplate } from '../../../engine/forge/program/strengthTraining';
 import { makeId } from '../../../utils/id';
 import { mondayOfWeek, todayISO } from '../../../utils/dates';
 import { runChanges, weekBars, weekWithBlock } from '../../../engine/forge/program/strengthBlockWizard/weekBars';
@@ -212,9 +213,15 @@ export function useWizard(start: WizardStart = {}) {
     const { allTemplates } = planned;
     const before = running && strategy ? (strategy.sessionTemplateIds ?? []).slice(0, Math.max(0, Math.round(strategy.sessionsPerWeek))) : [];
     const picked = proposal.strategy.sessionTemplateIds.slice(0, proposal.strategy.sessionsPerWeek);
+    // Without a running block the strength trainings that still stand in the plan go: the plan takes them off.
+    const offThePlan = [...new Set(planned.changes.flatMap((c) => {
+      const id = c.action === 'remove' ? plannedSessions.find((s) => s.id === c.plannedSessionId)?.templateId : undefined;
+      const t = id === undefined ? undefined : allTemplates.find((x) => x.id === id);
+      return t && isStrengthTemplate(t) ? [t.id] : [];
+    }))];
     return blockEffect({
       changes: planned.changes, sessions: plannedSessions, templates: allTemplates, pickedIds: picked,
-      addedIds: picked.filter((x) => !before.includes(x)), removedIds: before.filter((x) => !picked.includes(x)), asOf: today, end: proposal.strategy.plannedEndDate,
+      addedIds: picked.filter((x) => !before.includes(x)), removedIds: (before.length > 0 ? before : offThePlan).filter((x) => !picked.includes(x)), asOf: today, end: proposal.strategy.plannedEndDate,
       heavyLegIds: allTemplates.filter((t) => picked.includes(t.id) && isLegHeavyTemplate(t)).map((t) => t.id),
     });
   }, [proposal, planned, plannedSessions, today, running, strategy]);

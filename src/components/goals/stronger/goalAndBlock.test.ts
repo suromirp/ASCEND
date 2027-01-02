@@ -8,10 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const app: Record<string, unknown> = {};
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => app }));
 
-const block = vi.hoisted(() => ({ fails: false as false | 'clean' | 'half' }));
+const block = vi.hoisted(() => ({ fails: false as false | 'clean' | 'half', steals: false }));
 vi.mock('../../../storage/forge/strengthBlockAccept', async (original) => {
   const real = await original<typeof import('../../../storage/forge/strengthBlockAccept')>();
-  return { ...real, acceptStrengthBlock: async (...args: Parameters<typeof real.acceptStrengthBlock>) => (block.fails ? { saved: false, undone: block.fails === 'clean', note: block.fails === 'clean' ? real.ACCEPT_FAILED : real.ACCEPT_FAILED_HALF } : real.acceptStrengthBlock(...args)) };
+  return { ...real, acceptStrengthBlock: async (...args: Parameters<typeof real.acceptStrengthBlock>) => (block.steals && (app.steal as () => void)(), block.fails ? { saved: false, undone: block.fails === 'clean', note: block.fails === 'clean' ? real.ACCEPT_FAILED : real.ACCEPT_FAILED_HALF } : real.acceptStrengthBlock(...args)) };
 });
 
 import { buildGoalDraft } from '../../../engine/goals/goalDraft';
@@ -63,6 +63,8 @@ function App({ first, goal }: { first: Stored; goal?: TrainingGoal }) {
   const changes = usePlanChangeActions({ setGoalEngineConfig: none, setSettings: none, setRecentChange, recentChange, setAdviceResponses: none, refresh });
   Object.assign(app, {
     ...data, leavePeriods: [], declinedAdviceIds: new Set(), goalOverviews: [], loading: false, bootError: null, refresh, recentChange,
+    // Another notice takes the place of the goal's, as a second change in the app would.
+    steal: () => setRecentChange({ id: 'change_other', title: 'Iets anders', lines: [], why: '', before: [], addedIds: [], createdAt: `${TODAY}T08:00:00.000Z` } as unknown as RecentPlanChange),
     planHorizonChange: horizon.planHorizonChangeImpl, applyHorizonPlan: horizon.applyHorizonPlanImpl, activateStrengthProgram: strength.activateStrengthProgram, undoRecentChange: changes.undoRecentChange,
     updateSettings: async (patch: Parameters<typeof SettingsRepo.set>[0], write?: Parameters<typeof SettingsRepo.set>[1]) => { const next = await SettingsRepo.set(patch, write); await refresh(); return next; },
   });
@@ -103,6 +105,7 @@ beforeEach(async () => {
   vi.setSystemTime(new Date(`${TODAY}T08:00:00`));
   sessionStorage.clear();
   block.fails = false;
+  block.steals = false;
   told.done = [];
   told.closed = 0;
   await wipeAllData();
@@ -207,6 +210,30 @@ describe('Sterker worden: one Akkoord, one undo', () => {
     expect((await TrainingGoalsRepo.getAll()).filter((g) => g.kind === 'stronger')).toHaveLength(1);
     // The goal's own notice still takes the goal back.
     expect((app.recentChange as RecentPlanChange).goalsAdded).toHaveLength(1);
+  }, 120000);
+
+  it('a changed goal whose notice is gone closes on a sentence that the change stands', async () => {
+    await open();
+    await ready();
+    await act(async () => { fireEvent.click(button('Akkoord')); });
+    await waitFor(() => expect((app.recentChange as RecentPlanChange | null)?.blockUndo).toBeTruthy(), { timeout: 30000 });
+    await waitFor(() => expect(told.closed).toBe(1), { timeout: 30000 });
+    const goal = (await TrainingGoalsRepo.getAll()).find((g) => g.kind === 'stronger')!;
+    cleanup();
+    await open(goal);
+    await waitFor(() => expect(document.querySelectorAll('button[aria-pressed=true]')).toHaveLength(2), { timeout: 30000 });
+    fireEvent.click([...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent?.includes('Barbell Bench Press'))!);
+    // Another number of trainings brings the block along.
+    fireEvent.click(button(strongerGoalText.week.adjust) ?? [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(strongerGoalText.week.adjust))!);
+    const steppers = [strongerGoalText.week.lessTimes, strongerGoalText.week.moreTimes].map((l) => document.querySelector(`button[aria-label="${l}"]`) as HTMLButtonElement);
+    fireEvent.click(steppers.find((b) => b && !b.disabled)!);
+    await ready();
+    block.fails = 'clean';
+    block.steals = true;
+    await act(async () => { fireEvent.click(button('Akkoord')); });
+    await waitFor(() => expect(told.done.at(-1)).toBe(strongerGoalText.changeStays), { timeout: 30000 });
+    expect((await TrainingGoalsRepo.getAll()).find((g) => g.id === goal.id)!.details?.strengthTargets).toHaveLength(1);
+    await waitFor(() => expect(told.closed).toBe(2), { timeout: 30000 });
   }, 120000);
 
   it('a goal with a date can lose it', async () => {

@@ -40,14 +40,16 @@ export function joinGoalAndBlock(goal: RecentPlanChange | null, block: RecentPla
   // The goal's line that no training moved says nothing beside a block that did move them. A notice is written in Dutch.
   const same = [weekText.nothingMoved, inDutch(() => weekText.nothingMoved)];
   const goalLines = blockMoved ? goal.lines.filter((l) => !same.includes(l)) : goal.lines;
-  const summary = !blockMoved ? goal.summary : goalLines.length > 0 ? t.both : block.summary;
+  // Never without a summary: the notice would then count its lines as trainings, the title of the block among them.
+  const goalSays = goal.summary ?? (goal.lines.length === 1 ? goal.lines[0] : goal.lines.length === 0 ? inDutch(() => weekText.nothingMoved) : t.changed(goal.lines.length));
+  const summary = !blockMoved ? goalSays : goalLines.length > 0 ? t.both : block.summary ?? t.both;
   const { summary: _old, ...kept } = rest;
   void _old;
   return {
     ...kept,
     title: t.title,
     lines: [...goalLines, block.title, ...block.lines],
-    ...(summary ? { summary } : {}),
+    summary,
     why: goal.goalsAdded?.length ? t.why : t.whyChanged,
     before,
     addedIds,

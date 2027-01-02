@@ -51,7 +51,11 @@ describe('one notice for the goal and its strength block', () => {
     const still = { ...block, before: [], addedIds: [], written: [], summary: 'Je planning verandert niet' } as RecentPlanChange;
     // Only the goal moved trainings: its own line stands, or none.
     expect(joinGoalAndBlock({ ...goal, summary: '18 trainingen anders' } as RecentPlanChange, still, 'change_goal')!.summary).toBe('18 trainingen anders');
-    expect(joinGoalAndBlock(goal, still, 'change_goal')!.summary).toBeUndefined();
+    expect(joinGoalAndBlock(goal, still, 'change_goal')!.summary).toBe(goal.lines.length === 1 ? goal.lines[0] : strongerGoalText.notice.changed(goal.lines.length));
+    // Neither moved a training: the notice says so, and never counts its lines as trainings.
+    const nothing = { ...goal, lines: ['Je planning hoefde niet te veranderen.'], before: [], addedIds: [], written: [] } as RecentPlanChange;
+    expect(joinGoalAndBlock(nothing, still, 'change_goal')!.summary).toBe('Je planning hoefde niet te veranderen.');
+    expect(joinGoalAndBlock({ ...nothing, lines: ['11 trainingen korter'] } as RecentPlanChange, still, 'change_goal')!.summary).toBe('11 trainingen korter');
     // Only the block moved trainings: the goal's line that nothing moved is left out.
     const same = { ...goal, lines: ['Je planning hoefde niet te veranderen.'], before: [], addedIds: [], written: [] } as RecentPlanChange;
     const one = joinGoalAndBlock(same, block, 'change_goal')!;

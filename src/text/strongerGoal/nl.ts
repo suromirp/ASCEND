@@ -4,9 +4,9 @@ const times = (n: number) => `${n} keer`;
 const weeks = (n: number) => (n === 1 ? '1 week' : `${n} weken`);
 
 export const nl = {
-  proposal: 'Voorstel',
-  current: 'Je blok nu',
-  perWeek: 'keer kracht per week',
+  proposal: 'Voorstel krachtblok',
+  current: 'Je krachtblok nu',
+  perWeek: 'keer per week',
   caption: (n: number) => `Een blok van ${weeks(n)}, gericht op je grote oefeningen.`,
   captionOpen: 'Een blok zonder einddatum, gericht op je grote oefeningen.',
   captionSame: 'Je krachtblok is al gericht op je grote oefeningen en blijft zoals het is.',
@@ -48,6 +48,8 @@ export const nl = {
     length: 'Lengte',
     weeks,
     noLength: 'Geen einddatum',
+    blockPlan: 'Wat verandert aan je krachttrainingen',
+    weeksChange: (n: number) => (n === 1 ? 'In 1 week veranderen je krachttrainingen.' : `In ${n} weken veranderen je krachttrainingen.`),
     later: 'Nadruk en indeling kies je later bij je Krachtblok in Forge.',
   },
   note: 'Een stap laat zien hoe ver je bent. De gewichten in Forge volgen wat je echt tilt, niet dit doel.',
@@ -67,13 +69,15 @@ export const nl = {
     offOnly: 'Na Akkoord staat je doel erbij. Er komt geen krachtblok.',
   },
   blockFailed: 'Je krachtblok is niet opgeslagen, dus je doel is ook teruggezet. Er is niets veranderd.',
+  changeStays: 'Je doel is aangepast, maar je krachtblok is niet opgeslagen. Maak het blok bij je Krachtblok in Forge.',
   goalStays: 'Je doel staat erin, maar je krachtblok is niet opgeslagen. Maak het blok in Forge, of haal het doel weg.',
-  blockSkipped: 'Je doel staat erin, maar je krachtblok is nog niet gemaakt. Maak het bij je Krachtblok in Forge.',
+  blockSkipped: 'Je krachtblok is nog niet gemaakt. Maak het bij je Krachtblok in Forge.',
   blockHalf: 'Je doel staat erin, maar je krachtblok niet helemaal. Open je Krachtblok in Forge om het na te kijken.',
   notice: {
     title: 'Je doel en je krachtblok',
     why: 'Ongedaan maken haalt je doel weg en zet je krachtblok en je planning terug.',
     whyChanged: 'Ongedaan maken zet je doel, je krachtblok en je planning terug zoals ze waren.',
+    changed: (n: number) => (n === 1 ? '1 training aangepast' : `${n} trainingen aangepast`),
     both: 'Je krachttrainingen en je andere trainingen veranderen.',
   },
 };

@@ -144,11 +144,14 @@ Maximale kracht, apart from the draft the page Krachtblok keeps. Only a number o
 placed on the plan as it stands. The block's notice joins the goal's (`engine/goals/goalBlockNotice.ts#joinGoalAndBlock`), so
 one Ongedaan maken puts back the goal, the settings, the block and the rows in one transaction
 (`storage/history/undoPlanChange.ts`) and reverts the record of both in the change log (`BlockUndo.joined`). The joined notice
-says in one line what moved, never that the planning stayed the same when one of the two moved trainings. A block that cannot
+always has one line that says what moved (without it the notice would count its lines as trainings), never that the
+planning stayed the same when one of the two moved trainings. A block that cannot
 be stored takes the goal back and the screen stays open on a sentence that nothing changed. A half stored block, or a goal
 that was stored late, keeps the goal: the screen closes on a sentence that says so, because a screen that stayed would offer
 to add the same goal again. The bar names the strength trainings that come and go (`BlockEffect.headline`) and a run that
-falls away or moves before anything else; the tile "Wat verandert in je planning" is the one of the page Krachtblok. With strength training off, or with a block that already has this aim, only
+falls away or moves before anything else; the tile "Wat verandert aan je krachttrainingen" lists the first week as the page Krachtblok does, without the sentence that this
+and next week stay when the goal's own plan changes them. Without a running block the strength trainings the plan takes off
+are named as going (`useWizard.ts`). While Akkoord saves and the screen closes it keeps showing what you agreed to. With strength training off, or with a block that already has this aim, only
 the goal is stored. Test: `components/goals/stronger/goalAndBlock.test.ts`. Decision
 `2027-01-02-goal-stronger-one-akkoord.md`.
 

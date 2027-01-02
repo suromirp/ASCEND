@@ -4,9 +4,9 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 const weeks = (n: number) => (n === 1 ? '1 week' : `${n} weeks`);
 
 export const en: typeof nl = {
-  proposal: 'Proposal',
-  current: 'Your block now',
-  perWeek: 'strength sessions a week',
+  proposal: 'Proposed strength block',
+  current: 'Your strength block now',
+  perWeek: 'sessions a week',
   caption: (n) => `A block of ${weeks(n)}, aimed at your big lifts.`,
   captionOpen: 'A block without an end date, aimed at your big lifts.',
   captionSame: 'Your strength block already aims at your big lifts and stays as it is.',
@@ -48,6 +48,8 @@ export const en: typeof nl = {
     length: 'Length',
     weeks,
     noLength: 'No end date',
+    blockPlan: 'What changes in your strength sessions',
+    weeksChange: (n) => (n === 1 ? 'Your strength sessions change in 1 week.' : `Your strength sessions change in ${n} weeks.`),
     later: 'You choose emphasis and layout later, at your strength block in Forge.',
   },
   note: 'A step shows how far you are. The weights in Forge follow what you really lift, not this goal.',
@@ -66,13 +68,15 @@ export const en: typeof nl = {
     offOnly: 'After Akkoord your goal is added. No strength block is made.',
   },
   blockFailed: 'Your strength block was not saved, so your goal was put back too. Nothing has changed.',
+  changeStays: 'Your goal is changed, but your strength block is not stored. Make the block at your strength block in Forge.',
   goalStays: 'Your goal is stored, but your strength block is not. Make the block in Forge, or remove the goal.',
-  blockSkipped: 'Your goal is stored, but your strength block is not made yet. Make it at your strength block in Forge.',
+  blockSkipped: 'Your strength block is not made yet. Make it at your strength block in Forge.',
   blockHalf: 'Your goal is in, but your strength block is not complete. Open your strength block in Forge to check it.',
   notice: {
     title: 'Your goal and your strength block',
     why: 'Undo removes your goal and puts back your strength block and your plan.',
     whyChanged: 'Undo puts your goal, your strength block and your plan back as they were.',
+    changed: (n) => (n === 1 ? '1 session changed' : `${n} sessions changed`),
     both: 'Your strength sessions and your other sessions change.',
   },
 };

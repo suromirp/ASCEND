@@ -162,7 +162,7 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
     setAlert(undefined);
     const status = await applyHorizonPlan(plan).catch(() => 'failed' as const);
     // The rest of this Akkoord only follows a goal that is stored for certain.
-    const after = then && (status === 'applied' || status === 'unchanged') ? await then(plan.proposal.id).catch(() => ({ close: FAILED_NOTE })) : undefined;
+    const after = then && (status === 'applied' || status === 'unchanged') ? await then(plan.proposal.id).catch(() => ({ close: thenSkipped ?? FAILED_NOTE })) : undefined;
     setSaving(false);
     if (after && 'stay' in after) {
       setHeldAsks(undefined);
