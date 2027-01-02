@@ -23,6 +23,7 @@ import { sleepPatternSentence, sleepPatternWarn } from '../../engine/body/sleepP
 import { reviewShowsMuscleProposal } from '../../engine/forge/muscles/mountainMuscles';
 import { useBackToClose } from '../../utils/useBackToClose';
 import { WeekStrip } from '../today/yourDay/WeekStrip';
+import { useEmptyDays } from '../../state/usePublicHolidays';
 import { weekPlan } from '../../engine/week/dayPlan';
 import { LogView } from '../history/LogView';
 import type { SessionLog } from '../../models/training';
@@ -150,6 +151,8 @@ export function WeekReviewSheet({ review, onClose }: { review: WeekReview; onClo
     setView('main');
   }
 
+  const emptyKind = useEmptyDays(settings, today);
+
   return (
     <Portal>
       <div className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`} onClick={requestClose}>
@@ -161,7 +164,7 @@ export function WeekReviewSheet({ review, onClose }: { review: WeekReview; onClo
             {view === 'main' && (
               <>
                 <div className="mt-4 flex flex-col gap-3">
-                  <WeekStrip plain loose={looseLogsOfWeek(sessionLogs, plannedSessions, review.weekStart)} plan={weekPlan({ weekStart: review.weekStart, sessions: plannedSessions, logs: sessionLogs, templateById, today, illness: settings.illnessEpisodes })} today={today} tap={stripTap} />
+                  <WeekStrip plain loose={looseLogsOfWeek(sessionLogs, plannedSessions, review.weekStart)} plan={weekPlan({ weekStart: review.weekStart, sessions: plannedSessions, logs: sessionLogs, templateById, today, illness: settings.illnessEpisodes })} today={today} tap={stripTap} emptyKind={emptyKind} />
                   <div>
                     <p className="font-sans text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{weekCountLine(review)}</p>
                     {restLines.map((line) => <p key={line} className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{line}</p>)}

@@ -100,6 +100,8 @@ export const nl = {
     open: (name: string, from: string, to: string) => `${name} van ${from} staat nu op ${to}. Open die week.`,
   },
   // The question before you put a training on such a day yourself.
+  empty: { rest: 'Rust', free: 'Vrije dag', ill: 'Ziek', recover: 'je herstelt van je training', nothing: 'niets gepland', illLine: 'eerst beter worden' },
+  illRow: 'ziek',
   shorterThen: (then: number, now: number) => `Duurt dan ${then} min in plaats van ${now}`,
   keptAsk: { off: 'Je hebt dan vakantie.', trek: 'Je bent dan op tocht.', light: 'Rond je tocht houd je je benen liever fris.' },
   // A run gets another kind because the week around it changed.

@@ -99,6 +99,7 @@ import { goalTiming } from '../engine/goals/goalRoute';
 import { SkyBand } from '../components/core/SkyBand';
 import { StretchMenuButton } from '../components/forge/session/StretchMenuButton';
 import { WeekStrip } from '../components/today/yourDay/WeekStrip';
+import { useEmptyDays } from '../state/usePublicHolidays';
 import { DayWeatherStrip } from '../components/weather/DayWeatherStrip';
 import { zoneOfTemplate } from '../components/today/yourDay/zone';
 import { logDay, plannedByIdOf } from '../engine/history/logDay';
@@ -176,6 +177,7 @@ function TodayContent() {
   // order, a rest day ASCEND gave up is gone, and the mission follows a running illness (engine/week/dayRules.ts:
   // fever or stomach bug nothing, a cold nothing heavy). No fallback to todaySessions[0]: a done or skipped
   // training never returns as mission.
+  const emptyKind = useEmptyDays(settings, today);
   const plan = useMemo(() => weekPlan({ weekStart, sessions: plannedSessions, logs: sessionLogs, templateById, today, illness: settings.illnessEpisodes }), [weekStart, plannedSessions, sessionLogs, templateById, today, settings.illnessEpisodes]);
   const { sessions: todaySessions, order: dayOrderAdvice, primary, rest: restToday, illHeld } = plan.day(today);
   const illness = activeIllness(settings.illnessEpisodes);
@@ -494,7 +496,7 @@ function TodayContent() {
           )}
         </header>
         <DayWeatherStrip today={today} />
-        <WeekStrip plan={plan} today={today} tap={stripTap} />
+        <WeekStrip plan={plan} today={today} tap={stripTap} emptyKind={emptyKind} />
       </SkyBand>
 
       {/* Cards around the mission in a fixed order, at most two above it (engine/today/todayCards.ts). The mission has a

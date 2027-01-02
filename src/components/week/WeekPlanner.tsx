@@ -21,6 +21,7 @@ import { raceDatesOf } from '../../engine/goals/raceWindow';
 import { makesHeavyLegDay } from '../../engine/planning/strengthStart';
 import { REST_DAY_COPY } from '../../data/restDayCopy';
 import { emptyDayText } from '../../engine/week/restDayBack';
+import { emptyDays, emptyDayWords } from '../../engine/week/emptyDay';
 import { useAppData } from '../../state/AppDataContext';
 import { LeaveBand } from './LeaveBand';
 import { LeaveWeekPanel } from './LeaveWeekBand';
@@ -65,6 +66,7 @@ const restStyle = { background: 'color-mix(in srgb, var(--color-status) 6%, tran
 // A disc of 36 px keeps a row at 52 px, so the whole week fits above the fold at 360 by 640. The whole row stays the
 // tap target.
 const DISC = 36;
+const EMPTY_ICON = { rest: 'maan', free: 'vrij', ill: 'ziek' } as const;
 
 // The route line follows the same rule as Route voorstellen: on the treadmill the route is kept but not shown.
 function routeLineOf(s: PlannedSession, template: SessionTemplate, routes: readonly SessionRoute[], all: readonly PlannedSession[]): string | undefined {
@@ -129,14 +131,15 @@ function SessionRow({
   // The icon and word follow the sheet: a skipped row that lapsed through illness is called Vervallen. This is display
   // only; the count reads `status`.
   const reasonOf = useSkipReason();
-  const shown = status === 'skipped' ? shownStatus(status, reasonOf(session, template)) : status;
+  const reason = status === 'skipped' ? reasonOf(session, template) : undefined;
+  const shown = status === 'skipped' ? shownStatus(status, reason) : status;
   const duration = weekRowMinutes(session, template, program, log);
   const dim = status === 'skipped' || status === 'missed' || status === 'away' || status === 'before';
   const legs = !isRest && makesHeavyLegDay(template, log, peekTrainingPlaces()?.[session.id]);
   // At most one thing after the day and the duration. "aangepast" stands on exactly the rows that have a line in
   // "Aangepast door ASCEND", also when done. A rest day only adds a point of Let op and "aangepast".
   const extra = isRest ? rowExtra({ concern, adjusted }) : rowExtra({
-    concern, missed: status === 'missed', lapsed: shown === 'away', before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, catchDropped, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, kindNote: kindFromNote(session, (id) => templates.find((t) => t.id === id)?.name), fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
+    concern, missed: status === 'missed', lapsed: shown === 'away', ill: reason?.kind === 'ill', before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, catchDropped, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, kindNote: kindFromNote(session, (id) => templates.find((t) => t.id === id)?.name), fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
     doneOn: status === 'completed' ? doneOnOtherDay(session, log) : undefined,
   });
   const note = extra && [extra.text, extra.also].filter(Boolean).join(', ');
@@ -432,6 +435,7 @@ export function WeekPlanner({
       />
     );
   };
+  const emptyKind = emptyDays({ today, leave, illness: settings.illnessEpisodes, holidays: holidayNames });
   const ghostSession = dragging?.ghost ? sessions.find((x) => x.id === dragging.id) : undefined;
   const ghostTemplate = ghostSession ? templateById.get(ghostSession.templateId) : undefined;
 
@@ -462,10 +466,9 @@ export function WeekPlanner({
         const gone = movedAway.get(date) ?? [];
         const showEmpty = rows.length === 0 && gone.length === 0 && !leaveLabel && !inPeriod && loose.length === 0;
         const quietWord = quietWordOn(periodWeek, date, rows.length + loose.length + gone.length);
-        // An empty day on your fixed rest day is called Rustdag, any other empty day Vrij. When the rest of this week
-        // already lies on another day, the fixed rest day is Vrij as well. When the fixed rest day is taken, the free
-        // day that serves as your rest is "Rustdag deze week".
-        const empty = emptyDayText(date, settings.restDay ?? (program ? 1 : undefined), sessions, templateById, { logs, today, leave });
+        // An empty day is rest, a day off or a day you are ill, each with its own picture.
+        const kind = emptyKind(date);
+        const empty = emptyDayWords(date, kind, emptyDayText(date, settings.restDay ?? (program ? 1 : undefined), sessions, templateById, { logs, today, leave }), { sessions, templateById, holidays: holidayNames });
         return (
           <Fragment key={date}>
           <div
@@ -500,15 +503,11 @@ export function WeekPlanner({
               <LooseRow key={l.id} log={l} template={templateById.get(l.templateId)} isToday={isToday} onTap={() => onSelectLog?.(l)} sign={signOf(l)} />
             ))}
             {showEmpty && (
-              <div className="flex min-h-[52px] items-center gap-3 px-3 py-1.5" style={isToday ? todayStyle : empty.rest ? restStyle : undefined}>
-                {empty.rest ? (
-                  <IconDisc icon="maan" size={DISC} tone="status" />
-                ) : (
-                  <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 rounded-full" style={{ border: '1.5px dashed var(--color-control-border)' }} />
-                )}
+              <div className="flex min-h-[52px] items-center gap-3 px-3 py-1.5" style={isToday ? todayStyle : undefined}>
+                <IconDisc icon={EMPTY_ICON[kind]} size={DISC} tone={kind === 'rest' ? 'neutral' : 'status'} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium leading-snug" style={{ color: empty.rest ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{empty.title}</span>
-                  <span className="block text-xs leading-4 tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{dayLabel(date)} · {holidayNames?.get(date) ?? empty.line}</span>
+                  <span className="block text-[15px] font-medium leading-snug" style={{ color: 'var(--color-ink)' }}>{empty.title}</span>
+                  <span className="block text-xs leading-4 tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{dayLabel(date)} · {empty.line}</span>
                 </span>
                 {isToday && onAddFree && (
                   <button type="button" onClick={onAddFree} aria-label="Training loggen" className="-my-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ color: 'var(--color-ink-dim)' }}>

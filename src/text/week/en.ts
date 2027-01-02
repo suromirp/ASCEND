@@ -92,6 +92,8 @@ export const en: WeekText = {
     staysBehind: (exercises, one) => `${exercises} ${one ? 'does' : 'do'} not come along to another week.`,
     open: (name, from, to) => `${name} from ${from} is now on ${to}. Open that week.`,
   },
+  empty: { rest: 'Rest', free: 'Day off', ill: 'Ill', recover: 'you recover from your training', nothing: 'nothing planned', illLine: 'get better first' },
+  illRow: 'ill',
   shorterThen: (then: number, now: number) => `Takes ${then} min then instead of ${now}`,
   keptAsk: { off: 'You are on holiday then.', trek: 'You are on your trek then.', light: 'Around your trek you had better keep your legs fresh.' },
   otherKind: {

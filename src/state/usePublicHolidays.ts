@@ -2,10 +2,11 @@
 // in December also the next) and passes on the outcome so a failure is visible. With "Feestdagen voorstellen"
 // off, nothing is asked. A retry has the same time limit (storage/week/publicHolidays.ts#HOLIDAYS_LIMIT_MS).
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppSettings } from '../storage/core/database';
+import { emptyDays, type EmptyDayKind } from '../engine/week/emptyDay';
 import { refreshPublicHolidays, type HolidayRefresh } from '../storage/week/publicHolidays';
-import { resolveHolidayCountry, resolveHolidayOffers } from '../engine/week/publicHolidays';
+import { quietHolidays, resolveHolidayCountry, resolveHolidayOffers } from '../engine/week/publicHolidays';
 
 export interface PublicHolidaysState extends HolidayRefresh {
   enabled: boolean;
@@ -36,4 +37,11 @@ export function usePublicHolidays(settings: Pick<AppSettings, 'publicHolidayOffe
   const mine = result && result.choice === choice ? result : null;
   const shown: HolidayRefresh = !enabled ? { status: 'off', holidays: [] } : mine ? mine.refresh : { status: 'ready', holidays: [] };
   return { ...shown, enabled, country, busy: enabled && (!mine || mine.attempt !== attempt), retry };
+}
+
+/** What an empty day is, with the public holidays in it: one reader for the strip on Vandaag and the week review. */
+export function useEmptyDays(settings: Pick<AppSettings, 'publicHolidayOffers' | 'publicHolidayCountry' | 'leavePeriods' | 'illnessEpisodes'>, today: string): (date: string) => EmptyDayKind {
+  const { holidays, country, enabled } = usePublicHolidays(settings);
+  const { leavePeriods: leave, illnessEpisodes: illness } = settings;
+  return useMemo(() => emptyDays({ today, leave, illness, holidays: quietHolidays({ holidays, country, periods: leave ?? [], enabled }) }), [today, leave, illness, holidays, country, enabled]);
 }
