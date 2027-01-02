@@ -176,7 +176,7 @@ export function clipName(name: string, max: number = PLACE_NAME_MAX): string {
 const clip = (name: string) => clipName(name);
 
 // A spot you tapped yourself is another place from here on: across the square can be the whole point of the tap.
-export const SAME_SPOT_M = 20;
+const SAME_SPOT_M = 20;
 
 // How near a place of yours must lie to be the same as this hit. A summit or a town is a wide thing; a house, a street
 // and a spot you tapped are themselves. The screen that shows a start and the code that takes it over both ask this.

@@ -55,6 +55,10 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
   const spot = startSpot({ ...(address ? { address } : {}), ...(tap ? { tap } : {}), ...(street ? { street } : {}), places });
   const choices = keepChoices(places);
   const [keeping, setKeeping] = useState(!onStart);
+  const [as, setAs] = useState<KeepAs>(choices[0] === 'work' ? 'work' : 'name');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   // From the form for a name, back goes to the spot you chose, not out of the map.
   const stepBack = () => {
     if (!keeping || !onStart) return false;
@@ -63,10 +67,6 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
     return true;
   };
   const { closing, requestClose } = useSheetClose(onClose, undefined, () => !stepBack());
-  const [as, setAs] = useState<KeepAs>(choices[0] === 'work' ? 'work' : 'name');
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
   const nameField = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   // One id for this screen: a save that comes through after its time limit is the same place as the second try.
