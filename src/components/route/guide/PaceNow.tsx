@@ -13,6 +13,9 @@ import { EFFORT_COLOR } from '../../core/effortColor';
 const dim = { color: 'var(--color-ink-dim)' };
 const RIM = '0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-ink)';
 
+/** A hard piece is held by its zone, a short one by how it feels. */
+export type Effort = { zone: 4; feel?: undefined } | { feel: string; zone?: undefined };
+
 const Pin = ({ at }: { at: number }) => (
   <svg width="18" height="14" viewBox="0 0 18 14" className="guide-pin absolute -top-3 z-[2] -translate-x-1/2" style={{ left: `${Math.max(3, Math.min(97, at * 100))}%` }}><path d="M2 1.5h14L9 12.500z" fill="var(--color-ink)" stroke="var(--color-bg)" strokeWidth="2" strokeLinejoin="round" paintOrder="stroke" /></svg>
 );
@@ -56,7 +59,7 @@ const Heart = ({ bpm, zone, unsure, end }: { bpm: number | undefined; zone: Zone
   </div>
 );
 
-export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, byPace }: {
+export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, effort, byPace }: {
   speedMps: number | undefined;
   aim: PaceAim | undefined;
   /** Stands there when there is no pace to aim for and no heart rate. */
@@ -70,6 +73,7 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, 
   hr: HeartRateSettings | undefined;
   /** The one heart rate to steer on now, and the zone it is the middle of. */
   target?: { bpm: number; zone: 1 | 2 | 3 | 4 };
+  effort?: Effort;
   /** This step has a pace to hold, so the bar is that of your pace, also with a chest strap. */
   byPace?: boolean;
 }) {
@@ -92,24 +96,26 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, 
   // With a pace to aim for that bar takes over; without one an empty bar and dashes hold the place.
   const away = bpm === undefined && beaten && !aim;
   const zones = bpm === undefined && !away ? undefined : zoneBar(bpm ?? 0, hr);
-  const beside = aim ? { label: aim.whole ? guideText.paceAim : guideText.paceAimBlocks, value: paceRangeText(aim.range) } : back === undefined ? undefined : { label: guideText.backAround, value: back };
+  const beside = effort?.feel ? { label: guideText.steps.byFeel, value: effort.feel } : effort?.zone ? { label: guideText.steps.aimAt, value: guideText.steps.zone(effort.zone) } : aim ? { label: aim.whole ? guideText.paceAim : guideText.paceAimBlocks, value: paceRangeText(aim.range) } : back === undefined ? undefined : { label: guideText.backAround, value: back };
   const zone = away ? undefined : zones?.zone;
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-start justify-between gap-3">
         <div className="shrink-0">
           <p className="text-[13px] leading-[18px]" style={dim}>{guideText.paceNow}</p>
-          <p className="whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight">{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
+          {/* From ten minutes a kilometre, walking, it takes a figure more. */}
+          <p className={`whitespace-nowrap font-bold leading-[46px] tabular-nums tracking-tight ${pace !== undefined && pace >= 600 ? 'text-[36px]' : 'text-[44px]'}`}>{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
         </div>
-        {bpm !== undefined || away ? <Heart bpm={bpm} zone={zone} unsure={unsure} end /> : beside && (
+        {/* In twenty seconds your heart rate comes too late to say anything. */}
+        {!effort?.feel && (bpm !== undefined || away) ? <Heart bpm={bpm} zone={zone} unsure={unsure} end /> : beside && (
           <div className="min-w-0 text-right">
             <p className="text-[13px] leading-[18px]" style={dim}>{beside.label}</p>
             {/* With large letters on a narrow phone the range takes two lines. */}
-            <p className={`font-bold tabular-nums ${aim ? 'flex min-h-10 items-center justify-end text-[22px] leading-6' : 'whitespace-nowrap text-[44px] leading-[46px] tracking-tight'}`}>{beside.value}</p>
+            <p className={`font-bold tabular-nums ${aim || effort ? 'flex min-h-10 items-center justify-end text-[22px] leading-6' : 'whitespace-nowrap text-[44px] leading-[46px] tracking-tight'}`}>{beside.value}</p>
           </div>
         )}
       </div>
-      {zones && !byPace ? <ZonesNow bar={zones} asks={aim?.zone} markAt={undefined} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} named={byPace === true} />}
+      {zones && !byPace ? <ZonesNow bar={zones} asks={effort ? effort.zone : aim?.zone} markAt={undefined} unsure={unsure} away={away} /> : aim && <PaceBar aim={aim} pace={pace} named={byPace === true} />}
     </div>
   );
 }

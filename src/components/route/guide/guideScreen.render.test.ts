@@ -752,6 +752,74 @@ it('a distance ends with your tap, so that button stays beside a new route', asy
   expect(phone.nextStep).toHaveBeenLastCalledWith(1);
 });
 
+const HILL: RunStep[] = [
+  { part: 'warmup', seconds: 600, zone: 2, free: true },
+  { part: 'up', seconds: 60, zone: 4, hill: true, turn: { n: 1, of: 1 } },
+  { part: 'down', seconds: 120, zone: 1, free: true, hill: true, turn: { n: 1, of: 1 } },
+  { part: 'stride', seconds: 20, zone: 3, free: true, turn: { n: 2, of: 6 } },
+  { part: 'race', zone: 4, free: true, meters: 5000 },
+];
+const HILLS = { place: true, gps: true, notifications: true, earbuds: true, changeSound: true, steps: true, hills: true };
+
+it('on a hill it says up and down, which time and the zone, and the button ends the climb at the top', async () => {
+  strap.there = true;
+  phone.check.mockResolvedValue(HILLS);
+  await render(undefined, HILL);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].hills).toEqual([false, true, true, false, false]);
+  await send({ ...ON, step: 1, stepLeftSec: 20, stepSec: 40 });
+  expect(text()).toContain('Hard bergop1 van 10:20');
+  expect(text()).toContain('Mik opZone 4');
+  expect(text()).toContain('Straks Naar beneden2:00 · wandelen mag');
+  // The next turn of the route is for after the hill, unless you run up to it.
+  expect(text()).toContain('Blijf op je heuvel');
+  await send({ ...ON, nextM: 40, step: 1, stepLeftSec: 20 });
+  expect(text()).not.toContain('Blijf op je heuvel');
+  await act(async () => strap.send({ phase: 'on', bpm: 166 }));
+  expect(text()).toContain('166');
+  expect(text()).not.toContain('Mik op');
+  await tap('Ik ben boven');
+  expect(phone.nextStep).toHaveBeenLastCalledWith(1);
+  await send({ ...ON, step: 2, stepLeftSec: 85 });
+  expect(text()).toContain('Naar beneden1 van 11:25');
+  expect(button('Nu beginnen')).toBeDefined();
+  await send({ ...ON, step: 0, stepLeftSec: 85 });
+  expect(text()).not.toContain('Blijf op je heuvel');
+});
+
+it('a stride is run by feel, without a heart rate beside it', async () => {
+  strap.there = true;
+  phone.check.mockResolvedValue(HILLS);
+  await render(undefined, HILL);
+  await tap('Start');
+  await act(async () => strap.send({ phase: 'on', bpm: 154 }));
+  await send({ ...ON, step: 3, stepLeftSec: 12 });
+  expect(text()).toContain('Versnelling2 van 60:12');
+  expect(text()).toContain('Op gevoelSoepel snel');
+  expect(text()).not.toContain('154');
+  expect(text()).not.toContain('Mik op');
+});
+
+it('a test over a distance counts down what is left of it, when the phone says how far you came', async () => {
+  phone.check.mockResolvedValue(HILLS);
+  await render(undefined, HILL);
+  await tap('Start');
+  await send({ ...ON, step: 4, stepSec: 600, stepM: 1840 });
+  expect(text()).toContain('Testloopnog 3,2 km10:00');
+  await send({ ...ON, step: 4, stepSec: 600 });
+  expect(text()).toContain('Testloop10:00');
+});
+
+it('an app that cannot follow you on a hill gets no word of it', async () => {
+  phone.check.mockResolvedValue({ ...HILLS, hills: false });
+  await render(undefined, HILL);
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].hills).toBeUndefined();
+  await send({ ...ON, step: 1, stepLeftSec: 20 });
+  expect(text()).toContain('Hard bergop');
+  expect(text()).not.toContain('Blijf op je heuvel');
+});
+
 it('says aloud that the new route is a long way round, and only in an app that keeps that apart from the turns', async () => {
   const { useGuidedRun } = await import('./useGuidedRun');
   const choice = { kind: 'tone', tone: 'marimba', vibrate: true, moment: 'normal' } as const;

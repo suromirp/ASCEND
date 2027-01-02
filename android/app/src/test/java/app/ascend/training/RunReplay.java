@@ -35,6 +35,7 @@ final class RunReplay {
     private final List<Float> accuracy = new ArrayList<>();
     private final List<RouteFollower.Cue> cues = new ArrayList<>();
     private double reachedM;
+    private boolean hill;
     private long lastPlaceMs = -1;
     private long longestGapMs;
     private int gaps;
@@ -62,6 +63,9 @@ final class RunReplay {
                 follower = other;
                 continue;
             }
+            String event = value(row, "event");
+            if (follower != null && (RunLog.HILL.equals(event) || RunLog.HILL_DONE.equals(event))) hill = RunLog.HILL.equals(event);
+            if (follower != null) follower.hill(hill);
             String ms = value(row, "ms");
             if (ms == null || follower == null) {
                 other.add(row);

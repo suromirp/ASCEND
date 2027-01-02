@@ -14,7 +14,7 @@ import { formatNumberNL } from '../../../utils/number';
 import { usePullSheet } from '../../../utils/usePullSheet';
 import { Icon } from '../../core/icons';
 import { metresText, percentText } from './guideLook';
-import { PaceNow } from './PaceNow';
+import { PaceNow, type Effort } from './PaceNow';
 import { StepComing, StepNext, StepNextShort, StepNow, type StepsNow } from './StepNow';
 import { ClimbLegend, Fact, GroundLegend, RunButton } from './GuideParts';
 import { GroundBand, TerrainGraph } from './TerrainGraph';
@@ -34,7 +34,7 @@ const GRAPH_EXTRA = 48;
 
 const grown = (closed: number, open: number): CSSProperties['height'] => `calc(${closed}px + var(--p) * ${open - closed}px)`;
 
-export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, hr, locked, asking, onAsk, stopping, onStop, fresh, steps, target }: {
+export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, hr, locked, asking, onAsk, stopping, onStop, fresh, steps, target, effort }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -60,6 +60,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   steps?: StepsNow;
   /** The one heart rate to steer on now. */
   target?: { bpm: number; zone: 1 | 2 | 3 | 4 };
+  /** What to hold in a hard piece without a heart rate or pace to steer on. */
+  effort?: Effort;
   /** You got a new route: your old one and the way to the start stay near for a while. */
   fresh?: { busy: boolean; home: boolean; toOld: () => void; toStart: () => void };
 }) {
@@ -89,7 +91,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   if (strap.bpm !== undefined && !beaten) setBeaten(true);
   const back = backAtMs === undefined ? undefined : formatClock(new Date(backAtMs));
   // On a short phone what comes next takes the room of the map only when it is near, or when it waits for your tap.
-  const near = low && steps?.all[steps.at] && (open || steps.leftSec === undefined || steps.leftSec <= NEXT_SEC);
+  const near = low && steps?.all[steps.at] && (open || steps.all[steps.at].part === 'up' || steps.leftSec === undefined || steps.leftSec <= NEXT_SEC);
   const steer = target !== undefined && (strap.bpm !== undefined || beaten);
   const speed = paceOfSpeed(pace?.speedMps);
   const ground = groundAt(terrain, alongM);
@@ -111,7 +113,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
       ) : <div className="h-4" />}
       {steps && <StepNow steps={steps} />}
       {pace && (
-        <div className="mb-3 flex pt-0.5"><PaceNow speedMps={pace.speedMps} aim={pace.aim} back={back} bpm={strap.bpm} beaten={beaten} unsure={strap.loose === true} hr={hr} target={target} byPace={steps?.all[steps.at]?.pace !== undefined} /></div>
+        <div className="mb-3 flex pt-0.5"><PaceNow speedMps={pace.speedMps} aim={pace.aim} back={back} bpm={strap.bpm} beaten={beaten} unsure={strap.loose === true} hr={hr} target={target} effort={effort} byPace={steps?.all[steps.at]?.pace !== undefined} /></div>
       )}
       {/* Above Stoppen, which so never moves away under your finger. */}
       {steps && low && open && !asking && <StepComing steps={steps} />}
@@ -127,7 +129,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
         <div className="flex min-h-14 items-center gap-5">
           {near ? <span data-still className="flex min-w-0 flex-1"><StepNextShort steps={steps} open={open} /></span> : <>
           <Fact label={guideText.left} value={formatNumberNL(Math.max(0, terrain.totalM - alongM) / 1000, 1)} unit="km" />
-          {steer ? <Fact label={guideText.paceNow} value={speed === undefined ? '…' : formatPace(speed)} unit="/km" /> : back !== undefined && (!pace || pace.aim || beaten) && <Fact label={guideText.backAround} value={back} />}
+          {steer ? <Fact label={guideText.paceNow} value={speed === undefined ? '…' : formatPace(speed)} unit="/km" /> : back !== undefined && (!pace || pace.aim || beaten || effort) && <Fact label={guideText.backAround} value={back} />}
           </>}
           <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{locked && <Icon name="slot" size={18} />}{guideText.stop}</RunButton></span>
         </div>
