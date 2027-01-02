@@ -74,6 +74,8 @@ export interface RouteSearchModel {
   tapPoint: RoutePoint | undefined;
   // The first question.
   choose: (next: RouteStartMode) => Promise<void>;
+  /** The start you chose by hand, a place by its name or where you are. Absent as long as only the setting decides. */
+  chosenStart?: { name?: string };
   /** Yes to the map services without a new answer to where you start: a setting you made before stays. */
   agree: () => Promise<void>;
   // The loops, once there are any.

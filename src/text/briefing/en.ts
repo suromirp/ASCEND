@@ -55,6 +55,7 @@ export const en: BriefingScreenText = {
     title: 'Where does your loop start?',
     walkTitle: 'Where does your walk start?',
     from: (place) => `Your route starts at ${place}`,
+    fromHere: 'Your route starts where you are now',
     here: 'where you are now',
     home: 'your saved spot',
     approx: 'rounded to 1 km',

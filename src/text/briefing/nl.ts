@@ -56,6 +56,7 @@ export const nl = {
     title: 'Waar begint je route?',
     walkTitle: 'Waar begint je wandeling?',
     from: (place: string) => `Je route begint bij ${place}`,
+    fromHere: 'Je route begint waar je nu bent',
     here: 'waar je nu bent',
     home: 'je bewaarde punt',
     approx: 'afgerond op 1 km',

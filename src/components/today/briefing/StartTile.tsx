@@ -30,7 +30,7 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
     { mode: 'exact', name: panel.home, sub: text.start.home, icon: 'huis', note: panel.homeNote },
     { mode: 'approx', name: panel.approx, sub: text.start.approx, icon: 'inbeeld', note: panel.approxNote },
   ];
-  const place = model.placeStart?.name;
+  const { chosenStart } = model;
   // You already pointed at the start: only the yes to the map services is left, never the same question again.
   const more = (
     <>
@@ -53,10 +53,11 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
       )}
     </>
   );
-  if (place) {
+  if (chosenStart) {
+    const said = chosenStart.name ? text.start.from(chosenStart.name) : text.start.fromHere;
     return (
-      <PanelCard role="group" aria-label={text.start.from(place)} className="flex flex-col gap-3">
-        <p className={TITLE} style={ink}>{text.start.from(place)}</p>
+      <PanelCard role="group" aria-label={said} className="flex flex-col gap-3">
+        <p className={TITLE} style={ink}>{said}</p>
         <div className="flex"><SecondaryButton tone="ink" onClick={() => void model.agree()}>{routeWayText.briefing.search}</SecondaryButton></div>
         {more}
       </PanelCard>

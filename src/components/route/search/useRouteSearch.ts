@@ -481,6 +481,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     savedStarts: savedStartChips(allPlaces),
     savedPlaces: allPlaces,
     placeStart: startPlace && !mapStart ? { name: startPlace.name, point: startPlace.point } : undefined,
+    ...(startPlace && !mapStart ? { chosenStart: { name: startPlace.name } } : startPicked === 'home' && saved ? { chosenStart: { name: allPlaces.find((p) => p.home)?.name ?? routeWayText.panel.home } } : startPicked === 'here' ? { chosenStart: {} } : {}),
     homePoint: saved ?? undefined,
     pickStart,
     choosePlace,

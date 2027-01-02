@@ -492,7 +492,7 @@ describe('without a route', () => {
   it('does not ask again where to start once you chose a place', async () => {
     const choose = vi.fn();
     const agree = vi.fn();
-    const x = await mount(EASY, model({ stage: 'first-question', choose, agree, placeStart: { name: 'Werk', point: { lat: 52, lon: 5 } }, ...NO_LOOP } as Partial<RouteSearchModel>));
+    const x = await mount(EASY, model({ stage: 'first-question', choose, agree, chosenStart: { name: 'Werk' }, ...NO_LOOP } as Partial<RouteSearchModel>));
     expect(x.box.textContent).toContain(briefingText.start.from('Werk'));
     expect(x.box.textContent).not.toContain(briefingText.start.title);
     expect(x.box.textContent).toContain(briefingText.start.line);
