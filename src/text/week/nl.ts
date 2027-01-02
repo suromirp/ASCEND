@@ -87,6 +87,18 @@ export const nl = {
     note: (day: string) => `ook al op ${day}`,
     noteDone: (day: string) => `al gedaan op ${day}`,
   },
+  // A missed training that goes to another day. `week` is the week it goes to, from `in`.
+  moved: {
+    group: { now: 'Deze week', next: 'Volgende week', of: (monday: string) => `Week van ${monday}` },
+    in: { now: 'deze week', next: 'volgende week', of: (monday: string) => `in de week van ${monday}` },
+    title: (name: string) => `${name} verplaatst`,
+    line: (name: string, from: string, to: string, week?: string) => `${name} van ${from} staat nu op ${to}${week ? `, ${week}` : ''}.`,
+    to: (name: string, from: string, to: string, week?: string) => `${name}: ${from} → ${to}${week ? `, ${week}` : ''}`,
+    otherWeek: (day: string, week: string) => `${day} valt ${week}.`,
+    confirm: (day: string) => `Verplaats naar ${day}`,
+    staysBehind: (exercises: string, one: boolean) => `${exercises} ${one ? 'gaat' : 'gaan'} alleen mee naar een dag in dezelfde week.`,
+    open: (name: string, from: string, to: string) => `${name} van ${from} staat nu op ${to}. Open die week.`,
+  },
   // A run gets another kind because the week around it changed.
   otherKind: {
     period: (training: string, day: string, now: string) => `${training} op ${day} wordt ${now}: je week ziet er anders uit door je periode.`,

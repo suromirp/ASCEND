@@ -141,8 +141,8 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - The chip of the target day hangs half over its top edge, never over the pill or the handle.
 
 ### Catching up, merging and topping up
-- A missed training that goes to a later day is a new row with your lock and `catchUp`, and the
-  old row is skipped. Week hides the old one; it says Verplaatsen, Toch verplaatsen.
+- A missed training moved to a later day is a new row with your lock and `catchUp`; the old row is skipped. Week
+  shows the old one only if it left. The chain: `sessionMerge.ts#caughtUpRows`.
 - Every road that brings back a missed training goes through `engine/week/catchUp.ts#catchUpEligibility`, with the pause
   (`catchUpPause`) and what was merged or topped up. A road without it, such as
   `engine/body/reentry.ts#reentryCatchUp`, excludes `mergedGuestIds` and `toppedUpIds` itself.

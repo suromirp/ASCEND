@@ -45,7 +45,8 @@ import { Portal } from '../core/Portal';
 import { dragEligibility } from '../../engine/week/weekDrag';
 import { doneOnOtherDay, rowExtra, weekRowMinutes } from '../../engine/week/weekRow';
 import { kindFromNote } from '../../engine/week/kindChoice';
-import { catchUpEligibility, catchUpNoteFor, caughtUpMap, caughtUpNoteFor, droppedCatchUps } from '../../engine/week/catchUp';
+import { catchUpEligibility, catchUpNoteFor, caughtUpMap, droppedCatchUps, movedOutOfWeek } from '../../engine/week/catchUp';
+import { MovedAwayRow } from './MovedAwayRow';
 import { WeekDragGhost } from './WeekDragGhost';
 import { WeekDragNote } from './WeekDragNote';
 import { useFlipList } from '../core/useFlipList';
@@ -325,6 +326,7 @@ export function WeekPlanner({
   weekDrag,
   dragEnabled = false,
   onOpenPeriod,
+  onOpenWeekOf,
   holidayNames,
 }: {
   weekStartDate: string;
@@ -349,6 +351,8 @@ export function WeekPlanner({
   weekDrag?: ReturnType<typeof useWeekDrag>;
   dragEnabled?: boolean;
   onOpenPeriod?: (periodId: string) => void;
+  // The week of this day, for a training that was moved to it.
+  onOpenWeekOf: (date: string) => void;
   // The name of a holiday shows only on an empty day without a period. A day with a training keeps its 52 px and leaves
   // it out.
   holidayNames?: ReadonlyMap<string, string>;
@@ -366,6 +370,7 @@ export function WeekPlanner({
   const topUpLapsed = topUpLapsedFor(plannedSessions, loggedIds, today);
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
   const dropped = useMemo(() => droppedCatchUps(plannedSessions), [plannedSessions]);
+  const movedAway = useMemo(() => movedOutOfWeek(plannedSessions, weekStartDate), [plannedSessions, weekStartDate]);
   const sessionRoutes = useSessionRoutes();
   const races = useMemo(() => raceDatesOf(plannedSessions, templateById), [plannedSessions, templateById]);
   const showWatch = settings.showWatchStatusOnWeek !== false;
@@ -394,9 +399,8 @@ export function WeekPlanner({
     const lapsedDay = pastStatus === 'away' || pastStatus === 'open' || pastStatus === 'before' || pastStatus === 'merged';
     const catchable = eligibility && !eligibility.ok && eligibility.reason === 'history' && !lapsedDay && days.some((d) => d >= today)
       && catchUpEligibility(s, template, { logged: loggedIds.has(s.id), today, caughtUp: caughtUp.has(s.id), pause: { leave, templates, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged, toppedUp } }).ok;
-    const caught = caughtUp.get(s.id);
     // For a merge, the guest names its host and the host names the lifts it took over.
-    const catchNote = catchUpNoteFor(s) ?? (caught && s.status === 'skipped' ? caughtUpNoteFor(caught) : undefined) ?? mergeNoteFor(s, plannedSessions, merged, (id) => templateById.get(id)?.name)
+    const catchNote = catchUpNoteFor(s) ?? mergeNoteFor(s, plannedSessions, merged, (id) => templateById.get(id)?.name)
       // For a top-up, the receiving training says how many sets it gained.
       ?? topUpNoteFor(s, topUpLapsed)
       ?? (loggedIds.has(s.id) || s.status === 'skipped' ? undefined : comesBackNote(s, { sessions: plannedSessions, logs, templates, model: settings.strengthModel }));
@@ -445,8 +449,8 @@ export function WeekPlanner({
         const inPeriod = periodWeek.inBand.has(date);
         const leaveLabel = inPeriod ? undefined : leaveLabelOn(date, leave, { races });
         const rows = daySessions.flatMap((s) => {
-          // A missed training that you moved to later disappears from the week, as with a plain move. The old row is
-          // kept as skipped, so the history does not change.
+          // A missed training that you moved to later has one row, on its new day. The old row is kept as skipped, so the
+          // history does not change. When the new day lies in another week, `MovedAwayRow` stands here instead.
           if (s.status === 'skipped' && caughtUp.has(s.id)) return [];
           // One missed training is one row, so the lapsed catch-up row is hidden.
           if (dropped.hidden.has(s.id)) return [];
@@ -455,8 +459,9 @@ export function WeekPlanner({
         });
         // A day with a band already shows its date there, so it gets no second row.
         const loose = looseLogs.filter((l) => l.completedDate === date);
-        const showEmpty = rows.length === 0 && !leaveLabel && !inPeriod && loose.length === 0;
-        const quietWord = quietWordOn(periodWeek, date, rows.length + loose.length);
+        const gone = movedAway.filter((m) => m.from.scheduledDate === date);
+        const showEmpty = rows.length === 0 && gone.length === 0 && !leaveLabel && !inPeriod && loose.length === 0;
+        const quietWord = quietWordOn(periodWeek, date, rows.length + loose.length + gone.length);
         // An empty day on your fixed rest day is called Rustdag, any other empty day Vrij. When the rest of this week
         // already lies on another day, the fixed rest day is Vrij as well. When the fixed rest day is taken, the free
         // day that serves as your rest is "Rustdag deze week".
@@ -487,6 +492,10 @@ export function WeekPlanner({
               </div>
             )}
             {rows.map(({ s, template }) => rowFor(s, template, date))}
+            {gone.map((m) => {
+              const template = templateById.get(m.from.templateId);
+              return template && <MovedAwayRow key={m.from.id} moved={m} template={template} day={dayLabel(date)} size={DISC} onOpen={onOpenWeekOf} />;
+            })}
             {loose.map((l) => (
               <LooseRow key={l.id} log={l} template={templateById.get(l.templateId)} isToday={isToday} onTap={() => onSelectLog?.(l)} sign={signOf(l)} />
             ))}

@@ -20,6 +20,7 @@ import { WATCH_SHEET_TEXT } from '../../engine/integrations/watchSheet';
 import { buildWorkoutPlan } from '../../engine/forge/session/workoutPlan';
 import { useAppData } from '../../state/AppDataContext';
 import { MoveSuggestions } from '../week/MoveSuggestions';
+import { useStaysBehind } from '../week/useStaysBehind';
 import type { MoveSuggestion } from '../../engine/week/moveSuggestions';
 import { PrimaryButton, SecondaryButton, Eyebrow, ZoneBar } from '../core/ui';
 import { useSessionPill } from '../forge/session/useForgeSession';
@@ -148,6 +149,7 @@ export function TodayMissionCard({
   const shortVariant = variants.find((v) => v === 'short');
   const guide = useTrainingGuide(template.id);
   const { program, sessionLogs, plannedSessions, templates, weekFloor } = useAppData();
+  const staysBehind = useStaysBehind(session);
   const forgeWords = useForgeWords();
   const [showWatch, setShowWatch] = useState(false);
   // As long as the link is being read the button is "Gedaan", the safe side. With the Briefing as button, filling in
@@ -470,6 +472,7 @@ export function TodayMissionCard({
               onPick={(sug) => { close(); onPickSuggestion(sug); }}
               onPickDate={(date) => { close(); onMove(date); }}
               onSkip={() => { close(); onSkip(); }}
+              staysBehind={staysBehind}
             />
           )}
         </TodaySheet>

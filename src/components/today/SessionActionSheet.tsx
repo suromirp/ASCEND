@@ -36,6 +36,7 @@ import { isPlainWalk, isSportEnabled, sessionKindLabel, templateSport } from '..
 import { getModalities, isCyclingModality } from '../../data/modalities';
 import { addDays, weekdayLongNL, weekdayShortNL, formatDateNL, todayISO } from '../../utils/dates';
 import { MoveSuggestions } from '../week/MoveSuggestions';
+import { useStaysBehind } from '../week/useStaysBehind';
 import { doneText } from '../../text/doneScreen';
 import { SheetFrame } from '../core/SheetFrame';
 import { StrengthDoneElsewhere, type StrengthDoneExtra } from '../forge/session/StrengthDoneElsewhere';
@@ -194,6 +195,7 @@ export function SessionActionSheet({
   const navigate = useNavigate();
   const today = todayISO();
   const skipped = session.status === 'skipped';
+  const staysBehind = useStaysBehind(session);
   // One line under the heading, never behind a tap. The old row of a catch-up already says where the training is now.
   const reason = caughtUpOn || completedLog ? undefined : reasonOf(session, template);
   // "Toch doen" while ill: with fever or a stomach bug not at all; with a cold, or while building up, something hard
@@ -341,6 +343,7 @@ export function SessionActionSheet({
             onPickDate={onMove}
             onSameDay={canComeBack && backCheck.kind === 'ok' ? onBackOnPlan : undefined}
             catchUp={catchUp}
+            staysBehind={staysBehind}
           />
         </div>
       </SheetFrame>

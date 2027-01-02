@@ -14,6 +14,7 @@ import {
   type ScheduleProposal,
 } from '../engine/planning/scheduleProposals';
 import { catchUpPause, caughtUpMap, qualifiesForCatchUp } from '../engine/week/catchUp';
+import { newWeekName } from '../engine/week/weekName';
 import { writeCatchUp } from '../storage/week/catchUpApply';
 import { weekText } from '../text/week';
 import { PlanStoredFollowUpFailed } from '../storage/core/storageError';
@@ -198,7 +199,7 @@ export function useMoveActions(deps: {
           const added = await writeCatchUp(session, change.toDate, lock, makeId('planned'), (rows) => writes.push(...rows));
           addedIds.push(added.id);
           caughtUpCount++;
-          lines.push(`${change.templateName} van ${day(change.fromDate)} ingehaald op ${day(change.toDate)}`);
+          lines.push(weekText.moved.line(change.templateName, day(change.fromDate), day(change.toDate), newWeekName(change.fromDate, change.toDate, todayISO())));
           continue;
         }
         if (change.restore) {
@@ -213,7 +214,7 @@ export function useMoveActions(deps: {
           lines.push(`${change.templateName}: terug naar ${day(change.toDate)}`);
         } else {
           writes.push(movedRow(session, change.toDate, lock, change.fromDate));
-          lines.push(`${change.templateName}: ${day(change.fromDate)} → ${day(change.toDate)}`);
+          lines.push(weekText.moved.to(change.templateName, day(change.fromDate), day(change.toDate), newWeekName(change.fromDate, change.toDate, todayISO())));
         }
       }
       await writeRows(writes);
@@ -227,7 +228,7 @@ export function useMoveActions(deps: {
           setRecentChange({
             id: makeId('usermove'),
             trigger: skipped ? 'session_skipped' : 'session_moved',
-            title: restored ? `${first} staat weer op de planning` : caughtUpCount > 0 ? `${first} ingehaald` : skipped ? `${first} overgeslagen` : proposal.changes.length === 1 ? `${first} verplaatst` : 'Sessies verplaatst',
+            title: restored ? `${first} staat weer op de planning` : caughtUpCount > 0 ? weekText.moved.title(first) : skipped ? `${first} overgeslagen` : proposal.changes.length === 1 ? `${first} verplaatst` : 'Sessies verplaatst',
             lines,
             why: proposal.changes.length > 1 ? proposal.reason : '',
             before,

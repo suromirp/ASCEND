@@ -2,9 +2,11 @@
 
 import { useRef, useState } from 'react';
 import type { MoveSuggestion } from '../../engine/week/moveSuggestions';
-import { addDays, formatDateNL, todayISO, weekdayLongNL, weekdayShortNL } from '../../utils/dates';
+import { weekName } from '../../engine/week/weekName';
+import { weekText } from '../../text/week';
+import { addDays, formatDateNL, mondayOfWeek, todayISO, weekdayLongNL, weekdayShortNL } from '../../utils/dates';
 import { SheetRow, SheetRows } from '../core/SheetRows';
-import { SecondaryButton } from '../core/ui';
+import { Eyebrow, SecondaryButton } from '../core/ui';
 
 function dayName(iso: string): string {
   const today = todayISO();
@@ -23,6 +25,7 @@ export function MoveSuggestions({
   onSkip,
   onSameDay,
   catchUp = false,
+  staysBehind,
 }: {
   sessionDate: string;
   // The day a moved session came from is offered first, as "Terug naar".
@@ -37,16 +40,27 @@ export function MoveSuggestions({
   onSameDay?: () => void;
   // Catching up a missed training: only today and later days.
   catchUp?: boolean;
+  // What does not go along to another week, in one line.
+  staysBehind?: string;
 }) {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [sameDayNote, setSameDayNote] = useState(false);
   const [pastNote, setPastNote] = useState(false);
   const dateRef = useRef<HTMLInputElement>(null);
   const today = todayISO();
+  const ownWeek = mondayOfWeek(sessionDate);
+  // A missed training on a date that is not in this week: first the week in words, then the move.
+  const [otherWeek, setOtherWeek] = useState<string | null>(null);
   const pickDate = (date: string) => {
+    setOtherWeek(null);
     if (catchUp && date < today) { setPastNote(true); setSameDayNote(false); return; }
     setPastNote(false);
-    if (date !== sessionDate) { setSameDayNote(false); onPickDate(date); return; }
+    if (date !== sessionDate) {
+      setSameDayNote(false);
+      if (catchUp && (mondayOfWeek(date) !== mondayOfWeek(today) || (staysBehind && mondayOfWeek(date) !== ownWeek))) setOtherWeek(date);
+      else onPickDate(date);
+      return;
+    }
     if (onSameDay) onSameDay();
     else setSameDayNote(true);
   };
@@ -55,12 +69,15 @@ export function MoveSuggestions({
     // Not every browser can open the calendar, so the field stays as a fallback.
     requestAnimationFrame(() => { try { dateRef.current?.showPicker?.(); } catch { /* the field is there */ } });
   };
-  const canGoBack = !!originalDate && originalDate !== sessionDate && originalDate >= today;
-  const visible = canGoBack ? suggestions.filter((sug) => sug.date !== originalDate) : suggestions;
-  const backTitle = !canGoBack ? ''
-    : originalDate === today ? 'Terug naar vandaag'
-      : originalDate === addDays(today, 1) ? 'Terug naar morgen'
-        : `Terug naar ${weekdayLongNL(originalDate!)} ${formatDateNL(originalDate!)}`;
+  const back = originalDate && originalDate !== sessionDate && originalDate >= today ? originalDate : undefined;
+  const visible = back ? suggestions.filter((sug) => sug.date !== back) : suggestions;
+  const backTitle = !back ? ''
+    : back === today ? 'Terug naar vandaag'
+      : back === addDays(today, 1) ? 'Terug naar morgen'
+        : `Terug naar ${weekdayLongNL(back)} ${formatDateNL(back)}`;
+  // The days per week. The heading is there as soon as one of them is not in this week.
+  const weekStarts = [...new Set([...(back ? [back] : []), ...visible.map((sug) => sug.date)].map(mondayOfWeek))].sort();
+  const named = weekStarts.some((w) => w !== mondayOfWeek(today));
   return (
     <div className="flex flex-col gap-3">
       {catchUp && (
@@ -73,13 +90,19 @@ export function MoveSuggestions({
           Eerst gepland op {weekdayShortNL(originalDate)} {formatDateNL(originalDate)}, die dag is voorbij.
         </p>
       )}
-      {(canGoBack || visible.length > 0) ? (
-        <SheetRows label="Voorgestelde dagen">
-          {canGoBack && <SheetRow title={backTitle} sub="Oorspronkelijke dag" onClick={() => onPickDate(originalDate!)} />}
-          {visible.map((sug) => (
-            <SheetRow key={sug.date} title={dayName(sug.date)} sub={sug.note} onClick={() => onPick(sug)} />
-          ))}
-        </SheetRows>
+      {(back || visible.length > 0) ? (
+        weekStarts.map((w) => (
+          <div key={w} className="flex flex-col gap-2">
+            {named && <Eyebrow>{weekName(w, today, 'group')}</Eyebrow>}
+            {staysBehind && w !== ownWeek && <p className="text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{staysBehind}</p>}
+            <SheetRows label={named ? weekName(w, today, 'group') : 'Voorgestelde dagen'}>
+              {back && mondayOfWeek(back) === w && <SheetRow title={backTitle} sub="Oorspronkelijke dag" onClick={() => onPickDate(back)} />}
+              {visible.filter((sug) => mondayOfWeek(sug.date) === w).map((sug) => (
+                <SheetRow key={sug.date} title={dayName(sug.date)} sub={sug.note} onClick={() => onPick(sug)} />
+              ))}
+            </SheetRows>
+          </div>
+        ))
       ) : (
         <p className="text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
           Deze en volgende week is er geen dag met genoeg tijd en rust. Kies zelf een dag{onSkip ? ', of sla hem over' : ''}.
@@ -101,6 +124,14 @@ export function MoveSuggestions({
             style={{ borderColor: 'var(--color-control-border)', background: 'var(--color-charcoal)', color: 'var(--color-ink)' }}
             onChange={(e) => e.target.value && pickDate(e.target.value)}
           />
+          {otherWeek && (
+            <div className="mt-3 flex flex-col gap-3">
+              <p className="text-[13px] leading-snug" style={{ color: 'var(--color-ink)' }}>
+                {weekText.moved.otherWeek(dayName(otherWeek), weekName(otherWeek, today, 'in'))} {staysBehind}
+              </p>
+              <SecondaryButton onClick={() => onPickDate(otherWeek)}>{weekText.moved.confirm(`${weekdayLongNL(otherWeek)} ${formatDateNL(otherWeek)}`)}</SecondaryButton>
+            </div>
+          )}
           {pastNote && (
             <p className="mt-2 text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
               Die dag is al voorbij. Kies vandaag of een dag erna.
