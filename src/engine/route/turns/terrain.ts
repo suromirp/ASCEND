@@ -167,7 +167,7 @@ export function groundMeters(t: Terrain): Record<Ground, number> {
 
 /** Metres of climb still ahead, with the counter of the whole app, in steps of five. */
 export function climbLeft(points: readonly RoutePoint[], along: readonly number[], fromM: number): number | undefined {
-  if (points.some((p) => p.ele === undefined)) return undefined;
+  if (!points.length || points.some((p) => p.ele === undefined)) return undefined;
   const all = points.map((p) => p.ele);
   const ahead = [pointAt(points, along, fromM).ele, ...all.filter((_, i) => along[i] > fromM)];
   return Math.round(climbAndDescent(ahead, lineThresholdM(all)).ascentM / 5) * 5;

@@ -213,6 +213,32 @@ export const nl = {
     seconds: (n: number) => (n === 1 ? '1 seconde' : `${n} seconden`),
     pace: (minutes: string, seconds: number) => `op ${minutes}${seconds > 0 ? ` ${seconds}` : ''} per kilometer`,
   },
+  // A run without a route, and back to where you began.
+  free: {
+    open: 'Loop zonder route',
+    privacy: 'Je plek blijft op je telefoon tot je op Terug tikt, want dan zoekt de routeplanner de weg. Je horloge neemt je loop op.',
+    waiting: 'Ga naar buiten',
+    atStart: 'Je bent bij je start',
+    toStart: 'Naar je start',
+    lost: 'Je plek komt zo terug',
+    home: 'Terug',
+    title: 'Terug naar je start',
+    short: 'Kortste weg',
+    came: 'Zoals je kwam',
+    searching: 'Kortste weg zoeken…',
+    noShort: 'De kortste weg is nu niet te vinden.',
+    way: (name: string, km: string, minutes: number) => `${name}, ${km} km, ${minutes} ${minutes === 1 ? 'minuut' : 'minuten'}`,
+    min: 'min',
+    onward: 'Verder lopen',
+    failed: 'Dat lukte niet. Tik nog een keer.',
+    ran: 'Gelopen',
+    ranOf: (km: string) => `${km} km gelopen`,
+    time: 'Tijd',
+    trainingLeft: 'Training nog',
+    /** With "{km}" and "{far}" for the phone. */
+    ranKm: '{km} km gelopen',
+    awayFrom: '{far} naar je start',
+  },
   mapFailed: 'De kaart laadt niet. Je krijgt je seintjes gewoon.',
 };
 

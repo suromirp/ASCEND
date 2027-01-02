@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { routeCues, type GuidedState } from '../../../integrations/routeCues';
-import { closeGuidedRun, forgetRunningLine, reopenGuidedRun, runningLine, useGuidedLoop } from '../../../state/guidedRun';
+import { closeGuidedRun, forgetRunningLine, reopenFreeRun, reopenGuidedRun, runningFree, runningLine, useGuidedLoop } from '../../../state/guidedRun';
 import { guideText } from '../../../text/guide';
 import { useAppHold } from '../../../utils/useAppHold';
 import { SecondaryButton } from '../../core/ui';
@@ -59,12 +59,14 @@ export function GuidedRunHost() {
   if (open && mapless) setMapless(false);
   useEffect(() => {
     const line = runningLine();
+    const free = runningFree();
     const cues = routeCues();
-    if (cues === null || cues === 'missing') return line && forgetRunningLine();
+    if (cues === null || cues === 'missing') return void ((line || free) && forgetRunningLine());
     cues.status().then(
       ({ phase }) => {
         if (over(phase)) forgetRunningLine();
         else if (line) reopenGuidedRun(line);
+        else if (free) reopenFreeRun(free);
         else setMapless(true);
       },
       () => undefined,
@@ -74,7 +76,7 @@ export function GuidedRunHost() {
   return (
     <GuideBoundary>
       <Suspense fallback={null}>
-        <GuideScreen loop={open.loop} running={open.line} templateId={open.templateId} sessionId={open.sessionId} kept={open.steps} onClose={closeGuidedRun} />
+        <GuideScreen loop={open.loop} free={open.free} running={open.line} templateId={open.templateId} sessionId={open.sessionId} kept={open.steps} onClose={closeGuidedRun} />
       </Suspense>
     </GuideBoundary>
   );

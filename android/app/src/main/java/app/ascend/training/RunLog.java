@@ -92,6 +92,9 @@ final class RunLog {
     static final String HILL = "hill";
     static final String HILL_DONE = "hill done";
 
+    /** No route from here on, until a line comes: the way home. */
+    static final String FREE = "without a route";
+
     void event(long ms, String what) { write("{\"ms\":" + ms + ",\"event\":" + text(what) + "}"); }
 
     /** A log without this last line was cut off: the phone closed the app. */

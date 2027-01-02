@@ -1,7 +1,7 @@
 // The sheet under the map while you run: closed it shows what is left with a small height graph, pulled up the whole
 // graph with the ground. It follows the finger and is never dragged away, because the run goes on.
 
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { climbLeft, climbsOf, groundAt, slopeNow, type Terrain } from '../../../engine/route/turns/terrain';
 import { paceOfSpeed, type PaceAim } from '../../../engine/route/turns/paceBand';
 import { formatPace } from '../../../engine/running/racePaces';
@@ -34,7 +34,7 @@ const GRAPH_EXTRA = 48;
 
 const grown = (closed: number, open: number): CSSProperties['height'] => `calc(${closed}px + var(--p) * ${open - closed}px)`;
 
-export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, hr, locked, asking, onAsk, stopping, onStop, fresh, steps, target, effort }: {
+export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, hr, locked, asking, onAsk, stopping, onStop, fresh, steps, target, effort, facts }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -62,6 +62,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   target?: { bpm: number; zone: 1 | 2 | 3 | 4 };
   /** What to hold in a hard piece without a heart rate or pace to steer on. */
   effort?: Effort;
+  /** Without a route: what stands in place of how far you still have to go. */
+  facts?: ReactNode;
   /** You got a new route: your old one and the way to the start stay near for a while. */
   fresh?: { busy: boolean; home: boolean; toOld: () => void; toStart: () => void };
 }) {
@@ -127,7 +129,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
         </div>
       ) : (
         <div className="flex min-h-14 items-center gap-5">
-          {near ? <span data-still className="flex min-w-0 flex-1"><StepNextShort steps={steps} open={open} /></span> : <>
+          {near ? <span data-still className="flex min-w-0 flex-1"><StepNextShort steps={steps} open={open} /></span> : facts ?? <>
           <Fact label={guideText.left} value={formatNumberNL(Math.max(0, terrain.totalM - alongM) / 1000, 1)} unit="km" />
           {steer ? <Fact label={guideText.paceNow} value={speed === undefined ? '…' : formatPace(speed)} unit="/km" /> : back !== undefined && (!pace || pace.aim || beaten || effort) && <Fact label={guideText.backAround} value={back} />}
           </>}

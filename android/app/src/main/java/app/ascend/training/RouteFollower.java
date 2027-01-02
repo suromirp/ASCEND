@@ -301,7 +301,7 @@ final class RouteFollower {
         off = before.off || offUnsaid;
         awaySinceMs = off ? lastFixMs : before.awaySinceMs;
         holdUntilMs = off ? 0 : before.holdUntilMs;
-        for (int i = 1; off && i < jump.length; i++) if (jump[i] && along[i - 1] >= sharedM - 5) seamM = along[i];
+        if (off) seamFrom(sharedM);
         came.addAll(before.came);
         calmX = before.calmX;
         calmY = before.calmY;
@@ -325,6 +325,26 @@ final class RouteFollower {
             heard = cue;
         }
         skipPassed(0, holdUntilMs > 0 ? PAST_M : 0);
+    }
+
+    /** The way home after a run without a route: the line is the way you went, then a jump, and you still have to turn onto the rest. */
+    void goHomeFrom(FreeRun run) {
+        matched = true;
+        off = true;
+        speed = run.speed();
+        startMs = run.startMs();
+        lastFixMs = run.lastFixMs();
+        lastOnMs = lastFixMs;
+        awaySinceMs = lastFixMs;
+        // The metres of the page differ a little from these, so the jump itself says where you are.
+        seamFrom(0);
+        alongM = Double.isNaN(seamM) ? 0 : along[firstPiece(seamM) - 1];
+        stillAlongM = alongM;
+        skipPassed(0, 0);
+    }
+
+    private void seamFrom(double sharedM) {
+        for (int i = 1; i < jump.length; i++) if (jump[i] && along[i - 1] >= sharedM - 5) seamM = along[i];
     }
 
     double totalM() { return along[along.length - 1]; }

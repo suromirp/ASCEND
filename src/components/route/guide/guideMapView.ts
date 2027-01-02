@@ -53,6 +53,8 @@ interface GuidePlace {
   ended?: boolean;
   /** Metres along the line of the next turn. */
   turnM?: number;
+  /** Without a route the line is the way you went: you are where the phone says, and your start stays marked. */
+  free?: boolean;
 }
 
 /** Something just above the sheet, in pixels from the left and up from the sheet. */
@@ -76,6 +78,8 @@ export interface GuideMapView {
   route(points: readonly RoutePoint[], jumps?: readonly Jump[]): void;
   /** The label waits as long as `onTake` does. */
   ways(ways: readonly GuideMapWay[], onTake: (index: number) => Promise<unknown>): void;
+  /** The ways home to choose from, the first one as the line to follow; nothing puts the map back. */
+  homes(ways?: readonly (readonly RoutePoint[])[]): void;
   show(place: GuidePlace): void;
   camera(mode: GuideCamera): void;
   tilt(on: boolean): void;
@@ -176,10 +180,11 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
       own = ownPlace(own, { farM: far, accuracyM: next.accuracyM, turnDeg: next.heading === undefined ? undefined : Math.abs(signedAngle(lineHeading(m), next.heading)) });
     }
   }
-  const mine = () => place.off || own.free;
+  const mine = () => place.off || own.free || place.free === true;
   const backAt = () => pointAt(points, along, place.backM ?? place.alongM);
   const heading = () => (mine() && place.heading !== undefined ? place.heading : lineHeading(place.alongM));
   // Before you are on the line your own place, if there is one.
+  let homes: readonly (readonly RoutePoint[])[] = [];
   const spot = () => (place.me && (mine() || !place.found) ? place.me : pointAt(points, along, place.alongM));
 
   const nearZoom = () => {
@@ -229,17 +234,17 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
     if (destroyed) return;
     const at = spot();
     if (mode === 'follow') zoom = nearZoom();
-    set(GUIDE_SOURCES.done, ...pieces(0, place.alongM));
-    set(GUIDE_SOURCES.ahead, ...pieces(place.alongM, total));
+    set(GUIDE_SOURCES.done, ...(homes.length > 0 ? [] : pieces(0, place.alongM)));
+    set(GUIDE_SOURCES.ahead, ...(homes.length > 0 ? [homes[0]] : pieces(place.alongM, total)));
     const back = place.off && place.me ? backAt() : undefined;
     set(GUIDE_SOURCES.gap, back && place.me && metersBetween(place.me, back) > GAP_M ? [place.me, back] : []);
     put(puck, !place.ended && (place.found || place.me) ? at : undefined, heading());
-    put(begin, place.ended ? points[points.length - 1] : place.found ? undefined : points[0]);
+    put(begin, place.ended ? points[points.length - 1] : place.found && !place.free ? undefined : points[0]);
     const turn = mode !== 'whole' && place.found && !place.off ? place.turnM : undefined;
     set(GUIDE_SOURCES.turn, turn === undefined ? [] : cut(Math.max(place.alongM, turn - ARROW_M), Math.min(total, turn + ARROW_M)));
     put(arrow, turn === undefined ? undefined : pointAt(points, along, turn + ARROW_M), turn === undefined ? undefined : bearing(pointAt(points, along, turn + ARROW_M - 4), pointAt(points, along, turn + ARROW_M)));
     put(mark, marked === undefined ? undefined : pointAt(points, along, marked));
-    set(GUIDE_SOURCES.ways, ...others.map((o) => o.way));
+    set(GUIDE_SOURCES.ways, ...others.map((o) => o.way), ...homes.slice(1));
     // Over the whole loop the labels would lie on top of each other.
     label();
   }
@@ -251,7 +256,7 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
     const height = container.clientHeight;
     if (mode === 'whole') {
       const padding = { top: top + 20, bottom: bottom + 36, left: 40, right: 72 };
-      const { center, zoom } = wholeCamera(points, container.clientWidth - padding.left - padding.right, height - padding.top - padding.bottom);
+      const { center, zoom } = wholeCamera(homes.length > 0 ? homes.flat() : points, container.clientWidth - padding.left - padding.right, height - padding.top - padding.bottom);
       map.easeTo({ center: [center.lon, center.lat], zoom, bearing: 0, pitch: 0, padding, duration });
       return;
     }
@@ -339,6 +344,11 @@ export function createGuideMapView(container: HTMLElement, first: readonly Route
         return { way, steps, marker: new lib.Marker({ element: button }) };
       });
       draw();
+    },
+    homes(next = []) {
+      homes = next;
+      draw();
+      move();
     },
     show(next) {
       follow(next);

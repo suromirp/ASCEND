@@ -47,6 +47,8 @@ interface RouteCuesCheck {
   saysLonger?: boolean;
   /** It follows you up and down a hill, however often, and says how far you are in a step. */
   hills?: boolean;
+  /** It runs without a route, and keeps the way you went to bring you back. */
+  freeRun?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -59,7 +61,10 @@ export interface RunLogFile {
 }
 
 interface GuidedRun {
+  /** Left out with `free`. */
   points: readonly RoutePoint[];
+  /** Without a route. */
+  free?: true;
   cues: readonly TurnCue[];
   sounds: CueSounds;
   vibrate: boolean;
@@ -71,13 +76,14 @@ interface GuidedRun {
   hills?: boolean[];
   /** The test mode keeps the run, with this on top of it. */
   log?: Record<string, unknown>;
-  texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; /** With "{km}". */ distanceKm: string; left: string; /** With "{time}". */ back: string; saver: string; labels: Record<CueSound, string> };
+  texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; /** With "{km}". */ distanceKm: string; left: string; /** With "{time}". */ back: string; /** Without a route, with "{km}" and "{far}". */ ran?: string; toStart?: string; saver: string; labels: Record<CueSound, string> };
   /** The arrows of the notification, as lines in a box of 24 by 24. */
   signs: Partial<Record<CueSound | 'straight', { d: string; mirrored?: boolean }>>;
 }
 
 export interface GuidedState {
-  phase: 'none' | 'waiting' | 'on' | 'off' | 'lost' | 'done' | 'stopped';
+  /** `free`: a run without a route, and your start is known. */
+  phase: 'none' | 'waiting' | 'free' | 'on' | 'off' | 'lost' | 'done' | 'stopped';
   /** Your place on the route is known. */
   found?: boolean;
   /** You run the route the wrong way round; `phase` is 'off' then. An older app never says it. */
@@ -86,7 +92,12 @@ export interface GuidedState {
   turned?: boolean;
   /** How far back your start is, when you left from it the wrong way. */
   homeM?: number;
+  /** Along the route, or what you ran without one. */
   alongM?: number;
+  /** Without a route: how many places `track` has. */
+  places?: number;
+  /** Since the start of the run; an older app leaves it out. */
+  goneSec?: number;
   nextKey?: CueSound;
   nextM?: number;
   lat?: number;
@@ -122,6 +133,7 @@ interface RouteCuesPlugin {
   start(options: Omit<GuidedRun, 'points'> & { line: [number, number][] }): Promise<void>;
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
   goOn(options: { line: [number, number][]; cues: readonly TurnCue[]; leadSec: number; sameM: number; jumps?: number[]; say?: CueSound | LongerSound; sayM?: number }): Promise<void>;
+  track(options: { from: number }): Promise<{ points: [number, number][] }>;
   nextStep(options: { from: number }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
@@ -143,6 +155,8 @@ export interface RouteCues {
   change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
   /** The run goes on on this line, the same as the one before up to `sameM`. False when the phone stays on the old one. `jumps` are the points that end a straight piece nobody runs, `say` is heard at once; an older app reads neither. */
   goOn(options: Pick<GuidedRun, 'points' | 'cues' | 'leadSec'> & { sameM: number; jumps?: number[]; say?: CueSound | LongerSound; sayM?: number }): Promise<boolean>;
+  /** The way you went without a route, from place number `from` on. Nothing when the phone does not answer. */
+  track(from: number): Promise<RoutePoint[]>;
   /** On to the step after `from`, before its time. False when you were already further. */
   nextStep(from: number): Promise<boolean>;
   stop(): Promise<void>;
@@ -181,6 +195,7 @@ export function routeCues(): RouteCues | 'missing' | null {
     },
     change: (options) => native.change(options),
     goOn: ({ points, ...rest }) => native.goOn({ ...rest, line: pairs(points) }).then(() => true, () => false),
+    track: (from) => native.track({ from }).then(({ points }) => points.map(([lat, lon]) => ({ lat, lon })), () => []),
     nextStep: (from) => native.nextStep({ from }).then(() => true, () => false),
     stop: () => native.stop(),
     status: () => native.status(),

@@ -17,7 +17,9 @@ const FLAT_M = 15;
 
 export type GuidePanel = 'cue' | 'legend' | 'runs';
 
-export function GuideStart({ points, along, terrain, turns, around, newWay, stage, step, problem, choice, earbuds, saver, onSaver, canTest, heart, test, onTest, onStart, onRetry, onOpen }: {
+export function GuideStart({ free = false, points, along, terrain, turns, around, newWay, stage, step, problem, choice, earbuds, saver, onSaver, canTest, heart, test, onTest, onStart, onRetry, onOpen }: {
+  /** Without a route there is nothing to show of it. */
+  free?: boolean;
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -44,32 +46,32 @@ export function GuideStart({ points, along, terrain, turns, around, newWay, stag
   onRetry: () => void;
   onOpen: (panel: GuidePanel) => void;
 }) {
-  const climb = climbLeft(points, along, 0);
+  const climb = free ? undefined : climbLeft(points, along, 0);
   const dim = { color: 'var(--color-ink-dim)' };
   const kind = choice.kind === 'tone' ? guideText.tones[choice.tone] : guideText.kinds[choice.kind];
   const flat = terrain.highM - terrain.lowM < FLAT_M;
-  const line = problem ?? (stage === 'reading' ? (step === 'again' ? guideText.waitingTurns : undefined) : !earbuds && choice.kind !== 'silent' ? guideText.noEarbuds : undefined);
+  const line = problem ?? (stage === 'reading' ? (step === 'again' ? guideText.waitingTurns : undefined) : !free && !earbuds && choice.kind !== 'silent' ? guideText.noEarbuds : undefined);
   return (
     <div className="flex flex-col gap-4">
       <div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="font-display text-[26px] leading-8">{guideText.title}</h2>
+          <h2 className="font-display text-[26px] leading-8">{free ? guideText.free.open : guideText.title}</h2>
           <StatusPill>{guideText.trial}</StatusPill>
         </div>
-        <p className="mt-1 text-sm leading-snug" style={dim}>{guideText.trialHow}</p>
+        {!free && <p className="mt-1 text-sm leading-snug" style={dim}>{guideText.trialHow}</p>}
       </div>
-      <div className="flex gap-6">
+      {!free && <div className="flex gap-6">
         <Fact label={guideText.distance} value={formatNumberNL(terrain.totalM / 1000, 1)} unit="km" />
         {climb !== undefined && climb > 0 && <Fact label={guideText.climb} value={climb} unit="m" />}
         {stage === 'reading' ? <FactToCome label={guideText.turns} /> : stage !== 'unread' && <Fact label={guideText.turns} value={turns} />}
-      </div>
+      </div>}
       {around > 0 && <p className="-mt-2 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{guideText.turnsBack(around)}</p>}
-      <div>
+      {!free && <div>
         <TerrainGraph terrain={terrain} height={flat ? 24 : 58}>
           <div className="mb-2 mt-1.5"><GroundBand terrain={terrain} height={8} /></div>
         </TerrainGraph>
         <GroundLegend terrain={terrain} />
-      </div>
+      </div>}
       <SheetRows>
         <SheetRow title={guideText.cue} sub={guideText.silence} value={guideText.cueSummary(kind, choice.vibrate && choice.kind !== 'silent')} onClick={() => onOpen('cue')} />
         <SheetRow title={guideText.legend} onClick={() => onOpen('legend')} />
@@ -87,7 +89,7 @@ export function GuideStart({ points, along, terrain, turns, around, newWay, stag
           {canTest && <SheetRow title={guideText.testRuns} onClick={() => onOpen('runs')} />}
         </SheetRows>
       )}
-      {(newWay || !(canTest && test)) && <p className="text-[13px] leading-snug" style={dim}>{newWay ? guideText.privacyNewWay : guideText.privacy}</p>}
+      {(free || newWay || !(canTest && test)) && <p className="text-[13px] leading-snug" style={dim}>{free ? guideText.free.privacy : newWay ? guideText.privacyNewWay : guideText.privacy}</p>}
       {/* Start stays in sight, however long the rest is on a short phone. */}
       <div className="sticky -mx-5 flex flex-col gap-3 px-5 pt-3" style={{ background: 'var(--color-bg)', bottom: 'calc(-1 * max(var(--edge-bottom), 16px))', marginBottom: 'calc(-1 * max(var(--edge-bottom), 16px))', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
         {saver && !problem && (

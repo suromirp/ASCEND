@@ -66,6 +66,8 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
   // The new route is there and you still have to turn onto it.
   const [turning, setTurning] = useState(false);
   if (turning && state.phase === 'on') setTurning(false);
+  // You chose the way home from a run without a route, and still have to turn onto it.
+  const [home, setHome] = useState(false);
   const [failed, setFailed] = useState(false);
   // You chose your old route: leave you to it until you are on it.
   const book = useRef({ asking: false, notBefore: 0, serviceFrom: 0, shutMs: SHUT_MS, left: false, waits: 1, requests: 0, own: undefined as Pick<TakenRoute, 'before' | 'sameM'> | undefined });
@@ -172,7 +174,7 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     if (!turning) return;
     const timer = setTimeout(() => setTurning(false), SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [turning, taken]);
+  }, [turning, taken, home]);
   useEffect(() => {
     if (!failed) return;
     const timer = setTimeout(() => setFailed(false), FAILED_MS);
@@ -224,7 +226,14 @@ export function useNewRoute(line: TurnLine | undefined, state: GuidedState, { ca
     return went;
   }), [byHand, ask]);
 
-  return { busy, taken, turning, failed, toOld, toStart };
+  /** The run without a route goes home on a line of its own: leave time to turn onto it. */
+  const goesHome = useCallback(() => {
+    book.current.notBefore = Date.now() + SETTLE_MS;
+    setHome(true);
+    setTurning(true);
+  }, []);
+
+  return { busy, taken, turning, home: home && !taken, failed, toOld, toStart, goesHome };
 }
 
 function placeToGo(line: TurnLine, m: number) {

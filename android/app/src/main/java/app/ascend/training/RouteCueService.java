@@ -33,6 +33,7 @@ import androidx.core.graphics.drawable.IconCompat;
 import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -44,7 +45,9 @@ import java.util.Map;
 public class RouteCueService extends Service implements LocationListener {
     /** What the web app gives for one run. */
     static final class Guide {
+        /** Null in a run without a route, until you go back to your start. */
         RouteFollower follower;
+        FreeRun free;
         /** Points that end a straight piece nobody runs. */
         int[] jumps = {};
         Map<String, CuePlayer.Sound> sounds;
@@ -63,6 +66,9 @@ public class RouteCueService extends Service implements LocationListener {
         String back;
         /** Instead of those two while the phone saves power. */
         String saver;
+        /** Without a route: "{km}" you ran, and "{far}" to your start. */
+        String ran;
+        String toStart;
         /** The arrow per cue; without one the notification shows the app itself. */
         Map<String, TurnPicture.Sign> signs;
         /** Called once on the main thread: whether the run really started. */
@@ -77,6 +83,10 @@ public class RouteCueService extends Service implements LocationListener {
         double leadSec;
         /** Seconds per step of the training, 0 for one that ends with a tap; empty without steps. */
         double[] steps = {};
+
+        boolean isDone() { return follower != null && follower.isDone(); }
+        double alongM() { return follower == null ? free.ranM() : follower.alongM(); }
+        boolean isForgotten(long ms) { return follower == null ? free.stillMs(ms) > MAX_STILL_MS : follower.awayMs(ms) > MAX_AWAY_MS || follower.stillMs(ms) > MAX_STILL_MS; }
         /** Which of them are up or down a hill; may be shorter than the steps. */
         boolean[] hills = {};
     }
@@ -119,6 +129,10 @@ public class RouteCueService extends Service implements LocationListener {
         long stepSinceMs;
         /** How far along the route you came in it. */
         double stepM;
+        /** Without a route: how many places the way you went has. */
+        int places;
+        /** When the run began, on the clock of SystemClock.elapsedRealtime. */
+        long sinceMs;
         /** Null without the test mode, otherwise "on" or "failed". */
         String log;
     }
@@ -245,8 +259,14 @@ public class RouteCueService extends Service implements LocationListener {
 
     private synchronized boolean take(Guide other, double sameM, String say, int sayM) {
         Guide now = guide;
-        if (now == null || closing || now.follower.isDone() || other.lat[0] != now.lat[0] || other.lon[0] != now.lon[0]) return false;
-        other.follower.goOnFrom(now.follower, sameM);
+        if (now == null || closing || now.isDone()) return false;
+        if (now.follower == null) {
+            if (!now.free.beginsAt(other.lat[0], other.lon[0])) return false;
+            other.follower.goHomeFrom(now.free);
+        } else {
+            if (other.lat[0] != now.lat[0] || other.lon[0] != now.lon[0]) return false;
+            other.follower.goOnFrom(now.follower, sameM);
+        }
         now.follower = other.follower;
         now.lat = other.lat;
         now.lon = other.lon;
@@ -258,6 +278,14 @@ public class RouteCueService extends Service implements LocationListener {
         return true;
     }
 
+    /** The way you went from place number `from` on; empty when you run a route. */
+    static List<double[]> track(int from) {
+        RouteCueService service = running;
+        return service == null ? Collections.emptyList() : service.way(from);
+    }
+
+    private synchronized List<double[]> way(int from) { return guide == null || guide.free == null ? Collections.emptyList() : guide.free.from(from); }
+
     /** On to the step after `from`. False when nothing runs, or you are not in that step any more. */
     static boolean nextStep(int from) {
         RouteCueService service = running;
@@ -266,7 +294,7 @@ public class RouteCueService extends Service implements LocationListener {
 
     private synchronized boolean stepOn(int from) {
         long ms = SystemClock.elapsedRealtime();
-        if (guide == null || closing || guide.follower.isDone() || steps == null || !steps.next(from, ms)) return false;
+        if (guide == null || closing || guide.isDone() || steps == null || !steps.next(from, ms)) return false;
         event("step " + steps.index() + " by hand");
         after(guide, null, null, ms);
         return true;
@@ -277,7 +305,7 @@ public class RouteCueService extends Service implements LocationListener {
         if (hill != onHill) event(hill ? RunLog.HILL : RunLog.HILL_DONE);
         onHill = hill;
         // Each time: another way or a new route has a follower of its own.
-        now.follower.hill(hill);
+        if (now.follower != null) now.follower.hill(hill);
     }
 
     // Never at the same moment as a turn, and never in the way of one that comes close.
@@ -297,7 +325,7 @@ public class RouteCueService extends Service implements LocationListener {
 
     // From just before its sound until you took it.
     private boolean turnSoon(Guide now, long ms) {
-        RouteFollower.Cue cue = now.follower.isMatched() ? now.follower.nextCue() : null;
+        RouteFollower.Cue cue = now.follower != null && now.follower.isMatched() ? now.follower.nextCue() : null;
         double speed = pace.now(ms);
         return cue != null && speed > 0 && (cue.atM - now.follower.alongM()) / speed < now.leadSec + StepClock.AFTER_TURN_MS / 1000.0;
     }
@@ -408,7 +436,8 @@ public class RouteCueService extends Service implements LocationListener {
             RunLog.kept(folder, now);
             RunLog fresh = RunLog.open(folder, now);
             fresh.head(now, Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE, battery(), next.log);
-            fresh.route(next.lat, next.lon, next.cues, next.leadSec);
+            if (next.follower == null) fresh.event(0, RunLog.FREE);
+            else fresh.route(next.lat, next.lon, next.cues, next.leadSec);
             openLog = fresh.name;
             log = fresh;
             HeartLog.open(fresh, startedMs);
@@ -559,15 +588,16 @@ public class RouteCueService extends Service implements LocationListener {
 
     private void take(Location place, String source) {
         Guide now = guide;
-        if (now == null || closing || now.follower.isDone()) return;
+        if (now == null || closing || now.isDone()) return;
         long ms = SystemClock.elapsedRealtime();
         // With the screen off places can come late and several at once; each counts from the moment it was measured.
         long age = ms - place.getElapsedRealtimeNanos() / 1_000_000;
         if (age < 0 || age > MAX_AGE_MS) age = 0;
         double late = age / 1000.0 + player.startSec() + (source == null ? 0 : SparePlaces.BEHIND_SEC);
-        now.follower.late(late);
+        if (now.follower != null) now.follower.late(late);
         followHill(now);
-        String sound = now.follower.fix(place.getLatitude(), place.getLongitude(),
+        if (now.follower == null) now.free.fix(place.getLatitude(), place.getLongitude(), place.hasAccuracy() ? place.getAccuracy() : Double.NaN, place.hasSpeed() ? place.getSpeed() : Double.NaN, ms - age);
+        String sound = now.follower == null ? null : now.follower.fix(place.getLatitude(), place.getLongitude(),
             place.hasAccuracy() ? place.getAccuracy() : Double.NaN,
             place.hasSpeed() ? place.getSpeed() : Double.NaN,
             place.hasBearing() ? place.getBearing() : Double.NaN,
@@ -577,14 +607,14 @@ public class RouteCueService extends Service implements LocationListener {
             place.hasAccuracy() ? place.getAccuracy() : Float.NaN,
             place.hasSpeed() ? place.getSpeed() : Float.NaN,
             place.hasBearing() ? place.getBearing() : Float.NaN,
-            made.phase, now.follower.alongM(), sound);
+            made.phase, now.alongM(), sound);
     }
 
     private synchronized void tick() {
         Guide now = guide;
-        if (now == null || closing || now.follower.isDone()) return;
+        if (now == null || closing || now.isDone()) return;
         long ms = SystemClock.elapsedRealtime();
-        if (ms - startedMs > MAX_RUN_MS || now.follower.awayMs(ms) > MAX_AWAY_MS || now.follower.stillMs(ms) > MAX_STILL_MS) {
+        if (ms - startedMs > MAX_RUN_MS || now.isForgotten(ms)) {
             // Silence means straight on, so it does not stop without a sound.
             closing = true;
             player.play(RouteFollower.STOP, 0);
@@ -592,7 +622,7 @@ public class RouteCueService extends Service implements LocationListener {
             State stopped = new State();
             stopped.phase = "stopped";
             stopped.log = logState(now);
-            stopped.alongM = now.follower.alongM();
+            stopped.alongM = now.alongM();
             state = stopped;
             Listener to = listener;
             if (to != null) to.onState(stopped);
@@ -603,15 +633,16 @@ public class RouteCueService extends Service implements LocationListener {
         stayAwake(ms);
         askAgain(ms);
         double late = player.startSec();
-        now.follower.late(late);
+        if (now.follower != null) now.follower.late(late);
         followHill(now);
-        String sound = now.follower.tick(ms);
+        if (now.follower == null) now.free.tick(ms);
+        String sound = now.follower == null ? null : now.follower.tick(ms);
         if (sound == null) sayStep(now, ms);
         State made = after(now, sound, null, ms);
         // Every five seconds is enough to run it again, and every one that sounded.
         if (log != null && (sound != null || ms - loggedTickMs >= LOG_TICK_MS)) {
             loggedTickMs = ms;
-            log.tick(ms - startedMs, late, made.phase, now.follower.alongM(), sound);
+            log.tick(ms - startedMs, late, made.phase, now.alongM(), sound);
         }
         handler.postDelayed(tick, TICK_MS);
     }
@@ -636,29 +667,33 @@ public class RouteCueService extends Service implements LocationListener {
             long nowMs = SystemClock.elapsedRealtime();
             long leftMs = steps.leftMs(nowMs);
             next.step = steps.index();
-            if (measured != next.step) stepFromM = follower.alongM();
+            if (measured != next.step) stepFromM = now.alongM();
             measured = next.step;
-            next.stepM = Math.max(0, follower.alongM() - stepFromM);
+            next.stepM = Math.max(0, now.alongM() - stepFromM);
             next.stepEndsMs = leftMs < 0 ? 0 : nowMs + leftMs;
             next.stepSinceMs = nowMs - steps.goneMs(nowMs);
         }
         next.log = logState(now);
-        next.phase = follower.isDone() ? "done" : follower.isLost() ? "lost" : follower.isOff() ? "off" : follower.isMatched() ? "on" : "waiting";
-        next.found = follower.isMatched() && !(follower.isLost() && follower.isOff());
+        next.phase = follower == null ? (!now.free.hasStart() ? "waiting" : now.free.isLost(ms) ? "lost" : "free") : follower.isDone() ? "done" : follower.isLost() ? "lost" : follower.isOff() ? "off" : follower.isMatched() ? "on" : "waiting";
+        next.found = follower == null ? now.free.hasStart() : follower.isMatched() && !(follower.isLost() && follower.isOff());
         next.backwards = next.phase.equals("off") && follower.isBackwards();
         next.turned = next.backwards && follower.isTurned();
-        next.homeM = follower.homeM();
-        next.alongM = follower.alongM();
+        if (follower != null) next.homeM = follower.homeM();
+        next.places = follower == null ? now.free.count() : 0;
+        next.sinceMs = startedMs;
+        next.alongM = now.alongM();
         if (place != null) pace.at(ms, place.hasSpeed() ? place.getSpeed() : Double.NaN, place.hasAccuracy() ? place.getAccuracy() : Double.NaN);
         next.speedMps = pace.now(ms);
-        arrival.at(ms, next.alongM, next.phase.equals("on") && !onHill);
-        long left = follower.isDone() || !next.found ? -1 : arrival.leftMs(follower.totalM() - next.alongM);
+        arrival.at(ms, next.alongM, (follower == null || next.phase.equals("on")) && !onHill);
+        long left = follower == null || follower.isDone() || !next.found ? -1 : arrival.leftMs(follower.totalM() - next.alongM);
         next.backAtMs = left < 0 ? 0 : System.currentTimeMillis() + left;
-        RouteFollower.Cue cue = follower.nextCue();
-        next.nextKey = cue == null ? RouteFollower.END : cue.key;
-        next.nextM = Math.max(0, (cue == null ? follower.totalM() : cue.atM) - next.alongM);
+        if (follower != null) {
+            RouteFollower.Cue cue = follower.nextCue();
+            next.nextKey = cue == null ? RouteFollower.END : cue.key;
+            next.nextM = Math.max(0, (cue == null ? follower.totalM() : cue.atM) - next.alongM);
+        }
         // At the end the place is no longer needed, and this state stays for a screen that wakes later.
-        if (follower.isDone()) next.hasPlace = false;
+        if (now.isDone()) next.hasPlace = false;
         else if (place != null) {
             next.hasPlace = true;
             next.lat = place.getLatitude();
@@ -679,18 +714,21 @@ public class RouteCueService extends Service implements LocationListener {
         // The last sound may finish first.
         // With the number of this run, so it cannot stop a next one.
         int id = runId;
-        if (follower.isDone()) handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
+        if (now.isDone()) handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
         return next;
     }
 
     private void show(Guide now, State state) {
         String key = state.phase.equals("on") ? state.nextKey : state.phase.equals("done") ? RouteFollower.END : state.backwards ? RouteFollower.WRONG_WAY : state.phase;
         String title;
-        if (state.phase.equals("on")) title = label(now, key) + ", " + far(now, state.nextM);
+        if (now.follower == null && state.phase.equals("free")) title = now.ran.replace("{km}", kilometres(now, state.alongM));
+        else if (state.phase.equals("on")) title = label(now, key) + ", " + far(now, state.nextM);
         else title = state.phase.equals("waiting") ? now.waiting : label(now, key);
         String text = null;
         if (state.saver && !now.saver.isEmpty() && !state.phase.equals("done")) text = now.saver;
-        else if (state.found && !state.phase.equals("done")) {
+        else if (now.follower == null) {
+            if (state.found && state.hasPlace) text = now.toStart.replace("{far}", away(now, now.free.homeM(state.lat, state.lon)));
+        } else if (state.found && !state.phase.equals("done")) {
             text = now.left.replace("{km}", kilometres(now, now.follower.totalM() - state.alongM));
             if (state.backAtMs > 0) text += ", " + now.back.replace("{time}", new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date(state.backAtMs)));
         }
@@ -707,6 +745,8 @@ public class RouteCueService extends Service implements LocationListener {
     }
 
     private static String kilometres(Guide now, double m) { return String.format(Locale.forLanguageTag(now.language), "%.1f", Math.max(0, m) / 1000); }
+
+    private static String away(Guide now, double m) { return m < 975 ? metres(m) + " m" : kilometres(now, m) + " km"; }
 
     private static String far(Guide now, double m) { return m < 975 ? now.distance.replace("{m}", metres(m)) : now.distanceKm.replace("{km}", kilometres(now, m)); }
 
@@ -745,7 +785,7 @@ public class RouteCueService extends Service implements LocationListener {
         if (smallIcon != null) made.setSmallIcon(smallIcon);
         else made.setSmallIcon(R.drawable.ic_stat_ascend);
         if (state != null && state.phase.equals("on")) made.setShortCriticalText(state.nextM < 975 ? metres(state.nextM) + " m" : kilometres(guide, state.nextM) + " km");
-        if (state != null && state.found) made.setStyle(route(state));
+        if (state != null && state.found && guide.follower != null) made.setStyle(route(state));
         return made.build();
     }
 

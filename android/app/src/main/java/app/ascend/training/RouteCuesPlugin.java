@@ -99,6 +99,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("steps", true);
         out.put("saysLonger", true);
         out.put("hills", true);
+        out.put("freeRun", true);
         call.resolve(out);
     }
 
@@ -165,6 +166,24 @@ public class RouteCuesPlugin extends Plugin {
         main.post(() -> {
             if (RouteCueService.goOn(other, sameM, say, sayM)) call.resolve();
             else call.reject("another run, or none", RouteCueService.isRunning() ? "other" : "none");
+        });
+    }
+
+    /** The way you went in a run without a route, from place number `from` on. */
+    @PluginMethod
+    public void track(PluginCall call) {
+        int from = call.getInt("from", 0);
+        main.post(() -> {
+            JSArray points = new JSArray();
+            for (double[] place : RouteCueService.track(from)) {
+                JSArray point = new JSArray();
+                point.put((Object) place[0]);
+                point.put((Object) place[1]);
+                points.put(point);
+            }
+            JSObject out = new JSObject();
+            out.put("points", points);
+            call.resolve(out);
         });
     }
 
@@ -371,7 +390,10 @@ public class RouteCuesPlugin extends Plugin {
         JSObject texts = call.getObject("texts");
         if (texts == null) throw new IllegalArgumentException("texts");
         RouteCueService.Guide guide = new RouteCueService.Guide();
-        route(call, guide);
+        if (Boolean.TRUE.equals(call.getBoolean("free", false))) {
+            guide.free = new FreeRun();
+            guide.leadSec = call.getDouble("leadSec", 8.0);
+        } else route(call, guide);
         JSObject log = call.getObject("log");
         guide.log = log == null ? null : log.toString();
         guide.logging = texts.optString("testMode", "");
@@ -393,6 +415,8 @@ public class RouteCuesPlugin extends Plugin {
         guide.left = texts.optString("left", "{km} km");
         guide.back = texts.optString("back", "{time}");
         guide.saver = texts.optString("saver", "");
+        guide.ran = texts.optString("ran", "{km} km");
+        guide.toStart = texts.optString("toStart", "{far}");
         guide.signs = new HashMap<>();
         JSObject signs = call.getObject("signs", new JSObject());
         for (Iterator<String> keys = signs.keys(); keys.hasNext(); ) {
@@ -430,6 +454,8 @@ public class RouteCuesPlugin extends Plugin {
         if (state.turned) out.put("turned", true);
         if (state.backwards && !Double.isNaN(state.homeM)) out.put("homeM", state.homeM);
         out.put("alongM", state.alongM);
+        if (state.places > 0) out.put("places", state.places);
+        if (state.sinceMs > 0) out.put("goneSec", Math.max(0, SystemClock.elapsedRealtime() - state.sinceMs) / 1000.0);
         out.put("locked", PhoneLock.of(getContext()).isDeviceLocked());
         if (state.speedMps > 0) out.put("speedMps", state.speedMps);
         if (state.backAtMs > 0) out.put("backAtMs", state.backAtMs);

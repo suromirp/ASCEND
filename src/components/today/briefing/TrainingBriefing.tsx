@@ -80,6 +80,7 @@ import { startWays, switchWays } from '../../../engine/route/startWays';
 import { routeCues } from '../../../integrations/routeCues';
 import { openGuidedRun } from '../../../state/guidedRun';
 import { TurnsAhead } from '../../route/guide/TurnsAhead';
+import { RunFreeButton } from '../../route/guide/RunFreeButton';
 import { guideText } from '../../../text/guide';
 import { routeStartText } from '../../../text/routeStart';
 import { routeWayText } from '../../../text/routeWay';
@@ -309,7 +310,6 @@ export function TrainingBriefing({
     else setSheet(row.id);
   }
 
-
   // A place from the advice is already in the line and in "Anders kiezen"; the row with places and the line about the
   // area would put a second place beside it.
   const spotNamed = advice?.kind === 'advice' && advice.state !== 'home' && !!advice.spot;
@@ -391,7 +391,7 @@ export function TrainingBriefing({
   const noLoop = byRoute && searchOn && view.footer.kind === 'route' && !!byHand && model.stage !== 'first-question';
   const footer: ReactNode = footerKind === 'route' && sendable ? <>{canRun && <TurnsAhead points={sendable.proposal.points} search={model} />}{routeButton}{runIcon}{watchIcon}{doneBeside}</>
     : searching || noLoop ? <><PrimaryButton fullWidth={false} disabled>{cues !== null && cues !== 'missing' ? guideText.open : shareLabel}</PrimaryButton>{doneBeside}</>
-    : footerKind === 'manual' && manual ? byRoute ? <SecondaryButton tall tone="ink" onClick={manual}>{doneLabel}</SecondaryButton> : <PrimaryButton onClick={manual}>{doneLabel}</PrimaryButton>
+    : footerKind === 'manual' && manual ? byRoute ? <SecondaryButton tall tone="ink" onClick={manual}>{doneLabel}</SecondaryButton> : ownRound ? <RunFreeButton templateId={template.id} sessionId={session?.id} beside={<span className="flex shrink-0"><SecondaryButton tall tone="ink" onClick={manual}>{doneLabel}</SecondaryButton></span>} otherwise={<PrimaryButton onClick={manual}>{doneLabel}</PrimaryButton>} /> : <PrimaryButton onClick={manual}>{doneLabel}</PrimaryButton>
     : null;
   const { head, heart } = view;
   // The steps as the chosen way names them; the watch sheet keeps the plan itself.

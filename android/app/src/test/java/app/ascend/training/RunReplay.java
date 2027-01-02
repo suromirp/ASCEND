@@ -54,12 +54,14 @@ final class RunReplay {
 
     private RunReplay(List<String> rows) {
         RouteFollower follower = null;
+        FreeRun free = null;
         for (String row : rows) {
             // The last line of a log that was cut off can be half a line.
             if (!row.endsWith("}")) continue;
             if (row.contains("\"line\":[")) {
                 RouteFollower other = route(row);
                 if (follower != null && value(row, "sameM") != null) other.goOnFrom(follower, Double.parseDouble(value(row, "sameM")));
+                else if (free != null) other.goHomeFrom(free);
                 follower = other;
                 continue;
             }
@@ -67,6 +69,12 @@ final class RunReplay {
             if (follower != null && (RunLog.HILL.equals(event) || RunLog.HILL_DONE.equals(event))) hill = RunLog.HILL.equals(event);
             if (follower != null) follower.hill(hill);
             String ms = value(row, "ms");
+            if (RunLog.FREE.equals(event)) free = new FreeRun();
+            else if (follower == null && free != null && value(row, "lat") != null) {
+                float age = number(row, "age");
+                free.fix(Double.parseDouble(value(row, "lat")), Double.parseDouble(value(row, "lon")), number(row, "acc"), number(row, "speed"), Long.parseLong(ms) - (Float.isNaN(age) ? 0 : (long) age));
+                continue;
+            }
             if (ms == null || follower == null) {
                 other.add(row);
                 continue;
