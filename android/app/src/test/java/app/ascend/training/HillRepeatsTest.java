@@ -187,16 +187,18 @@ public class HillRepeatsTest {
     }
 
     /** 400 m along a street, left up the hill, and after it left again along the same street. */
-    private static RouteFollower turnAtFoot(int times) {
+    private static RouteFollower turnAtFoot(int times) { return turnAtFoot(times, false); }
+
+    private static RouteFollower turnAtFoot(int times, boolean sameStreet) {
         List<double[]> line = new ArrayList<>(Arrays.asList(new double[] {0, 0}, new double[] {400, 0}));
         List<RouteFollower.Cue> cues = new ArrayList<>(Collections.singletonList(cue("left", 400)));
         for (int i = 0; i < times; i++) {
             line.add(new double[] {400, UP_M});
             line.add(new double[] {400, 0});
             cues.add(cue("around", 400 + (2 * i + 1) * UP_M));
-            cues.add(cue(i < times - 1 ? "around" : "left", 400 + (2 * i + 2) * UP_M));
+            cues.add(cue(i < times - 1 ? "around" : sameStreet ? "right" : "left", 400 + (2 * i + 2) * UP_M));
         }
-        line.add(new double[] {800, 0});
+        line.add(new double[] {sameStreet ? 0 : 800, 0});
         return follower(line, cues);
     }
 
@@ -248,6 +250,17 @@ public class HillRepeatsTest {
                 top.to(400, 600 + UP_M + past, 2.8).to(0, 600 + UP_M + past, 2.6);
                 assertTrue("past the top " + past + " noise " + noise + " seed " + seed, top.heard.subList(before, top.heard.size()).contains("left"));
             }
+        }
+    }
+
+    @Test
+    public void goingHomeAlongTheSameStreetTheTurnAtTheFootSoundsToo() {
+        for (int seed = 0; seed < 50; seed++) for (int drawn : new int[] {1, 3}) for (int ran : new int[] {1, 2, 4, 6}) for (double early : new double[] {0, 100, 150}) {
+            Run run = onHill(turnAtFoot(drawn, true), 4, seed, ran - 1, early);
+            run.to(400, UP_M, 2.8).to(400, 60, 1.4);
+            int before = run.heard.size();
+            run.to(400, 0, 1.4).to(0, 0, 2.6);
+            assertEquals("drawn " + drawn + " early " + early + " ran " + ran + " seed " + seed, Arrays.asList("right", "end"), run.heard.subList(before, run.heard.size()));
         }
     }
 

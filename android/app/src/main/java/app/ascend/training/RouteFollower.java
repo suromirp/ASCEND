@@ -575,10 +575,11 @@ final class RouteFollower {
 
     /** The step may begin well before the hill, so the foot follows from a place on your way up that the route passes again. */
     private void findHome() {
-        if (!Double.isNaN(hillHomeM) || alongM < Math.max(hillFromM, hillLookM) + HILL_STEP_M) return;
+        if (alongM < Math.max(hillFromM, hillLookM) + HILL_STEP_M) return;
         hillLookM = alongM;
         double last = lastPass(alongM);
-        if (last <= alongM) return;
+        // On a street you come back along, the first place found lies before the foot: higher up is passed again sooner.
+        if (last <= alongM || last >= hillHomeM) return;
         hillHomeM = last;
         double m = 0;
         while (alongM - m > 0 && last + m < totalM()) {
