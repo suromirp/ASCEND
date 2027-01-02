@@ -317,16 +317,20 @@ export function periodsInWeek(periods: LeavePeriod[] | undefined, weekStart: str
 // it closes only holidays and treks, but for everything. The leave step may still propose a walk on a free day
 // (2026-12-16-free-day-closed-for-trainings.md).
 let blocked: Set<string> | null = null;
-// Those days and the light days around a trek: the week check takes a training of its own away from them.
-let watched: Set<string> | null = null;
+// The days the week check takes a training away from: a holiday, a trek, and for a heavy one the light days around it.
+let watched: { all: Set<string>; heavy: Set<string> } | null = null;
 
 export function setPlanLeave(periods: LeavePeriod[] | undefined): void {
   blocked = periods?.length ? new Set([...leaveDays(periods)].filter(([, d]) => d.kind !== 'nogym').map(([date]) => date)) : null;
-  watched = blocked && new Set([...blocked, ...lightDays(periods).keys()]);
+  watched = periods?.length ? { all: new Set([...leaveDays(periods)].filter(([, d]) => d.kind === 'off' || d.kind === 'trek').map(([date]) => date)), heavy: new Set(lightDays(periods).keys()) } : null;
 }
 
 /** A training you put back on such a day yourself keeps your lock, or the planning would take it away again. */
-export const needsYourLock = (date: string): boolean => !!watched?.has(date);
+export const needsYourLock = (date: string, heavy: boolean): boolean => !!watched && (watched.all.has(date) || (heavy && watched.heavy.has(date)));
+
+/** A walk that a trek put on a day of that trek. It belongs to the trek and does not trade days. */
+export const trekWalkOn = (s: PlannedSession, periods: LeavePeriod[] | undefined): boolean =>
+  s.leave?.role === 'placed' && (periods ?? []).some((p) => p.kind === 'trek' && p.startDate <= s.scheduledDate && p.endDate >= s.scheduledDate);
 
 export function isPlanLeaveDay(date: string): boolean {
   return !!blocked?.has(date);

@@ -189,6 +189,15 @@ describe('Toch doen while you are sick (the one line)', () => {
     expect(backOnPlanCheck({ session: long, template: tpl('tpl_long_run'), today: TODAY, illness: [cold] })).toEqual({ kind: 'ask', line: 'Je bent verkouden, dus niets zwaars.' });
   });
 
+  it('a holiday asks first, together with a cold, and a walk of the trek itself does not', () => {
+    const leave = [{ id: 'v', kind: 'no_training' as const, startDate: TODAY, endDate: TODAY }];
+    expect(backOnPlanCheck({ session: easy, template: tpl('tpl_easy_run'), today: TODAY, leave })).toEqual({ kind: 'ask', line: 'Je hebt dan vakantie.' });
+    expect(backOnPlanCheck({ session: long, template: tpl('tpl_long_run'), today: TODAY, illness: [cold], leave })).toEqual({ kind: 'ask', line: 'Je hebt dan vakantie. Je bent verkouden, dus niets zwaars.' });
+    const trek = [{ id: 't', kind: 'trek' as const, startDate: TODAY, endDate: TODAY }];
+    expect(backOnPlanCheck({ session: { ...long, leave: { periodId: 't', role: 'placed' } }, template: tpl('tpl_long_run'), today: TODAY, leave: trek }).kind).toBe('ok');
+    expect(backOnPlanCheck({ session: easy, template: tpl('tpl_easy_run'), today: TODAY, leave: trek }).kind).toBe('ask');
+  });
+
   it('a cold and easy: allowed, but without a mint main button', () => {
     const check = backOnPlanCheck({ session: easy, template: tpl('tpl_easy_run'), today: TODAY, illness: [cold] });
     expect(check.kind).toBe('ok');

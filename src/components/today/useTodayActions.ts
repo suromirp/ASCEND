@@ -43,7 +43,7 @@ export function useTodayActions({ settings, sessionLogs, plannedSessions, templa
     const tpl = session ? templateById.get(session.templateId) : undefined;
     const eligible = session && tpl ? dragEligibility(session, tpl, { logged: sessionLogs.some((l) => l.plannedSessionId === session.id), today: todayISO(), periods: settings.leavePeriods }) : undefined;
     const context = moveContext();
-    // A closed day (fever, holiday, trek): no move, with the same sentence as dragging in Week.
+    // A closed day (fever, after your goal): no move, with the same sentence as dragging in Week.
     const refused = keptRefusal(context, tpl, date, todayISO());
     if (refused) { showFailure('Niet verplaatst.', refused); return; }
     const moved = proposeOrTell(() => moveSession(sessionId, date), showFailure);

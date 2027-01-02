@@ -59,10 +59,21 @@ it('a training you move to a holiday stays there at every opening, and Week asks
   expect(weekConcerns({ ...input, sessions: byProposal }, MONDAY).filter((c) => c.rule === 'LEAVE-OFF')).toHaveLength(1);
 });
 
+it('a fever on that day is still said', async () => {
+  const easy = await easyOf();
+  await PlannedSessionsRepo.put({ ...movedRow(easy, HOLIDAY, lock), weekStartDate: MONDAY });
+  const today = addDays(HOLIDAY, -1);
+  const input = {
+    sessions: await PlannedSessionsRepo.getAll(), logs: await SessionLogsRepo.getAll(), templates: await SessionTemplatesRepo.getAll(), today, leave: leavePeriods,
+    illness: [{ id: 'i', kind: 'below_neck' as const, startDate: today }],
+  };
+  expect(weekConcerns(input, MONDAY).filter((c) => c.finding.subjectId === easy.id).map((c) => c.rule)).toEqual(['ILL']);
+});
+
 it('a training that goes back to its own day, a holiday by now, stays there too, also by a swap', async () => {
   const easy = await easyOf();
   const away: PlannedSession = { ...easy, status: 'moved', movedFromDate: HOLIDAY, lock };
-  expect(needsYourLock(HOLIDAY)).toBe(true);
+  expect(needsYourLock(HOLIDAY, false)).toBe(true);
   await PlannedSessionsRepo.put(backOnOwnDayRow(away, HOLIDAY, lock));
   await open();
   await open(addDays(TODAY, 1));

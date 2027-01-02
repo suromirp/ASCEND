@@ -55,6 +55,17 @@ describe('checkSwap', () => {
     expect(d.proposal.reason).toBe(c.asks.join(' '));
   });
 
+  it('a walk of a trek does not trade days, so a training lands beside it', () => {
+    const trek = [{ id: 't', kind: 'trek' as const, startDate: '2026-10-03', endDate: '2026-10-03' }];
+    const rows = week().map((x) => (x.id === 'upperA' ? { ...x, templateId: 'tpl_easy_run', leave: { periodId: 't', role: 'placed' as const } } : x));
+    const c = ctx(rows, { move: { leave: trek } });
+    expect(checkSwap(c, 'easy', 'upperA').ok).toBe(false);
+    expect(checkSwap(c, 'upperA', 'easy').ok).toBe(false);
+    const day = withSwapVerdicts(c, 'easy', dayVerdicts(c, 'easy', MON)).find((v) => v.date === '2026-10-03');
+    expect(day).toMatchObject({ droppable: true, ask: true });
+    expect(day?.swapWithId).toBeUndefined();
+  });
+
   it('your rest day asks for Akkoord', () => {
     const c = checkSwap(ctx(week(), { move: { restDay: 6 } }), 'easy', 'upperA');
     expect(c.ok && c.asks).toEqual(['Zaterdag 3 oktober is je rustdag.']);
