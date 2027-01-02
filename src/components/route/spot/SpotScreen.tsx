@@ -116,7 +116,7 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
         <div className="mx-auto flex w-full max-w-md shrink-0 items-center gap-2 py-2 pl-1 pr-4">
           <button type="button" onClick={() => { if (!busy && !stepBack()) requestClose(); }} aria-label={routeStartText.back} className="flex h-[52px] w-11 shrink-0 items-center justify-center" style={ink}><Icon name="terug" size={22} /></button>
           {/* The field as you left it: a tap goes back to typing. */}
-          <button type="button" onClick={requestClose} aria-label={routeWayText.place.search} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 text-left" style={{ background: 'var(--color-charcoal)', borderColor: 'var(--color-control-border)' }}>
+          <button type="button" disabled={busy} onClick={requestClose} aria-label={routeWayText.place.search} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 text-left" style={{ background: 'var(--color-charcoal)', borderColor: 'var(--color-control-border)' }}>
             <span aria-hidden className="shrink-0" style={ink}><Icon name="zoeken" size={20} /></span>
             <span className="min-w-0 truncate text-base" style={address ? ink : dim}>{address ? placeAddress(address) : routeWayText.place.search}</span>
           </button>
