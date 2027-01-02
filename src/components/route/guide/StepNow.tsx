@@ -39,7 +39,7 @@ export function StepNow({ steps: { all, at, leftSec, goneSec, goneM } }: { steps
   return (
     <div className="pb-3 pt-1">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="min-w-0 text-xl font-bold leading-7">{now ? text.parts[now.part] : text.over}{beside && <span className="ml-2 whitespace-nowrap text-base font-semibold tabular-nums" style={dim}>{beside}</span>}</h2>
+        <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xl font-bold leading-7">{now ? text.parts[now.part] : text.over}{beside && <span className="whitespace-nowrap text-base font-semibold tabular-nums" style={dim}>{beside}</span>}</h2>
         {now && <p className="shrink-0 text-[28px] font-bold leading-8 tabular-nums tracking-tight" aria-label={`${text.of(at + 1, all.length)}, ${formatClock(Math.round(leftSec ?? goneSec))}`}>{formatClock(Math.round(leftSec ?? goneSec))}</p>}
       </div>
       <div role="img" aria-label={text.bar} className="mt-1.5 flex h-3 gap-0.5">

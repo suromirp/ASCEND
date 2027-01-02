@@ -201,7 +201,7 @@ export const en: GuideText = {
     feel: 'Fast and smooth',
     hints: { up: 'hard but controlled', down: 'walking is fine', stride: 'smooth, no sprint' },
     hill: 'Stay on your hill',
-    hillSub: 'You hear the route again later.',
+    hillSub: 'Your route is next.',
     said: { warmup: 'Warm up easily', easy: 'Now run easily', steady: 'Now run steadily', work: 'Now run fast', recover: 'Now recover', walk: 'Now walk', cooldown: 'Now cool down easily', test: 'Now the test. Run evenly', stand: 'Now stand still, upright', race: 'Now your test run. Tap when you are done', up: 'Now hard uphill', down: 'Now back down', upDown: 'Walk up easily and down under control', stride: 'Now speed up smoothly' },
     minutes: (n: number) => (n === 1 ? '1 minute' : `${n} minutes`),
     seconds: (n: number) => (n === 1 ? '1 second' : `${n} seconds`),

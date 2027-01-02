@@ -207,7 +207,7 @@ export const nl = {
     feel: 'Soepel snel',
     hints: { up: 'hard, maar beheerst', down: 'wandelen mag', stride: 'soepel, niet sprinten' },
     hill: 'Blijf op je heuvel',
-    hillSub: 'Straks hoor je de route weer.',
+    hillSub: 'Straks weer je route.',
     said: { warmup: 'Loop rustig in', easy: 'Loop nu rustig', steady: 'Loop nu stevig door', work: 'Loop nu snel', recover: 'Herstel nu', walk: 'Wandel nu', cooldown: 'Loop nu rustig uit', test: 'Nu de test. Loop gelijk', stand: 'Sta nu rechtop stil', race: 'Nu je testloop. Tik als je klaar bent', up: 'Nu hard bergop', down: 'Nu terug naar beneden', upDown: 'Wandel rustig omhoog en beheerst omlaag', stride: 'Versnel nu soepel' },
     minutes: (n: number) => (n === 1 ? '1 minuut' : `${n} minuten`),
     seconds: (n: number) => (n === 1 ? '1 seconde' : `${n} seconden`),

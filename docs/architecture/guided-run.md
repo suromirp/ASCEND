@@ -172,9 +172,11 @@ The route holds the hill once, or as often as the climb asks; the training says 
 
 - Your place on the route goes back with you, from 200 m before where the first climb began up to 100 m past the top of the route. Nothing is said about it, and no new route is looked for.
 - Further away than that, leaving the route and the wrong way round are heard as ever. In every other step nothing changed.
-- A turn sounds the first time you run up to it, and again when you take it after the hill. The places where the route itself turns round on the hill are not said.
+- A turn just past the top or at the foot sounds the first time you run up to it, and after that only when you are almost at it: you may turn round there, or go home. After the hill every turn sounds as ever. The places where the route itself turns round on the hill are not said.
 - After the last hill step, or when you go home earlier, what the route still had of the same hill is skipped (`lastPass`): only a piece that comes back over its own line, within 600 m.
-- A route that ends at the foot does not end while you still go up. The log of the test mode holds `hill` and `hill done`, and the replay follows them.
+- A short hill is no standing still, so the run does not stop by itself there.
+- Starting the climb more than 200 m up the hill and then walking down to the foot does sound as the wrong way: the phone knows where the step began, not where the hill does.
+- A route that ends within 200 m of the foot does not end while you still go up. The log of the test mode holds `hill` and `hill done`, and the replay follows them.
 
 Tried with made-up hills only (`HillRepeatsTest`, and once 400 random ones), never on a real one.
 

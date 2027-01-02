@@ -103,7 +103,8 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr, target, 
       <div className="flex items-start justify-between gap-3">
         <div className="shrink-0">
           <p className="text-[13px] leading-[18px]" style={dim}>{guideText.paceNow}</p>
-          <p className="whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight">{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
+          {/* From ten minutes a kilometre, walking, it takes a figure more. */}
+          <p className={`whitespace-nowrap font-bold leading-[46px] tabular-nums tracking-tight ${pace !== undefined && pace >= 600 ? 'text-[36px]' : 'text-[44px]'}`}>{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
         </div>
         {/* In twenty seconds your heart rate comes too late to say anything. */}
         {!effort?.feel && (bpm !== undefined || away) ? <Heart bpm={bpm} zone={zone} unsure={unsure} end /> : beside && (

@@ -125,6 +125,11 @@ final class RouteFollower {
     private static final double HILL_STEP_M = 20;
     // Up and down is at least this long, so that a place a little further on the same road is no second pass.
     private static final double HILL_LAP_M = 80;
+    // Gone back this far, and this far before a turn, it may sound again when you really take it.
+    private static final double HILL_BACK_M = 30;
+    private static final double HILL_AGAIN_M = 40;
+    // On the hill your place goes back with you, so this far along the line is no jumping place.
+    private static final double HILL_ON_M = 18;
 
     static final class Cue {
         final String key;
@@ -227,6 +232,10 @@ final class RouteFollower {
     private boolean hill;
     /** Where that began; NaN as long as it did not. */
     private double hillFromM = Double.NaN;
+    /** The furthest you came on the hill since you last went back. */
+    private double hillTopM;
+    /** The turns before this one sounded on the hill already. */
+    private int saidOnHill;
 
     RouteFollower(double[] lat, double[] lon, List<Cue> cues, double leadSec) { this(lat, lon, cues, leadSec, new int[0]); }
 
@@ -295,6 +304,8 @@ final class RouteFollower {
         backwards = before.backwards;
         turned = before.turned;
         homeM = before.homeM;
+        hill = before.hill;
+        if (before.hillFromM <= sharedM) hillFromM = before.hillFromM;
         // What you ran backwards lies as far from the end as it did.
         backLowM = before.backLowM + totalM() - before.totalM();
         backHighM = before.backHighM + totalM() - before.totalM();
@@ -434,7 +445,8 @@ final class RouteFollower {
                 off = false;
                 offUnsaid = false;
                 onRoute(nowMs);
-                return said ? ON : cue();
+                if (said) return ON;
+                return nearEnd() && nowMs - progressMs >= NEAR_END_MS && !endsAtHill() ? finish() : cue();
             }
         }
         if (backwards) goesBack(px, py, moved);
@@ -516,7 +528,18 @@ final class RouteFollower {
         }
         if (here.distance > (off ? Math.max(BACK_M, unsureM) : Math.max(limit, here.alongM >= hillFromM ? HILL_PAST_M : 0))) return false;
         alongM = here.alongM;
+        wentBack();
         return true;
+    }
+
+    /** A turn just past the top or at the foot sounded the first time already, and you may take it only now. */
+    private void wentBack() {
+        hillTopM = Math.max(hillTopM, alongM);
+        if (alongM > hillTopM - HILL_BACK_M) return;
+        hillTopM = alongM;
+        saidOnHill = Math.max(saidOnHill, next);
+        half = -1;
+        while (next > 0 && cues.get(next - 1).atM > alongM + HILL_AGAIN_M) next--;
     }
 
     /** The hill is done: what the route still had of it is behind you, and the next turn is one on the way home. */
@@ -533,7 +556,9 @@ final class RouteFollower {
         int before = next;
         next = 0;
         half = -1;
-        skipPassed(0, 0);
+        saidOnHill = 0;
+        hillTopM = alongM;
+        skipPassed(0, PAST_M);
         if (next != before) holdUntilMs = 0;
     }
 
@@ -746,7 +771,7 @@ final class RouteFollower {
 
     private void onRoute(long nowMs) {
         // Up and down one hill you stay in one place, but the route goes on.
-        if (Math.abs(alongM - stillAlongM) > ROUTE_ON_M) {
+        if (Math.abs(alongM - stillAlongM) > (onHill() ? HILL_ON_M : ROUTE_ON_M)) {
             stillAlongM = alongM;
             stillSinceMs = nowMs;
         }
@@ -891,6 +916,8 @@ final class RouteFollower {
     private double leadM(double roomM) {
         double chosen = Math.max(MIN_LEAD_M, Math.min(MAX_LEAD_M, speed * leadSec));
         double earlier = Math.min(MAX_EARLIER_M, STREET_M + speed * (PLACE_LATE_SEC + lateSec) + unsureM * UNSURE_SHARE);
+        // Most times you turn round before it, so on the hill it sounds again only when you are there.
+        if (onHill() && next < saidOnHill) return earlier;
         return Math.max(chosen, Math.min(chosen + earlier, roomM));
     }
 

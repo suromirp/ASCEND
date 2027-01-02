@@ -186,6 +186,75 @@ public class HillRepeatsTest {
         assertEquals("right", run.follower.nextCue().key);
     }
 
+    /** 400 m along a street, left up the hill, and after it left again along the same street. */
+    private static RouteFollower turnAtFoot() {
+        return follower(Arrays.asList(new double[] {0, 0}, new double[] {400, 0}, new double[] {400, UP_M}, new double[] {400, 0}, new double[] {800, 0}),
+            Arrays.asList(cue("left", 400), cue("around", 400 + UP_M), cue("left", 400 + 2 * UP_M)));
+    }
+
+    private static Run onHill(RouteFollower follower, double noise, int seed, int times) {
+        Run run = new Run(follower, noise);
+        run.random.setSeed(seed);
+        run.to(400, 0, 2.6);
+        follower.hill(true);
+        for (int i = 0; i < times; i++) run.to(400, UP_M, 2.8).to(400, 0, 1.4);
+        return run;
+    }
+
+    @Test
+    public void aTurnAtTheFootSoundsWhenTheHillIsDone() {
+        int silent = 0;
+        for (int seed = 0; seed < 100; seed++) {
+            Run run = onHill(turnAtFoot(), 4, seed, 3);
+            int before = run.heard.size();
+            run.done().to(800, 0, 2.6);
+            List<String> after = run.heard.subList(before, run.heard.size());
+            // Said in the last metres of the step is said too.
+            if (!after.contains("left") && !run.heard.subList(before - 1, before).contains("left")) silent++;
+            assertEquals("seed " + seed, "end", run.heard.get(run.heard.size() - 1));
+        }
+        assertTrue(silent + " silent", silent <= 1);
+    }
+
+    @Test
+    public void goingHomeDuringTheHillStepATurnSoundsEachTimeYouReachIt() {
+        for (double noise : new double[] {0, 4}) for (int seed = 0; seed < 50; seed++) {
+            Run foot = onHill(turnAtFoot(), noise, seed, 2);
+            foot.to(400, UP_M, 2.8).to(400, 60, 1.4);
+            int before = foot.heard.size();
+            foot.to(400, 0, 1.4).to(800, 0, 2.6);
+            assertTrue("foot, noise " + noise + " seed " + seed, foot.heard.subList(before, foot.heard.size()).contains("left"));
+            assertEquals("end", foot.heard.get(foot.heard.size() - 1));
+            for (double past : new double[] {20, 40, 60}) {
+                Run top = new Run(round(past), noise);
+                top.random.setSeed(seed);
+                top.toFoot().repeats(3, 0);
+                before = top.heard.size();
+                top.to(400, 600 + UP_M + past, 2.8).to(0, 600 + UP_M + past, 2.6);
+                assertTrue("past the top " + past + " noise " + noise + " seed " + seed, top.heard.subList(before, top.heard.size()).contains("left"));
+            }
+        }
+    }
+
+    @Test
+    public void standingAlmostHomeDuringTheHillStepIsTheEnd() {
+        Run run = new Run(round(432), 0).toFoot().repeats(2, 0).to(400, 1200, 2.6).to(0, 1200, 2.6).to(0, 22, 2.6);
+        for (int i = 0; i < 40; i++) run.to(0, 22 + i % 2, 1);
+        assertEquals("end", run.heard.get(run.heard.size() - 1));
+    }
+
+    @Test
+    public void aShortHillIsNotStandingStillEither() {
+        for (double hillM : new double[] {40, 70, 110}) {
+            Run run = new Run(drawn(hillM, 1), 4).toFoot();
+            run.follower.hill(true);
+            for (int i = 0; i < 20; i++) {
+                run.to(400, 600 + hillM, 1.4).to(400, 600, 1.4);
+                assertTrue(hillM + " m, time " + i, run.follower.stillMs(run.now) < 5 * 60_000);
+            }
+        }
+    }
+
     @Test
     public void halfAnHourUpAndDownIsNotStandingStill() {
         Run run = new Run(round(432), 4).toFoot();
