@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { exerciseById } from '../../../data/exercises';
 import { gymSwitchLine } from '../../../engine/forge/exercises/gymSwitch';
-import { baseAfterSwitch, baseKgBad, baseKgMax, currentSetup, readKg, withSavedMachineSetup } from '../../../engine/forge/exercises/gymDevice';
-import { isOneTotal, type GymProfile, type MachineLoading, type MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
+import { baseAfterSwitch, baseKgBad, baseKgMax, currentSetup, readKg, withSavedMachineSetup, writtenThatDay } from '../../../engine/forge/exercises/gymDevice';
+import { hostBaseKg, isOneTotal, loadFactor, type GymProfile, type MachineLoading, type MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import type { StrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import { gymWeightsText } from '../../../text/gymWeights';
@@ -67,12 +67,15 @@ export function GymSwitchSheet({ profiles, activeId, started = false, onPick, on
 
 const text = gymWeightsText.loading;
 
-function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; onSave: (next: StrengthSettings) => void; onDone: () => void }) {
-  const { settings } = useAppData();
+function MachineSetupForm({ exerciseId, ticked, onSave, onDone }: { exerciseId: string; ticked: boolean; onSave: (next: StrengthSettings) => void; onDone: () => void }) {
+  const { settings, sessionLogs } = useAppData();
   const profile = resolveStrengthSettings(settings.strengthModel).profile;
   const now = currentSetup(profile, exerciseId);
   const id = useId();
-  const [base, setBase] = useState(now?.baseKg !== undefined ? formatNumberNL(now.baseKg, 2) : '');
+  const [base, setBase] = useState(() => {
+    const own = now?.baseKg ?? hostBaseKg(profile, exerciseId);
+    return own !== undefined ? formatNumberNL(own, 2) : '';
+  });
   const [oneTotal, setOneTotal] = useState(isOneTotal(now));
   const [twoSides, setTwoSides] = useState<MachineSetup['twoSides']>(now?.loading === 'per_side' ? 'per_side' : now?.twoSides);
   const loading: MachineLoading = oneTotal ? 'one_total' : (twoSides ?? 'total');
@@ -86,8 +89,11 @@ function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; 
     const moved = bad ? undefined : baseAfterSwitch(kg, twoSides, next);
     if (moved !== undefined && moved !== kg) setBase(formatNumberNL(moved, 2));
   };
+  // A number written today would read half or double, as with the switch of the number pad.
+  const held = loadFactor(loading !== 'total' ? { loading } : undefined) !== loadFactor(now)
+    && (ticked || writtenThatDay(sessionLogs, exerciseId, todayISO(), profile.id));
   const save = () => {
-    if (bad) return;
+    if (bad || held) return;
     onSave(withSavedMachineSetup(settings.strengthModel, profile, exerciseId, { today: todayISO(), kg, loading, twoSides }));
     onDone();
   };
@@ -140,21 +146,22 @@ function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; 
       <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
         {text.note[loading]}
       </p>
+      {held && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="status">{ticked ? text.held : text.heldToday}</p>}
       <div className="flex gap-3">
         <SecondaryButton onClick={onDone}>Annuleren</SecondaryButton>
-        <PrimaryButton fullWidth={false} disabled={bad} onClick={save}>Opslaan</PrimaryButton>
+        <PrimaryButton fullWidth={false} disabled={bad || held} onClick={save}>Opslaan</PrimaryButton>
       </div>
     </div>
   );
 }
 
 // `onSave` stores and makes the caller calculate the training again.
-export function MachineSetupSheet({ exerciseId, onSave, onClose }: { exerciseId: string; onSave: (next: StrengthSettings) => void; onClose: () => void }) {
+export function MachineSetupSheet({ exerciseId, ticked = false, onSave, onClose }: { exerciseId: string; ticked?: boolean; onSave: (next: StrengthSettings) => void; onClose: () => void }) {
   const { settings } = useAppData();
   const name = exerciseById(exerciseId)?.name ?? exerciseId;
   return (
     <ForgeSheet title={`${name} instellen`} sub={resolveStrengthSettings(settings.strengthModel).profile.name} onClose={onClose}>
-      {(close) => <MachineSetupForm exerciseId={exerciseId} onSave={onSave} onDone={close} />}
+      {(close) => <MachineSetupForm exerciseId={exerciseId} ticked={ticked} onSave={onSave} onDone={close} />}
     </ForgeSheet>
   );
 }

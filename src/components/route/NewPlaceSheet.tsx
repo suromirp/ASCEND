@@ -22,7 +22,7 @@ import { usePlaceSearch } from './spot/usePlaceSearch';
 
 const dim = { color: 'var(--color-ink-dim)' };
 
-export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, nearby, heading, rows, spot, onKept }: {
+export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, loose, nearby, heading, rows, spot, onKept }: {
   // A hit, or the spot you tapped. Absent where a place is only kept (`onKept`).
   onPick?: (found: FoundPlace, how?: { kept?: Place }) => void;
   onClose: () => void;
@@ -30,6 +30,8 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
   saved?: StartChip[];
   chosen?: string;
   onPickSaved?: (chip: StartChip) => void;
+  // The start now, when that is a place you searched and did not keep.
+  loose?: string;
   // Places nearby under your places; only when the training asks for a place.
   nearby?: NearbyAsk;
   // For another question than where a training starts.
@@ -98,9 +100,10 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
             ) : (
               <>
                 {rows?.(requestClose)}
-                {hasSaved && (
+                {(hasSaved || loose) && (
                   <SheetRows label={routeWayText.place.yours}>
                     {saved.map((c) => <SheetRow key={startChipKey(c)} icon={c.kind === 'home' ? 'huis' : ownPlaceIcon(c.label)} title={c.label} {...addressOf(c)} checked={startChipKey(c) === chosen} onClick={() => { onPickSaved?.(c); requestClose(); }} />)}
+                    {loose && <SheetRow icon={ownPlaceIcon(loose)} title={loose} checked onClick={requestClose} />}
                   </SheetRows>
                 )}
                 {nearby && onPick && <NearbyPlaces ask={nearby} onPick={(found) => take(found)} />}

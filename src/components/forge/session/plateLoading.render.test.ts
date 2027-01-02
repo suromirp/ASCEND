@@ -10,7 +10,7 @@ import { exerciseById } from '../../../data/exercises';
 import type { MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import type { StrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
-import type { SessionTemplate } from '../../../models/training';
+import type { SessionLog, SessionTemplate } from '../../../models/training';
 
 const { templates, program } = buildDefaultProgramData();
 const template: SessionTemplate = {
@@ -25,6 +25,7 @@ const template: SessionTemplate = {
 let settings: { strengthModel: StrengthSettings; forgeLayout: string };
 let external = false;
 let failing = false;
+let saved: SessionLog[] = [];
 let show: () => void = () => undefined;
 const updateSettings = async (patch: Partial<typeof settings>) => {
   if (failing) throw new Error('vol');
@@ -34,7 +35,7 @@ const updateSettings = async (patch: Partial<typeof settings>) => {
 };
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({
-    settings, updateSettings, strengthExternal: external, program, templates: [template], plannedSessions: [], sessionLogs: [], injuryNotes: [], trainingGoals: [], goalMilestones: [],
+    settings, updateSettings, strengthExternal: external, program, templates: [template], plannedSessions: [], sessionLogs: saved, injuryNotes: [], trainingGoals: [], goalMilestones: [],
     strengthProgramStrategies: [], templateById: new Map([[template.id, template]]), refresh: async () => undefined,
     leftOut: { putBack: async () => undefined, takeOff: async () => undefined },
   }),
@@ -68,6 +69,7 @@ beforeEach(() => {
   localStorage.clear();
   external = false;
   failing = false;
+  saved = [];
   settings = { strengthModel: { quickRir: false, learnStands: false }, forgeLayout: 'lijst' };
 });
 afterEach(() => {
@@ -125,9 +127,24 @@ describe('the switch in the number pad', () => {
     await tap(within(screen.getByRole('region', { name: 'Hack Squat' })).getAllByRole('checkbox', { name: /gedaan$/ })[0]);
     await tap(field('Hack Squat'));
     expect(choice('Totaal')).toHaveProperty('disabled', true);
-    expect(pad().getByText('Na een vinkje wissel je dit pas bij je volgende training.')).toBeTruthy();
+    expect(pad().getByText('Na een vinkje wissel je dit pas morgen.')).toBeTruthy();
     await tap(choice('Totaal'));
     expect(setups()).toEqual([{ since: '2026-09-01', loading: 'per_side' }]);
+  });
+
+  const earlier: SessionLog = { id: 'l1', templateId: template.id, type: 'strength', completedDate: '2026-10-13', completedAt: '2026-10-13T08:00:00Z', variant: 'full', durationMinutes: 40, source: 'manual', strengthData: [{ exerciseId: 'hack-squat', exerciseName: 'Hack Squat', sets: [{ reps: 8, weightKg: 40 }] }] };
+
+  it('waits when a saved training of today already has the exercise, also in the sheet', async () => {
+    saved = [earlier];
+    start([{ since: '2026-09-01', loading: 'per_side' }]);
+    open();
+    await tap(field('Hack Squat'));
+    expect(choice('Totaal')).toHaveProperty('disabled', true);
+    cleanup();
+    render(createElement(MemoryRouter, null, createElement(MachineSetupSheet, { exerciseId: 'hack-squat', onSave: () => undefined, onClose: () => undefined })));
+    fireEvent.click(screen.getByRole('button', { name: 'Totaal' }));
+    expect(screen.getByRole('button', { name: 'Opslaan' })).toHaveProperty('disabled', true);
+    expect(screen.getByText('Je hebt vandaag al met dit toestel getraind, dus je wisselt dit pas morgen.')).toBeTruthy();
   });
 
   it('is not there for a barbell, and there is no pad when you only look', async () => {
@@ -142,6 +159,16 @@ describe('the switch in the number pad', () => {
 });
 
 describe('the sheet behind the three dots', () => {
+  it('fills in the own weight of the machine a calf raise stands on, and only saving stores it', async () => {
+    start([{ since: '2026-09-01', baseKg: 20 }]);
+    render(createElement(MemoryRouter, null, createElement(MachineSetupSheet, { exerciseId: 'calf-raise-plates', onSave: (next) => { settings.strengthModel = next; }, onClose: () => undefined })));
+    const own = () => resolveStrengthSettings(settings.strengthModel).profile.exerciseMachine?.['calf-raise-plates'];
+    expect(screen.getByRole('textbox')).toHaveProperty('value', '20');
+    expect(own()).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+    await wait(300);
+    expect(own()).toEqual([{ since: '2026-10-13', baseKg: 20 }]);
+  });
   const sheet = () => {
     render(createElement(MemoryRouter, null, createElement(MachineSetupSheet, { exerciseId: 'hack-squat', onSave: (next) => { settings.strengthModel = next; }, onClose: () => undefined })));
     return document.body;

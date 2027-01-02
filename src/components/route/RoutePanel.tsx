@@ -3,7 +3,7 @@
 // search, with what leaves the phone. The map appears with the loops, so it can fit them all.
 
 import { routeWayText } from '../../text/routeWay';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionTemplate } from '../../models/training';
 import type { RouteProposal, RouteStyle, RouteTarget, LineHeightKind } from '../../models/route';
 import { targetText } from '../../engine/route/routeTarget';
@@ -18,6 +18,7 @@ import { gpxCourseName, routeGpx } from '../../engine/route/gpx';
 import { type RouteSendOutcome } from '../../engine/route/routeSend';
 import { useWatchBrand } from '../integrations/useWatchBrand';
 import { watchText } from '../../text/watch';
+import { routeStartText } from '../../text/routeStart';
 import { runRouteText } from '../../text/runRoute';
 import { RouteSearching } from './RouteSearching';
 import { saveRouteGpx, type RouteFileResult } from '../../storage/route/routeFile';
@@ -115,7 +116,7 @@ export function RouteFailure({ kind, onRetry, height, line, model }: { kind: 'of
         {kind === 'timeout' && model && <TextButton tone="dim" onClick={() => setOpen(true)}>{routeWayText.panel.otherPlace}</TextButton>}
       </div>
       {open && model && (
-        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setOpen(false)} />
+        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} {...(model.startChip === 'other' && model.placeStart ? { loose: model.placeStart.name } : {})} onPick={model.choosePlace} nearby={model.nearby} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setOpen(false)} />
       )}
     </div>
   );
@@ -270,7 +271,7 @@ export function StartChips({ model }: { model: RouteSearchModel }) {
         <NewPlaceSheet
           saved={model.savedStarts}
           chosen={model.startChip}
-          onPickSaved={(c) => model.pickStart(c)}
+          onPickSaved={(c) => model.pickStart(c)} {...(model.startChip === 'other' && model.placeStart ? { loose: model.placeStart.name } : {})}
           onPick={model.choosePlace}
           nearby={model.nearby}
           spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }}
@@ -294,6 +295,10 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
   const holdTap = useHoldTap('', !!model.swapped);
   const dim = { color: 'var(--color-ink-dim)' };
   const { stage, target, plans, order, okStyles, picked, pickedOutcome, sender, noMap } = model;
+  // Langer or Korter was tapped and its loop is not on the screen yet (RouteAdjust.tsx).
+  const steered = useRef(false);
+  const onSteer = useCallback(() => { steered.current = true; }, []);
+  const landed = useCallback(() => { const was = steered.current; steered.current = false; return was; }, []);
   // The map at full height, with the same model.
   const [bigger, setBigger] = useState(false);
   // The piece chosen in "Per stuk" belongs to this loop; another loop or adjustment clears it.
@@ -333,12 +338,18 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
         return picked && pickedOutcome?.ok ? (
           <div key={`chosen-${picked}`} className="flex flex-col gap-1">
             <ChosenLoop style={picked} proposal={pickedOutcome.proposal} date={date} target={target} sender={sender} templateId={model.templateId} hold={model.hold} climbMarked={selected === undefined} />
+            {model.takeBetter && (
+              <div className="flex items-center justify-between gap-2">
+                <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{routeStartText.better}</p>
+                <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.takeBetter}>{routeStartText.see}</TextButton>
+              </div>
+            )}
             {picked === 'adventure' && <LoopFallback proposal={pickedOutcome.proposal} target={target} simpleOk={plans?.simple.ok === true} onSimple={() => model.setChosen('simple')} />}
             <OtherLoop model={model} />
           </div>
         ) : null;
       case 'adjust':
-        return picked && pickedOutcome?.ok ? <RouteAdjust key={p} model={model} selected={selected} onSelect={(i) => setPieceAt(i === undefined ? undefined : { sig: pieceSig, index: i })} motion={motion} /> : null;
+        return picked && pickedOutcome?.ok ? <RouteAdjust key={p} model={model} selected={selected} onSelect={(i) => setPieceAt(i === undefined ? undefined : { sig: pieceSig, index: i })} motion={motion} onSteer={onSteer} landed={landed} /> : null;
       case 'loops':
         return plans ? (
           <div key={p} className="flex flex-col gap-2">

@@ -33,6 +33,10 @@ describe('the label of another loop', () => {
     expect(differenceLines(chosen, { km: 6, ascentM: 200 })).toEqual(['+80 m klimmen']);
     expect(differenceLines(chosen, { km: 6, ascentM: 120 })).toEqual(['Even lang']);
   });
+  it('a run on time differs in minutes, and a second more or less is as long', () => {
+    expect(differenceLines({ ...chosen, minutes: 40 }, { ...other, minutes: 43 })).toEqual(['+3 min', '\u221240 m klimmen']);
+    expect(differenceLines({ km: 6, minutes: 40 }, { km: 6.1, minutes: 40 })).toEqual(['Even lang']);
+  });
   it('says nothing about climb that is not known', () => {
     expect(differenceLines(chosen, { km: 7 })).toEqual(['+1 km']);
   });

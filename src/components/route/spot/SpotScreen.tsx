@@ -10,7 +10,7 @@ import { MAKE_HOME_MOVE, resolveMapBase, resolveMapPhoto } from '../../../engine
 import { resolveRouteStart, roundExact, roundHere } from '../../../engine/route/routeStart';
 import { keepChoices, spotAddress, spotToSave, startSpot, type KeepAs } from '../../../engine/route/startSpot';
 import { homeFromStartPoint } from '../../../engine/route/places';
-import { savePlace } from '../../../storage/route/places';
+import { removePlace, savePlace } from '../../../storage/route/places';
 import { saveRouteStartPoint } from '../../../storage/route/routeStart';
 import { useAppData } from '../../../state/AppDataContext';
 import { routeStartText } from '../../../text/routeStart';
@@ -71,6 +71,8 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
   const alive = useRef(true);
   // One id for this screen: a save that comes through after its time limit is the same place as the second try.
   const id = useRef(makeId('place'));
+  // That save did not answer and may still come through. Writes wait for each other, so it is done once a later one is.
+  const maybeKept = useRef(false);
   useEffect(() => {
     alive.current = true;
     return () => { alive.current = false; };
@@ -93,6 +95,9 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
       ? homeFromStartPoint(point, today, 'map', address)
       : spotToSave({ spot, name: as === 'work' ? text.work : name, places, today, id: id.current });
     const ok = !!place && await withTimeout(as === 'home' ? saveRouteStartPoint(point, 'map', address) : savePlace(place), SAVE_LIMIT_MS).catch(() => false);
+    if (as !== 'home') maybeKept.current = !ok;
+    // Thuis after all: not also the place you first wanted here.
+    else if (ok && maybeKept.current) void removePlace(id.current);
     if (ok && place) onKept?.(place);
     if (!alive.current) return;
     setBusy(false);

@@ -79,6 +79,8 @@ export interface RouteSearchDeps {
   avoidBigRoads?: boolean;
   // The point the loop must pass. In memory only.
   via?: RoutePoint;
+  // The sides that are done in this search, for "Andere route" (routeOtherLoop.ts).
+  seen?: readonly number[];
   // "Simpel" with a priority, and the driving time. In memory only.
   loop?: LoopOptions;
   // Height along a line, by default AHN in the Netherlands and else the tiles of Mapterhorn; null uses the router's
@@ -238,7 +240,7 @@ export async function findOtherLoop(
     const needScenery = choice === 'water' || choice === 'wood';
     const cached = await withTimeout(cachedOf(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined);
     const terrain = cached && (!needScenery || cached.scenery) ? cached : (await withTimeout(terrainOf(terrainPlace, !!exactStart, needScenery), budget.terrainMs).catch(() => undefined)) ?? cached;
-    return proposeOtherLoop({ start, target, terrain, anchor: !!exactStart, ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}) }, guarded.route, choice, previous, deps.via);
+    return proposeOtherLoop({ start, target, terrain, anchor: !!exactStart, ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}) }, guarded.route, choice, previous, deps.via, deps.seen);
   })();
   try {
     return await withTimeout(search.catch((): OtherLoopResult => ({ ok: false, line: otherLoopFailLine('error') })), limitMs);

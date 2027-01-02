@@ -143,6 +143,8 @@ export interface MapRoute {
   // For the label of another loop, rounded as the line below the map shows them (routeAlternatives.ts#routeFigures).
   km?: number;
   ascentM?: number;
+  // For a run on time, which is judged on its minutes and not on its length.
+  minutes?: number;
   // A route over a hill: its marks on the map, and its name.
   hill?: Pick<HillRoute, 'top' | 'sides'>;
   // The route that was on the map before the search that runs now: drawn quietly until the answer is there.
@@ -403,3 +405,13 @@ export function mapStatusLine(i: { busy?: 'me' | 'tap' | 'home' | 'keep'; saving
 // would pull the camera so far out that nothing of the new search can be seen.
 const BESIDE_M = 1000;
 export const besideSearch = (old: RoutePoint | undefined, start: RoutePoint | undefined): boolean => !!old && !!start && metersBetween(old, start) <= BESIDE_M;
+
+// Further out than this a finger covers whole streets, so a tap is no spot to start yet.
+const PIN_MIN_ZOOM = 13;
+// A tap on the whole country points at a region, so the map comes closer in steps.
+const CLOSER_STEP = 4;
+const PIN_ZOOM = 15;
+
+/** Choosing a start: the zoom a tap brings the map to first, or undefined when the map is close enough to point at a spot. */
+export const closerFirst = (zoom: number | undefined): number | undefined =>
+  zoom === undefined || zoom >= PIN_MIN_ZOOM ? undefined : Math.min(PIN_ZOOM, zoom + CLOSER_STEP);

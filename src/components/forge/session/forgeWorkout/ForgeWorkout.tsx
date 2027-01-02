@@ -24,6 +24,7 @@ import { activeRow, exerciseComplete, type RowRef } from '../../../../engine/for
 import { exerciseOf, progress, type WorkoutExercise } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import { supersetView } from '../../../../engine/forge/session/superset';
 import { legDayLine } from '../../../../engine/forge/session/forgeWorkout/legDayLine';
+import { leftOnMachine } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
 import { isLegHeavyTemplate } from '../../../../engine/planning/scheduler';
 import { resolveStrengthSettings } from '../../../../engine/forge/program/strengthSettings/strengthSettings';
 import type { Program } from '../../../../models/program';
@@ -343,6 +344,7 @@ function ForgeWorkoutInner({
     <ExerciseBlock
               key={ex.slot}
               ex={ex}
+              platesLeft={leftOnMachine(workout, ex, strength.profile)}
               startAdviceOn={adviceSlots.has(ex.slot)}
               first={paged || i === 0}
               paged={paged}
@@ -549,7 +551,7 @@ function ForgeWorkoutInner({
       })()}
       {weightOpen && <WeightSheet onClose={() => setWeightOpen(false)} />}
       {gymOpen && <GymSwitchSheet started={started} profiles={strength.profiles} activeId={strength.profile.id} onPick={switchGym} onClose={() => setGymOpen(false)} />}
-      {setupFor && <MachineSetupSheet exerciseId={setupFor} onSave={(next) => applyStrength(next, 'Opslaan lukte niet. Probeer het opnieuw.')} onClose={() => setSetupFor(null)} />}
+      {setupFor && <MachineSetupSheet exerciseId={setupFor} ticked={workout.some((e) => e.exerciseId === setupFor && e.rows.some((r) => r.done))} onSave={(next) => applyStrength(next, 'Opslaan lukte niet. Probeer het opnieuw.')} onClose={() => setSetupFor(null)} />}
       {addingExtra && <AddExtraSheet inWorkout={takenIds(workout, sessionExtras)} light={beforeBarbell(template)} onPick={addExtra} onClose={() => setAddingExtra(false)} />}
     </Portal>
   );

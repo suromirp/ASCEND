@@ -1,3 +1,4 @@
+import type { PlateLoad } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
 import type { FieldRef } from '../../../../engine/forge/session/forgeInput';
 import type { WorkoutExercise } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import type { GymProfile } from '../../../../engine/forge/program/strengthSettings/gymProfile';
@@ -23,6 +24,8 @@ export interface ExerciseBlockProps {
   selected: boolean;
   folded: boolean;
   profile: GymProfile;
+  // Plates the exercise before left on the same machine.
+  platesLeft?: PlateLoad;
   showPlates: boolean;
   // The proposal to make the next sets lighter.
   lighterText?: string;

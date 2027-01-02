@@ -33,9 +33,13 @@ export function startSpot({ address, tap, street, places }: { address?: FoundPla
   return { found, sub, ...keep };
 }
 
-const sameWord = (a: string, b: string) => a.trim().toLocaleLowerCase('nl') === b.toLocaleLowerCase('nl');
+// The word of every language in src/text/startSpot, in lower case: a place keeps the name of the day you kept it.
+export const WORK_WORDS: readonly string[] = ['werk', 'work'];
 
-export const keepChoices = (places: readonly Place[]): KeepAs[] => (places.some((p) => sameWord(p.name, text.work)) ? ['home', 'name'] : ['work', 'home', 'name']);
+/** Whether this place is where you work, in whichever language you kept it. */
+export const isWork = (name: string): boolean => WORK_WORDS.includes(name.trim().toLocaleLowerCase('nl'));
+
+export const keepChoices = (places: readonly Place[]): KeepAs[] => (places.some((p) => isWork(p.name)) ? ['home', 'name'] : ['work', 'home', 'name']);
 
 /** The line under a kept place. Without a street or a town there is no address, only the word for a point. */
 export const spotAddress = ({ found }: Pick<StartSpot, 'found'>): string | undefined => (found.region ? clipName(placeAddress(found), PLACE_ADDRESS_MAX) : undefined);

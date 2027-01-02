@@ -860,6 +860,12 @@ describe('starting lighter after a break', () => {
     expect(p.strengthKg).toBeCloseTo(80 * 0.95, 6);
     expect(p.sets[0].weightKg).toBeLessThan(60);
   });
+  it('does not say a lighter start when the weight cannot go down', () => {
+    const empty: SessionInput[] = [{ date: '2026-06-08', sets: three(8, 20) }];
+    const p = prescribe({ exercise: bench, sessions: empty, date: '2026-07-07', settings })!;
+    expect(p.sets[0].weightKg).toBe(20);
+    expect(p.reason).toContain('wat minder kracht');
+  });
   it('with the setting off it stays at the last level', () => {
     const off = resolveStrengthSettings({ lighterAfterBreak: false });
     const p = prescribe({ exercise: bench, sessions, date: '2026-07-07', settings: off })!;

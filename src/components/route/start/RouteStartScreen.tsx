@@ -233,6 +233,8 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
   const climbShown = !!model.ascent || short;
   const status = cardStatus({ failed: model.order.some((s) => model.okStyles.includes(s)) && !climbShown ? why : undefined, startLine: model.startLine, usual, found: climbShown || proposal?.hill ? [] : model.foundLines, mapLine: model.mapLine });
   const message = cardMessage({ answer: !!said, climb: !!tiles, better: !!model.takeBetter, searching: !!model.more, status: !!status });
+  // The card itself has the way back to the proposal: not a second time under the wishes.
+  const backInCard = message === 'answer' && !!avoided && said === avoided;
   const climbNode = tiles && <ClimbChoice tiles={tiles} open={size === 'open'} onAccept={() => model.ascent?.accept()} onUndo={() => model.ascent?.undo()} onLater={() => model.ascent?.later()} onPlace={pickCard} />;
   // A tap on the map while a loop of this search is on it: past that spot, or around that stretch. One search per tap.
   const steer = !showKept && !old && stage === 'plans' && proposal && !model.more && !other.busy ? proposal : undefined;
@@ -421,7 +423,7 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
             {panelLines({ why, startLine: model.startLine, usual, inCard: message === 'status' ? status : undefined }).map((line) => <p key={line} className="text-sm leading-snug" style={dim}>{line}</p>)}
             {/* A loop past your own point: the way back takes the place of the hint, so the chips stay two rows. */}
             {model.other.viaActive ? <div><TextButton tone="dim" disabled={model.other.busy} onClick={model.other.clearVia}>{text.noVia}</TextButton></div> : tapActions && <p className="text-xs leading-snug" style={dim}>{text.tapHint}</p>}
-            {adjusted && <div><TextButton tone="dim" onClick={model.resetAdjust}>{text.backToProposal}</TextButton></div>}
+            {adjusted && !backInCard && <div><TextButton tone="dim" onClick={model.resetAdjust}>{text.backToProposal}</TextButton></div>}
           </div>
         )}
       </div>
@@ -497,7 +499,7 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
         )}
       </div>
       {offline && <OfflineSheet place={offline} onClose={() => setOffline(undefined)} />}
-      {searchPlace && <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setSearchPlace(false)} />}
+      {searchPlace && <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} {...(model.startChip === 'other' && model.placeStart ? { loose: model.placeStart.name } : {})} onPick={model.choosePlace} nearby={model.nearby} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setSearchPlace(false)} />}
       {/* While it closes nothing acts: not the screen (inert) and not the page below, or a double tap would hit the
           main button or "Terug" of the Briefing. A tap meant for that page in this short moment is lost, which is the
           lesser evil. A layer of its own, because the clip of the screen also clips where it catches taps. */}

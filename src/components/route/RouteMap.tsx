@@ -9,7 +9,7 @@ import { routeStartText } from '../../text/routeStart';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { bailPoint } from '../../engine/route/routeInfo';
-import { groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered, quietAttribution, readMapColors, type MapBase, type MapPhoto, type MapRoute, type MapSketch } from '../../engine/route/routeMap';
+import { closerFirst, groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered, quietAttribution, readMapColors, type MapBase, type MapPhoto, type MapRoute, type MapSketch } from '../../engine/route/routeMap';
 import { CONTROLS_ROOM_PX, routeLabels, shownRoutes } from '../../engine/route/routeAlternatives';
 import { ROUTE_MAP_HEIGHT, mapFallbackLine } from '../../engine/route/routeSheet';
 import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
@@ -250,6 +250,9 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
       },
       onMove: moved,
       onMapTap: (point) => {
+        const zoom = view.current?.look()?.zoom;
+        const closer = onPinRef.current && closerFirst(zoom);
+        if (closer) return view.current?.goTo(point, closer);
         if (onPinRef.current) return onPinRef.current(point);
         setPick(point);
         setLine('');

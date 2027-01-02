@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures, besideSearch, pieceFeatures } from './routeMap';
+import { closerFirst, attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures, besideSearch, pieceFeatures } from './routeMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 
 // Made-up points at the Drielandenpunt, a public place.
@@ -282,4 +282,9 @@ describe('the stretch you avoided on the map', () => {
     expect(avoided.properties).toEqual({ avoided: true });
     expect(pieceFeatures(points).features[0].properties).toEqual({});
   });
+});
+
+it('a tap on the whole country comes closer first, in steps, and a tap on streets is the spot', () => {
+  expect([6.2, 10.2, 12.9].map(closerFirst)).toEqual([10.2, 14.2, 15]);
+  expect([13, 16, undefined].map(closerFirst)).toEqual([undefined, undefined, undefined]);
 });

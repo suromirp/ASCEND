@@ -3,7 +3,7 @@ import type { Place } from '../../models/place';
 import { readPlace } from '../../storage/core/migrationsPlaces';
 import { placeToSave, sameWithin, savedAt, townOf, type FoundPlace } from './placeSearch';
 import { withHomePoint } from './places';
-import { inNetherlands, keepChoices, spotToSave, startSpot } from './startSpot';
+import { WORK_WORDS, inNetherlands, keepChoices, spotToSave, startSpot } from './startSpot';
 
 const address: FoundPlace = { name: 'Bergweg 1', lat: 52, lon: 5, kind: 'address', region: '1234 AB Fopdorp' };
 const street: FoundPlace = { name: 'Dalstraat', lat: 52.001, lon: 5, kind: 'street', region: 'Fopdorp' };
@@ -56,6 +56,10 @@ describe('keeping the spot', () => {
   it('Werk is offered as long as you have none', () => {
     expect(keepChoices([])).toEqual(['work', 'home', 'name']);
     expect(keepChoices([place('werk', 50)])).toEqual(['home', 'name']);
+    expect(keepChoices([place('Work', 50)])).toEqual(['home', 'name']);
+    // A new language brings its own word.
+    const texts = Object.values(import.meta.glob<Record<string, { work?: string }>>('../../text/startSpot/??.ts', { eager: true }));
+    expect(texts.flatMap((t) => Object.values(t)).map((t) => t.work?.toLowerCase()).sort()).toEqual([...WORK_WORDS].sort());
   });
   it('the place has your name, the tapped point and its address, and comes back from storage as it was', () => {
     const kept = save('Werk');

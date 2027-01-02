@@ -10,29 +10,46 @@ import { TextButton } from '../core/TextButton';
 import { Eyebrow } from '../core/ui';
 import { Icon } from '../core/icons';
 
+// A search takes the buttons away at once, so longer after the tap something else did it.
+const GONE_MS = 1_000;
+
 // The pieces are collapsed by default, because up to ten rows push the rest far down.
 // `piecesOpen` is for the test.
-export function RouteAdjust({ model, selected, onSelect, motion, piecesOpen = false }: { model: RouteSearchModel; selected: number | undefined; onSelect: (index: number | undefined) => void; motion: 'full' | 'calm' | 'off'; piecesOpen?: boolean }) {
+export function RouteAdjust({ model, selected, onSelect, motion, onSteer, landed, piecesOpen = false }: { model: RouteSearchModel; selected: number | undefined; onSelect: (index: number | undefined) => void; motion: 'full' | 'calm' | 'off'; onSteer?: () => void; landed?: () => boolean; piecesOpen?: boolean }) {
   const [open, setOpen] = useState(piecesOpen);
   const dim = { color: 'var(--color-ink-dim)' };
   const adjusted = model.adjustLine !== '';
   const line = model.adjustFail || model.adjustLine;
   // The search emptied the sheet and it came back where it was: bring the answer of your tap into view.
   const said = useRef<HTMLParagraphElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (model.adjustFail) said.current?.scrollIntoView({ block: 'nearest' });
   }, [model.adjustFail]);
+  // The same when the new loop came: these buttons went away while it was searched, and the sheet went to its top.
+  useEffect(() => {
+    if (landed?.()) row.current?.scrollIntoView({ block: 'center' });
+  }, [landed]);
+  // Only a tap that made these buttons go away: one that gave a line, or a loop at once, leaves you where you are.
+  const tapped = useRef<number | undefined>(undefined);
+  useEffect(() => () => {
+    if (tapped.current !== undefined && performance.now() - tapped.current < GONE_MS) onSteer?.();
+  }, [onSteer]);
+  const step = (dir: 'longer' | 'shorter') => {
+    tapped.current = performance.now();
+    model.stepLength(dir);
+  };
   // A search for another route runs: a new search for the length would take its place.
   const waiting = model.more || model.other.busy;
   const piece = selected === undefined ? undefined : model.pieces[selected];
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col">
+      <div ref={row} className="flex scroll-mb-24 flex-col">
         <Eyebrow tone="var(--color-ink-dim)">Bijsturen</Eyebrow>
         <div className="flex flex-wrap gap-x-5">
           {model.canReverse && <TextButton tone="dim" disabled={model.more} onClick={model.reverse}>Andere kant op</TextButton>}
-          <TextButton tone="dim" disabled={waiting} onClick={() => model.stepLength('longer')}>Langer</TextButton>
-          <TextButton tone="dim" disabled={waiting} onClick={() => model.stepLength('shorter')}>Korter</TextButton>
+          <TextButton tone="dim" disabled={waiting} onClick={() => step('longer')}>Langer</TextButton>
+          <TextButton tone="dim" disabled={waiting} onClick={() => step('shorter')}>Korter</TextButton>
           {adjusted && <TextButton tone="dim" onClick={model.resetAdjust}>Terug naar het voorstel</TextButton>}
         </div>
         {line && <p ref={said} role="status" className="scroll-mb-24 text-xs leading-snug" style={model.adjustFail ? { color: 'var(--color-ink)' } : dim}>{line}</p>}
