@@ -44,6 +44,19 @@ it('offers the better loop, and a tap takes it', () => {
   expect(takeBetter).toHaveBeenCalled();
 });
 
+it('a tap that gives a line, or a loop at once, never makes a later search scroll', () => {
+  vi.useFakeTimers({ toFake: ['performance'] });
+  show(model());
+  tap('Korter');
+  show(model({ adjustFail: 'Korter kan niet.' }));
+  scrolled.mockReset();
+  vi.advanceTimersByTime(5_000);
+  show(model({ stage: 'searching', parts: ['searching'] }));
+  show(model());
+  expect(scrolled).not.toHaveBeenCalled();
+  vi.useRealTimers();
+});
+
 it('comes back to Langer and Korter once the new loop is there, and never on opening', () => {
   show(model());
   expect(scrolled).not.toHaveBeenCalled();

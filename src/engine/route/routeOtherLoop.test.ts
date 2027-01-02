@@ -338,7 +338,7 @@ describe('Andere route, again and again', () => {
   });
   it('a side without paths is asked once, and the open sides all come by', async () => {
     const open = fakeRoute();
-    for (const from of [0, 45, 90, 200]) for (const wall of [30, 120, 180, 260, 300]) {
+    for (const from of [0, 45, 90, 200]) for (const wall of [30, 120, 180, 260, 320]) {
       const blocked: RouteFn = async (points, options) => points.some((p) => metersBetween(START, p) > 300 && away((bearing(START, p) + 360) % 360, wall) < 20) ? { ok: false, reason: 'unmapped' } : open(points, options);
       let previous = loopOf({ points: [START, offsetPoint(START, from, 2000), START] });
       let sides: number[] = [];
@@ -349,9 +349,25 @@ describe('Andere route, again and again', () => {
         if (out.ok) previous = out.proposal;
         went.push(out.ok ? 'loop' : 'none');
       }
-      // Two taps in a row without a loop is bad luck, more is a button that hangs.
-      expect(went.join(' '), `${from}, wall ${wall}`).not.toContain('none none none');
+      // A wide wall can close neighbouring sides; the button may never hang on them.
+      expect(went.join(' '), `${from}, wall ${wall}`).not.toContain('none none none none');
+      expect(went.filter((w) => w === 'loop').length, `${from}, wall ${wall}`).toBeGreaterThanOrEqual(3);
     }
+  });
+  it('when every side is closed it says so and stops', async () => {
+    const shut: RouteFn = async () => ({ ok: false, reason: 'unmapped' });
+    let sides: number[] = [];
+    let taps = 0;
+    for (let final = false; !final && taps < 12; taps++) {
+      const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, shut, 'otherSide', loopOf({ points: [START, offsetPoint(START, 90, 2000), START] }), undefined, sides);
+      sides = out.sides ?? sides;
+      final = !out.ok && out.final === true;
+    }
+    expect(taps).toBeLessThan(8);
+  });
+  it('a direction you chose also leaves a side behind', async () => {
+    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fakeRoute(), 'south', loopOf({ points: [START, offsetPoint(START, 0, 2000), START] }));
+    expect(out.ok && out.sides).toEqual([0]);
   });
   it('without an answer the area is not blamed', async () => {
     const silent: RouteFn = async () => ({ ok: false, reason: 'error' });

@@ -133,6 +133,13 @@ const around = (deg: number, turn: number): number[] => [deg, deg + turn, deg - 
 // `seen`: the `sides` of the tap before. A new loop with one planner search (at most MAX_ROUTE_CALLS calls, MAX_TIMED_LOOP_CALLS for a run on time). `previous` is read by "Een
 // andere kant op". "Andersom" uses reverseLoop and does not come here.
 export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice: Exclude<OtherLoopChoice, 'reverse'>, previous: RouteProposal, via?: RoutePoint, seen: readonly number[] = []): Promise<OtherLoopResult> {
+  const out = await searchOther(input, route, choice, previous, via, seen);
+  // After a direction, a kind or a point the loop you left is a side you saw as well.
+  const left = out.ok && choice !== 'otherSide' ? loopHeading(previous.points, input.start) : undefined;
+  return left === undefined ? out : { ...out, sides: [...seen, left] };
+}
+
+async function searchOther(input: PlanInput, route: RouteFn, choice: Exclude<OtherLoopChoice, 'reverse'>, previous: RouteProposal, via: RoutePoint | undefined, seen: readonly number[]): Promise<OtherLoopResult> {
   const found = terrainFound(input.terrain);
   const finish = (o: Awaited<ReturnType<typeof proposeAdventure>>, note?: string): OtherLoopResult => {
     const noted = notedOutcome(o, input.target, found);
@@ -178,7 +185,8 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
     const got = out.ok ? loopHeading(out.proposal.points, input.start) : undefined;
     const missed = got === undefined || apart(got, next.deg) > NEW_SIDE_MIN;
     const sides = [...(next.over ? [] : seen), heading, ...(missed ? [next.deg] : [])];
-    if (out.ok || nextHeading(heading, sides).over) return { ...out, sides };
+    if (out.ok) return { ...out, sides };
+    if (nextHeading(heading, sides).over) return { ok: false, line: runRouteText.noGoodLoop.other, final: true, sides };
     // Other sides are still open, so this says nothing about them and another tap is worth it.
     return { ok: false, line: otherLoopFailLine('nothing'), sides };
   }

@@ -79,7 +79,7 @@ export interface RouteSearchDeps {
   avoidBigRoads?: boolean;
   // The point the loop must pass. In memory only.
   via?: RoutePoint;
-  // The loops you had before in this search, for "Andere route".
+  // The sides that are done in this search, for "Andere route" (routeOtherLoop.ts).
   seen?: readonly number[];
   // "Simpel" with a priority, and the driving time. In memory only.
   loop?: LoopOptions;
