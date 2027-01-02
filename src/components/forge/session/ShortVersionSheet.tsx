@@ -95,15 +95,17 @@ export function ShortVersionSheet({ name, short, onClose }: { name: string; shor
 function MuscleBars({ muscles }: { muscles: readonly ShortMuscle[] }) {
   if (muscles.length === 0) return null;
   const columns = muscles.length <= BARS_PER_ROW ? muscles.length : Math.ceil(muscles.length / 2);
+  // With very large letters fewer fit in a row, so that the names stay readable.
+  const share = `(100% - ${(columns - 1) * 0.5}rem - 1px) / ${columns}`;
   return (
     <div className="mt-4">
-      <ul className="grid gap-x-2 gap-y-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <ul className="grid gap-x-2 gap-y-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(max(3.5rem, calc(${share})), 1fr))` }}>
         {muscles.map(({ id, share }) => (
           <li key={id} aria-label={text.share(text.muscles[id], Math.round(share * 100))}>
             <span className="flex h-11 items-end overflow-hidden rounded-md" style={{ background: 'var(--color-card-border)' }} aria-hidden="true">
               <span className="w-full" style={{ height: `${Math.max(4, share * 100)}%`, background: Math.round(share * 100) < LOW_SHARE * 100 ? 'var(--color-warning)' : 'var(--color-ink-dim)', transition: 'height 0.2s ease-out' }} />
             </span>
-            <span className="mt-1 block text-center text-xs leading-tight" style={{ color: 'var(--color-ink-dim)' }} aria-hidden="true">{text.muscles[id]}</span>
+            <span className="-mx-1 mt-1 block text-center text-xs leading-tight" style={{ color: 'var(--color-ink-dim)' }} aria-hidden="true">{text.muscles[id]}</span>
           </li>
         ))}
       </ul>
@@ -125,13 +127,18 @@ function ShortLists({ input, sets, view, names, over, onMove }: {
   const dragger = useVerticalDrag();
   const [drag, setDrag] = useState<{ slot: string; dy: number; to: Side } | null>(null);
   const border = useRef<HTMLDivElement>(null);
+  const lists = useRef<HTMLDivElement>(null);
   const begun = new Set(input.exercises.filter((x) => x.begun).map((x) => x.slot));
 
   const grab = (slot: string, from: Side, e: PointerEvent<HTMLButtonElement>) => {
     const other = from === 'today' ? 'notToday' : 'today';
+    // The row stays inside the lists: below them it would make the sheet longer, and the sheet would keep scrolling.
+    const box = lists.current?.getBoundingClientRect();
+    const held = e.currentTarget.closest('[data-short-row]')?.getBoundingClientRect();
+    const within = (dy: number) => (box && held ? Math.max(box.top - held.top, Math.min(box.bottom - held.bottom, dy)) : dy);
     dragger.start<Side>(e, {
       locate: (y) => (y < (border.current?.getBoundingClientRect().top ?? 0) ? 'today' : 'notToday'),
-      onChange: (to, dy) => setDrag({ slot, dy, to }),
+      onChange: (to, dy) => setDrag({ slot, dy: within(dy), to }),
       onDrop: (to) => { setDrag(null); onMove(slot, to); },
       onCancel: () => setDrag(null),
       onTap: () => onMove(slot, other),
@@ -150,7 +157,7 @@ function ShortLists({ input, sets, view, names, over, onMove }: {
         key={slot}
         role="listitem"
         data-short-row={slot}
-        className="relative flex min-h-[48px] items-center gap-2.5 rounded-xl pl-2"
+        className="relative flex min-h-[48px] flex-wrap items-center gap-x-2.5 rounded-xl pl-2"
         style={held ? { transform: `translateY(${drag.dy}px)`, zIndex: 20, background: 'var(--color-card)', boxShadow: '0 0 0 1px var(--color-ink)' } : undefined}
       >
         {art && (
@@ -158,31 +165,33 @@ function ShortLists({ input, sets, view, names, over, onMove }: {
             {exerciseById(ex.exerciseId) && <ExerciseArtThumb exerciseId={ex.exerciseId} size={32} />}
           </span>
         )}
-        <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug" style={{ color: colour }}>{ex.name}</span>
-        {side === 'today' && <span className="shrink-0 text-sm tabular-nums" style={{ color: colour }}>{text.sets(sets[slot] ?? 0)}</span>}
-        {begun.has(slot) ? (
-          <span className="flex h-11 w-9 shrink-0 items-center justify-center" style={{ color: 'var(--color-ink-dim)' }}><Icon name="vinkje" size={18} /><span className="sr-only">{text.begun}</span></span>
-        ) : (
-          <button
-            type="button"
-            data-no-sheet-drag
-            aria-label={(side === 'today' ? text.moveOut : text.moveIn)(ex.name)}
-            onPointerDown={(e) => grab(slot, side, e)}
-            // A tap comes through the pointer; this is the keyboard and the screen reader.
-            onClick={(e) => { if (e.detail === 0) onMove(slot, side === 'today' ? 'notToday' : 'today'); }}
-            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
-            style={{ touchAction: 'none', cursor: 'grab', color: held ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}
-          >
-            <Icon name="greep" size={22} />
-          </button>
-        )}
+        <span className="min-w-0 flex-1 basis-28 break-words text-sm leading-snug" style={{ color: colour }}>{ex.name}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-2.5">
+          {side === 'today' && <span className="shrink-0 text-sm tabular-nums" style={{ color: colour }}>{text.sets(sets[slot] ?? 0)}</span>}
+          {begun.has(slot) ? (
+            <span className="flex h-11 w-9 shrink-0 items-center justify-center" style={{ color: 'var(--color-ink-dim)' }}><Icon name="vinkje" size={18} /><span className="sr-only">{text.begun}</span></span>
+          ) : (
+            <button
+              type="button"
+              data-no-sheet-drag
+              aria-label={(side === 'today' ? text.moveOut : text.moveIn)(ex.name)}
+              onPointerDown={(e) => grab(slot, side, e)}
+              // A tap comes through the pointer; this is the keyboard and the screen reader.
+              onClick={(e) => { if (e.detail === 0) onMove(slot, side === 'today' ? 'notToday' : 'today'); }}
+              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
+              style={{ touchAction: 'none', cursor: 'grab', color: held ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}
+            >
+              <Icon name="greep" size={22} />
+            </button>
+          )}
+        </span>
       </div>
     );
   };
   const aimed = (side: Side) => !!drag && drag.to === side && (side === 'today') === view.notToday.includes(drag.slot);
 
   return (
-    <div className="border-t pt-3" style={{ borderColor: 'var(--color-card-border)' }}>
+    <div ref={lists} className="border-t pt-3" style={{ borderColor: 'var(--color-card-border)' }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm" style={{ color: 'var(--color-ink)' }}>
         <h3 className={`font-semibold ${aimed('today') ? 'underline underline-offset-4' : ''}`}>{text.today}</h3>
         <span className="tabular-nums" data-testid="short-total">{text.total(view.minutes, view.sets, view.fullSets)}</span>
