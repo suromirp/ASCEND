@@ -21,7 +21,6 @@ import { resolveRaceLeadInMode } from '../../running/raceLeadIn';
 import { resolveLeaveBackfill } from '../../week/leave';
 import { resolveDropOnTraining } from '../../week/dropOnTraining';
 import { resolveWeekAfterChoice } from '../../week/weekKept';
-import { resolveWeekFloor } from '../../week/weekFloor';
 import type { RowSummary, SettingsFacts } from './summaryTypes';
 import { plural, trainingDays, trainingDaysWords, weekWithoutStrength } from './summaryFormat';
 
@@ -144,13 +143,9 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
       return { value: choiceShort('sportVoorstel', resolveSportRestKeep(s.sportRestKeep)) };
     case 'week-vol':
       return { checked: s.fullWeekAsk !== false };
-    case 'belangrijkste-kracht':
-      return { value: choiceShort('belangrijksteKracht', resolveWeekFloor(s).strength) };
-    case 'belangrijkste-lang':
-      return { checked: resolveWeekFloor(s).long };
     case 'bundel-weekmelding':
       // Only what has a row in the sheet (fixedSettings.ts).
-      return { value: isOutOfSight('week-na-keuze', s) ? choiceShort('belangrijksteKracht', resolveWeekFloor(s).strength) : choiceShort('weekNaKeuze', resolveWeekAfterChoice(s)) };
+      return { value: isOutOfSight('week-na-keuze', s) ? choiceShort('sportDuur', s.sportDurationChange ?? 'propose') : choiceShort('weekNaKeuze', resolveWeekAfterChoice(s)) };
     case 'week-na-keuze':
       return { value: choiceShort('weekNaKeuze', resolveWeekAfterChoice(s)) };
     case 'sport-duur':

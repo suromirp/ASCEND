@@ -12,7 +12,7 @@ export const nl = {
   noDay: 'Voor deze training kies je zelf een andere dag.',
   otherDay: 'Andere dag kiezen',
   shorter: 'Liever korter vandaag',
-  floor: 'Alleen het belangrijkste deze week',
+  week: 'Voorstel voor je week',
   painBody: 'Meld de plek bij Lichaam. Dan houdt je planning er rekening mee.',
   painButton: 'Naar Lichaam',
 };

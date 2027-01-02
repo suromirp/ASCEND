@@ -5,45 +5,15 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../../state/AppDataContext';
 import type { MoveSuggestion } from '../../engine/week/moveSuggestions';
-import { bestMove, movePreview, NOT_FIT_REASONS, type MoveDay, type NotFitReason } from '../../engine/today/notFit';
+import { bestMove, movePreview, NOT_FIT_REASONS, type NotFitReason } from '../../engine/today/notFit';
 import type { IllnessKind } from '../../models/illness';
-import { weekdayShortNL } from '../../utils/dates';
 import { notFitText } from '../../text/notFit';
 import { coachText } from '../../text/coach';
 import { IllnessChoices } from '../body/IllnessCard';
 import { PrimaryButton, SecondaryButton } from '../core/ui';
 import { TextButton } from '../core/TextButton';
 import { TodaySheet } from './yourDay/TodaySheet';
-
-/** The same days twice: what stands there now, and what stands there after Akkoord. */
-function MoveDays({ days }: { days: MoveDay[] }) {
-  const cols = { gridTemplateColumns: `3rem repeat(${days.length}, minmax(0, 1fr))` };
-  const cell = (names: string[], key: string, lands: boolean, flat: boolean) => (
-    <div
-      key={key}
-      className="flex min-h-[52px] flex-col justify-center rounded-xl border px-2 py-1.5 text-[13px] leading-tight"
-      style={{ borderColor: lands ? 'var(--color-ink)' : 'transparent', background: flat ? 'transparent' : 'var(--color-charcoal)', color: names.length > 0 ? 'var(--color-ink)' : 'var(--color-ink-dim)', fontWeight: names.length > 0 ? 600 : 400 }}
-    >
-      {names.length > 0 ? names.map((n) => <span key={n} className="break-words">{n}</span>) : notFitText.rest}
-    </div>
-  );
-  // Only the day a training lands on is marked, and only in the row after Akkoord.
-  const lands = (d: MoveDay) => d.later.some((n) => !d.now.includes(n));
-  return (
-    <div className="flex flex-col gap-1.5" role="group" aria-label={`${notFitText.now}, ${notFitText.later}`}>
-      <div className="grid gap-1.5 text-[13px]" style={{ ...cols, color: 'var(--color-ink-dim)' }}>
-        <span />
-        {days.map((d) => <span key={d.date}>{weekdayShortNL(d.date)} {Number(d.date.slice(8))}</span>)}
-      </div>
-      {(['now', 'later'] as const).map((side) => (
-        <div key={side} className="grid items-center gap-1.5" style={cols}>
-          <span className="text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>{notFitText[side]}</span>
-          {days.map((d) => cell(d[side], `${side}${d.date}`, side === 'later' && lands(d), side === 'now'))}
-        </div>
-      ))}
-    </div>
-  );
-}
+import { MoveDays } from '../week/MoveDays';
 
 export function NotFitSheet({
   title,
@@ -51,7 +21,8 @@ export function NotFitSheet({
   onAccept,
   onOtherDay,
   onShorter,
-  onFloor,
+  onWeek,
+  start,
   onIll,
   onClose,
   ownDay,
@@ -62,8 +33,10 @@ export function NotFitSheet({
   onOtherDay: () => void;
   // Absent where a shorter training is not offered (a test, a race, the setting off).
   onShorter?: () => void;
-  // Absent when nothing would lapse this week.
-  onFloor?: () => void;
+  // The proposal for your week, when no later day fits and the training can be skipped this week.
+  onWeek?: () => void;
+  // The reason that is already known this morning, so the sheet opens on it.
+  start?: NotFitReason;
   onIll: (kind: IllnessKind) => void;
   onClose: () => void;
   // A test or a race: the app proposes no day for it by itself, the person picks one.
@@ -71,7 +44,7 @@ export function NotFitSheet({
 }) {
   const navigate = useNavigate();
   const { plannedSessions, templateById } = useAppData();
-  const [reason, setReason] = useState<NotFitReason | null>(null);
+  const [reason, setReason] = useState<NotFitReason | null>(start ?? null);
   // What follows the choice runs when this sheet is gone, so that two sheets never stand over each other.
   const after = useRef<(() => void) | null>(null);
   const best = ownDay ? undefined : bestMove(suggestions);
@@ -114,7 +87,7 @@ export function NotFitSheet({
               <div className="-mt-2 flex flex-col items-start">
                 <TextButton tone="dim" icon="verder" onClick={then(onOtherDay)}>{notFitText.otherDay}</TextButton>
                 {onShorter && <TextButton tone="dim" icon="verder" onClick={then(onShorter)}>{notFitText.shorter}</TextButton>}
-                {reason === 'noTime' && onFloor && <TextButton tone="dim" icon="verder" onClick={then(onFloor)}>{notFitText.floor}</TextButton>}
+                {onWeek && <TextButton tone="dim" icon="verder" onClick={then(onWeek)}>{notFitText.week}</TextButton>}
               </div>
             )}
 

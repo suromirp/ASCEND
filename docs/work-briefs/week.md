@@ -165,8 +165,8 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - The active strength block counts: the pattern lays only strength trainings of that block, a block row without a
   place stays, or returns when it lapsed (`blockTemplateIds`, `lapsedIds`).
 - "Ook wat je zelf verplaatste gaat terug naar het plan." needs `hadYours`.
-- "Alleen het belangrijkste" (`engine/week/weekFloor.ts#planWeekFloor`) starts only with a tap of the user. Every step that
-  fills a day or asks for more skips such a week (`engine/week/floorWeeks.ts#isFloorWeek`).
+- "Druk of moe" (`engine/week/lighterWeek.ts#planLighterWeek`): later in the week first, a skip only when no day fits,
+  never without Akkoord. Every step that fills a day or asks for more skips such a week (`floorWeeks.ts#isFloorWeek`).
 
 ### Cleaning up
 - A new reason to drop a training that is about your situation, such as illness or pain, goes into `OWN_SITUATION` of

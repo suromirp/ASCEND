@@ -95,8 +95,6 @@ const everything: AppSettings = {
   publicHolidayOffers: false,
   publicHolidayCountry: 'BE',
   fullWeekAsk: false,
-  floorStrength: 2,
-  floorLong: false,
   sleepProposals: false,
   missedTraining: 'off',
   reentry: 'off',

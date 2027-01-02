@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runBootMigrations } from '../core/bootMigrations';
 import { PlanChangeProposalsRepo, PlannedSessionsRepo, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, TrainingGoalsRepo, seedIfEmpty, syncProgramHorizon, wipeAllData } from '../core/database';
 import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
-import { planWeekFloor, resolveWeekFloor, weekFloorAdvice } from '../../engine/week/weekFloor';
+import { hasRole } from '../../engine/planning/templateRoles';
+import type { PlanChangeProposal } from '../../models/planChange';
 import { planWeekReplan, undoWeekReplan, writeWeekReplan } from './weekReplan';
 import { isFloorWeek, lapsedByFloor } from '../../engine/week/floorWeeks';
 import { addDays } from '../../utils/dates';
-import type { PlannedSession } from '../../models/training';
+import type { PlannedSession, SessionTemplate } from '../../models/training';
 import type { TrainingGoal } from '../../models/goals';
 
 const TODAY = '2026-11-02';
@@ -28,10 +29,29 @@ describe('a week with only what matters most, and the planning run after it', ()
   });
   afterEach(() => vi.useRealTimers());
 
-  async function accept(floor: Parameters<typeof resolveWeekFloor>[0] = { floorStrength: 1 }, today = TODAY): Promise<{ stays: string[]; lapses: string[] }> {
+  // A week that went back to what matters most, as the app wrote it until the proposal for your week took its place:
+  // one accepted proposal `week_floor` that removes several trainings. Such weeks still stand in stored plans, and the
+  // new proposal writes the same shape for one training (engine/week/lighterWeek.test.ts).
+  function oldFloor(sessions: PlannedSession[], templates: SessionTemplate[], today: string, strength: number | undefined): { stays: PlannedSession[]; lapses: PlannedSession[]; proposal: PlanChangeProposal } {
+    const byId = new Map(templates.map((t) => [t.id, t]));
+    const week = sessions.filter((s) => inWeek(s) && s.status !== 'skipped' && byId.get(s.templateId) && byId.get(s.templateId)!.type !== 'recovery');
+    const open = week.filter((s) => s.scheduledDate >= today).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.id.localeCompare(b.id));
+    const isStrength = (s: PlannedSession) => byId.get(s.templateId)!.type === 'strength';
+    const keep = strength ?? (week.filter(isStrength).length >= 3 ? 2 : 1);
+    const kept = new Set(open.filter(isStrength).slice(0, keep).map((s) => s.id));
+    const stays = open.filter((s) => kept.has(s.id) || hasRole(byId.get(s.templateId)!, 'long'));
+    const lapses = open.filter((s) => !stays.includes(s));
+    const proposal: PlanChangeProposal = {
+      id: `floor-${today}`, trigger: 'week_floor', issue: 'x', alternatives: [], consequences: 'x', explanation: 'x', createdAt: `${TODAY}T08:00:00Z`,
+      changes: lapses.map((s) => ({ plannedSessionId: s.id, action: 'remove' as const, fromDate: s.scheduledDate, toDate: s.scheduledDate, reason: 'x' })),
+    };
+    return { stays, lapses, proposal };
+  }
+
+  async function accept(floor: { floorStrength?: number } = { floorStrength: 1 }, today = TODAY): Promise<{ stays: string[]; lapses: string[] }> {
     const [sessions, templates] = await Promise.all([rows(), SessionTemplatesRepo.getAll()]);
-    const plan = planWeekFloor({ floor: resolveWeekFloor(floor), today, sessions, logs: [], templates, planChangeLog: [] })!;
-    const proposal = weekFloorAdvice(plan, templates).proposal!;
+    const plan = oldFloor(sessions, templates, today, floor.floorStrength);
+    const proposal = plan.proposal;
     const lock = { by: 'proposal' as const, at: `${TODAY}T08:00:00Z`, proposalId: proposal.id };
     for (const s of applyPlanChangeItems(proposal.changes, sessions, undefined, lock).sessions) await PlannedSessionsRepo.put(s);
     await PlanChangeProposalsRepo.put({ ...proposal, resolution: 'accepted', resolvedAt: `${TODAY}T08:00:00Z` });

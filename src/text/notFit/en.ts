@@ -11,7 +11,7 @@ export const en: NotFitText = {
   noDay: 'For this training you pick another day yourself.',
   otherDay: 'Pick another day',
   shorter: 'Rather shorter today',
-  floor: 'Only the essentials this week',
+  week: 'Proposal for your week',
   painBody: 'Report the spot under Body. Your planning then takes it into account.',
   painButton: 'To Body',
 };

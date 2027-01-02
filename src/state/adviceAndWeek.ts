@@ -66,7 +66,9 @@ import { ignoredNightDates, judgmentsInUse } from '../engine/body/shortNight';
 import { resolveSleepNeed, sleepPattern, sleepPatternOn, sleepProposalsOn } from '../engine/body/sleepPattern';
 import { sleepAdviceQuiet } from '../engine/today/adviceSleep';
 import { placementStartDate, resolveEveningBefore } from '../engine/today/eveningBefore';
-import { planWeekFloor, resolveWeekFloor } from '../engine/week/weekFloor';
+import { planLighterWeek } from '../engine/week/lighterWeek';
+import { coachText } from '../text/coach';
+import type { MoveSuggestion } from '../engine/week/moveSuggestions';
 import { useRecoveryMetrics } from './useRecoveryMetrics';
 
 export function useAdviceAndWeek(deps: {
@@ -89,9 +91,10 @@ export function useAdviceAndWeek(deps: {
   templateById: Map<string, SessionTemplate>;
   goalOverviews: GoalOverview[];
   dragContextFor: (weekStart: string) => DragContext;
+  suggestMoves: (sessionId: string, max?: number) => MoveSuggestion[];
   updateSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
 }) {
-  const { loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, strengthProgramStrategies, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings } = deps;
+  const { loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, strengthProgramStrategies, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, suggestMoves, updateSettings } = deps;
   // What the extra training of the week is chosen from.
   const extraSessionContext = useMemo(() => {
     const today = todayISO();
@@ -290,12 +293,20 @@ export function useAdviceAndWeek(deps: {
     [plannerAdvice, sleepNow, eveningTime, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, updateOffer, addsRun, leadInOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.testWhenOld, settings.heartRate, settings.heartRateHistory, settings.zoneAnswers, settings.lthrFactor, settings.noStrapTest, settings.strapWorn, settings.restDay, settings.weekFixProposal, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, easyPace, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
   );
 
-  // "Alleen het belangrijkste" for the running week: what would stay and what would lapse, or undefined.
-  const weekFloor = useMemo(() => planWeekFloor({
-    floor: resolveWeekFloor(settings), today: todayISO(), sessions: plannedSessions, logs: sessionLogs, templates, leave: settings.leavePeriods, illness: settings.illnessEpisodes,
-    raceGoals: extraSessionContext.races, closingRecoveries: closingRecoveries(trainingGoals), openDraft: openDraftId,
-    keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }), planChangeLog, program, programStart: program?.startDate,
-  }), [settings, plannedSessions, sessionLogs, templates, extraSessionContext, trainingGoals, goalMilestones, openDraftId, planChangeLog, program]);
+  // The proposal for your week, busy or tired: the first open training from today, later in the week or left.
+  // Worked out when a screen asks, because it runs the suggestions of "Verplaatsen".
+  const lighterWeekNow = useCallback(() => {
+    try {
+      return planLighterWeek({
+        today: todayISO(), sessions: plannedSessions, logs: sessionLogs, templates, suggest: (id) => suggestMoves(id, 7), leave: settings.leavePeriods, illness: settings.illnessEpisodes,
+        raceGoals: extraSessionContext.races, closingRecoveries: closingRecoveries(trainingGoals), openDraft: openDraftId,
+        keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }), program,
+      });
+    } catch (err) {
+      console.error(coachText.floor.logPlan, err);
+      return undefined;
+    }
+  }, [settings.leavePeriods, settings.illnessEpisodes, settings.direction, settings.goalWithoutDate, plannedSessions, sessionLogs, templates, extraSessionContext, trainingGoals, goalMilestones, openDraftId, program, suggestMoves]);
 
   // The week check over the shown week, with what is yours reported too (rule WEEK-CHECK). Two steps, so drawing
   // never waits: `weekNoticeFor` gives the concerns at once (about 10 ms), `weekFixesFor` computes the proposals
@@ -450,5 +461,5 @@ export function useAdviceAndWeek(deps: {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [plannedSessions, sessionLogs, templates, injuryNotes, program, goalEngineConfig, settings.restDay, settings.influences, settings.influenceTestMove, settings.enabledSports, settings.illnessEpisodes, adviceResponses, places]);
 
-  return { weather, answeredAdviceIds, answeredApartIds, declinedAdviceIds, advice, weekFloor, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow };
+  return { weather, answeredAdviceIds, answeredApartIds, declinedAdviceIds, advice, lighterWeekNow, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow };
 }

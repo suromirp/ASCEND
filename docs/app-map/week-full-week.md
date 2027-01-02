@@ -35,6 +35,7 @@ Twee rustige lopen
 
 --- card 3 ---
 [label: Wat nu wacht]
+[button: Druk of moeJe ziet eerst wat later in je week past.]
 [button: Week opnieuw plannenDeze week 2 trainingen gemist. Niet dubbel doen; zet de rest terug.]
 
 --- card 4 ---

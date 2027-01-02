@@ -77,16 +77,39 @@ which training goes: first an extra from an earlier proposal, then an easy run, 
 anything of yours. It gives way to every other proposal for that week. Without a training it may name there
 is no card on Vandaag, and the full week stands in Week under "Let op".
 
-### Only what matters most
+### Busy or tired: the proposal for your week
 
-The row "Alleen het belangrijkste deze week" brings the running week back to what you chose beforehand: a number of strength
-trainings (advice: two when the week holds three or more, otherwise one) and the long training. The key training that Ascend names stays as well when it is another run or hike and not done yet. `engine/week/weekFloor.ts#planWeekFloor` counts what is done, keeps a test, a
-race, the calibration walk, a training open in Forge and everything of yours, and lets the rest lapse after Akkoord. What
-lapses was taken away by the plan (trigger `week_floor`), so it reads Vervallen and is not missed; what is past stays as it
-was. In such a week nothing asks to catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.
-`engine/week/floorWeeks.ts` knows such a week from the accepted proposal and the rows that still carry its lock; undo and an
-accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag the reason "Geen tijd" under "Niet fit" offers the same proposal. The row is absent when nothing
-would lapse, while you are ill, in the week before a race and in the recovery after a goal. ASCEND never starts it itself.
+The row "Druk of moe" in Week opens "Voorstel voor je week" (`engine/week/lighterWeek.ts#planLighterWeek`, rule
+LIGHTER-WEEK). It is about one training: the first open one from today in the running week. A later day in this week
+comes first, from the same list as Verplaatsen (`engine/week/moveSuggestions.ts`), so it obeys the same day rules; a
+day that keeps two empty days and at most five training days in a row goes first, and those guidelines never close a
+day. A day that asks a question first (the same training twice in a week) stays with Verplaatsen. Only when no later
+day fits, the proposal is to skip the training this week, with one sentence on what the week loses: it stands there
+twice, a done training covers it, one like it is still to come, or it is the only one. A test, a race, the calibration
+walk, the long training, the key training of the week and a training open in Forge are never proposed to skip. A
+training you moved or locked yourself is proposed like any other, because the person asks. Nothing changes before
+Akkoord; the move is written like a move of Verplaatsen, the skip as a plan change with the trigger `week_floor`.
+
+The reason is one function for every place (`engine/body/tiredReason.ts`): your own answer of this morning wins both
+ways, and without an answer the watch counts only against your own average (two of three numbers off,
+`engine/body/morningRule.ts`). There is no fixed limit on sleep. With a reason, and today's training a hard run or
+heavy legs, the proposal shows by itself as a card in Week (`lighterWeekShows`), unless another proposal already
+speaks for that training (the morning cards on Vandaag) or the box above the days is taken. "Liever niet" on that card
+holds for the day. That doing a training later is better than doing it tired is a choice, not a research finding, and
+no text says otherwise.
+
+The sheet (`components/week/LighterWeek.tsx`) shows the reason and the proposal in one or two sentences, the touched
+days now and after (`components/week/MoveDays.tsx`, shared with "Niet fit"), Akkoord, Liever niet and "Zelf aanpassen",
+which opens the move sheet of the training. "Niet fit" on Vandaag keeps its own move; it links to this sheet only when
+no later day fits, and it opens on "Moe" when you said so this morning. The illness sheet offers it under "Druk of moe".
+The row and the card are absent when nothing is open, while you are ill, in the week before a race and in the recovery
+after a goal.
+
+A skipped training was taken away by the plan, so it reads Vervallen and is not missed. In such a week nothing asks to
+catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.
+`engine/week/floorWeeks.ts` knows such a week from the accepted proposal and the rows that still carry its lock; undo
+and an accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own
+day. Older accepted proposals that removed several trainings at once read the same way.
 
 Week opnieuw plannen (`storage/week/weekReplan.ts`, `engine/week/replanWeek.ts`) lays the pattern of the week again. In the test week
 of a race the test is the easy run of the pattern, so that run does not come back beside it. A week nobody touched stays as it
@@ -304,6 +327,8 @@ still what the change wrote.
 - Tired and no time show the first move of Verplaatsen that needs no further question (`bestMove`: the same list
   and order, so the same day rules; never for a test or a race, which the person moves himself) with every touched day and its date before and after (`movePreview`), and it happens only
   after Akkoord. A day that asks a question stays with "Andere dag kiezen".
+- When no later day fits and the training may be skipped, a text button leads to "Voorstel voor je week"
+  (`engine/week/lighterWeek.ts`). The sheet opens on Moe when the person said so this morning (`engine/body/tiredReason.ts`).
 - Pain leads to Lichaam and illness keeps its own choices and words: the safety paths are never replaced by a move.
 - The rule file holds no sentence: every text is in `src/text/notFit/`, Dutch and English in the same change.
 - The line above the mission (`coachLineForToday`) speaks only on a test day, a race day and after pain yesterday.

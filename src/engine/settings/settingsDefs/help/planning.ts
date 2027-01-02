@@ -5,7 +5,6 @@ import type { SettingsHelp } from '../../../../data/settingsHelp';
 import { PROPOSAL_LINE } from '../../../../data/proposalLine';
 import { testDueText } from '../../../../text/testDue';
 import { THRESHOLD_FROM_TEST_NOTE, TEST_WITHOUT_STRAP_NOTE, SHORT_TEST_NOTE } from '../planning/planningTestDefs';
-import { coachText } from '../../../../text/coach';
 
 export const PLANNING_HELP: Record<string, SettingsHelp> = {
   trainingstijd: {
@@ -232,8 +231,6 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
       { head: 'Zonder sport', text: 'verandert er niets: deze keuze geldt alleen als een sport de oorzaak is.' },
     ],
   },
-  'belangrijkste-kracht': { title: coachText.settings.strength.title, lead: coachText.settings.strength.lead, points: coachText.settings.strength.points },
-  'belangrijkste-lang': { title: coachText.settings.long.title, lead: coachText.settings.long.lead, points: coachText.settings.long.points },
   'week-vol': {
     title: 'Vragen als je week te vol wordt',
     lead: 'Viel er in je week een dag weg en is de rest te vol, dan komt de vraag welke training mag vervallen.',

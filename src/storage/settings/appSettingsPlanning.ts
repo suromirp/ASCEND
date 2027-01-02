@@ -177,10 +177,6 @@ export interface PlanningSettings {
   // When a day fell away and the rest of your week is too full, ASCEND asks which training may go, with an advice
   // (engine/week/fullWeek.ts, rule WEEK-FULL). Off: no question, and Week says it in a plain line. Absent = on.
   fullWeekAsk?: boolean;
-  // What stays in a week with only what matters most (engine/week/weekFloor.ts): the number of strength trainings
-  // ('plan' or absent = two when the plan holds three or more a week, otherwise one) and the long training (absent = yes).
-  floorStrength?: 'plan' | 0 | 1 | 2 | 3;
-  floorLong?: boolean;
   // What ASCEND does with a training that is past without a log (engine/week/missedTraining.ts): 'ask' (absent = ask)
   // asks once on Vandaag, 'auto' marks it as skipped with a notice and undo, 'off' does nothing. `missedTrainingDays`:
   // after how many days (absent = 2). `missedLink`: a log from a source on another day becomes a proposal to link it

@@ -4,8 +4,6 @@ import { OrderSheet } from '../../goals/standing/OrderSheet';
 import { useAppData } from '../../../state/AppDataContext';
 import { syncWatchWorkouts } from '../../../storage/integrations/watchWorkouts';
 import { CHOICES, choiceShort } from '../../../data/settingsChoices';
-import { coachText } from '../../../text/coach';
-import { resolveWeekFloor } from '../../../engine/week/weekFloor';
 import { SettingsList, SettingsSection } from '../SettingsList';
 import { usePlanSettingChange } from '../usePlanSettingChange';
 import { useStrengthSave } from '../useStrengthSave';
@@ -140,9 +138,6 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {inner === 'week-na-keuze' && (
         <ChoiceFromDef def={CHOICES.weekNaKeuze} value={resolveWeekAfterChoice(settings)} onPick={(v) => void updateSettings({ weekAfterChoice: v })} onClose={closeInner} />
       )}
-      {inner === 'belangrijkste-kracht' && (
-        <ChoiceFromDef def={CHOICES.belangrijksteKracht} value={resolveWeekFloor(settings).strength} onPick={(v) => void updateSettings({ floorStrength: v })} onClose={closeInner} />
-      )}
       {/* This choice can change the planning by itself, so it goes as a proposal. */}
       {inner === 'sport-duur' && (
         <ChoiceFromDef
@@ -244,8 +239,6 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-weekmelding' && (
         <BundleSheet eyebrow="Mijn week" title="Meldingen in Week" line="Wat Week zegt als er iets niet klopt, en wat voorgaat in een volle week." onClose={close}>
           <SummaryRow id="week-na-keuze" title="Melding na jouw keuze" facts={facts} onClick={() => setInner('week-na-keuze')} />
-          <SummaryRow id="belangrijkste-kracht" title={coachText.settings.strength.title} facts={facts} onClick={() => setInner('belangrijkste-kracht')} />
-          <SummaryRow id="belangrijkste-lang" title={coachText.settings.long.title} facts={facts} onChange={(on) => void updateSettings({ floorLong: on })} />
           <SummaryRow id="sport-duur" title="Duur aanpassen na een sport" facts={facts} onClick={() => setInner('sport-duur')} />
         </BundleSheet>
       )}

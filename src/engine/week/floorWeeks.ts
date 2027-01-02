@@ -1,5 +1,5 @@
-// Which weeks hold only what matters most (engine/week/weekFloor.ts). Read from the accepted proposal and from the
-// rows, so nothing extra is stored: undo ends it, and so does Week opnieuw plannen, which puts the lapsed rows back.
+// Which weeks had a training skipped by the proposal for your week (engine/week/lighterWeek.ts), or went back to
+// what matters most in older plans. Read from the accepted proposal and from the rows, so nothing extra is stored: undo ends it, and so does Week opnieuw plannen, which puts the lapsed rows back.
 
 import type { PlanChangeProposal } from '../../models/planChange';
 import type { PlannedSession } from '../../models/training';

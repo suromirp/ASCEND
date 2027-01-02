@@ -321,7 +321,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     if (plannerAdvice) plannerAsked.current = true;
     if (plannerAsked.current) void recheckPlannerAdvice().catch((err) => console.error('Rechecking the planning question failed', err));
   }, [plannerAdvice, plannedSessions, trainingGoals, settings, recheckPlannerAdvice]);
-  const { weather, answeredAdviceIds, answeredApartIds, declinedAdviceIds, advice, weekFloor, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, strengthProgramStrategies, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice: standingPlannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings });
+  const { weather, answeredAdviceIds, answeredApartIds, declinedAdviceIds, advice, lighterWeekNow, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, strengthProgramStrategies, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice: standingPlannerAdvice, templateById, goalOverviews, dragContextFor, suggestMoves, updateSettings });
 
   // A proposal after a heavy sport: only adds rows, on top of what is there.
   const appendSportRest = useCallback(async (rows: SportRestOffer[]) => {
@@ -500,7 +500,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     planPreviewPass,
     weekNoticeFor,
     weekFixesFor,
-    weekFloor,
+    lighterWeekNow,
     leavePeriods,
     planLeave,
     applyLeave,

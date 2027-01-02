@@ -41,7 +41,7 @@ describe('Laat zien en vraagt: one page for every switch', () => {
 
   it('the rows that came in from main show their value', () => {
     expect(rowSummary('oefening-terug', facts()).value).toBe('Vanzelf');
-    expect(rowSummary('bundel-weekmelding', facts()).value).toBe('Volgt je plan');
+    expect(rowSummary('bundel-weekmelding', facts()).value).toBe('Eerst een voorstel');
   });
 
   it('is on or off, never a choice, and never a value the app picks itself', () => {

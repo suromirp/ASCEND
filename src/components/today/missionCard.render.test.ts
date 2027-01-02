@@ -25,6 +25,9 @@ vi.mock('../../engine/today/briefing/briefing', async (orig) => {
 vi.mock('../../state/AppDataContext', () => ({
   useAppData: () => ({
     settings: { overviews: {} },
+    lighterWeekNow: () => undefined,
+    advice: [],
+    answeredAdviceIds: new Set(),
     sessionLogs: [],
     plannedSessions: [],
     templates: program.templates,

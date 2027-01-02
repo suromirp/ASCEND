@@ -3,9 +3,6 @@
 import { settingsText } from '../../../../text/settings';
 import { def } from '../parts';
 import type { SettingDef } from '../types';
-import { coachText } from '../../../../text/coach';
-
-const floor = coachText.settings;
 
 export const PLANNING_WEEK_CHOICES = {
   weekNaKeuze: def({
@@ -17,20 +14,6 @@ export const PLANNING_WEEK_CHOICES = {
     options: [
       { value: 'mine', label: 'Met jouw keuze', note: 'De melding zegt dat jij koos, het voorstel is een gewone tekstknop', short: 'Met jouw keuze' },
       { value: 'plain', label: 'Gewone melding', note: 'Zoals altijd, met Bekijk voorstel als hoofdknop', short: 'Gewone melding' },
-    ],
-  }),
-  belangrijksteKracht: def({
-    group: floor.group,
-    title: floor.strength.title,
-    line: floor.strength.line,
-    advice: 'plan' as 'plan' | 0 | 1 | 2 | 3,
-    help: 'belangrijkste-kracht',
-    options: [
-      { value: 'plan', label: floor.strength.plan, note: floor.strength.planNote, short: floor.strength.plan },
-      { value: 1, label: floor.strength.one, note: floor.strength.oneNote, short: floor.strength.one },
-      { value: 2, label: floor.strength.two, note: floor.strength.twoNote, short: floor.strength.two },
-      { value: 3, label: floor.strength.three, note: floor.strength.threeNote, short: floor.strength.three },
-      { value: 0, label: floor.strength.none, note: floor.strength.noneNote, short: floor.strength.none },
     ],
   }),
   sportDuur: def({
@@ -95,24 +78,5 @@ export const PLANNING_WEEK: SettingDef[] = [
     keywords: ['vol', 'te vol', 'druk', 'zwaar', 'gemist', 'weggevallen', 'niet kunnen', 'vervallen', 'laten vallen', 'overslaan', 'dubbele dag', 'twee trainingen', 'loopdagen', 'extra loop', 'voorstel', 'week'],
     help: true,
     helpKey: 'weekVol',
-  },
-  {
-    id: 'belangrijkste-kracht',
-    page: 'planning',
-    place: { in: 'bundel-weekmelding' },
-    title: floor.strength.title,
-    note: floor.strength.note,
-    keywords: floor.strength.keywords,
-    help: true,
-    choice: { key: 'belangrijksteKracht', def: PLANNING_WEEK_CHOICES.belangrijksteKracht },
-  },
-  {
-    id: 'belangrijkste-lang',
-    page: 'planning',
-    place: { in: 'bundel-weekmelding' },
-    title: floor.long.title,
-    note: floor.long.note,
-    keywords: floor.long.keywords,
-    help: true,
   },
 ];

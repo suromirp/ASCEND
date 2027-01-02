@@ -87,8 +87,6 @@ const ALL_DIFFERENT: AppSettings = {
   askDoubtTest: false,
   newTestOnStops: false,
   fullWeekAsk: false,
-  floorStrength: 2,
-  floorLong: false,
   sleepProposals: false,
   missedTraining: 'off',
   missedTrainingDays: 3,

@@ -52,10 +52,6 @@ export function cleanWeekSettings(s: Record<string, unknown>, skipped: Counter):
     delete s.missedTrainingDays;
     skipped.n++;
   }
-  if ('floorStrength' in s && s.floorStrength !== 'plan' && s.floorStrength !== 0 && s.floorStrength !== 1 && s.floorStrength !== 2 && s.floorStrength !== 3) {
-    delete s.floorStrength;
-    skipped.n++;
-  }
   if ('trekLegRest' in s && s.trekLegRest !== 'soft' && s.trekLegRest !== 'strict') {
     delete s.trekLegRest;
     skipped.n++;
