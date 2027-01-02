@@ -55,6 +55,18 @@ interface Choices {
   problems?: string[];
   /** The last touch on a goal that you change. */
   finish?: (edited: TrainingGoal) => TrainingGoal;
+  /** A goal that needs no day: the proposal is shown without one. */
+  dateless?: boolean;
+  /** Something beside the goal changes with Akkoord, so a goal you left as it was can still be agreed. */
+  alsoChanges?: boolean;
+  /**
+   * What Akkoord stores after the goal, with the id of the goal's change. `stay` keeps the screen open on a sentence,
+   * and is only for an outcome that left nothing of this Akkoord stored. `close` closes it with that sentence, also
+   * when the goal is stored and the rest is not: a screen that stayed would offer to add the same goal again.
+   */
+  then?: (changeId: string) => Promise<{ stay: string } | { close: string } | undefined>;
+  /** The sentence when the goal was stored late or half, so that what `then` does was not done. */
+  thenSkipped?: string;
 }
 
 export type GoalScreen<Row extends string> = ReturnType<typeof useGoalScreen<Row>>;
@@ -64,7 +76,7 @@ export function rowOf<Row extends string>(s: GoalScreen<Row>, key: Row | SharedR
   return { open: s.open === key, onToggle: () => s.setOpen(s.open === key ? undefined : key) };
 }
 
-export function useGoalScreen<Row extends string = never>(props: GoalScreenProps, { tile, details, was, mayStayEmpty, firstDay, problems: typed = [], finish = (g) => g }: Choices) {
+export function useGoalScreen<Row extends string = never>(props: GoalScreenProps, { tile, details, was, mayStayEmpty, firstDay, problems: typed = [], finish = (g) => g, dateless = false, alsoChanges = false, then, thenSkipped }: Choices) {
   const { goal, mainGoalId, asksBeginner, inputFor, onDone, declined, onClose } = props;
   const { trainingGoals, planHorizonChange, applyHorizonPlan } = useAppData();
   const { bar } = runGoalText;
@@ -118,7 +130,7 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
   }, { ms: PROPOSAL_MS, note: TOO_SLOW_NOTE });
   const { fresh, problem } = proposal;
   // Before the beginner question is answered nothing is promised.
-  const shown = waitsForAnswer || !dateValue ? undefined : proposal.value;
+  const shown = waitsForAnswer || (!dateValue && !dateless) ? undefined : proposal.value;
   const plan = shown?.plan;
   const waitsForRaces = fresh && !!shown?.races && !shown.answered;
   const conflicts = shown?.conflicts ?? [];
@@ -149,7 +161,22 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
     setDate(date);
     setAlert(undefined);
     const status = await applyHorizonPlan(plan).catch(() => 'failed' as const);
+    // The rest of this Akkoord only follows a goal that is stored for certain.
+    const after = then && (status === 'applied' || status === 'unchanged') ? await then(plan.proposal.id).catch(() => ({ close: thenSkipped ?? FAILED_NOTE })) : undefined;
     setSaving(false);
+    if (after && 'stay' in after) {
+      setHeldAsks(undefined);
+      setPicked(picked);
+      setDate(pickedDate);
+      setAlert(after.stay);
+      proposal.again();
+      return;
+    }
+    if (after || (then && thenSkipped && (status === 'pending' || status === 'partial'))) {
+      onDone(after ? after.close : `${outcomeNote(plan, status)} ${thenSkipped}`);
+      requestClose();
+      return;
+    }
     if (status === 'failed' || status === 'stale') {
       setHeldAsks(undefined);
       setPicked(picked);
@@ -166,10 +193,10 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
     }
   }
 
-  const line = problems[0] ?? (!fresh || !plan ? bar.working : waitsForRaces ? bar.races : unchanged ? (staysPast ? bar.newDay : bar.same) : waitsForClash ? bar.clash : afterAgreeLine(changeCounts(plan.trainings.filter((c) => !plan.unseen?.includes(c.plannedSessionId ?? '')), [...(plan.lengthRows ?? []), ...otherRows], today), { lengths: plan.lengths.length > 0 || !!plan.hikes, hikes: otherRows.length === 0 ? undefined : onlyHikes ? 'only' : 'too' }));
+  const line = problems[0] ?? (!fresh || !plan ? bar.working : waitsForRaces ? bar.races : unchanged && !alsoChanges ? (staysPast ? bar.newDay : bar.same) : waitsForClash ? bar.clash : afterAgreeLine(changeCounts(plan.trainings.filter((c) => !plan.unseen?.includes(c.plannedSessionId ?? '')), [...(plan.lengthRows ?? []), ...otherRows], today), { lengths: plan.lengths.length > 0 || !!plan.hikes, hikes: otherRows.length === 0 ? undefined : onlyHikes ? 'only' : 'too' }));
 
   return {
-    goal, id, today, details, draft, stored, plan, fresh, shown, notes, moves, clash, conflicts, clashOpen, answeredClash, questionId, closing, saving, line, isPast,
+    goal, id, today, details, draft, stored, plan, fresh, shown, unchanged, notes, moves, clash, conflicts, clashOpen, answeredClash, questionId, closing, saving, line, isPast,
     /** Something is still missing or wrong, so the last proposal is no longer about this goal. */
     blocked: problems.length > 0,
     date, dateValue, weeks: dateValue && dateValue >= today ? Math.ceil(daysBetween(today, dateValue) / 7) : undefined,
@@ -192,7 +219,7 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
     },
     alert: problems.length === 0 ? problem ?? alert : undefined,
     failed: !!problem && problems.length === 0,
-    canAgree: problems.length === 0 && fresh && !waitsForRaces && !waitsForClash && !unchanged && !saving,
+    canAgree: problems.length === 0 && fresh && !waitsForRaces && !waitsForClash && (!unchanged || alsoChanges) && !saving,
     agree: () => void agree(),
     again: proposal.again,
     decline: () => { onDone(declined); requestClose(); },

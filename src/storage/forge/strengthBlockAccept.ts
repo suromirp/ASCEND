@@ -25,8 +25,11 @@ export interface StrengthBlockAcceptDeps {
   activate: ActivateBlock;
 }
 
-/** `accepted` holds the settings from before this Akkoord, so that the notice can undo the whole of it. */
-export type ActivateBlock = (strategy: StrengthProgramStrategy, accepted?: { modelBefore: StrengthSettings | undefined }) => Promise<boolean>;
+/**
+ * `accepted` holds the settings from before this Akkoord, so that the notice can undo the whole of it. `joins` is the
+ * change of a goal stored a moment ago in the same Akkoord: the two become one notice (engine/goals/goalBlockNotice.ts).
+ */
+export type ActivateBlock = (strategy: StrengthProgramStrategy, accepted?: { modelBefore: StrengthSettings | undefined; joins?: string }) => Promise<boolean>;
 
 export interface StrengthBlockAcceptInput {
   /** The generated trainings; empty when you keep your own. */
@@ -251,12 +254,15 @@ export async function deleteGeneratedTemplate(id: string): Promise<void> {
 export function strengthBlockStorageDeps(app: {
   updateSettings: (patch: Partial<AppSettings>, write?: SettingsWrite) => Promise<unknown>;
   activate: ActivateBlock;
+  /** The change of a goal stored a moment ago in the same Akkoord: the two notices become one. */
+  joins?: string;
 }): StrengthBlockAcceptDeps {
+  const { joins } = app;
   return {
     putTemplate: (t) => SessionTemplatesRepo.put(t),
     deleteTemplate: deleteGeneratedTemplate,
     readStrengthModel: async () => (await SettingsRepo.get()).strengthModel,
     writeStrengthModel: (model, base) => app.updateSettings({ strengthModel: model }, { strengthBase: base }),
-    activate: app.activate,
+    activate: joins ? (strategy, accepted) => app.activate(strategy, accepted && { ...accepted, joins }) : app.activate,
   };
 }

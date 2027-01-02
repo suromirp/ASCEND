@@ -88,7 +88,8 @@ export function GoRow({ title, sub, onClick, disabled }: { title: string; sub?: 
 }
 
 // `onLess` or `onMore` left out: the end of the range, that button is off.
-export function StepperRow({ title, value, onLess, onMore, lessLabel, moreLabel }: { title: string; value: string | number; onLess?: () => void; onMore?: () => void; lessLabel: string; moreLabel: string }) {
+// `wrap`: with large letters the buttons go below the title instead of over it.
+export function StepperRow({ title, value, onLess, onMore, lessLabel, moreLabel, wrap = false }: { title: string; value: string | number; onLess?: () => void; onMore?: () => void; lessLabel: string; moreLabel: string; wrap?: boolean }) {
   const button = (icon: 'min' | 'plus', label: string, go?: () => void) => (
     <button
       type="button"
@@ -102,9 +103,9 @@ export function StepperRow({ title, value, onLess, onMore, lessLabel, moreLabel 
     </button>
   );
   return (
-    <div role="group" aria-label={title} className={`flex min-h-14 items-center gap-3 py-1.5 pr-4 ${ROW}`} style={LINE}>
-      <Words title={title} />
-      <div className="flex shrink-0 items-center gap-1">
+    <div role="group" aria-label={title} className={`flex min-h-14 items-center gap-x-3 gap-y-1 py-1.5 pr-4 ${wrap ? 'flex-wrap' : ''} ${ROW}`} style={LINE}>
+      {wrap ? <span className="shrink-0 whitespace-nowrap text-base font-medium" style={INK}>{title}</span> : <Words title={title} />}
+      <div className={`flex shrink-0 items-center gap-1 ${wrap ? 'ml-auto' : ''}`}>
         {button('min', lessLabel, onLess)}
         <span aria-live="polite" className="min-w-10 text-center text-xl font-semibold leading-6 tracking-[-0.02em] tabular-nums" style={INK}>{value}</span>
         {button('plus', moreLabel, onMore)}

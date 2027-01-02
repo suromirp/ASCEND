@@ -21,6 +21,7 @@ import { GoalLabelSheet } from '../components/goals/ascend/GoalLabelSheet';
 import { GoalSheet } from '../components/goals/ascend/GoalSheet';
 import { GoalFormSheet } from '../components/goals/ascend/GoalFormSheet';
 import { RunGoalScreen } from '../components/goals/run/RunGoalScreen';
+import { StrongerGoalScreen } from '../components/goals/stronger/StrongerGoalScreen';
 import { TrekGoalScreen } from '../components/goals/trek/TrekGoalScreen';
 import { YourWeekCard, YourWeekSheet, DirectionSheet } from '../components/goals/ascend/YourWeek';
 import { useDirectionChange } from '../components/goals/ascend/useDirectionChange';
@@ -198,7 +199,7 @@ export function AscendPage() {
   };
 
   const { asksBeginner, ownDay, newGoalInput, changedGoalInput } = useGoalInputs(today);
-  const LiveScreen = live?.tile === 'trek' ? TrekGoalScreen : RunGoalScreen;
+  const LiveScreen = live?.tile === 'trek' ? TrekGoalScreen : live?.tile === 'stronger' ? StrongerGoalScreen : RunGoalScreen;
 
   // Another label is always a proposal with Akkoord, even when planning does not change.
   const proposeLabel = (goalId: string, priority: GoalPriority, orderIds?: string[]) =>

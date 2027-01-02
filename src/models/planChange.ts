@@ -165,6 +165,11 @@ export interface BlockUndo {
   modelAfter?: object;
   /** "Nu al laten ingaan" on top of it: its own record in the change log, which undo reverts too. */
   placedNow?: { id: string; lines: string[] };
+  /**
+   * The block's own record in the change log when its notice became one with that of a goal stored in the same
+   * Akkoord: undo reverts it too.
+   */
+  joined?: { id: string; trigger: EngineEvent; title: string; lines: string[] };
 }
 
 export interface RecentPlanChange {

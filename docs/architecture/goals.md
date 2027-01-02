@@ -90,7 +90,7 @@ The setting "Het gat tot je doeltijd noemen" chooses these moments, only when se
 
 ### The screen that sets it
 A race is set and changed on `components/goals/run/RunGoalScreen.tsx` and a trek on `components/goals/trek/TrekGoalScreen.tsx`;
-the other kinds keep `GoalFormSheet.tsx`. What the two share is in `components/goals/live/`: `useGoalScreen.ts` holds the goal
+the other kinds keep `GoalFormSheet.tsx` (Sterker worden has its own screen too, below). What they share is in `components/goals/live/`: `useGoalScreen.ts` holds the goal
 as you are choosing it, the proposal and Akkoord, `GoalStage.tsx` draws the frame, `goalRows.tsx` the rows every goal has. Every
 choice goes to `planHorizonChange` again, one run at a time and only the last choice after it (`useLiveProposal.ts`). The
 questions of the sheet, a fixed race day and two goals close together, are on the screen itself (`goalPlan.ts`, shared with
@@ -127,9 +127,36 @@ weight is used (setting "Eten onderweg").
 
 ## Strength and time limits
 
+### The screen of Sterker worden
+`components/goals/stronger/StrongerGoalScreen.tsx` opens on a ready proposal in the frame of a race and a trek (`live/`), new or
+changed. "Je volgende stap" comes from `engine/forge/program/strengthNextStep.ts#nextSteps`: at most three of your own big
+exercises with a weight, one per movement first, each with the heaviest work set of the last four weeks, the best weight per
+week as a small line and the next weight your gym can make (`strengthNextStep.ts#kgBeside`: where plus goes in Forge, from
+stand to stand on a machine that has them). The step is the first such weight the meter does not count as reached already
+(`strengthReadiness.ts#strengthNow`), because a set with reps left shows more strength than the weight on the bar. A goal
+holds eight targets at most and no set of more than thirty reps, as storage reads them back. A tap takes a step or leaves it out; "Zelf een gewicht kiezen" sets another weight for an exercise you trained in
+twelve weeks. Without such a training it asks nothing. A step is a target (`GoalDetails.strengthTargets`): only the meter
+reads it, it changes no training and promises no date, and one exercise is never converted to another.
+
+The week comes from the strength block wizard (`useWizard({ aim: 'kracht', apart: true })`): the block of now with the aim
+Maximale kracht, apart from the draft the page Krachtblok keeps. Only a number of trainings that fits is offered
+(`blockRoom.ts`). One Akkoord stores the goal through the horizon pipeline first and the block after it, because a block is
+placed on the plan as it stands. The block's notice joins the goal's (`engine/goals/goalBlockNotice.ts#joinGoalAndBlock`), so
+one Ongedaan maken puts back the goal, the settings, the block and the rows in one transaction
+(`storage/history/undoPlanChange.ts`) and reverts the record of both in the change log (`BlockUndo.joined`). The joined notice
+always has one line that says what moved (without it the notice would count its lines as trainings), never that the
+planning stayed the same when one of the two moved trainings. A block that cannot
+be stored takes the goal back and the screen stays open on a sentence that nothing changed. A half stored block, or a goal
+that was stored late, keeps the goal: the screen closes on a sentence that says so, because a screen that stayed would offer
+to add the same goal again. The bar names the strength trainings that come and go (`BlockEffect.headline`) and a run that
+falls away or moves before anything else; the tile "Wat verandert aan je krachttrainingen" lists the first week as the page Krachtblok does, without the sentence that this
+and next week stay when the goal's own plan changes them. Without a running block the strength trainings the plan takes off
+are named as going (`useWizard.ts`). While Akkoord saves and the screen closes it keeps showing what you agreed to. With strength training off, or with a block that already has this aim, only
+the goal is stored. Test: `components/goals/stronger/goalAndBlock.test.ts`. Decision
+`2027-01-02-goal-stronger-one-akkoord.md`.
+
 "Sterker worden" speaks the same language of weeks of work. The level comes from the length of your own history on the
-exercise and is never beginner. The form takes at most eight targets; a completely filled exercise is added with
-"Volgende" and a half filled one blocks with one sentence (`strengthTargetsDraft.ts#finishStrengthTargets`). An exercise is
+exercise and is never beginner. A goal holds at most eight targets (`strengthTargetsDraft.ts`). An exercise is
 recognised by name, id or alias. It follows "Weging bij een doeltijd" too.
 
 The meter for pace belongs to a day hike with a time limit or an ultra with a cutoff. It reads hikes and long runs of

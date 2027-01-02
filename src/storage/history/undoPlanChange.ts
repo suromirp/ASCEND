@@ -114,6 +114,7 @@ export async function undoPlanChangeNow(change: RecentPlanChange): Promise<UndoO
     // without those lines keeps all.
     const reverts = [
       { id: change.id, trigger: change.trigger, title: change.title, lines: change.lines },
+      ...(block?.joined ? [block.joined] : []),
       ...(block?.placedNow ? [{ id: block.placedNow.id, trigger: change.trigger, title: change.title, lines: block.placedNow.lines }] : []),
       ...(change.alsoReverts ?? []).map((id) => ({ id, trigger: 'plan_check' as const, title: 'Planning bijgewerkt', lines: change.alsoRevertLines?.[id] ?? change.lines })),
     ];

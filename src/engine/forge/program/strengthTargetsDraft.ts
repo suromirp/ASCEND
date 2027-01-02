@@ -2,7 +2,6 @@
 // in the form. The meter Krachttrend (strengthReadiness.ts) reads them.
 
 import { EXERCISES } from '../../../data/exercises';
-import { formatNumberNL } from '../../../utils/number';
 
 export interface StrengthTarget {
   exercise: string;
@@ -54,27 +53,4 @@ export function addStrengthTarget(list: readonly StrengthTarget[], input: Streng
 
 export function removeStrengthTarget(list: readonly StrengthTarget[], exercise: string): StrengthTarget[] {
   return list.filter((t) => norm(t.exercise) !== norm(exercise));
-}
-
-export function strengthTargetLine(t: StrengthTarget): string {
-  return `${t.exercise}: ${formatNumberNL(t.kg, Number.isInteger(t.kg) ? 0 : 1)} kg voor ${t.reps} ${t.reps === 1 ? 'herhaling' : 'herhalingen'}`;
-}
-
-// Empty is no input; half filled in is a question to the user and never a silent choice.
-function isBlankInput(t: StrengthTargetInput): boolean {
-  return !t.exercise.trim() && t.kg === undefined && t.reps === undefined;
-}
-
-/**
- * The list when you save: a complete input goes along. When something is half filled in, or the list is full, the
- * list stays as it was and one sentence comes back, so nothing is lost in silence.
- */
-export function finishStrengthTargets(list: readonly StrengthTarget[], input: StrengthTargetInput): { list: StrengthTarget[]; problem?: string } {
-  if (isBlankInput(input)) return { list: [...list] };
-  const why = strengthTargetProblem(input);
-  if (why) return { list: [...list], problem: `Je krachtdoel is nog niet af. ${why} Of maak de velden leeg.` };
-  const next = addStrengthTarget(list, input);
-  const added = next.some((t) => norm(t.exercise) === norm(input.exercise) && t.kg === input.kg && t.reps === input.reps);
-  if (!added) return { list: [...list], problem: `Je kunt tot ${MAX_STRENGTH_TARGETS} doelen toevoegen. Haal er eerst een weg of maak de velden leeg.` };
-  return { list: next };
 }

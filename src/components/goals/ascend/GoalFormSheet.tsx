@@ -16,14 +16,12 @@ import { TextButton } from '../../core/TextButton';
 import { RACE_KM } from '../../../data/goalKinds';
 import { Sheet } from '../../settings/Sheet';
 import { LabelBars } from './GoalLabel';
-import { StrengthTargetsField } from './StrengthTargetsField';
 import { GoalCaution } from './GoalCaution';
 import { GoalRunwayNote } from './GoalRunwayNote';
 import { changedDetails } from '../../../engine/goals/runGoalView';
 import { goalRunway, longestFor, noBuildUpText } from '../../../engine/goals/goalRunway';
 import type { SessionLog } from '../../../models/training';
 import { BODYWEIGHT_PICTOGRAM } from '../../history/sportKind';
-import { finishStrengthTargets, type StrengthTargetInput } from '../../../engine/forge/program/strengthTargetsDraft';
 import { PROPOSAL_LINE } from '../../../data/proposalLine';
 import { START_ANSWERS, startsCalm, type StartAnswer } from '../../../engine/planning/beginnerQuestion';
 import { ladderText } from '../../../text/ladder';
@@ -75,7 +73,6 @@ export function GoalFormSheet({
   const [details, setDetails] = useState<GoalDetails>(() => (goal ? { ...(startTile ? defaultDetails(startTile) : {}), ...detailsFromGoal(goal) } : { ...(initialTile ? defaultDetails(initialTile) : {}), ...(initialDetails ?? {}) }));
   const [date, setDate] = useState(goal?.targetDate ?? '');
   const [name, setName] = useState(goal?.name ?? '');
-  const [strengthDraft, setStrengthDraft] = useState<StrengthTargetInput>({ exercise: '', kg: undefined, reps: undefined });
   const [picked, setPicked] = useState<GoalPriority | undefined>(undefined);
   const [timeProblem, setTimeProblem] = useState<string | undefined>();
   const [start, setStart] = useState<StartAnswer | undefined>();
@@ -87,14 +84,8 @@ export function GoalFormSheet({
   const tile = ADD_TILES.find((t) => t.id === tileId);
   const dateValue = date || undefined;
   const priority = picked ?? (tileId ? suggestPriority(live, dateValue, mainGoalId, { tile: tileId, details }) : 'verkenning');
-  // Strength fields that you filled in without tapping "Doel toevoegen" come along with Volgende, or a sentence says
-  // what is missing.
-  const strengthOn = !!tileId && questionsFor(tileId).some((q) => q.key === 'strengthTargets');
-  const finished = strengthOn ? finishStrengthTargets(details.strengthTargets ?? [], strengthDraft) : undefined;
-  const finalDetails: GoalDetails = finished && finished.list.length > 0 ? { ...details, strengthTargets: finished.list } : details;
   const problems = [
-    ...(tileId ? draftProblems(tileId, finalDetails, dateValue, today, goal?.targetDate, goal && tileId === startTile ? detailsFromGoal(goal) : undefined) : []),
-    ...(finished?.problem ? [finished.problem] : []),
+    ...(tileId ? draftProblems(tileId, details, dateValue, today, goal?.targetDate, goal && tileId === startTile ? detailsFromGoal(goal) : undefined) : []),
     ...(timeProblem && tileId && questionsFor(tileId).some((q) => q.key === 'targetMinutes') ? ['Controleer je doeltijd.'] : []),
     ...(askBeginner && beginner === undefined ? [ladderText.ask.missing] : []),
   ];
@@ -165,8 +156,8 @@ export function GoalFormSheet({
   const submit = (close: () => void) => {
     const now = new Date().toISOString();
     const answer = askBeginner ? beginner : undefined;
-    if (goal) onSubmit(applyGoalEdit(goal, { tile: tileId, details: finalDetails, date: dateValue, name, now }), close, answer);
-    else onSubmit(buildGoalDraft({ id: makeId('goal'), now, tile: tileId, details: finalDetails, date: dateValue, name, priority, order: nextOrder }), close, answer);
+    if (goal) onSubmit(applyGoalEdit(goal, { tile: tileId, details: details, date: dateValue, name, now }), close, answer);
+    else onSubmit(buildGoalDraft({ id: makeId('goal'), now, tile: tileId, details: details, date: dateValue, name, priority, order: nextOrder }), close, answer);
   };
 
   return (
@@ -184,9 +175,7 @@ export function GoalFormSheet({
           {withoutBuildUp && <p data-no-build-up className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{withoutBuildUp}</p>}
           {questions.map((q) => (
             <div key={q.key} className="flex flex-col gap-2">
-              {q.key === 'strengthTargets' ? (
-                <StrengthTargetsField value={details.strengthTargets ?? []} onChange={(next) => set('strengthTargets', next)} onDraft={setStrengthDraft} />
-              ) : q.choices ? (
+              {q.choices ? (
                 <>
                   <span className="text-base" style={{ color: 'var(--color-ink)' }}>{q.label}{!q.required && <span style={{ color: 'var(--color-ink-dim)' }}> (mag leeg)</span>}</span>
                   <div className="st-chips">
