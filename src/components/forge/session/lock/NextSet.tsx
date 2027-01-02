@@ -2,7 +2,7 @@
 // A screen reader hears it as one sentence.
 
 import { lockNumber, nextFields, nextPicture, soonText, soonTitle, type LockSet } from '../../../../engine/forge/session/lockScreen';
-import { loadFits, plateSteps } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
+import { loadFits, plateSteps, type PlateLoad } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
 import type { GymProfile } from '../../../../engine/forge/program/strengthSettings/gymProfile';
 import { forgeLockText } from '../../../../text/forgeLock';
 import { Icon } from '../../../core/icons';
@@ -16,11 +16,11 @@ const ROUND = {
   open: { boxShadow: 'inset 0 0 0 1.5px var(--color-control-border)', color: 'var(--color-ink-dim)' },
 };
 
-export function NextSet({ set, named, profile }: { set: LockSet; named: boolean; profile: GymProfile }) {
+export function NextSet({ set, named, profile, platesLeft }: { set: LockSet; named: boolean; profile: GymProfile; platesLeft?: PlateLoad }) {
   const { ex, row } = set;
   const { rounds, dots, left } = nextPicture(set);
   const warm = row.kind === 'warmup';
-  const load = plateSteps(ex, profile)[ex.rows.indexOf(row)];
+  const load = plateSteps(ex, profile, platesLeft)[ex.rows.indexOf(row)];
   // Plates that do not make the weight would be a wrong picture.
   const plates = load && loadFits(load, row.weightKg ?? 0) ? load : undefined;
   return (

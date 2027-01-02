@@ -28,6 +28,7 @@ import { lightRows } from '../../program/lightWeek';
 import { rampSlot } from '../../program/strengthRamp';
 import { parseReps, midReps, type RowTarget, type WorkoutRow, type WorkoutExercise } from './workoutRow';
 import { restFor } from './workoutRest';
+import { gymWeightsText } from '../../../../text/gymWeights';
 import { laterReps } from './laterSets';
 import { doneBefore, noteDone, planState, loggedHard, crossFor, type PlanContext, type PlanState } from './planState';
 
@@ -328,9 +329,15 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       const lightBack = ctx.light;
       const keptIds = new Set(rows.filter((r) => r.kind === 'work').map((r) => r.id));
       const backRows = lightBack ? backSets.filter((b) => keptIds.has(b.rowId)).map((b) => ({ ...b, reps: Math.max(1, b.reps - lightBack.rirExtra) })) : backSets;
-      const backReason = backProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : reasonBeside(back, backLighter);
-      raise = {
-        line: crossNote && stepLeft <= 1e-6 ? crossNote : raisedText({ ...raisedBy, stepKg: stepLeft }, exercise?.resistance === 'assisted_bodyweight'),
+      const backReason = backProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : reasonBeside(back, backLighter, backRows[0]?.reps, exercise);
+      // A program can give the first set its own weight, which is not the step of the prescription. Then the line
+      // names the difference with last time, and there is nothing to offer when "Terugzetten" takes off nothing.
+      const own = targets && !fromProgram?.raised;
+      const load = (kg: number | undefined) => (kg === undefined ? undefined : loadFromExternal(exercise, kg, ctx.bodyKg, dumbbellTotal));
+      const noStep = own && !((load(backSets[0]?.weightKg) ?? Infinity) < (load(firstKg) ?? -Infinity) - 1e-9);
+      const stepShown = own && firstKg !== undefined ? Math.abs(firstKg - raisedBy.fromKg) : stepLeft;
+      if (!noStep) raise = {
+        line: crossNote && stepLeft <= 1e-6 ? crossNote : raisedText({ ...raisedBy, stepKg: stepShown }, exercise?.resistance === 'assisted_bodyweight'),
         reason: backNote ? (backReason ? `${backNote} ${backReason}` : backNote) : backReason,
         back: backRows.map(({ target: _t, ...b }) => {
           void _t;
@@ -341,7 +348,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
   }
   const repsHigh = rows.find((r) => r.kind === 'work')?.target.repsHigh;
   const programRest = targets?.find((x) => x.restSec !== undefined)?.restSec;
-  const why = rx ? (fromProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : related ? undefined : reasonBeside(rx, crossLighter)) : undefined;
+  const why = rx ? (fromProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : related ? undefined : reasonBeside(rx, crossLighter, rows.find((r) => r.kind === 'work')?.reps, exercise)) : undefined;
   // A start from a related exercise has no last time, so the sentences about one stay away; `gymLine` tells it.
   // The warning is apart from the reason, because the reason hides behind an icon while the warning stays visible.
   const reason = crossNote ? (why ? `${crossNote} ${why}` : crossNote) : why;
@@ -372,8 +379,12 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
 
 // "Eerste set iets lichter" by fatigue between exercises, next to "zelfde gewicht" or "een stap zwaarder", says two
 // things about one weight. Then only a reason that goes down too, or starts again after a pause, stays.
-function reasonBeside(rx: Prescription, lighter: boolean): string | undefined {
-  return !lighter || rx.kind === 'down' || rx.kind === 'two_under' || rx.kind === 'pause' ? rx.reason : undefined;
+// "Probeer weer 10 te halen" stays only when the first set asks that number: a light week, a program or fatigue
+// between exercises can change it after the sentence was written.
+function reasonBeside(rx: Prescription, lighter: boolean, firstReps: number | undefined, exercise: Exercise | undefined): string | undefined {
+  if (lighter && rx.kind !== 'down' && rx.kind !== 'two_under' && rx.kind !== 'pause') return undefined;
+  const assisted = exercise?.resistance === 'assisted_bodyweight';
+  return rx.repsNamed && firstReps !== rx.targetReps ? gymWeightsText.sentence.same(assisted) : rx.reason;
 }
 
 // The reserve the plan asks for, else the default.

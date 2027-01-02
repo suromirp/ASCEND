@@ -387,7 +387,9 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
     reason = `Een stap van ${kgLabel(step, 2)} is hier te grof voor ${low} tot ${high} herhalingen, daarom is het bereik nu tijdelijk verbreed.`;
   } else if (longBreak) {
     kind = 'pause';
-    reason = 'Je deed dit meer dan vier weken niet, dus het voorstel begint iets lichter. Na deze training volgt een nieuw voorstel.';
+    reason = first.loadKg < lastLoad - 1e-6
+      ? 'Je deed dit meer dan vier weken niet, dus het voorstel begint iets lichter. Na deze training volgt een nieuw voorstel.'
+      : gymWeightsText.sentence.longBreakSame;
   } else if (pauseDays > BREAK_DAYS) {
     kind = 'pause';
     reason = 'Je deed dit een tijd niet, dus het voorstel begint op je laatste niveau. Na deze training volgt een nieuw voorstel.';
@@ -434,6 +436,7 @@ export function prescribe(raw: PrescribeInput): Prescription | undefined {
     warmups: warmupSets(settings, exercise, candidates, first.externalKg, strengthKg, input.warm ?? 'full', input.bodyKg, dumbbellTotal),
     kind,
     reason,
+    ...(kind === 'same' && !nearestInstead && settings.progression !== 'reps_first' ? { repsNamed: true } : {}),
     widened,
     fatiguePerSet,
     fatigueAfterHard,

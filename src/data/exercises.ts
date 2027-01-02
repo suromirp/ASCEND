@@ -73,6 +73,9 @@ function ex(
   return { id, name, aliases, primary, secondary, ...(light.length > 0 ? { light } : {}), resistance, pattern, loadsLegs, cues, ...(ONE_DUMBBELL.has(id) ? { oneDumbbell: true } : {}), ...(FAILURE_RISK.has(id) ? { failureRisk: true } : {}), ...(FAMILY.has(id) ? { family: FAMILY.get(id) } : {}), ...(EXERCISE_GUIDES[id] ? { guide: EXERCISE_GUIDES[id] } : {}), ...(NUANCE.has(id) ? { nuance: [...NUANCE.get(id)!] } : {}), ...((bodyweightFraction ?? EXTRA_FRACTION.get(id)) !== undefined ? { bodyweightFraction: (bodyweightFraction ?? EXTRA_FRACTION.get(id))! } : {}), ...(HOLD.has(id) ? { measure: 'hold' as const } : {}), ...(PER_SIDE.has(id) ? { perSide: true } : {}), ...(BAND.has(id) ? { assist: 'band' as const } : {}), ...(LADDER_PLACE.has(id) ? { ladder: { ...LADDER_PLACE.get(id)! } } : {}) };
 }
 
+// An exercise done on the machine of another one, whose own weight is in the number too.
+export const HOST_MACHINE: Record<string, string> = { 'calf-raise-plates': 'hack-squat' };
+
 export const EXERCISES: Exercise[] = [
   ex('back-squat', 'Barbell Back Squat', ['Back Squat', 'Back Squat (Barbell)', 'High Bar Squat', 'Squat met stang op de rug'], ['quadriceps', 'glutes'], ['hip_adductors'], ['hamstrings', 'lower_back', 'core'], 'barbell', 'squat', true, [
     'Doen: stang op je bovenrug, zak tot je dijen minstens waterpas zijn, kom met je hielen vast omhoog.',

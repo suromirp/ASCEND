@@ -4,6 +4,10 @@
 // Own weight and way of loading count only forward: a log reads the rule of its own day.
 
 import type { Exercise } from '../../../models/exercise';
+import type { SessionLog } from '../../../models/training';
+import { exerciseKey } from '../program/strengthHistory';
+import { effectiveStrengthData } from './exerciseCorrection';
+import { effectiveGymProfileId } from './gymCorrection';
 import { gymWeightsText } from '../../../text/gymWeights';
 import { kgLabel } from '../../../utils/kg';
 import { r2 } from '../../../utils/round';
@@ -154,6 +158,14 @@ export function writesPerSide(profile: GymProfile | undefined, exerciseId: strin
  * the exercise is ticked the switch waits for the next training; between two sides and one total it stays free.
  */
 export const loadingHeld = (profile: GymProfile | undefined, exerciseId: string, ticked: boolean): boolean => ticked && writesPerSide(profile, exerciseId);
+
+/** Whether a saved training of that day in this gym (or without a gym) already has a work set of the exercise. */
+export function writtenThatDay(logs: SessionLog[], exerciseId: string, date: string, gymId: string): boolean {
+  return logs.some((log) =>
+    log.completedDate === date
+    && (effectiveGymProfileId(log) ?? gymId) === gymId
+    && (effectiveStrengthData(log) ?? []).some((e) => exerciseKey(e.exerciseId, e.exerciseName).key === exerciseId && e.sets.some((x) => (x.kind ?? 'work') === 'work' && (x.weightKg ?? 0) > 0)));
+}
 
 /** Empty is allowed. The own weight of both sides together may be twice that of one side. */
 export const baseKgMax = (bothSides: boolean): number => MACHINE_SETUP_LIMITS.maxBaseKg * (bothSides ? 2 : 1);

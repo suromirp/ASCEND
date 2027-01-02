@@ -21,6 +21,11 @@ export const nl = {
     lighterSet: (kg: string) => `Een lichtere set van vorige keer (${kg}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`,
     nearest: 'Dit gewicht ligt het dichtst bij dat van vorige keer.',
   },
+  // Sentences of the prescription that must not name what the row does not ask.
+  sentence: {
+    same: (assisted: boolean) => `${assisted ? 'Zelfde hulp' : 'Zelfde gewicht'} als vorige keer.`,
+    longBreakSame: 'Je deed dit meer dan vier weken niet, dus het voorstel rekent met wat minder kracht. Na deze training volgt een nieuw voorstel.',
+  },
   // How a machine with plates is loaded: the switch in the number pad and the sheet behind the three dots.
   loading: {
     label: 'Laden',
@@ -30,7 +35,8 @@ export const nl = {
     // Only for who writes one side: the switch changes what the number means.
     nowTogether: 'Schrijf nu alles bij elkaar, niet één kant.',
     nowPerSide: 'Je schrijft het gewicht van één kant.',
-    held: 'Na een vinkje wissel je dit pas bij je volgende training.',
+    held: 'Na een vinkje wissel je dit pas morgen.',
+    heldToday: 'Je hebt vandaag al met dit toestel getraind, dus je wisselt dit pas morgen.',
     // One total: never a word about sides.
     total: (kg: string) => `${kg} in totaal`,
     totalWithMachine: (plates: string, machine: string, total: string) => `${plates} schijven + toestel ${machine} = ${total} in totaal`,

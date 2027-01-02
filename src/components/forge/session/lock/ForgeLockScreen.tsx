@@ -22,6 +22,7 @@ import { useStillToCome } from '../useNow';
 import { ArtBox, LeftAsk, LockTiles, RestButtons, RestClock, RestRing, OverTime } from './LockParts';
 import { LockTraining } from './LockTraining';
 import type { Unsaid } from './LockWheel';
+import { leftOnMachine } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
 import { NextSet } from './NextSet';
 import { useSettled } from './useSettled';
 
@@ -143,7 +144,7 @@ export function ForgeLockScreen({ title, workout, profile, activeRef, rest, setR
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
                 <p className="truncate">{title}</p>
-                <p className="whitespace-nowrap tabular-nums"><ElapsedClock startedAt={startedAt} pauses={pauses} /> · {forgeLockText.count(done, total)}</p>
+                <p className="tabular-nums"><ElapsedClock startedAt={startedAt} pauses={pauses} /> · <span className="whitespace-nowrap">{forgeLockText.count(done, total)}</span></p>
               </div>
               <button type="button" onClick={() => void unlock()} className="flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-[14px] font-semibold active:opacity-70" style={{ borderColor: 'var(--color-control-border)' }}>
                 <Icon name="slot" size={18} />{forgeLockText.unlock}
@@ -175,7 +176,7 @@ export function ForgeLockScreen({ title, workout, profile, activeRef, rest, setR
                 <RestRing rest={resting} />
                 {!open && buttons}
                 {ask}
-                {set && <NextSet set={set} named={changesExercise(workout, set)} profile={profile} />}
+                {set && <NextSet set={set} named={changesExercise(workout, set)} profile={profile} platesLeft={leftOnMachine(workout, set.ex, profile)} />}
               </>
             ) : set ? (
               <>

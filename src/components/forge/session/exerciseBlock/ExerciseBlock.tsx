@@ -37,6 +37,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   selected,
   folded,
   profile,
+  platesLeft,
   showPlates,
   lighterText,
   heavierText,
@@ -73,7 +74,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   const [readOpen, setReadOpen] = useState(false);
   // Forge raised the weight one step: the line and "Terugzetten", for as long as an open set still has it.
   const raiseLine = !readOnly && ex.raise && raiseOpen(ex) ? ex.raise.line : undefined;
-  const plates = useMemo(() => (usesPlates(exerciseOf(ex)) ? plateSteps(ex, profile) : undefined), [ex, profile]);
+  const plates = useMemo(() => (usesPlates(exerciseOf(ex)) ? plateSteps(ex, profile, platesLeft) : undefined), [ex, profile, platesLeft]);
   const exercise = exerciseOf(ex);
   const assisted = exercise?.resistance === 'assisted_bodyweight';
   // A step with extra weight: the ordinary weight field holds the extra weight.
