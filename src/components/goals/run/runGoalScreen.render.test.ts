@@ -26,7 +26,7 @@ const TODAY = todayISO();
 const inWeeks = (n: number) => addDays(TODAY, 7 * n);
 const plan = (input: HorizonChangeInput, over: Partial<HorizonPlan> = {}): HorizonPlan => ({
   input, proposal: { id: 'p', trigger: 'goal_created', issue: 'Test', changes: [], alternatives: [], consequences: '', explanation: '', createdAt: '' },
-  notes: [], lengths: ['Lange loop wordt langer.'], counts: { moved: 0, changed: 0, added: 0, removed: 0 }, ...over,
+  notes: [], lengths: ['Lange loop wordt langer.'], trainings: [], counts: { moved: 0, changed: 0, added: 0, removed: 0 }, ...over,
 } as unknown as HorizonPlan);
 const race = (over: Partial<TrainingGoal> = {}, details: TrainingGoal['details'] = { variant: '10k' }) =>
   ({ ...buildGoalDraft({ id: 'race', now: '', tile: 'run_race', details, date: inWeeks(20), name: '', priority: 'voortop', order: 0 }), ...over }) as TrainingGoal;

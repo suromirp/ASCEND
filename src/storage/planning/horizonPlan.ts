@@ -191,7 +191,7 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   const minutesAfter: typeof minutesNow = (id) => withDurationScope(registers, () => withFixedMinutesOf(done.run.after, () => minutesIn(done.run.after, templates, done.run.program)(id)));
   // With nothing else to name, the sheet still lists them (ProposalSheet.tsx), so they count too.
   const found = sameLengthIds(diff.items, minutesNow, minutesAfter);
-  const unseen = found.length === diff.items.length && lengths.length === 0 ? [] : found;
+  const unseen = found.length === diff.trainings.length && lengths.length === 0 ? [] : found;
   const counted = new Set([...changed.rows.map((r) => r.id), ...diff.items.map((i) => i.plannedSessionId)].filter((id) => !unseen.includes(id ?? '')));
   const loads = (input.lengthIds ?? []).filter((id) => !counted.has(id)).length;
   const proposal: PlanChangeProposal = {
@@ -251,7 +251,7 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   const walkLines = consent.walkLines(stored, done.run.after, templates);
   const sameDays = routeLines.length > 0 ? sameDaysHikes() : weekends.length > 0 ? sameDaysLine() : undefined;
   return {
-    input: sameDays ? { ...input, sameDays: input.sameDays ?? sameDays } : input, proposal, notes: [...lines, ...reachLines, ...consent.trekLines, ...walkLines, ...routeLines, ...weekends.filter((line) => !lines.some((l) => l.split('. ')[0] === line.split('. ')[0])), ...(step ? [step.line] : []), ...leadInLines, ...raceLines, ...(capNote ? [capNote] : []), ...conflictNotes, ...fixedRaces.notes, ...diff.notes], lengths, lengthRows: changed.rows, counts: diff.counts, ...(unseen.length > 0 ? { unseen } : {}),
+    input: sameDays ? { ...input, sameDays: input.sameDays ?? sameDays } : input, proposal, notes: [...lines, ...reachLines, ...consent.trekLines, ...walkLines, ...routeLines, ...weekends.filter((line) => !lines.some((l) => l.split('. ')[0] === line.split('. ')[0])), ...(step ? [step.line] : []), ...leadInLines, ...raceLines, ...(capNote ? [capNote] : []), ...conflictNotes, ...fixedRaces.notes, ...diff.notes], lengths, lengthRows: changed.rows, trainings: diff.trainings, counts: diff.counts, ...(unseen.length > 0 ? { unseen } : {}),
     ...(sameDays ? { weekendsAdded: own !== given, alwaysAsk: true as const } : {}),
     ...(routeLines.length > 0 ? { hikesChange: true as const } : {}),
     ...(yours.size > 0 && diff.items.length > 0 ? { besideYours: true as const } : {}),

@@ -77,3 +77,23 @@ describe('the heading of a proposal', () => {
     expect(describeCounts(none)).toBe(NO_PLAN_CHANGE);
   });
 });
+
+describe('diffHorizon: a stored rest row is an empty day', () => {
+  const all = [...templates, { ...tpl('tpl_herstel', 'Herstelwandeling'), type: 'recovery' as const }];
+  const diff = (before: PlannedSession[], after: PlannedSession[]) => diffHorizon({ before, after, logs: [], templates: all, today: TODAY, goalDay: '2027-01-15', reason: '' });
+
+  it('goes along with Akkoord, but no sentence counts it', () => {
+    const r = diff([s('rust', 'tpl_herstel', '2026-10-26'), s('a', 'tpl_easy_run', '2026-10-27')], [s('rust2', 'tpl_herstel', '2026-10-28')]);
+    expect(r.items).toHaveLength(3);
+    expect(r.trainings.map((i) => i.plannedSessionId)).toEqual(['a']);
+    expect(r.consequences).toMatch(/^1 training vervalt\. /);
+    expect(diff([s('rust', 'tpl_herstel', '2026-10-26')], []).consequences).toBe(NO_PLAN_CHANGE);
+  });
+
+  it('a training in its place comes in, and the other way round it goes', () => {
+    const rest = s('x', 'tpl_herstel', '2026-10-26');
+    const run = s('x', 'tpl_easy_run', '2026-10-26');
+    expect(diff([rest], [run]).counts).toEqual({ moved: 0, changed: 0, added: 1, removed: 0 });
+    expect(diff([run], [rest]).counts).toEqual({ moved: 0, changed: 0, added: 0, removed: 1 });
+  });
+});
