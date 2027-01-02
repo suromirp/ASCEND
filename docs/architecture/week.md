@@ -198,6 +198,23 @@ aside. It leaves out a test, a fixed appointment, a row of a period, two heavy l
 you are ill. Your rest day goes along to the freed day, in the same Akkoord. When nothing fits there is no button, and
 the plus logs a training at once. Nothing moves before "Zet op vandaag".
 
+## Your training days
+
+"Trainingsdagen" under Instellingen, Mijn week asks on which days you train (`components/settings/groups/TrainingDaysSheet.tsx`).
+`engine/week/trainingDays.ts#trainingDaysNow` gives the days of now: the allowed days without the fixed rest day.
+`changeTrainingDays` keeps your trainings and moves as few as it can; a training leaves only when there are fewer days
+than trainings. `trainingDayItems` turns that into rows of one proposal with Akkoord:
+- What you locked, moved, skipped or did stays, and the sheet says so.
+- A training that an earlier proposal fixed goes only when its day closes.
+- A training without a day of its own, or the second of its kind, goes to the nearest free training day.
+
+The run of the planning that follows may still take out a run that the weekly prescription had added, when the new days
+give it no room. The proposal lists it as gone.
+
+Under the picture stand three guidelines (`dayGuide`, `GUIDE`): two empty days a week, at most five in a row, one day
+between two trainings that are heavy for the legs. They never block a choice. What research says about each, and whether
+it is backed or a choice, comes from `data/scheduleRules.ts`.
+
 ## The rest day
 
 An empty day on your fixed rest day reads "Rust" with "je vaste rustdag". When that day is taken by a training,

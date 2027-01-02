@@ -11,6 +11,7 @@ a pause and planning without a goal.
   of every proposal
 - `engine/planning/scheduler.ts#legSpacingDays` the hours between heavy leg days; `scheduler.ts#respectsHeavySpacing`
   the check for a chosen day
+- `engine/week/trainingDays.ts#changeTrainingDays` other training days as a proposal, fewest moves
 - `engine/planning/scheduleFit.ts#computeScheduleFit` a free day after a changed setting, the rest day last
 - `engine/running/raceBlock.ts#applyRaceBlocks` the race block, the calm start, the lead-in and the recovery after a goal
 - `engine/planning/programLayout.ts#layoutPhases` phases and waves; `programLayout.ts#directionSwaps` the swaps

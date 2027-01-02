@@ -1,5 +1,6 @@
 // Days, time per training, rest day and heavy things together.
 
+import { trainingDaysText } from '../../../../text/trainingDays';
 import { settingsText } from '../../../../text/settings';
 import { B, def } from '../parts';
 import type { SettingDef } from '../types';
@@ -53,7 +54,15 @@ export const PLANNING_DAYS: SettingDef[] = [
     place: { row: true },
     title: 'Dagen en tijd',
     search: false,
-    sheet: { eyebrow: settingsText.groups.week, title: 'Dagen en tijd', line: 'Hoeveel tijd je hebt en wanneer je rust.' },
+    sheet: { eyebrow: settingsText.groups.week, title: 'Dagen en tijd', line: 'Op welke dagen je traint en hoeveel tijd je hebt.' },
+  },
+  {
+    id: 'trainingsdagen',
+    page: 'planning',
+    place: { in: 'bundel-dagen' },
+    title: trainingDaysText.title,
+    note: trainingDaysText.note,
+    keywords: trainingDaysText.keywords,
   },
   {
     id: 'trainingstijd',

@@ -1,5 +1,6 @@
 // What the rows of Planning say.
 
+import { trainingDaysText } from '../../../text/trainingDays';
 import { isOutOfSight } from '../fixedSettings';
 import { holidayCountryLabel, resolveHolidayCountry, resolveHolidayOffers } from '../../week/publicHolidays';
 import { resolveSportRestKeep } from '../../history/sportRestOffer';
@@ -38,6 +39,12 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
       if (n > 0) return { value: plural(n, 'dag', 'dagen'), dim: false, sub: `Rust op ${lower(WEEKDAYS[restDayIndex(f)])}` };
       // No times per day, but a rest day: say what there is.
       return { value: `Rust ${lower(WEEKDAYS_SHORT[restDayIndex(f)])}`, dim: false };
+    }
+    case 'trainingsdagen': {
+      const days = f.trainingDays ?? [];
+      const off = WEEKDAYS_SHORT.filter((_, i) => !days.includes(i + 1));
+      const text = trainingDaysText.summary;
+      return { value: off.length === 0 ? text.every : off.length === 1 ? text.butOne(off[0]) : days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ') };
     }
     case 'trainingstijd': {
       const n = trainingDays(f);

@@ -5,18 +5,17 @@ import { useCallback, type ReactNode } from 'react';
 import { EXAMPLE_DAYS, EXAMPLE_TREK_DAYS, type TrekDayKind } from '../../../data/trekDays';
 import { estimatedHikingMinutes } from '../../../engine/goals/goalRoute';
 import { painSeverity } from '../../../engine/body/painComplaint';
-import { RACE_OPTIONS, startsWalking, WEEKDAY_SHORT, type StartAnswers } from '../../../engine/planning/firstPlan';
+import { RACE_OPTIONS, startsWalking, type StartAnswers } from '../../../engine/planning/firstPlan';
 import { aboutTime, HIKE_NOW, LEAST_KM, PAIN_SPOTS, runNowFrom, startRange, WEEK_KM, type WeekKm } from '../../../engine/planning/startNow';
 import { adviceDays, MAX_DAYS, MIN_DAYS, trainableDays } from '../../../engine/week/weekShape';
 import { asksThirdRun } from '../../../engine/running/thirdRun';
 import { SAID_KM } from '../../../engine/running/saidRaceTime';
 import { startText } from '../../../text/start';
-import { addDays, mondayOfWeek, weekdayLongNL } from '../../../utils/dates';
-import { haptics } from '../../../utils/haptics';
 import { formatNumberNL } from '../../../utils/number';
 import { ChoicePills } from '../../core/stage/ChoicePills';
 import { TextButton } from '../../core/TextButton';
 import { Stepper } from '../../core/ui';
+import { WeekdayPicker } from './WeekdayPicker';
 import { RaceTimeField } from '../../goals/ascend/RaceTimeField';
 import { ChoiceList } from '../../settings/Sheet';
 
@@ -58,38 +57,12 @@ function daysLine({ allowedDays, daysPerWeek, goal, race, tapped }: StartAnswers
 }
 
 export function DaysQuestion({ answers, set, today, existing }: Question & { existing: boolean }) {
-  const monday = mondayOfWeek(today);
   return (
     <>
-      <div role="group" aria-label={startText.days.group} className="grid grid-cols-7 gap-0.5">
-        {WEEKDAY_SHORT.map((_name, i) => {
-          const day = i + 1;
-          const date = addDays(monday, i);
-          const on = answers.allowedDays.includes(day);
-          return (
-            <button
-              key={day}
-              type="button"
-              role="checkbox"
-              aria-checked={on}
-              aria-label={weekdayLongNL(date)}
-              onClick={() => {
-                haptics.tap();
-                const allowedDays = on ? answers.allowedDays.filter((d) => d !== day) : [...answers.allowedDays, day].sort((a, b) => a - b);
-                set({ allowedDays, daysPerWeek: Math.min(MAX_DAYS, Math.max(MIN_DAYS, allowedDays.length)), tapped: { ...answers.tapped, days: allowedDays.length > 0 ? true : undefined } });
-              }}
-              className="flex min-h-[48px] min-w-[44px] items-center justify-center rounded-xl border text-sm font-medium"
-              style={{
-                borderColor: on ? 'var(--color-action)' : 'var(--color-control-border)',
-                background: on ? 'var(--color-action-muted)' : 'transparent',
-                color: on ? 'var(--color-ink)' : 'var(--color-ink-dim)',
-              }}
-            >
-              {weekdayLongNL(date).slice(0, 2)}
-            </button>
-          );
-        })}
-      </div>
+      <WeekdayPicker
+        label={startText.days.group} days={answers.allowedDays} today={today}
+        onChange={(allowedDays) => set({ allowedDays, daysPerWeek: Math.min(MAX_DAYS, Math.max(MIN_DAYS, allowedDays.length)), tapped: { ...answers.tapped, days: allowedDays.length > 0 ? true : undefined } })}
+      />
       <p className="st-hint" style={{ marginLeft: 0, marginRight: 0, minHeight: '3em' }} role="status">{daysLine(answers, existing)}</p>
     </>
   );

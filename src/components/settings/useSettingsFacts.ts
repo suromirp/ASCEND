@@ -1,3 +1,4 @@
+import { trainingDaysNow } from '../../engine/week/trainingDays';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { calmStartOpen } from '../../engine/today/calmStart';
@@ -90,6 +91,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       today,
       settings,
       templates,
+      trainingDays: trainingDaysNow(settings, goalEngineConfig.availability.allowedDays),
       dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
       timeBudgetOn: goalEngineConfig.availability.dailyTimeBudgetEnabled !== false,
       pairing: goalEngineConfig.strategy.sameDayPairingPreference,

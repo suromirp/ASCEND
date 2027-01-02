@@ -250,6 +250,24 @@ export const en: WhyText = {
       who: 'Healthy adults, mostly men, for a few weeks to months.',
       unknown: 'Fast strength, such as jumping, grows a bit less beside a lot of endurance training.',
     },
+    emptyDays: {
+      title: 'Empty days in your week',
+      said: 'Elite endurance athletes with fewer than two rest days a week reported an overuse injury more often.',
+      who: '446 Finnish endurance athletes aged 15 to 35, in a questionnaire.',
+      unknown: 'Whether those rest days prevent the injuries, and whether that holds for you.',
+    },
+    daysInRow: {
+      title: 'Days in a row',
+      said: 'Nobody has measured how many days in a row are good. Five is a choice of ASCEND.',
+      who: '',
+      unknown: 'How many days in a row you can take.',
+    },
+    betweenHeavy: {
+      title: 'Room between heavy legs',
+      said: 'Two days after a heavy leg workout, running still went less well.',
+      who: 'Twelve men without experience in strength training.',
+      unknown: 'Whether one day in between is enough, and how it goes when you do strength more often.',
+    },
     twoGoals: {
       title: 'Two goals together',
       said: 'Keeping fitness takes less training than building it, and that lets two goals live side by side.',

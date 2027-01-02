@@ -49,6 +49,12 @@ export const SCHEDULE_RULES = {
   // Measured after an earlier 5 km, not after a long easy run, so the hours stay a choice.
   testRest: { verdict: 'craft', checked: true, sources: [at('Bosak', 2009, 'https://thesportjournal.org/article/comparison-of-5km-running-performance-after-24-and-72-hours-of-passive-recovery/'), at('Nuuttila', 2021, 'https://doi.org/10.1055/a-1263-1034')] },
   day: { verdict: 'craft', checked: true, sources: [] },
+  // The three guidelines beside your training days (engine/week/trainingDays.ts). The first rests on
+  // one questionnaire among endurance athletes, which shows a link and no cause.
+  emptyDays: { verdict: 'craft', checked: true, sources: [pubmed('Ristolainen', 2014, 24445548)] },
+  daysInRow: { verdict: 'craft', checked: true, sources: [] },
+  // Measured up to 48 hours after strength, and only what it does to running.
+  betweenHeavy: { verdict: 'within', checked: true, sources: [pubmed('Doma', 2017, 28553994)] },
   runsPerWeek: { verdict: 'craft', checked: true, sources: [pubmed('Fokkema', 2020, 32421886), pubmed('Spiering', 2021, 33629972)] },
   hikeLength: { verdict: 'craft', checked: true, sources: [] },
   // Training with a pack is researched, but the question is about the kilos, and those are not.

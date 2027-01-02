@@ -24,6 +24,8 @@ export interface WeekShapeInput {
   strengthSessions?: number;
   // Where one strength training stands beside three runs, it trains the whole body instead of only the legs.
   wholeBody?: boolean;
+  /** A week that exists already (trainingDays.ts): these trainings, each as near as possible to its day of now. */
+  keep?: { ids: string[]; now: Record<string, number>; restDay: number };
 }
 
 export interface WeekShapeResult {
@@ -35,6 +37,8 @@ export interface WeekShapeResult {
   count: number;
   // Plain sentences about what turned out differently than you asked.
   notes: string[];
+  // Two heavy trainings stand too close.
+  tight: boolean;
 }
 
 const STRENGTH = WEEK_SHAPE_STRENGTH;
@@ -159,7 +163,7 @@ function* assignments(ids: string[], days: number[], used: number[] = []): Gener
   }
 }
 
-function keptFor(input: WeekShapeInput, count: number, has: (id: string) => boolean): string[] {
+export function keptFor(input: WeekShapeInput, count: number, has: (id: string) => boolean): string[] {
   const cardio = CARDIO_ORDER[input.goal].filter(has);
   const strength = input.strength ? STRENGTH_ORDER[input.goal].filter(has) : [];
   const s = input.strength ? strengthCount(count, strength.length, input.strengthSessions) : 0;
@@ -176,13 +180,13 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
  */
 export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeInput): WeekShapeResult {
   const byId = new Map(templates.map((t) => [t.id, t]));
-  const homeDay = (id: string): number | undefined => byId.get(id)?.defaultDayOfWeek ?? (byId.has(id) ? HOME_DAY[id] : undefined);
+  const homeDay = (id: string): number | undefined => input.keep?.now[id] ?? byId.get(id)?.defaultDayOfWeek ?? (byId.has(id) ? HOME_DAY[id] : undefined);
   const has = (id: string) => !!homeDay(id);
   const allowed = [...new Set(input.allowedDays.filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b);
   const notes: string[] = [];
   let count = Math.max(MIN_DAYS, Math.min(MAX_DAYS, Math.round(input.daysPerWeek)));
 
-  const possible = keptFor(input, MAX_DAYS, has).length;
+  const possible = input.keep?.ids.length ?? keptFor(input, MAX_DAYS, has).length;
   if (!input.strength && count > possible) {
     // Days and not trainings: a walk is one of them, and Week shows it as a rest day.
     notes.push(`Zonder krachttraining train je hoogstens ${possible} dagen per week.`);
@@ -199,8 +203,8 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
     count = fits;
   }
 
-  if (count < 1) return { shape: { days: {} }, restDay: 1, kept: [], count: 0, notes: [...notes, 'Met deze dagen past er geen vaste week. Kies er een paar meer.'] };
-  const ids = keptFor(input, count, has);
+  if (count < 1) return { shape: { days: {} }, restDay: 1, kept: [], count: 0, tight: false, notes: [...notes, 'Met deze dagen past er geen vaste week. Kies er een paar meer.'] };
+  const ids = input.keep ? input.keep.ids.slice(0, count) : keptFor(input, count, has);
   const placedStrength = ids.filter((id) => STRENGTH.includes(id)).length;
   if (input.goal === 'stronger' && input.strength && input.strengthSessions !== undefined && input.strengthSessions > placedStrength) {
     notes.push(`Je koos ${input.strengthSessions} keer kracht; met ${count} ${count === 1 ? 'dag' : 'dagen'} ${placedStrength === 1 ? 'is' : 'zijn'} het er ${placedStrength}.`);
@@ -220,32 +224,37 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
   // The cheapest first. The first one without a conflict wins, otherwise the best of the first four hundred.
   const threeRuns = [EASY, HILLS, LONG, 'tpl_full_body'].every((id) => ids.includes(id));
   let bestCost = Infinity;
+  const costOf = (days: Record<string, number>, conflicts: number) => (threeRuns ? threeRunCost(templates, days) : conflicts);
+  // A week that exists already is not made better unasked: as good as it is now is good enough.
+  const nowConflicts = input.keep ? shapeSpacingConflicts(templates, input.keep.now) : 0;
+  const enough = input.keep ? costOf(input.keep.now, nowConflicts) : 0;
   for (const cand of usable.slice(0, 400)) {
     const conflicts = spacingConflicts(slotsOf(cand.days), byId);
     // The long run leaves the weekend only when that saves more than one hard run beside it.
     const weekday = threeRuns && allowed.some((d) => d >= 6) && cand.days[ids.indexOf(LONG)] < 6;
-    const cost = threeRuns ? threeRunCost(templates, Object.fromEntries(ids.map((id, i) => [id, cand.days[i]]))) + (weekday ? 3 : 0) : conflicts;
+    const cost = costOf(Object.fromEntries(ids.map((id, i) => [id, cand.days[i]])), conflicts) + (threeRuns && weekday ? 3 : 0);
     if (cost < bestCost) {
       best = { days: cand.days, conflicts };
       bestCost = cost;
     }
-    if (cost === 0) break;
+    if (cost <= enough) break;
   }
   if (!best) {
     // No place anywhere, in practice only when everything is excluded: the normal pattern.
-    return { shape: { days: {} }, restDay: 1, kept: [], count: 0, notes: [...notes, 'Met deze dagen past er geen vaste week. Kies er een paar meer.'] };
+    return { shape: { days: {} }, restDay: 1, kept: [], count: 0, tight: false, notes: [...notes, 'Met deze dagen past er geen vaste week. Kies er een paar meer.'] };
   }
 
   const used = new Set(best.days);
   const freeWeekdays = WEEKDAYS.filter((d) => !used.has(d));
-  const restDay = (freeWeekdays.find((d) => !allowed.includes(d)) ?? freeWeekdays[0]) as RestWeekday;
+  const sameRest = freeWeekdays.find((d) => d === input.keep?.restDay);
+  const restDay = (sameRest ?? freeWeekdays.find((d) => !allowed.includes(d)) ?? freeWeekdays[0]) as RestWeekday;
   const days: Record<string, number> = {};
   ids.forEach((id, i) => { days[id] = best!.days[i]; });
   // The rest walk only on a day you can: on another day the planning would keep moving it as not available.
   if (has('tpl_herstel') && allowed.includes(restDay)) days['tpl_herstel'] = restDay;
   const order = [...ids].sort((a, b) => days[a] - days[b]);
   if (best.conflicts > 0) notes.push('Twee zware trainingen komen op deze dagen dicht bij elkaar. Bij het plannen telt dat mee, maar met meer dagen of een andere indeling gaat het soepeler.');
-  return { shape: { days, allowed }, restDay, kept: order, count, notes };
+  return { shape: { days, allowed }, restDay, kept: order, count, notes, tight: best.conflicts > nowConflicts };
 }
 
 export function isStrengthTemplateId(id: string): boolean {

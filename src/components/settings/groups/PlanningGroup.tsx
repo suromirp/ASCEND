@@ -18,6 +18,8 @@ import { useStrengthSave } from '../useStrengthSave';
 import { BundleSheet } from './BundleSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
 import { BudgetSheet } from './PlanningSheets';
+import { TrainingDaysSheet } from './TrainingDaysSheet';
+import { trainingDaysText } from '../../../text/trainingDays';
 import { SportCountingSheet } from './SportCountingSheet';
 import { useNavigate } from 'react-router-dom';
 import { KIND_AMOUNT_ROUTE, SPORTS_ROUTE } from '../../../pages/settings/sportsRoute';
@@ -136,7 +138,8 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       </SettingsSection>
 
       {sheet === 'bundel-dagen' && (
-        <BundleSheet eyebrow="Mijn week" title="Dagen en tijd" line="Hoeveel tijd je hebt en wanneer je rust." onClose={close}>
+        <BundleSheet eyebrow="Mijn week" title="Dagen en tijd" line="Op welke dagen je traint en hoeveel tijd je hebt." onClose={close}>
+          <SummaryRow id="trainingsdagen" title={trainingDaysText.title} facts={facts} onClick={() => setInner('trainingsdagen')} />
           <SummaryRow id="trainingstijd" title="Trainingstijd per dag" facts={facts} onClick={() => setInner('trainingstijd')} />
           <SummaryRow id="trainingstijd-telt" title="Trainingstijd per dag meetellen" facts={facts} onChange={(on) => void plan.setBudgetOn(on)} />
           <SummaryRow id="tijd-per-training" title="Tijd per training" facts={facts} onClick={() => setInner('tijd-per-training')} />
@@ -202,6 +205,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           onClose={closeInner}
         />
       )}
+      {inner === 'trainingsdagen' && <TrainingDaysSheet onClose={closeInner} />}
       {inner === 'trainingstijd' && (
         <BudgetSheet dailyTimeBudget={goalEngineConfig.availability.dailyTimeBudget} onSave={plan.saveBudget} onClose={closeInner} />
       )}
