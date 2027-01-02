@@ -28,6 +28,9 @@ interface TodaySheetsProps {
   loggingTemplate: SessionTemplate | undefined;
   loggingVariant: SessionVariant;
   loggingAtForm: boolean;
+  // Forge opens on "Verkorte versie".
+  loggingShort: boolean;
+  setLoggingShort: (short: boolean) => void;
   setLoggingSession: (session: PlannedSession | null) => void;
   setLoggingVariant: (variant: SessionVariant) => void;
   setLoggingAtForm: (atForm: boolean) => void;
@@ -59,7 +62,7 @@ interface TodaySheetsProps {
 }
 
 // Every layer Vandaag can open above its cards.
-export function TodaySheets({ program, settings, templateById, loggingSession, loggingTemplate, loggingVariant, loggingAtForm, setLoggingSession, setLoggingVariant, setLoggingAtForm, watchAskOpen, setWatchAskOpen, watchQuestion, actionSheetSession, actionSheetTemplate, actionSheetLog, setActionSheetSession, briefingFor, openLog, setOpenLog, shorter, setShorter, pendingProposal, setPendingProposal, suggestMoves, applyProposal, showFailure, proposeBackOnPlan, undoLog, isQuickComplete, startSession, handleMove, handleSuggestion, handleSkip, onWalkDone }: TodaySheetsProps) {
+export function TodaySheets({ program, settings, templateById, loggingSession, loggingTemplate, loggingVariant, loggingAtForm, loggingShort, setLoggingShort, setLoggingSession, setLoggingVariant, setLoggingAtForm, watchAskOpen, setWatchAskOpen, watchQuestion, actionSheetSession, actionSheetTemplate, actionSheetLog, setActionSheetSession, briefingFor, openLog, setOpenLog, shorter, setShorter, pendingProposal, setPendingProposal, suggestMoves, applyProposal, showFailure, proposeBackOnPlan, undoLog, isQuickComplete, startSession, handleMove, handleSuggestion, handleSkip, onWalkDone }: TodaySheetsProps) {
   const place = usePlaceReason(actionSheetSession);
   return (
     <>
@@ -72,7 +75,8 @@ export function TodaySheets({ program, settings, templateById, loggingSession, l
           program={program}
           initialVariant={loggingVariant}
           startAtForm={loggingAtForm}
-          onClose={() => setLoggingSession(null)}
+          startShort={loggingShort}
+          onClose={() => { setLoggingSession(null); setLoggingShort(false); }}
         />
       )}
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { RowRef } from '../../../engine/forge/session/forgeInput';
 
-export function useForgeSheets(startFinishing: boolean) {
+export function useForgeSheets(startFinishing: boolean, startShort = false) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [swapFor, setSwapFor] = useState<string | null>(null);
   // The exercise you pick a superset for.
@@ -17,11 +17,13 @@ export function useForgeSheets(startFinishing: boolean) {
   const [logOpen, setLogOpen] = useState(false);
   const [spotterInfo, setSpotterInfo] = useState(false);
   const [workoutMenu, setWorkoutMenu] = useState(false);
+  // "Verkorte versie", from the menu of the training or from "Minder tijd vandaag" on Vandaag.
+  const [shortOpen, setShortOpen] = useState(startShort);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [finishing, setFinishing] = useState(startFinishing);
   const [showGuide, setShowGuide] = useState(false);
   const [rowMenu, setRowMenu] = useState<RowRef | null>(null);
-  return { menuFor, setMenuFor, swapFor, setSwapFor, supersetFor, setSupersetFor, noteFor, setNoteFor, artFor, setArtFor, rirFor, setRirFor, fillFor, setFillFor, addOnFor, setAddOnFor, gearFor, setGearFor, logOpen, setLogOpen, spotterInfo, setSpotterInfo, workoutMenu, setWorkoutMenu, confirmDiscard, setConfirmDiscard, finishing, setFinishing, showGuide, setShowGuide, rowMenu, setRowMenu };
+  return { menuFor, setMenuFor, swapFor, setSwapFor, supersetFor, setSupersetFor, noteFor, setNoteFor, artFor, setArtFor, rirFor, setRirFor, fillFor, setFillFor, addOnFor, setAddOnFor, gearFor, setGearFor, logOpen, setLogOpen, spotterInfo, setSpotterInfo, workoutMenu, setWorkoutMenu, shortOpen, setShortOpen, confirmDiscard, setConfirmDiscard, finishing, setFinishing, showGuide, setShowGuide, rowMenu, setRowMenu };
 }
 
 export type ForgeSheetState = ReturnType<typeof useForgeSheets>;

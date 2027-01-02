@@ -88,6 +88,8 @@ function GeneralLogger({
   initialVariant?: SessionVariant;
   // From "Gedaan" on Vandaag: straight to the form.
   startAtForm?: boolean;
+  // Strength only: Forge opens on "Verkorte versie".
+  startShort?: boolean;
   // Read only, for a training of a later day: no form, no saving and no draft.
   preview?: boolean;
   // The choice which training it was, for a training without a plan; it stands above "Hoe ging het?".

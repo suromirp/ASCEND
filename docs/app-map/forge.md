@@ -22,7 +22,7 @@ Beenindex 1, fris.
 --- card 1 ---
 [button: Uitleg van Barbell Back Squat]
 ### Barbell Back Squat
-Kern · Rust 3:00
+Rust 3:00
 [button: Menu van Barbell Back Squat]
 Nog geen gewicht bekend. Begin met de lege stang en voeg pas iets toe als 12 herhalingen makkelijk gaan.
 4 sets van 5 tot 8 met 2 over
@@ -74,7 +74,7 @@ Gedaan
 --- card 2 ---
 [button: Uitleg van Barbell Romanian Deadlift]
 ### Barbell Romanian Deadlift
-Kern · Rust 2:00
+Rust 2:00
 [button: Menu van Barbell Romanian Deadlift]
 3 sets van 8 tot 10 met 2 over
 [label: Sets van Barbell Romanian Deadlift]
@@ -114,7 +114,7 @@ Gedaan
 --- card 3 ---
 [button: Uitleg van Seated Hamstring Curl]
 ### Seated Hamstring Curl
-Bijwerk · Rust 1:30
+Rust 1:30
 [button: Menu van Seated Hamstring Curl]
 Nog geen gewicht bekend. Kies een gewicht waarmee je 12 herhalingen makkelijk haalt, liever te licht dan te zwaar.
 [notice]
@@ -152,7 +152,7 @@ Gedaan
 --- card 4 ---
 [button: Uitleg van Bulgarian Split Squat]
 ### Bulgarian Split Squat
-Bijwerk · Rust 2:00
+Rust 2:00
 [button: Menu van Bulgarian Split Squat]
 3 sets van 8 tot 10 met 2 over
 [label: Sets van Bulgarian Split Squat]
@@ -187,7 +187,7 @@ Gedaan
 --- card 5 ---
 [button: Uitleg van Step-Down]
 ### Step-Down
-Bijwerk · Rust 2:00
+Rust 2:00
 [button: Menu van Step-Down]
 [button: Gewicht invullen · 100%] (aria: Eigen gewicht bij Step-Down: Gewicht invullen · 100%)
 3 sets van 8 tot 10 met 2 over
@@ -223,7 +223,7 @@ Gedaan
 --- card 6 ---
 [button: Uitleg van Pin-Loaded Leg Press Calf Raise]
 ### Pin-Loaded Leg Press Calf Raise
-Extra · Rust 1:00
+Rust 1:00
 [button: Menu van Pin-Loaded Leg Press Calf Raise]
 [notice]
 Tik het getal dat op het blok staat. Forge onthoudt het.
@@ -260,7 +260,7 @@ Gedaan
 --- card 7 ---
 [button: Uitleg van Plank]
 ### Plank
-Extra · Rust 1:00
+Rust 1:00
 [button: Menu van Plank]
 [label: Sets van Plank]
 Set

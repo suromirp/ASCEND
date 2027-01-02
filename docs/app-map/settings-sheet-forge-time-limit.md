@@ -5,7 +5,7 @@ Address: `#/more/forge/geavanceerd`. Clock: 31 October 2026, 08:00. Width: 390 p
 Kracht
 ### Hoogstens per krachttraining
 [button: Sluiten]
-Het advies: de hele training tonen, met kern, bijwerk en extra. Met een grens gaat eerst bijwerk weg.
+Het advies: de hele training tonen. Met een grens houden de zwaarste oefeningen al hun sets.
 [button: Gewone krachttraining, Niet inkorten]
 Gewone krachttraining
 Niet inkorten

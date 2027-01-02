@@ -206,7 +206,7 @@ export function LongPressRow({
 
 /** `onLeave`: the sheet starts to close. */
 /** `canClose` keeps the sheet open, also against a swipe and the back button; `onKept` says that a tap ran into that. */
-export function ForgeSheet({ title, sub, onClose, onLeave, canClose, onKept, children }: { title: string; sub?: string; onClose: () => void; onLeave?: () => void; canClose?: () => boolean; onKept?: () => void; children: (close: () => void) => ReactNode }) {
+export function ForgeSheet({ eyebrow = 'Forge', title, sub, onClose, onLeave, canClose, onKept, children }: { eyebrow?: string; title: string; sub?: string; onClose: () => void; onLeave?: () => void; canClose?: () => boolean; onKept?: () => void; children: (close: () => void) => ReactNode }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose, 200, canClose, onLeave);
   const tryClose = () => (canClose?.() ?? true ? requestClose() : onKept?.());
   return (
@@ -221,7 +221,7 @@ export function ForgeSheet({ title, sub, onClose, onLeave, canClose, onKept, chi
           <SheetGrip />
           <div className="flex items-start gap-2 px-4 pb-2 pt-3">
             <div className="min-w-0 flex-1 pt-2">
-              <Eyebrow>Forge</Eyebrow>
+              <Eyebrow>{eyebrow}</Eyebrow>
               <h2 className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{title}</h2>
               {sub && <p className="mt-0.5 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{sub}</p>}
             </div>

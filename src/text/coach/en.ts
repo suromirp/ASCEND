@@ -110,7 +110,7 @@ export const en: CoachText = {
       ],
     },
   },
-  shorterCore: (core, rest, less) => `You do the core exercises${less ? ', with one set less each' : ''}: ${core}.${rest ? ` You leave out ${rest} today.` : ''}`,
+  shorterCore: (core, rest, less) => `Today you do ${core}${less ? ', with one set less each' : ''}.${rest ? ` You leave out ${rest} today.` : ''}`,
   lastSets: (before, last) => `${before} and ${last}`,
   setOf: (exercise, numbers) => `set ${numbers} of ${exercise}`,
   underRange: (list, more) => `Your training is saved. These sets were too heavy: ${list}${more > 0 ? `; and ${more} more ${more === 1 ? 'exercise' : 'exercises'}` : ''}.`,

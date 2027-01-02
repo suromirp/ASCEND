@@ -16,7 +16,7 @@ import type { StrengthSettings } from '../forge/program/strengthSettings/strengt
 import { strengthTrainingOn } from '../forge/program/strengthTraining';
 
 export const MERGE_RULE = 'MISSED-MERGE';
-const MERGE_WHY = 'Je spieren krijgen dezelfde zware lifts één keer deze week; wat wegvalt is vooral bijwerk.';
+const MERGE_WHY = 'Je spieren krijgen dezelfde zware lifts één keer deze week; wat wegvalt zijn vooral sets van kleinere oefeningen.';
 
 const dayShort = (iso: string) => `${weekdayInTextNL(iso)} ${Number(iso.slice(8, 10))}`;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
