@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPlaceSearch, PlaceSearchFailed, searchInTurn } from './placeSearchSession';
-import { OpenMeteoError } from './openMeteo';
+import { createPlaceSearch, PlaceSearchFailed, FIRST_LIMIT_MS, SECOND_EXTRA_MS, searchBoth } from './placeSearchSession';
 import { PLACE_FAILED_LINE, PLACE_SEARCH_LIMIT_MS, PLACE_SEARCH_MAX, PLACE_SEARCH_PAUSE_MS, type FoundPlace, type PlaceSearchView } from '../engine/route/placeSearch';
 
 const hit = (name: string): FoundPlace => ({ name, lat: 52, lon: 5, region: 'Gelderland', country: 'Nederland' });
@@ -66,15 +65,11 @@ describe('createPlaceSearch', () => {
     expect(t.search).not.toHaveBeenCalled();
     expect(t.last()).toEqual({ kind: 'offline' });
   });
-  it('a network error counts as offline, another error says its own line', async () => {
-    const t = setup(async () => { throw new OpenMeteoError('network', 'x'); });
+  it('a service that fails: Zoeken lukte niet, never nothing found', async () => {
+    const t = setup(async () => { throw new TypeError('Failed to fetch'); });
     t.s.type('Heuvelrug');
     await vi.advanceTimersByTimeAsync(PLACE_SEARCH_PAUSE_MS);
-    expect(t.last()).toEqual({ kind: 'offline' });
-    const u = setup(async () => { throw new OpenMeteoError('server', 'Open-Meteo heeft een storing.'); });
-    u.s.type('Heuvelrug');
-    await vi.advanceTimersByTimeAsync(PLACE_SEARCH_PAUSE_MS);
-    expect(u.last()).toEqual({ kind: 'error', message: 'Open-Meteo heeft een storing.' });
+    expect(t.last()).toEqual({ kind: 'error', message: PLACE_FAILED_LINE });
   });
   it('slow service: after the limit Zoeken duurde te lang, the query is stopped and a late answer does not count', async () => {
     let resolve: (r: FoundPlace[]) => void = () => undefined;
@@ -125,73 +120,79 @@ describe('createPlaceSearch', () => {
   });
 });
 
-describe('searchInTurn: first Open-Meteo, then Photon', () => {
+describe('searchBoth: PDOK for the Netherlands, Photon for the rest', () => {
   const top: FoundPlace = { name: 'Verzonnen Kop', lat: 47.1, lon: 9.5, kind: 'peak', country: 'Fantasia' };
+  const house: FoundPlace = { name: 'Bergweg 1', lat: 52, lon: 5, kind: 'address', region: '1234 AB Fopdorp' };
   const live = () => new AbortController().signal;
-  it('the first finds three or more: the second is not asked', async () => {
+  const fails = async () => { throw new Error('503'); };
+  it('an address the first knows: the second is not asked', async () => {
     const second = vi.fn(async () => [top]);
-    const three = [hit('Plek 1'), hit('Plek 2'), hit('Plek 3')];
-    expect(await searchInTurn('Plek', live(), async () => three, second)).toEqual(three);
+    expect(await searchBoth('Bergweg 1, Fopdorp', live(), async () => [house], second)).toEqual([house]);
     expect(second).not.toHaveBeenCalled();
   });
-  it('a village from the first and a peak with the same name from the second: both, the village first', async () => {
-    const village: FoundPlace = { name: 'Verzonnen Kop', lat: 52, lon: 5, kind: 'place', country: 'Nederland' };
-    expect(await searchInTurn('Verzonnen Kop', live(), async () => [village], async () => [top])).toEqual([village, top]);
+  it('an address the first does not know, or only something like it: the second is asked with the whole text', async () => {
+    const abroad: FoundPlace = { name: 'Rue Inventée 1', lat: 50, lon: 4, kind: 'address', region: '1000 Fopville' };
+    for (const first of [[], [house]]) {
+      const second = vi.fn(async () => [abroad]);
+      expect((await searchBoth('Rue Inventée 1, Fopville', live(), async () => first, second))[0]).toEqual(abroad);
+      expect(second).toHaveBeenCalledWith('Rue Inventée 1, Fopville', expect.anything());
+    }
   });
-  it('the same place from both sources appears once, the one from the first', async () => {
-    const same: FoundPlace = { name: 'Verzonnen Kop', lat: 47.1, lon: 9.5, kind: 'place' };
-    expect(await searchInTurn('Verzonnen Kop', live(), async () => [same], async () => [{ ...top, lat: 47.1015 }])).toEqual([same]);
+  it('a name goes to both: a summit named like a street is there', async () => {
+    const streets = Array.from({ length: 8 }, (_, i): FoundPlace => ({ name: 'Verzonnen Kop', lat: 51 + i / 10, lon: 5, kind: 'street', region: `Dorp ${i}` }));
+    expect((await searchBoth('Verzonnen Kop', live(), async () => streets, async () => [top]))[0]).toEqual(top);
   });
-  it('the first empty and the second finds something: the hits of the second, duplicates once', async () => {
-    const second = vi.fn(async () => [top, { ...top, name: 'Verzonnen Kop (punt)' }]);
-    expect(await searchInTurn('Verzonnen Kop', live(), async () => [], second)).toEqual([top]);
-    expect(second).toHaveBeenCalledWith('Verzonnen Kop', expect.anything());
+  it('one fails: the hits of the other stay', async () => {
+    expect(await searchBoth('Fopdorp', live(), async () => [hit('Fopdorp')], fails)).toEqual([hit('Fopdorp')]);
+    expect(await searchBoth('Verzonnen Kop', live(), fails, async () => [top])).toEqual([top]);
+    expect(await searchBoth('Bergweg 1', live(), fails, async () => [house])).toEqual([house]);
   });
-  it('both empty: nothing', async () => {
-    expect(await searchInTurn('Xyzzy', live(), async () => [], async () => [])).toEqual([]);
+  it('both empty is nothing; empty beside a failure is failed, not a no', async () => {
+    expect(await searchBoth('Xyzzy', live(), async () => [], async () => [])).toEqual([]);
+    await expect(searchBoth('Xyzzy', live(), async () => [], fails)).rejects.toBeInstanceOf(PlaceSearchFailed);
+    await expect(searchBoth('Xyzzy', live(), fails, async () => [])).rejects.toBeInstanceOf(PlaceSearchFailed);
+    await expect(searchBoth('Xyzzy 1', live(), fails, fails)).rejects.toBeInstanceOf(PlaceSearchFailed);
   });
-  it('the second fails and the first found nothing: failed, not a no', async () => {
-    await expect(searchInTurn('Xyzzy', live(), async () => [], async () => { throw new Error('photon: 503'); })).rejects.toBeInstanceOf(PlaceSearchFailed);
+  it('a slow second never costs the hits of the first', async () => {
+    const done = vi.fn();
+    void searchBoth('Fopdorp', live(), async () => [hit('Fopdorp')], () => new Promise(() => undefined)).then(done);
+    await vi.advanceTimersByTimeAsync(SECOND_EXTRA_MS - 1);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toHaveBeenCalledWith([hit('Fopdorp')]);
   });
-  it('the second fails and the first found something: those hits stay', async () => {
-    expect(await searchInTurn('Heuvelrug', live(), async () => [hit('Heuvelrug')], async () => { throw new Error('photon: 503'); })).toEqual([hit('Heuvelrug')]);
+  it('a first that hangs never costs the hits of the second', async () => {
+    const hangs = () => new Promise<FoundPlace[]>(() => undefined);
+    for (const term of ['Verzonnen Kop', 'Bergweg 1, Fopdorp']) {
+      const done = vi.fn();
+      void searchBoth(term, live(), hangs, async () => [top]).then(done);
+      await vi.advanceTimersByTimeAsync(FIRST_LIMIT_MS);
+      expect(done).toHaveBeenCalledWith([top]);
+    }
   });
-  it('the first fails: its error is the outcome and the second is not asked', async () => {
-    const second = vi.fn(async () => [top]);
-    await expect(searchInTurn('Xyzzy', live(), async () => { throw new OpenMeteoError('server', 'x'); }, second)).rejects.toBeInstanceOf(OpenMeteoError);
-    expect(second).not.toHaveBeenCalled();
+  it('a late first still counts while the second hangs, within the limit of the whole search', async () => {
+    const done = vi.fn();
+    const late = () => new Promise<FoundPlace[]>((answer) => { setTimeout(() => answer([house]), FIRST_LIMIT_MS + 2000); });
+    void searchBoth('Bergweg 1', live(), late, () => new Promise(() => undefined)).then(done);
+    await vi.advanceTimersByTimeAsync(FIRST_LIMIT_MS + 2000);
+    expect(done).toHaveBeenCalledWith([house]);
+    expect(FIRST_LIMIT_MS + SECOND_EXTRA_MS).toBeLessThan(PLACE_SEARCH_LIMIT_MS);
   });
   it('stopped during the first: no more call to the second', async () => {
     const stop = new AbortController();
     const second = vi.fn(async () => [top]);
-    await searchInTurn('Xyzzy', stop.signal, async () => { stop.abort(); return []; }, second);
+    await searchBoth('Bergweg 1', stop.signal, async () => { stop.abort(); return []; }, second);
     expect(second).not.toHaveBeenCalled();
   });
-});
-
-describe('createPlaceSearch with two sources', () => {
-  const top: FoundPlace = { name: 'Verzonnen Kop', lat: 47.1, lon: 9.5, kind: 'peak', country: 'Fantasia' };
-  it('an address with a comma: only the part before it goes to the service, the field keeps the whole text', async () => {
-    const t = setup(async () => [top]);
-    t.s.type('Verzonnen Kop, Bergweg 1, 1234 AB Fopdorp');
-    await vi.advanceTimersByTimeAsync(PLACE_SEARCH_PAUSE_MS);
-    expect(t.search.mock.calls[0][0]).toBe('Verzonnen Kop');
-    expect(t.last()).toEqual({ kind: 'results', query: 'Verzonnen Kop, Bergweg 1, 1234 AB Fopdorp', results: [top] });
-  });
-  it('the second source hangs: after the one limit of 8 s Zoeken duurde te lang, and its query is stopped', async () => {
-    let photonSignal: AbortSignal | undefined;
-    const t = setup((q, s) => searchInTurn(q, s, async () => [], (_q, s2) => { photonSignal = s2; return new Promise(() => undefined); }));
+  it('both hang: after the one limit of 8 s Zoeken duurde te lang, and both are stopped', async () => {
+    const signals: AbortSignal[] = [];
+    const hang = (_q: string, s: AbortSignal) => { signals.push(s); return new Promise<FoundPlace[]>(() => undefined); };
+    const t = setup((q, s) => searchBoth(q, s, hang, hang));
     t.s.type('Verzonnen Kop');
     await vi.advanceTimersByTimeAsync(PLACE_SEARCH_PAUSE_MS + PLACE_SEARCH_LIMIT_MS - 1);
     expect(t.last()).toEqual({ kind: 'busy', query: 'Verzonnen Kop' });
     await vi.advanceTimersByTimeAsync(1);
     expect(t.last()).toEqual({ kind: 'timeout' });
-    expect(photonSignal?.aborted).toBe(true);
-  });
-  it('the second source gives an error and the first found nothing: Zoeken lukte niet', async () => {
-    const t = setup((q, s) => searchInTurn(q, s, async () => [], async () => { throw new TypeError('Failed to fetch'); }));
-    t.s.type('Verzonnen Kop');
-    await vi.advanceTimersByTimeAsync(PLACE_SEARCH_PAUSE_MS);
-    expect(t.last()).toEqual({ kind: 'error', message: PLACE_FAILED_LINE });
+    expect(signals.map((s) => s.aborted)).toEqual([true, true]);
   });
 });

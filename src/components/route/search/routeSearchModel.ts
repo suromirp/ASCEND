@@ -21,6 +21,9 @@ import type { HeightPair } from '../../../engine/route/heightCalibration';
 
 export type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: string };
 
+// `kept`: it was just saved as this place.
+export type ChoosePlace = (found: FoundPlace, how?: { kept?: Place }) => void;
+
 export interface RouteSearchModel {
   /** Absent for a loop without a training. */
   templateId?: string;
@@ -56,7 +59,7 @@ export interface RouteSearchModel {
   homePoint: RoutePoint | undefined;
   pickStart: (chip: StartChip) => void;
   // A hit from the new place sheet holds for this training, like "Start hier".
-  choosePlace?: (found: FoundPlace) => void;
+  choosePlace?: ChoosePlace;
   // "Bewaar als plek" for a searched place not saved yet; undefined when impossible.
   keepName?: string;
   keepPlace?: () => Promise<boolean>;
@@ -71,6 +74,10 @@ export interface RouteSearchModel {
   tapPoint: RoutePoint | undefined;
   // The first question.
   choose: (next: RouteStartMode) => Promise<void>;
+  /** The start you chose by hand, a place by its name or where you are. Absent as long as only the setting decides. */
+  chosenStart?: { name?: string };
+  /** Yes to the map services without a new answer to where you start: a setting you made before stays. */
+  agree: () => Promise<void>;
   // The loops, once there are any.
   order: RouteStyle[];
   plans: Record<RouteStyle, PlanOutcome> | undefined;

@@ -27,20 +27,22 @@ export function homeOf(places: readonly Place[]): Place | undefined {
 
 // "Thuis" from a point: an old fixed point, or your position or a map tap while the loop start
 // still sets it. No usable point, no place.
-export function homeFromStartPoint(point: unknown, today: string, source: PlaceSource = 'fixed-point'): Place | undefined {
+export function homeFromStartPoint(point: unknown, today: string, source: PlaceSource = 'fixed-point', address?: string): Place | undefined {
   const valid = validStartPoint(point);
   if (!valid) return undefined;
   const { lat, lon } = roundExact(valid);
-  return { id: HOME_PLACE_ID, name: HOME_NAME, lat, lon, home: true, source, createdAt: today };
+  return { id: HOME_PLACE_ID, name: HOME_NAME, lat, lon, home: true, ...(address ? { address } : {}), source, createdAt: today };
 }
 
 // Moves "Thuis": name, tags, source and day stay. Without "Thuis" a new one.
-export function withHomePoint(places: readonly Place[], point: RoutePoint, today: string, source: PlaceSource): Place[] | undefined {
-  const fresh = homeFromStartPoint(point, today, source);
+export function withHomePoint(places: readonly Place[], point: RoutePoint, today: string, source: PlaceSource, address?: string): Place[] | undefined {
+  const fresh = homeFromStartPoint(point, today, source, address);
   if (!fresh) return undefined;
   const home = homeOf(places);
   if (!home) return [fresh, ...places.filter((p) => p.id !== fresh.id)];
-  return places.map((p) => (p === home ? { ...p, lat: fresh.lat, lon: fresh.lon } : p));
+  // The old address does not move along; a new one comes with the new point.
+  const { address: _old, ...kept } = home;
+  return places.map((p) => (p === home ? { ...kept, lat: fresh.lat, lon: fresh.lon, ...(address ? { address } : {}) } : p));
 }
 
 // The point of a place, for the loop start.

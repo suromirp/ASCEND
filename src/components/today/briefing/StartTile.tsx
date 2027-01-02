@@ -30,6 +30,39 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
     { mode: 'exact', name: panel.home, sub: text.start.home, icon: 'huis', note: panel.homeNote },
     { mode: 'approx', name: panel.approx, sub: text.start.approx, icon: 'inbeeld', note: panel.approxNote },
   ];
+  const { chosenStart } = model;
+  // You already pointed at the start: only the yes to the map services is left, never the same question again.
+  const more = (
+    <>
+      <p className="text-sm leading-snug" style={dim}>{text.start.line}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => setDetails(true)}>{text.start.details}</TextButton>
+        <TextButton tone="ink" onClick={onDecline}>{panel.notNow}</TextButton>
+      </div>
+      {details && (
+        <TodaySheet eyebrow={eyebrow} title={text.start.details} onClose={() => setDetails(false)}>
+          <div className="flex flex-col gap-4">
+            {modes.map((m) => (
+              <div key={m.mode}>
+                <p className="text-sm font-semibold" style={ink}>{m.name}</p>
+                <p className="mt-1 text-sm leading-relaxed" style={dim}>{m.note}</p>
+              </div>
+            ))}
+          </div>
+        </TodaySheet>
+      )}
+    </>
+  );
+  if (chosenStart) {
+    const said = chosenStart.name ? text.start.from(chosenStart.name) : text.start.fromHere;
+    return (
+      <PanelCard role="group" aria-label={said} className="flex flex-col gap-3">
+        <p className={TITLE} style={ink}>{said}</p>
+        <div className="flex"><SecondaryButton tone="ink" onClick={() => void model.agree()}>{routeWayText.briefing.search}</SecondaryButton></div>
+        {more}
+      </PanelCard>
+    );
+  }
   return (
     <PanelCard role="group" aria-label={target.plannedWalk ? text.start.walkTitle : text.start.title} className="flex flex-col gap-3">
       <p className={TITLE} style={ink}>{target.plannedWalk ? text.start.walkTitle : text.start.title}</p>
@@ -52,23 +85,7 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
           <span className="text-xs leading-snug" style={dim}>{text.without.line}</span>
         </span>
       </button>
-      <p className="text-sm leading-snug" style={dim}>{text.start.line}</p>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => setDetails(true)}>{text.start.details}</TextButton>
-        <TextButton tone="ink" onClick={onDecline}>{panel.notNow}</TextButton>
-      </div>
-      {details && (
-        <TodaySheet eyebrow={eyebrow} title={text.start.details} onClose={() => setDetails(false)}>
-          <div className="flex flex-col gap-4">
-            {modes.map((m) => (
-              <div key={m.mode}>
-                <p className="text-sm font-semibold" style={ink}>{m.name}</p>
-                <p className="mt-1 text-sm leading-relaxed" style={dim}>{m.note}</p>
-              </div>
-            ))}
-          </div>
-        </TodaySheet>
-      )}
+      {more}
     </PanelCard>
   );
 }

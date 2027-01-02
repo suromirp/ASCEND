@@ -4,7 +4,7 @@
 // point. Of two places that are home, the second becomes a normal one.
 
 import { validStartPoint, roundExact } from '../../engine/route/routeStart';
-import { PLACE_FEATURES, PLACE_NAME_MAX, PLACE_SOURCES, ROUTE_MAX_POINTS, ROUTE_NAME_MAX, SAVED_ROUTE_SOURCES, type Place, type PlaceFeature, type PlaceSource, type SavedRoute, type SavedRouteChoice, type SavedRouteSource } from '../../models/place';
+import { PLACE_ADDRESS_MAX, PLACE_FEATURES, PLACE_NAME_MAX, PLACE_SOURCES, ROUTE_MAX_POINTS, ROUTE_NAME_MAX, SAVED_ROUTE_SOURCES, type Place, type PlaceFeature, type PlaceSource, type SavedRoute, type SavedRouteChoice, type SavedRouteSource } from '../../models/place';
 import type { RoutePoint } from '../../models/route';
 import { fin, isObj, ISO_DAY } from './migrationsShared';
 
@@ -27,12 +27,14 @@ export function readPlace(raw: unknown): Place | undefined {
   const features = Array.isArray(raw.features)
     ? PLACE_FEATURES.filter((f) => (raw.features as unknown[]).includes(f))
     : [];
+  const address = readName(raw.address, PLACE_ADDRESS_MAX);
   const source: PlaceSource = PLACE_SOURCES.includes(raw.source as PlaceSource) ? (raw.source as PlaceSource) : 'import';
   return {
     id: raw.id,
     name,
     lat,
     lon,
+    ...(address ? { address } : {}),
     ...(features.length > 0 ? { features: features as PlaceFeature[] } : {}),
     ...(raw.home === true ? { home: true as const } : {}),
     source,

@@ -54,6 +54,8 @@ export const en: BriefingScreenText = {
   start: {
     title: 'Where does your loop start?',
     walkTitle: 'Where does your walk start?',
+    from: (place) => `Your route starts at ${place}`,
+    fromHere: 'Your route starts where you are now',
     here: 'where you are now',
     home: 'your saved spot',
     approx: 'rounded to 1 km',
@@ -71,7 +73,6 @@ export const en: BriefingScreenText = {
     title: (today) => (today ? 'How are you going today?' : 'How are you doing this session?'),
     name: 'Without a route',
     line: 'you go your own way',
-    more: 'More places and the map',
     search: 'Find a loop',
     searchHill: 'Find a hill',
     notKept: 'Your choice counts now, but saving it failed.',

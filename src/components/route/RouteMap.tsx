@@ -20,6 +20,7 @@ import { MAPTERHORN_ATTRIBUTION } from '../../integrations/elevationTiles';
 import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewData, type MapViewEvents, type MapViewState, type Padding, type RouteMapView } from './routeMapView';
 import type { MapShare } from './mapShare';
 import { RouteLabels } from './RouteLabels';
+import { AddressPin } from './spot/AddressPin';
 import { KeepPlaceForm } from './KeepPlaceForm';
 import { useCover } from './start/useCover';
 import { liftedSpot } from '../../engine/route/tapRows';
@@ -91,7 +92,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   start?: RoutePoint;
   // Only the centre of the map when there is no start (your position failed); never a ring or
   // start point.
-  center?: RoutePoint;
+  center?: RoutePoint & { zoom?: number };
   base: MapBase;
   onChoose: (style: RouteStyle) => void;
   // "Start hier" applies to this search only and has its own time limit.
@@ -151,9 +152,9 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // Pick mode of "Via een punt": a tap sets a pin, "Route erlangs" searches the loop. A tap does
   // no "Start hier" meanwhile.
   viaPick?: { onApply: (point: RoutePoint) => void; onCancel: () => void };
-  // Only a pin ("Nieuwe plek"): the ring is where `pin` says and a tap reports the point. No
+  // Only a pin (SpotScreen): the ring is where `pin` says, `address` is the pin of what you searched, and a tap reports the point. No
   // "Start hier" and no "Bewaar als plek"; the map does not jump on each tap.
-  pinPick?: { pin?: RoutePoint; onPin: (point: RoutePoint) => void };
+  pinPick?: { pin?: RoutePoint; address?: RoutePoint; onPin: (point: RoutePoint) => void };
   // The quiet map as the ground of a whole screen: it fills its box to the edge, without a border, the route keeps
   // `padding` free for what lies on the map, and the attribution stands `bottom` pixels up. The box can change its size.
   edge?: { padding: Padding; bottom: number };
@@ -166,7 +167,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // The centre by its numbers: a new object with the same position does not set the map again.
   const centerLat = centerIn?.lat;
   const centerLon = centerIn?.lon;
-  const center = useMemo(() => (centerLat !== undefined && centerLon !== undefined ? { lat: centerLat, lon: centerLon } : undefined), [centerLat, centerLon]);
+  const centerZoom = centerIn?.zoom;
+  const center = useMemo(() => (centerLat !== undefined && centerLon !== undefined ? { lat: centerLat, lon: centerLon, ...(centerZoom !== undefined ? { zoom: centerZoom } : {}) } : undefined), [centerLat, centerLon, centerZoom]);
   const motion = useMotionMode();
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<RouteMapView | undefined>(undefined);
@@ -548,6 +550,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           else onOpen?.();
         }} className="absolute inset-0 h-full w-full rounded-xl active:bg-ink/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
         {!viaPick && !pinPick && labels.length > 0 && <RouteLabels ends={ends} labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : edge?.padding.bottom ?? 0} top={quiet ? edge?.padding.top ?? 0 : CONTROLS_ROOM_PX} />}
+        {pinPick?.address && ready && <AddressPin at={pinPick.address} {...(pick ? { tap: pick } : {})} view={view} onMoveRef={onMoveRef} />}
         {!quiet && photoOffered(base) && onPhoto && (
           <div data-on-map className="absolute right-[calc(3.25rem+8px)] top-2">
             <PhotoSwitch value={switchValue} onPick={pickPhoto} />

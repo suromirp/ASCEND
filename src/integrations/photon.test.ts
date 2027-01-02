@@ -19,16 +19,16 @@ describe('photonUrl', () => {
 });
 
 describe('photonKind', () => {
-  it('a peak, nature or town; everything else does not belong here', () => {
+  it('a peak, nature, a town, a street or a house; everything else does not belong here', () => {
     expect(photonKind('natural', 'peak')).toBe('peak');
     expect(photonKind('natural', 'hill')).toBe('peak');
     expect(photonKind('natural', 'heath')).toBe('nature');
     expect(photonKind('leisure', 'nature_reserve')).toBe('nature');
     expect(photonKind('boundary', 'national_park')).toBe('nature');
     expect(photonKind('place', 'village')).toBe('place');
-    expect(photonKind('place', 'house')).toBeUndefined();
+    expect(photonKind('place', 'house')).toBe('address');
     expect(photonKind('shop', 'bakery')).toBeUndefined();
-    expect(photonKind('highway', 'residential')).toBeUndefined();
+    expect(photonKind('highway', 'residential')).toBe('street');
     expect(photonKind(undefined, 'peak')).toBeUndefined();
   });
 });
@@ -59,6 +59,12 @@ describe('mapPhoton', () => {
       feature('Blijft', 'natural', 'peak', 9.5, 47.1),
     ));
     expect(found.map((f) => f.name)).toEqual(['Blijft']);
+  });
+  it('a house has no name of its own: street and number, with postcode and town; also when something else stands there', () => {
+    const more = { street: 'Rue Inventée', housenumber: '16', postcode: '1000', city: 'Fopville', country: 'Fantasia' };
+    const [house, office] = mapPhoton(body(feature(undefined, 'place', 'house', 4.36, 50.84, more), feature(undefined, 'building', 'office', 4.37, 50.84, { ...more, housenumber: '18' })));
+    expect(house).toEqual({ name: 'Rue Inventée 16', lat: 50.84, lon: 4.36, kind: 'address', region: '1000 Fopville', country: 'Fantasia' });
+    expect(office.name).toBe('Rue Inventée 18');
   });
   it('nothing found is an empty list; a strange answer throws', () => {
     expect(mapPhoton(body())).toEqual([]);

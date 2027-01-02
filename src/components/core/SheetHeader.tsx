@@ -23,6 +23,7 @@ export function SheetHeader({
   title,
   facts,
   info,
+  beside,
   onBack,
   onClose,
 }: {
@@ -30,6 +31,8 @@ export function SheetHeader({
   title?: string;
   facts?: ReactNode;
   info?: ReactNode;
+  // A button of 44 px beside the closing button.
+  beside?: ReactNode;
   onBack?: () => void;
   onClose: () => void;
 }) {
@@ -42,6 +45,7 @@ export function SheetHeader({
           </button>
         )}
         <div className="min-w-0 flex-1 truncate"><Eyebrow>{eyebrow}</Eyebrow></div>
+        {beside}
         <SheetClose onClose={onClose} className="-mr-3" />
       </div>
       {title && (

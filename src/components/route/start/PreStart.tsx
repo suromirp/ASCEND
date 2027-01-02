@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { NO_PLACE_LINE } from '../../../engine/route/routeSheet';
-import type { FoundPlace } from '../../../engine/route/placeSearch';
+import { townOf, type FoundPlace } from '../../../engine/route/placeSearch';
 import { useAppData } from '../../../state/AppDataContext';
 import { routeStartText as text } from '../../../text/routeStart';
 import { routeWayText } from '../../../text/routeWay';
@@ -31,7 +31,7 @@ export function PreStartCard({ model, onDecline, onWithout }: { model: RouteSear
   const [failed, setFailed] = useState(false);
   async function set(found: FoundPlace) {
     setFailed(false);
-    const ok = await withTimeout(updateSettings({ homeLocation: { name: found.name, lat: found.lat, lon: found.lon } }), SAVE_LIMIT_MS).then(() => true, () => false);
+    const ok = await withTimeout(updateSettings({ homeLocation: townOf(found) }), SAVE_LIMIT_MS).then(() => true, () => false);
     setFailed(!ok);
   }
   if (model.stage === 'reading') return <p role="status" className="min-h-[150px]" />;

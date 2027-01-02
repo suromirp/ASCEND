@@ -55,6 +55,8 @@ export const nl = {
   start: {
     title: 'Waar begint je route?',
     walkTitle: 'Waar begint je wandeling?',
+    from: (place: string) => `Je route begint bij ${place}`,
+    fromHere: 'Je route begint waar je nu bent',
     here: 'waar je nu bent',
     home: 'je bewaarde punt',
     approx: 'afgerond op 1 km',
@@ -75,7 +77,6 @@ export const nl = {
     title: (today: boolean): string => (today ? 'Hoe loop je vandaag?' : 'Hoe loop je deze training?'),
     name: 'Zonder route',
     line: 'je loopt je eigen rondje',
-    more: 'Meer plekken en de kaart',
     search: 'Zoek een route',
     searchHill: 'Zoek een helling',
     notKept: 'Je keuze geldt nu, maar bewaren lukte niet.',

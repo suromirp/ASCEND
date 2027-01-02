@@ -1,6 +1,6 @@
 // "Andere plek": the pure rules. All names and points are made up.
 import { describe, expect, it } from 'vitest';
-import { PLACE_NONE_LINE, PLACE_OFFLINE_LINE, PLACE_SHORT_LINE, PLACE_TIMEOUT_LINE, SAME_PLACE_M, clipName, mergeFound, nextPlaceName, pointToSave, placeLabel, placeQuery, placeSearchLine, placeToSave, placeWhere, savedAt, searchTerm, PLACE_PRIVACY_LINE, SAME_FOUND_M, type FoundPlace } from './placeSearch';
+import { PLACE_NONE_LINE, PLACE_OFFLINE_LINE, PLACE_SHORT_LINE, PLACE_TIMEOUT_LINE, SAME_PLACE_M, clipName, distanceText, nextPlaceName, placeAddress, rankFound, pointToSave, placeLabel, placeQuery, placeSearchLine, placeToSave, placeWhere, savedAt, searchTerm, PLACE_PRIVACY_LINE, SAME_FOUND_M, type FoundPlace } from './placeSearch';
 import { savePlace, readPlaceStore, type PlacesMeta } from '../../storage/route/places';
 import { metersBetween } from './routeGeometry';
 import type { Place } from '../../models/place';
@@ -85,13 +85,12 @@ describe('saving without duplicates', () => {
 
 describe('second source: address with a comma, type and duplicates', () => {
   const top: FoundPlace = { name: 'Verzonnen Kop', lat: 47.1, lon: 9.5, kind: 'peak', region: 'Fantasieland-Noord', country: 'Fantasia' };
-  it('of an address only the part before the first comma goes along', () => {
-    expect(searchTerm('Verzonnen Kop, Bergweg 1, 1234 AB Fopdorp')).toBe('Verzonnen Kop');
-    expect(searchTerm('  Fopdorp  ')).toBe('Fopdorp');
-    expect(searchTerm(', Bergweg 1')).toBe('');
-    expect(placeQuery(', Bergweg 1')).toBe('empty');
-    expect(placeQuery('V, Bergweg 1')).toBe('short');
-    expect(placeQuery('Ve, Bergweg 1')).toBe('ok');
+  it('the whole text goes along, also what stands after a comma; commas at the ends say nothing', () => {
+    expect(searchTerm('Bergweg 1, 1234 AB Fopdorp')).toBe('Bergweg 1, 1234 AB Fopdorp');
+    expect(searchTerm('  Bergweg   1,  ')).toBe('Bergweg 1');
+    expect(placeQuery(' , ')).toBe('empty');
+    expect(placeQuery('V,')).toBe('short');
+    expect(placeQuery('Ve')).toBe('ok');
   });
   it('the line under a match: type, region, country, whatever there is', () => {
     expect(placeWhere(top)).toBe('Top, Fantasieland-Noord, Fantasia');
@@ -100,22 +99,46 @@ describe('second source: address with a comma, type and duplicates', () => {
     expect(placeWhere({ region: 'Gelderland', country: 'Nederland' })).toBe('Gelderland, Nederland');
   });
   it('the same place from both sources is there once, the first source wins', () => {
-    const first: FoundPlace = { name: 'Verzonnen Kop', lat: 47.1, lon: 9.5, country: 'Fantasia' };
+    const first: FoundPlace = { name: 'Verzonnen Kop', lat: 47.1, lon: 9.5, kind: 'peak', country: 'Fantasia' };
     const near: FoundPlace = { ...top, lat: 47.1015 };
     expect(metersBetween(first, near)).toBeLessThan(SAME_FOUND_M);
-    const far: FoundPlace = { ...top, name: 'Andere Kop', lat: 47.11 };
+    const far: FoundPlace = { ...top, lat: 47.11 };
     expect(metersBetween(first, far)).toBeGreaterThan(SAME_FOUND_M);
-    expect(mergeFound([first], [near, far])).toEqual([first, far]);
+    expect(rankFound('Verzonnen Kop', [first, near, far])).toEqual([first, far]);
   });
-  it('a duplicate within the second source drops out; the first source stays untouched', () => {
-    expect(mergeFound([], [top, { ...top, name: 'Verzonnen Kop (punt)' }])).toEqual([top]);
-    const a: FoundPlace = { name: 'Fopdorp', lat: 52, lon: 5 };
-    const b: FoundPlace = { name: 'Fopdorp-Zuid', lat: 52, lon: 5 };
-    expect(mergeFound([a, b], [])).toEqual([a, b]);
+  it('a duplicate within the second source drops out', () => {
+    expect(rankFound('Verzonnen', [top, { ...top, name: 'Verzonnen Kop (punt)' }])).toEqual([top]);
   });
-  it('the privacy sentence names both services and the part before the comma; the error sentences name no service', () => {
-    expect(PLACE_PRIVACY_LINE).toBe('Je zoekwoord gaat naar Open-Meteo, en zo nodig naar Photon (OpenStreetMap). Van een adres gaat alleen het deel voor de komma mee.');
-    expect(PLACE_NONE_LINE).toBe('Geen plek gevonden met die naam. Probeer een grotere plaats in de buurt.');
+  it('neighbours on one street are two addresses, a street and a summit of one name two places', () => {
+    const one: FoundPlace = { name: 'Bergweg 1', lat: 52, lon: 5, kind: 'address', region: '1234 AB Fopdorp' };
+    const three: FoundPlace = { ...one, name: 'Bergweg 3', lat: 52.0001 };
+    expect(rankFound('Bergweg', [one, three, { ...one, region: 'Fopdorp' }])).toEqual([one, three]);
+    const street: FoundPlace = { name: 'Verzonnen Kop', lat: 47.1, lon: 9.5, kind: 'street', region: 'Fopdorp' };
+    expect(rankFound('Verzonnen Kop', [street, top])).toEqual([top, street]);
+  });
+  it('what holds every word you typed comes first, half a town and a postcode with a space included', () => {
+    const asked: FoundPlace = { name: 'Bergweg 1', lat: 52, lon: 5, kind: 'address', region: '1234 AB Fopdorp' };
+    const other: FoundPlace = { name: 'Bergweg 1', lat: 53, lon: 6, kind: 'address', region: '9876 ZX Nepveen' };
+    for (const term of ['Bergweg 1 fop', 'Bergweg 1, 1234AB Fopdorp', '1234 ab 1']) expect(rankFound(term, [other, asked])[0]).toBe(asked);
+  });
+  it('the exact name before a longer one; after a typing mistake the order of the service stays', () => {
+    const long: FoundPlace = { name: 'Fopdorp aan Zee', lat: 52, lon: 5, kind: 'place' };
+    const exact: FoundPlace = { name: 'Fopdorp', lat: 53, lon: 6, kind: 'place' };
+    expect(rankFound('fopdorp', [long, exact])).toEqual([exact, long]);
+    expect(rankFound('foppdorp', [long, exact])).toEqual([long, exact]);
+  });
+  it('the address in the field leaves the postcode out; the distance in metres, then kilometres', () => {
+    expect(placeAddress({ name: 'Bergweg 1', region: '1234 AB Fopdorp' })).toBe('Bergweg 1, Fopdorp');
+    expect(placeAddress({ name: 'Fopdorp' })).toBe('Fopdorp');
+    expect(distanceText({ lat: 52, lon: 5 }, { lat: 52.0008, lon: 5 })).toBe('90 m');
+    expect(distanceText({ lat: 52, lon: 5 }, { lat: 52.0108, lon: 5 })).toBe('1,2 km');
+  });
+  it('a street or an address needs no word for its kind', () => {
+    expect(placeWhere({ kind: 'address', region: '1234 AB Fopdorp' })).toBe('1234 AB Fopdorp');
+  });
+  it('the privacy sentence names both services; the error sentences name no service', () => {
+    expect(PLACE_PRIVACY_LINE).toMatch(/PDOK.*Photon/);
+    expect(PLACE_NONE_LINE).toContain('Wijs het aan op de kaart');
     expect(PLACE_OFFLINE_LINE).toBe('Geen verbinding. Controleer je internet en probeer het later opnieuw.');
   });
 });
