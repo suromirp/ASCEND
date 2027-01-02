@@ -105,7 +105,7 @@ describe('dayVerdicts', () => {
     expect(v.askReason).toMatch(/^Samen \d+ min, meer dan je die dag wilt trainen\.$/);
   });
 
-  it('vacation, trek, the days after your goal and illness are not possible', () => {
+  it('the days after your goal and illness with a fever are not possible, vacation and trek ask first', () => {
     const c = ctx(base, {
       move: {
         leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-02', endDate: '2026-10-02' }, { id: 't', kind: 'trek', startDate: '2026-10-03', endDate: '2026-10-03' }],
@@ -113,17 +113,25 @@ describe('dayVerdicts', () => {
       },
     });
     const v = Object.fromEntries(dayVerdicts(c, 'easy', MON).map((x) => [x.date, x]));
-    expect(v['2026-10-02']).toMatchObject({ droppable: false, tone: 'none', chip: 'Vakantie', line: 'Vrijdag 2 oktober is een vakantiedag.' });
-    expect(v['2026-10-03']).toMatchObject({ droppable: false, chip: 'Tochtdag' });
+    expect(v['2026-10-02']).toMatchObject({ kind: 'ask', droppable: true, tone: 'warn', ask: true, chip: 'Vakantie', askReason: 'Je hebt dan vakantie.', skipRules: ['LEAVE-OFF'] });
+    expect(v['2026-10-02'].line).toBe('Vrijdag 2 oktober. Je hebt dan vakantie. Als je loslaat, komt eerst de vraag of je dat echt wilt.');
+    expect(v['2026-10-03']).toMatchObject({ kind: 'ask', droppable: true, ask: true, chip: 'Tochtdag', askReason: 'Je bent dan op tocht.' });
     expect(v['2026-10-04']).toMatchObject({ droppable: false, chip: 'Na je doel' });
     const ill = dayVerdicts(ctx(base, { move: { illness: [{ id: 'i', kind: 'below_neck', startDate: '2026-09-28' }] } }), 'easy', MON);
     expect(ill.find((x) => x.date === '2026-09-30')).toMatchObject({ droppable: false, chip: 'Je bent ziek' });
   });
 
-  it('a heavy training cannot go on the light day around a trek', () => {
+  it('a heavy training on the light day around a trek asks first', () => {
     const c = ctx([s('lowerA', 'tpl_lower_a', '2026-10-01')], { move: { leave: [{ id: 't', kind: 'trek', startDate: '2026-10-05', endDate: '2026-10-05' }] } });
     const v = dayVerdicts(c, 'lowerA', MON).find((x) => x.date === '2026-10-04')!;
-    expect(v).toMatchObject({ kind: 'blocked', droppable: false });
+    expect(v).toMatchObject({ kind: 'ask', droppable: true, ask: true, askReason: 'Rond je tocht houd je je benen liever fris.', skipRules: ['LEAVE-LIGHT'] });
+  });
+
+  it('a holiday on your rest day asks about both, the holiday first', () => {
+    const c = ctx(base, { move: { restDay: 5, leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-02', endDate: '2026-10-02' }] } });
+    const v = dayVerdicts(c, 'easy', MON).find((x) => x.date === '2026-10-02')!;
+    expect(v).toMatchObject({ kind: 'ask', chip: 'Vakantie', skipRules: ['LEAVE-OFF', 'REST-DAY'] });
+    expect(v.askReason).toMatch(/^Je hebt dan vakantie\. Dit is je rustdag\.$/);
   });
 
   it('no thought dash anywhere in a sentence or label', () => {
@@ -138,7 +146,7 @@ describe('dayVerdicts', () => {
 });
 
 describe('nextDroppable and dayAtY', () => {
-  const v = dayVerdicts(ctx([s('easy', 'tpl_easy_run', '2026-10-01')], { move: { leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-02', endDate: '2026-10-02' }] } }), 'easy', MON);
+  const v = dayVerdicts(ctx([s('easy', 'tpl_easy_run', '2026-10-01'), s('full1', 'tpl_upper_a', '2026-10-02'), s('full2', 'tpl_strides_run', '2026-10-02')]), 'easy', MON);
   it('skips days that are not possible', () => {
     expect(nextDroppable(v, '2026-10-01', 1)?.date).toBe('2026-10-03');
     expect(nextDroppable(v, '2026-10-01', -1)?.date).toBe('2026-09-30');

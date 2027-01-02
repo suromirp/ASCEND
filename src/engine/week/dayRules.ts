@@ -12,6 +12,7 @@ import { leaveDays, lightDays, type LeaveDay } from './leave';
 import { RACE_GUARD_DAYS, RECOVERY_REST_DAYS } from '../goals/raceWindow';
 import { isStrengthTemplate } from '../forge/program/strengthTraining';
 import { hasRole, isGymStrengthTemplate } from '../planning/templateRoles';
+import { weekText } from '../../text/week';
 
 /**
  * A calm stretch of the program: a calmer return, a light wave week, the beginner start or an easy week. Nothing is
@@ -147,14 +148,14 @@ export const DAY_CAUSE_TEXT: Record<DayCause, { chip: string; kept: string; line
   history: { chip: 'Dag is voorbij', kept: 'is al voorbij', line: (day) => `${day} is al voorbij.` },
   goal: { chip: 'Na je doel', kept: 'ligt op of na je doel', line: (day) => `${day} ligt op of na je doel.` },
   ill: { chip: 'Je bent ziek', kept: 'valt nog in je ziekte', line: (day) => `${day} valt nog in je ziekte.` },
-  off: { chip: 'Vakantie', kept: 'is een vakantiedag', line: (day) => `${day} is een vakantiedag.` },
-  trek: { chip: 'Tochtdag', kept: 'is een tochtdag', line: (day) => `${day} is een tochtdag.` },
+  off: { chip: 'Vakantie', kept: 'is een vakantiedag', line: (day) => `${day} is een vakantiedag.`, get ask() { return weekText.keptAsk.off; } },
+  trek: { chip: 'Tochtdag', kept: 'is een tochtdag', line: (day) => `${day} is een tochtdag.`, get ask() { return weekText.keptAsk.trek; } },
   race: { chip: 'Je wedstrijd', kept: 'is de dag van je wedstrijd', line: (day) => `${day} is de dag van je wedstrijd.` },
   taper: { chip: 'Afbouw voor je race', kept: 'valt in de afbouw voor je race', line: (day) => `${day} valt in de afbouw voor je race.` },
   recovery: { chip: 'Herstel', kept: 'valt in je herstel', line: (day) => `${day} valt in je herstel.` },
   ill_light: { chip: 'Je bent verkouden', kept: 'valt in je verkoudheid, niets zwaars', line: (day) => `${day} valt in je verkoudheid. Niets zwaars.`, ask: 'Je bent verkouden, dus niets zwaars.' },
   ramp: { chip: 'Opbouw na ziekte', kept: 'valt in je opbouw na ziekte, nog niets zwaars', line: (day) => `${day} valt in je opbouw na ziekte. Nog niets zwaars.`, ask: 'Je bouwt op na ziekte, dus nog niets zwaars.' },
-  light: { chip: 'Lichte dag bij je tocht', kept: 'blijft licht door je tocht', line: (day) => `${day} blijft licht door je tocht, daar past geen zware training.` },
+  light: { chip: 'Lichte dag bij je tocht', kept: 'blijft licht door je tocht', line: (day) => `${day} blijft licht door je tocht, daar past geen zware training.`, get ask() { return weekText.keptAsk.light; } },
   nogym: { chip: 'Zonder sportschool', kept: 'valt in je periode zonder sportschool', line: () => 'Sportschool nodig, en je zit zonder sportschool.', ask: 'Sportschool nodig, en je zit zonder sportschool.' },
   strength_off: { chip: 'Kracht staat uit', kept: 'valt buiten je planning, kracht staat uit', line: () => 'Krachttraining staat uit.' },
   eased: { chip: 'Rustige week', kept: 'valt in een rustige week', line: (day) => `${day} valt in een rustige week.` },
@@ -192,7 +193,9 @@ function rule(cause: DayCause, q: DayQuestion, fact: DayFact, today: string): Da
     case 'trek':
       if (step === 'place') return 'move';
       if (step === 'count') return 'drop';
-      return step === 'propose' || step === 'do' ? undefined : 'refuse';
+      if (step === 'propose' || step === 'do') return undefined;
+      // Your own hand goes anywhere, after one question. The app itself never puts anything here.
+      return step === 'move' && you ? 'warn' : 'refuse';
     case 'race':
       return step === 'add' || step === 'add_set' ? 'refuse' : undefined;
     case 'taper':
@@ -226,7 +229,8 @@ function rule(cause: DayCause, q: DayQuestion, fact: DayFact, today: string): Da
     case 'light':
       if (!heavyOf(t)) return undefined;
       if (step === 'place') return 'move';
-      return step === 'move' || step === 'add' || step === 'catch_up' ? 'refuse' : undefined;
+      if (step === 'move') return you ? 'warn' : 'refuse';
+      return step === 'add' || step === 'catch_up' ? 'refuse' : undefined;
     case 'nogym':
       // You train less on purpose in a period without a gym, so nothing is added. The hill run that the period itself
       // places does not go through this step.

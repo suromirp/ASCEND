@@ -99,6 +99,9 @@ export const nl = {
     staysBehind: (exercises: string, one: boolean) => `${exercises} ${one ? 'gaat' : 'gaan'} niet mee naar een andere week.`,
     open: (name: string, from: string, to: string) => `${name} van ${from} staat nu op ${to}. Open die week.`,
   },
+  // The question before you put a training on such a day yourself.
+  shorterThen: (then: number, now: number) => `Duurt dan ${then} min in plaats van ${now}`,
+  keptAsk: { off: 'Je hebt dan vakantie.', trek: 'Je bent dan op tocht.', light: 'Rond je tocht houd je je benen liever fris.' },
   // A run gets another kind because the week around it changed.
   otherKind: {
     period: (training: string, day: string, now: string) => `${training} op ${day} wordt ${now}: je week ziet er anders uit door je periode.`,

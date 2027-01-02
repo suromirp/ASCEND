@@ -8,6 +8,7 @@ import { addDays, mondayOfWeek, todayISO, weekDates, weekdayOf } from '../../uti
 import { resolveEffectiveFullDuration } from './substitutions';
 import { searchWeeklyPlacement, type PlacementRequest, type WeekPlacementCandidate } from './candidatePlacement';
 import { hasCountedBudget, isMinutesOff } from '../week/timeBudget';
+import { isPlanLeaveDay } from '../week/leave';
 import { dayTakes } from '../week/openDays';
 import { HEAVY_AXIS_LABEL, sharedHeavyAxes, respectsHeavySpacing, isTestLike, isLooseLogSession, findHeavyConflicts } from './scheduler';
 
@@ -193,6 +194,8 @@ export function proposeMove(
         (d) =>
           d !== conflicting.scheduledDate &&
           d >= asOf &&
+          // You chose the day of the training you move. What shifts along never lands on your holiday.
+          !isPlanLeaveDay(d) &&
           dayHasRoomFor(d, template, context, templateMap, program, dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(d, template, context, templateMap, recentLogs, conflicting.id),
       );

@@ -5,7 +5,7 @@
 import type { LeaveKind, LeavePeriod, TrekDetails } from '../../models/leave';
 import { trekLightDaysBefore } from '../goals/trekTaper';
 import { isNoGymDetails, noGymLine, onlyStrengthOff } from '../forge/exercises/noGymDetails';
-import type { SessionTemplate } from '../../models/training';
+import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { isGymStrengthTemplate } from '../planning/templateRoles';
 import { lightWeekText } from '../../text/lightWeek';
 import { addDays, daysBetween, formatWeekdayDateNL, formatWeekdayDayMonthNL } from '../../utils/dates';
@@ -317,10 +317,16 @@ export function periodsInWeek(periods: LeavePeriod[] | undefined, weekStart: str
 // it closes only holidays and treks, but for everything. The leave step may still propose a walk on a free day
 // (2026-12-16-free-day-closed-for-trainings.md).
 let blocked: Set<string> | null = null;
+// Those days and the light days around a trek: the week check takes a training of its own away from them.
+let watched: Set<string> | null = null;
 
 export function setPlanLeave(periods: LeavePeriod[] | undefined): void {
   blocked = periods?.length ? new Set([...leaveDays(periods)].filter(([, d]) => d.kind !== 'nogym').map(([date]) => date)) : null;
+  watched = blocked && new Set([...blocked, ...lightDays(periods).keys()]);
 }
+
+/** A training you put back on such a day yourself keeps your lock, or the planning would take it away again. */
+export const needsYourLock = (date: string): boolean => !!watched?.has(date);
 
 export function isPlanLeaveDay(date: string): boolean {
   return !!blocked?.has(date);
@@ -333,3 +339,7 @@ export function isPlanLeaveDay(date: string): boolean {
 export function isOwnFreeDay(date: string, periods: LeavePeriod[] | undefined): boolean {
   return leaveDays(periods).get(date)?.kind === 'free';
 }
+
+/** Whether you put a training on this day yourself. A holiday then shows that training and not an empty day. */
+export const ownTrainingOn = (date: string, sessions: readonly PlannedSession[]): boolean =>
+  sessions.some((s) => s.scheduledDate === date && s.status !== 'skipped' && s.lock?.by === 'user');

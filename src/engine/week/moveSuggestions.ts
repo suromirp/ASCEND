@@ -53,7 +53,7 @@ export interface MoveContext {
  * 'ramp': a heavy training while you build back up after an illness.
  */
 export type KeptReason = 'off' | 'trek' | 'light' | 'rest' | 'goal' | 'ill' | 'nogym' | 'ill_light' | 'ramp';
-export const ASK_REASONS: readonly KeptReason[] = ['rest', 'nogym', 'ill_light', 'ramp'];
+export const ASK_REASONS: readonly KeptReason[] = ['off', 'trek', 'light', 'rest', 'nogym', 'ill_light', 'ramp'];
 const KEPT: readonly string[] = ['off', 'trek', 'light', 'rest', 'goal', 'ill', 'nogym', 'ill_light', 'ramp'];
 
 export function moveRules(context: MoveContext, asOf: string): DayRules {
@@ -74,8 +74,9 @@ export function keptDay(context: MoveContext, template: SessionTemplate, date: s
   // The rule already gives the strongest reason first.
   const asks = all.filter((c) => c.outcome === 'warn').map((c) => c.cause);
   const block = all.find((c) => c.outcome !== 'warn');
-  // A closed day stays closed. Otherwise the rest day decides the chip, while the sentences keep the order of strength.
-  const reason = block?.cause ?? (asks.includes('rest') ? 'rest' : asks[0]);
+  // A closed day stays closed. Otherwise a holiday or trek decides the chip, then the rest day, while the sentences keep
+  // the order of strength.
+  const reason = block?.cause ?? (asks.includes('rest') && !asks.includes('off') && !asks.includes('trek') ? 'rest' : asks[0]);
   return { reason, asks: block ? [] : asks };
 }
 
@@ -183,11 +184,13 @@ export function suggestMoveDates(
     // Free days first, then the days it can share, each by date, and a day you do not train last of all.
     .sort((a, b) => Number(dayIsOpen(b.date)) - Number(dayIsOpen(a.date)) || Number(a.sameDay.length > 0) - Number(b.sameDay.length > 0) || a.date.localeCompare(b.date))
     .map(({ date, sameDay }) => {
+      const [now, then] = [ownMinutes(session.scheduledDate), ownMinutes(date)];
+      const shorter = session.plannedMinutes === undefined && then < now;
       const twice = twiceAfterMove(session, date, { sessions, logs: recentLogs, templateById, today: asOf, leave: context.leave, illness: context.illness });
       return {
         date,
         free: sameDay.length === 0,
-        note: [...(dayIsOpen(date) ? (sameDay.length === 0 ? ['Vrije dag'] : []) : [weekText.closedDay]), ...(sameDay.length > 0 ? [`Met ${sameDay.join(' en ')}, samen ${minutesOn(date) + ownMinutes(date)} min`] : []), ...(twice ? [twice.short] : [])].join('. '),
+        note: [...(dayIsOpen(date) ? (sameDay.length === 0 ? ['Vrije dag'] : []) : [weekText.closedDay]), ...(sameDay.length > 0 ? [`Met ${sameDay.join(' en ')}, samen ${minutesOn(date) + then} min`] : []), ...(shorter ? [weekText.shorterThen(then, now)] : []), ...(twice ? [twice.short] : [])].join('. '),
         ...(twice ? { twice: twice.ask } : {}),
         proposal: proposeMove(sessions, templates, sessionId, date, recentLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf),
       };

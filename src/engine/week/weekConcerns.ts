@@ -77,7 +77,13 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
   const names = new Map(input.templates.map((t) => [t.id, t.name]));
   const byId = new Map(input.sessions.map((s) => [s.id, s]));
   // Legs for a test of next week are made fresh by a training of this week, so this week asks it already.
-  const inWeek = (start: string) => validateWeeks({ ...input, reportYours: true }, new Set([start])).filter((f) => CONCERN_RULES.includes(f.rule));
+  // What you put on a holiday yourself was asked when you did it, and a new holiday names it in its proposal. A test
+  // stays named.
+  const chosenOnLeave = (f: Finding) => {
+    const row = f.rule === 'LEAVE-OFF' ? byId.get(f.subjectId) : undefined;
+    return row?.lock?.by === 'user' && !idIsTestOrRace(row.templateId, input.templates);
+  };
+  const inWeek = (start: string) => validateWeeks({ ...input, reportYours: true }, new Set([start])).filter((f) => CONCERN_RULES.includes(f.rule) && !chosenOnLeave(f));
   const nextTest = monday === mondayOfWeek(input.today) ? inWeek(addDays(monday, 7)).filter((f) => f.rule === 'TEST-FRESH') : [];
   const findings = [...inWeek(monday), ...nextTest];
   // The pseudo row of a loose leg strength log (`looseLegStrengthDays`) is in no list of planned trainings. Name and

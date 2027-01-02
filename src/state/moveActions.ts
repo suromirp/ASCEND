@@ -24,6 +24,7 @@ import { writeKindChange } from '../storage/history/kindChange';
 import { snapshotWritten } from '../storage/history/undoPlanChange';
 import { resolveDropOnTraining } from '../engine/week/dropOnTraining';
 import { suggestMoveDates, type MoveContext, type MoveSuggestion } from '../engine/week/moveSuggestions';
+import { needsYourLock } from '../engine/week/leave';
 import { dayVerdicts, namesClosedDays, type DayVerdict, type DragContext } from '../engine/week/weekDrag';
 import { withSwapVerdicts } from '../engine/week/weekSwap';
 import { armFlip, disarmFlip } from '../utils/flipDom';
@@ -211,7 +212,7 @@ export function useMoveActions(deps: {
           writes.push({ ...skipSessionEngine(session), lock: carryYours(session, lock) });
           lines.push(`${change.templateName} op ${day(change.fromDate)} overgeslagen`);
         } else if (change.toDate === session.movedFromDate) {
-          writes.push(backOnOwnDayRow(session, change.toDate));
+          writes.push(backOnOwnDayRow(session, change.toDate, needsYourLock(change.toDate) ? lock : undefined));
           lines.push(`${change.templateName}: terug naar ${day(change.toDate)}`);
         } else {
           writes.push(movedRow(session, change.toDate, lock, change.fromDate));

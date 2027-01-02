@@ -307,9 +307,12 @@ describe('the date picker refuses a day that is closed, with the sentence of dra
     expect(keptRefusal({ goalDay: tomorrow }, t, addDays(tomorrow, 1), TODAY)).toBe('Woensdag 18 november ligt op of na je doel.');
     expect(keptRefusal({ goalDay: tomorrow }, t, TODAY, TODAY)).toBeUndefined();
   });
-  it('vacation and trek', () => {
-    expect(keptRefusal({ leave: [period('no_training', tomorrow, tomorrow)] }, t, tomorrow, TODAY)).toBe('Dinsdag 17 november is een vakantiedag.');
-    expect(keptRefusal({ leave: [period('trek', tomorrow, tomorrow)] }, t, tomorrow, TODAY)).toBe('Dinsdag 17 november is een tochtdag.');
+  it('vacation and trek ask first and do not refuse', () => {
+    for (const [kind, ask] of [['no_training', 'Je hebt dan vakantie.'], ['trek', 'Je bent dan op tocht.']] as const) {
+      const context = { leave: [period(kind, tomorrow, tomorrow)] };
+      expect(keptRefusal(context, t, tomorrow, TODAY)).toBeUndefined();
+      expect(keptAsk(context, t, tomorrow, TODAY)).toBe(ask);
+    }
   });
   it('a day that asks first or is possible: no refusal', () => {
     expect(keptRefusal({ illness: [ill('above_neck', TODAY)] }, t, tomorrow, TODAY)).toBeUndefined();

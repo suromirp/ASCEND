@@ -9,7 +9,7 @@ import { resolveEffectiveFullDuration } from '../planning/substitutions';
 import type { IllnessEpisode } from '../../models/illness';
 import { activeIllness, isHeavySession } from '../body/illness';
 import type { LeavePeriod } from '../../models/leave';
-import { leaveLabelOn } from '../week/leave';
+import { leaveLabelOn, ownTrainingOn } from '../week/leave';
 import { sportKind, type SportKind } from '../history/sportKind';
 import { addDays } from '../../utils/dates';
 
@@ -43,7 +43,7 @@ export function widgetSummary(input: WidgetInput): WidgetSummary {
   const date = today;
   const periods = input.leavePeriods ? [...input.leavePeriods] : undefined;
   const label = leaveLabelOn(today, periods);
-  if (label?.kind === 'off') return { date, title: label.title, kind: 'rest', ...tomorrowOf(input, periods) };
+  if (label?.kind === 'off' && !ownTrainingOn(today, sessions)) return { date, title: label.title, kind: 'rest', ...tomorrowOf(input, periods) };
 
   const illness = activeIllness(input.illnessEpisodes ? [...input.illnessEpisodes] : undefined);
   const mine = sessions
@@ -76,7 +76,7 @@ export function widgetSummary(input: WidgetInput): WidgetSummary {
 
 function tomorrowOf(input: WidgetInput, periods: LeavePeriod[] | undefined): Pick<WidgetSummary, 'tomorrow' | 'tomorrowRest'> {
   const day = addDays(input.today, 1);
-  if (leaveLabelOn(day, periods)?.kind === 'off') return { tomorrowRest: true };
+  if (leaveLabelOn(day, periods)?.kind === 'off' && !ownTrainingOn(day, input.sessions)) return { tomorrowRest: true };
   const next = input.sessions
     .filter((s) => s.scheduledDate === day && s.status !== 'skipped')
     .sort((a, b) => a.order - b.order)

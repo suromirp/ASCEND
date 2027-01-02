@@ -68,6 +68,8 @@ export interface DayVerdict {
 
 function skipFor(asks: readonly KeptReason[]): CheckRule[] {
   const out: CheckRule[] = [];
+  if (asks.includes('off') || asks.includes('trek')) out.push('LEAVE-OFF');
+  if (asks.includes('light')) out.push('LEAVE-LIGHT');
   if (asks.includes('rest')) out.push('REST-DAY');
   if (asks.includes('nogym')) out.push('NO-GYM');
   if (asks.includes('ill_light') || asks.includes('ramp')) out.push('ILL');

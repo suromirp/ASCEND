@@ -100,9 +100,14 @@ its own day the row belongs to the plan again. A run the race block gave the Sat
 also when it is done, skipped or carries `raceEase` as well. A week that misses a training is not an untouched week.
 
 A clean move is applied at once. A clash, a second training that has to shift, your rest day, a day without enough time,
-a day without a gym, any test and any training of a holiday ask first. Two heavy leg days in a row ask "Twee zware
+a day without a gym, a day of a holiday or trek, a light day around a trek, any test and any training of a holiday ask first. Two heavy leg days in a row ask "Twee zware
 beendagen achter elkaar. Toch hier?". Logged, past, skipped, rest and race rows cannot be dragged. While you drag,
 `engine/week/weekDrag.ts#dayVerdicts` colours each day: mint fits, amber asks, muted cannot.
+
+Your own hand may always choose a holiday: one question, then your lock keeps the training there at every opening, and Let op
+does not repeat it. That also holds on the way back to its own day, when that day is a holiday by now
+(`engine/week/leave.ts#needsYourLock`). What ASCEND moves or suggests itself never lands on a holiday, also not the
+training that shifts along. Fever, and the days after your goal, stay closed.
 
 What closes a day or makes it ask comes from one table, `engine/week/dayRules.ts`, with the texts in `DAY_CAUSE_TEXT`.
 `engine/week/moveSuggestions.ts#suggestMoveDates` offers at most three days up to the end of next week, free days first.

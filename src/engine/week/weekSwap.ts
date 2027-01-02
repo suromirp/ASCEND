@@ -6,6 +6,7 @@ import { backOnOwnDayRow, movedRow } from '../running/testMoveRestore';
 import type { PlanLock, PlannedSession, SessionTemplate } from '../../models/training';
 import { findHeavyConflicts, isHeavyBeforeTest, isLegHeavyTemplate, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
 import { dayHasTime, type ScheduleProposal } from '../planning/scheduleProposals';
+import { needsYourLock } from './leave';
 import { keptDay, moveRules } from './moveSuggestions';
 import { NO_GYM_ASK } from '../forge/exercises/noGymGuard';
 import { DAY_CAUSE_TEXT } from './dayRules';
@@ -237,7 +238,7 @@ export function withSwapVerdicts(ctx: DragContext, sessionId: string, verdicts: 
  */
 export function swapRows(a: PlannedSession, b: PlannedSession, lock: PlanLock): [PlannedSession, PlannedSession] {
   const moved = (s: PlannedSession, to: string): PlannedSession => ({
-    ...(to === s.movedFromDate ? backOnOwnDayRow(s, to) : movedRow(s, to, lock)),
+    ...(to === s.movedFromDate ? backOnOwnDayRow(s, to, needsYourLock(to) ? lock : undefined) : movedRow(s, to, lock)),
     weekStartDate: mondayOfWeek(to),
   });
   return [moved(a, b.scheduledDate), moved(b, a.scheduledDate)];

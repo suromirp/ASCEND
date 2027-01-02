@@ -119,9 +119,10 @@ describe('checkSwap', () => {
     expect(checkSwap(ctx(sessions), 'race', 'upperA').ok).toBe(false);
   });
 
-  it('not to a vacation day', () => {
+  it('to a vacation day asks first', () => {
     const c = checkSwap(ctx(week(), { move: { leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-03', endDate: '2026-10-03' }] } }), 'easy', 'upperA');
-    expect(c.ok).toBe(false);
+    expect(c.ok).toBe(true);
+    expect(JSON.stringify(c)).toContain('je hebt dan vakantie.');
   });
 
   it('two heavy leg days back to back that the rules do not see as a conflict also ask', () => {
