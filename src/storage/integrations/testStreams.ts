@@ -55,7 +55,7 @@ export async function lastRunStreamFacts(logs: SessionLog[], timeoutMs = LIMIT_M
       const stored = await ActivityStreamsRepo.get(log.id);
       const set = stored ? unpackStreams(stored) : undefined;
       if (!stored || !set) continue;
-      const balance = set.stanceBalanceLeftPct?.some((v) => v !== null) ?? false;
+      const balance = set.heartSensor !== 'wrist' && (set.stanceBalanceLeftPct?.some((v) => v !== null) ?? false);
       return {
         logId: log.id,
         date: log.completedDate,

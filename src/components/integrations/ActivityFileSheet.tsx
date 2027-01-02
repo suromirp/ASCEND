@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { useEasyPace } from '../../state/useEasyPace';
 import { saveOnCard } from '../../state/logSave';
+import { heartRateByDay } from '../../engine/body/heartAnchors';
 import { planActivityFile, type ActivityFilePlan } from '../../engine/integrations/activityFilePlan';
 import { resolveWatchKindCheck } from '../../engine/integrations/activityFit';
 import { describeActivity } from '../../engine/integrations/activityImport/activityDescription';
@@ -87,11 +88,12 @@ export function ActivityFileSheet({ onBack, onClose }: { onBack: () => void; onC
   }, []);
 
   const easyPace = useEasyPace();
+  const { heartRate, heartRateHistory, zoneAnswers } = settings;
   const current = useMemo<ActivityFilePlan | undefined>(() => {
     if (!picked) return undefined;
-    const fit: ImportFit = { hr: settings.heartRate, easyPace, kindCheck: resolveWatchKindCheck(settings.watchKindCheck), program };
+    const fit: ImportFit = { hr: heartRateByDay({ heartRate, heartRateHistory, zoneAnswers }), easyPace, kindCheck: resolveWatchKindCheck(settings.watchKindCheck), program };
     return planActivityFile({ activity: picked.file.activity, known: picked.known, planned: plannedSessions, templates, logs: sessionLogs, today: todayISO(), places, fit });
-  }, [picked, plannedSessions, templates, sessionLogs, places, settings.heartRate, settings.watchKindCheck, easyPace, program]);
+  }, [picked, plannedSessions, templates, sessionLogs, places, heartRate, heartRateHistory, zoneAnswers, settings.watchKindCheck, easyPace, program]);
   const plan = held ?? current;
   const nameOf = (log: SessionLog) => templates.find((t) => t.id === log.templateId)?.name ?? text.training;
 

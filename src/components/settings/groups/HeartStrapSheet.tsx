@@ -1,11 +1,13 @@
 // The chest strap: find it once, and from then on see your heart rate and zone live here.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { shownHeartRate } from '../../../engine/body/ageMax';
 import { heartStrap, type FoundStrap, type HeartStrap, type StrapCheck, type StrapState } from '../../../integrations/heartStrap';
 import { useAppData } from '../../../state/AppDataContext';
 import { useHeartStrap } from '../../../state/heartStrap';
 import { heartStrapText as text } from '../../../text/heartStrap';
 import { settingsText } from '../../../text/settings';
+import { todayISO } from '../../../utils/dates';
 import { withTimeout } from '../../../utils/withTimeout';
 import { SecondaryButton } from '../../core/ui';
 import { TextButton } from '../../core/TextButton';
@@ -152,6 +154,7 @@ function StrapPanel({ port }: { port: HeartStrap }) {
     );
   }
 
+  const zones = shownHeartRate(settings, todayISO());
   const stuck = state.phase === 'permission' || state.phase === 'bluetooth';
   const noPlace = state.phase === 'searching' && !check.place;
   const line = noPlace ? text.placeOff
@@ -160,10 +163,10 @@ function StrapPanel({ port }: { port: HeartStrap }) {
       : state.phase !== 'on' ? (state.lost ? text.lost : text.seeking)
         : state.loose ? text.loose
           : state.bpm === undefined ? text.noBeat
-            : zoneless(settings.heartRate) ? text.noZones : '';
+            : zones.estimated ? text.estimated : zoneless(settings.heartRate) ? text.noZones : '';
   return (
     <>
-      <HeartNow bpm={state.bpm} hr={settings.heartRate} unsure={state.loose} />
+      <HeartNow bpm={state.bpm} hr={zones.hr} unsure={state.loose} />
       {/* Always the room of two lines, so that nothing jumps when the strap comes and goes. */}
       <p className={`st-hint${stuck || noPlace || state.loose ? ' warn' : ''}`} role="status" style={{ minHeight: 36 }}>{line}</p>
       {stuck && (

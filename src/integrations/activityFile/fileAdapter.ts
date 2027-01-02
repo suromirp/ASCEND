@@ -1,9 +1,10 @@
 // One activity out of a file that the user picked. The file is read on this device and not kept.
 
 import type { DataSourceAdapter } from '../types';
+import type { HeartSensor } from '../../models/activityDetail';
 import { activityFileText } from '../../text/activityFile';
 import { activityDate } from '../../engine/integrations/activityImport/externalActivity';
-import { ActivityFileError, FILE_ADAPTER_ID, readFitActivity, type ActivityFile } from './fitActivity';
+import { ActivityFileError, FILE_ADAPTER_ID, readFitActivity, readFitHeartSensor, type ActivityFile } from './fitActivity';
 import { FitFormatError, isFit } from './fitDecode';
 
 /** A day of walking with a point every second is about 5 MB. */
@@ -49,6 +50,15 @@ export async function readActivityFile(bytes: Uint8Array): Promise<ActivityFile>
   } catch (err) {
     if (err instanceof ActivityFileError) throw err;
     throw new ActivityFileError(err instanceof FitFormatError ? err.kind : 'damaged');
+  }
+}
+
+/** Undefined for another kind of file (.gpx, .tcx) and for a damaged one: the run then counts without this proof. */
+export async function readHeartSensor(bytes: Uint8Array): Promise<HeartSensor | undefined> {
+  try {
+    return readFitHeartSensor(await unpacked(bytes));
+  } catch {
+    return undefined;
   }
 }
 

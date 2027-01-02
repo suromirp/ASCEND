@@ -3,6 +3,8 @@
 import { cleanRunInsight } from '../../../engine/running/runInsightSettings';
 import { migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateHeartRateHistory, migrateHeartRateValues } from '../../core/migrations';
 import { readSaidRaceTime } from '../../../engine/running/saidRaceTime';
+import { birthYearFits } from '../../../engine/body/ageMax';
+import { todayISO } from '../../../utils/dates';
 import type { Counter } from './cleanRecords';
 
 export function cleanRunningSettings(s: Record<string, unknown>, skipped: Counter): void {
@@ -44,6 +46,10 @@ export function cleanRunningSettings(s: Record<string, unknown>, skipped: Counte
     if (values.value === undefined) delete s.heartRate;
     else s.heartRate = values.value;
     skipped.n += values.skipped;
+  }
+  if ('birthYear' in s && !birthYearFits(s.birthYear, todayISO())) {
+    delete s.birthYear;
+    skipped.n++;
   }
   if ('strapWorn' in s) {
     const worn = migrateStrapWorn(s.strapWorn);

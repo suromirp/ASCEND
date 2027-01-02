@@ -10,11 +10,13 @@ export const INTERVALS_TOTAL_MS = 120_000;
 
 export interface FetchOptions {
   fetchImpl?: typeof fetch;
+  // Stops a download nobody waits for any more.
+  signal?: AbortSignal;
 }
 
 // `alive` says that something just came in, so the clock of WAIT_MS starts again. The limit does not wait for the
 // abort: a read that ignores the signal does not hang either.
-async function withinLimit<T>(work: (signal: AbortSignal, alive: () => void) => Promise<T>): Promise<T> {
+async function withinLimit<T>(work: (signal: AbortSignal, alive: () => void) => Promise<T>, stop?: AbortSignal): Promise<T> {
   const controller = new AbortController();
   let idle: ReturnType<typeof setTimeout> | undefined;
   let over = false;
@@ -35,6 +37,7 @@ async function withinLimit<T>(work: (signal: AbortSignal, alive: () => void) => 
   };
   alive();
   const total = setTimeout(fire, INTERVALS_TOTAL_MS);
+  stop?.addEventListener('abort', fire, { once: true });
   try {
     return await Promise.race([work(controller.signal, alive), limit]);
   } finally {
@@ -122,7 +125,7 @@ async function getBody<T>(
     // The headers are in: from now on the clock counts per piece of the body.
     alive();
     return read(response, alive);
-  });
+  }, options.signal);
 }
 
 export function getJson(connection: IntervalsConnection, urlFor: (athleteId: string) => string, options: FetchOptions): Promise<unknown> {

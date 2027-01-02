@@ -39,7 +39,8 @@ describe('the first thing you read', () => {
 
   it('without a threshold it says what your zones rest on, or how to get a number', () => {
     expect(heartHead({ heartRate: { maxHr: 190 } }, undefined).title).toBe('Je maximum is 190');
-    expect(heartHead({}, undefined).title).toBe('Je hartslag is nog niet bekend');
+    expect(heartHead({}, undefined)).toMatchObject({ title: 'Je hartslag is nog niet bekend', lead: expect.stringContaining('schatting') });
+    expect(heartHead({ ownMaxHr: 'off' }, undefined).lead).not.toContain('schatting');
   });
 });
 

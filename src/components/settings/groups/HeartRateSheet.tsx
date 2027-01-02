@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHOICES, choiceShort } from '../../../data/settingsChoices';
+import { ageMax, birthYearFits, birthYears } from '../../../engine/body/ageMax';
 import { usableLt1 } from '../../../engine/body/heartRateZones';
 import { backAnchor, previousAnchor, typeAnchor, type AnchorPatch } from '../../../engine/body/heartAnchors';
 import { heartIsAuto, type AutoField } from '../../../engine/body/heartMode';
@@ -68,7 +69,8 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
   const margin = useMemo(() => thresholdMargin({ settings, logs: sessionLogs, options, today }), [settings, sessionLogs, options, today]);
   const picture = useMemo(() => heartPicture({ settings, logs: sessionLogs, options, today, streams }), [settings, sessionLogs, options, today, streams]);
   const basis = thresholdBasis(args);
-  const head = heartHead(settings, margin);
+  const guess = ageMax(settings, today);
+  const head = heartHead(settings, margin, guess);
   const hr = settings.heartRate ?? {};
 
   // The heart rates on your watch follow the numbers: one round as the sheet closes, after a save that is still going.
@@ -91,8 +93,8 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
   const judge = resolveEasyJudge(settings);
   const row = (field: AutoField) => ({
     title: text.field[field],
-    sub: heartRowLine(settings, field, basis),
-    value: hr[field] === undefined ? '--' : <span className="st-heart-value"><b>{hr[field]}</b>{field === 'lthr' && margin?.sound && (margin.lab || heartIsAuto(settings, 'lthr')) && <span>{text.rowRange(margin.low, margin.high)}</span>}</span>,
+    sub: field === 'maxHr' && guess !== undefined ? text.rowEstimate : heartRowLine(settings, field, basis),
+    value: hr[field] === undefined ? (field === 'maxHr' && guess !== undefined ? text.around(guess) : '--') : <span className="st-heart-value"><b>{hr[field]}</b>{field === 'lthr' && margin?.sound && (margin.lab || heartIsAuto(settings, 'lthr')) && <span>{text.rowRange(margin.low, margin.high)}</span>}</span>,
     onClick: () => setOpen(field),
   });
 
@@ -142,6 +144,33 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
   );
 }
 
+// A year is no amount, so it has no dot and no unit. It is stored once it is whole, or cleared.
+function BirthYearRow({ year, today, hint, onSave }: { year: number | undefined; today: string; hint: string; onSave: (year: number | undefined) => Promise<unknown> }) {
+  const text = thresholdText.heart;
+  const [typed, setTyped] = useState(year === undefined ? '' : String(year));
+  const [problem, setProblem] = useState<string | null>(null);
+  const change = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 4);
+    setTyped(digits);
+    setProblem(null);
+    if (digits.length > 0 && digits.length < 4) return;
+    const next = digits ? Number(digits) : undefined;
+    const { from, to } = birthYears(today);
+    if (next !== undefined && !birthYearFits(next, today)) return setProblem(text.birthYearWrong(from, to));
+    if (next !== year) void onSave(next).catch(() => setProblem(text.failed));
+  };
+  return (
+    <>
+      <SettingsList className="mt-4">
+        <SettingsFieldRow id="hartslag-geboortejaar" title={text.birthYear}>
+          <input type="text" inputMode="numeric" autoComplete="off" aria-label={text.birthYear} value={typed} placeholder="--" onChange={(e) => change(e.target.value)} className="min-h-[44px] w-[120px] rounded-lg border bg-transparent px-2.5 py-1.5 text-sm tabular-nums" style={{ background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }} />
+        </SettingsFieldRow>
+      </SettingsList>
+      <p className={`st-hint${problem ? ' warn' : ''}`} role={problem ? 'alert' : undefined}>{problem ?? hint}</p>
+    </>
+  );
+}
+
 interface NumberProps {
   field: AutoField;
   rest: MorningRest;
@@ -154,7 +183,7 @@ interface NumberProps {
 }
 
 function HeartNumberSheet({ field, rest, margin, basis, fits, keep, save, onClose }: NumberProps) {
-  const { settings, sessionLogs } = useAppData();
+  const { settings, sessionLogs, updateSettings } = useAppData();
   const text = thresholdText.heart;
   const today = todayISO();
   const hr = settings.heartRate ?? {};
@@ -162,6 +191,7 @@ function HeartNumberSheet({ field, rest, margin, basis, fits, keep, save, onClos
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'lab' | 'course' | null>(null);
+  const guess = field === 'maxHr' ? ageMax(settings, today) : undefined;
   const lab = labTestNow(settings);
   const labText = lab.lthr !== undefined && lab.lt1Hr !== undefined ? thresholdText.row.both(lab.lthr, lab.lt1Hr) : (lab.lthr ?? lab.lt1Hr);
   const course = field === 'lthr' ? thresholdCourse(settings).length : 0;
@@ -195,7 +225,7 @@ function HeartNumberSheet({ field, rest, margin, basis, fits, keep, save, onClos
   return (
     <>
       <Sheet eyebrow={thresholdText.group} title={text.field[field]} line={text.about[field]} onClose={onClose} canClose={() => !busy} above>
-        <div className="st-hero"><span className={`n${hr[field] === undefined ? ' dim' : ''}`}>{hr[field] ?? '--'}</span><span className="u">bpm</span></div>
+        <div className="st-hero"><span className={`n${hr[field] === undefined ? ' dim' : ''}`}>{hr[field] ?? (guess === undefined ? '--' : text.around(guess))}</span><span className="u">bpm</span></div>
         {fits && <p className="st-hint" role="status">{fits}</p>}
         {basis.length > 0 && field === 'lthr' && (
           <>
@@ -206,7 +236,8 @@ function HeartNumberSheet({ field, rest, margin, basis, fits, keep, save, onClos
           </>
         )}
         {field === 'lthr' && hr.lthr !== undefined && (auto || margin !== undefined) && <p className="st-hint">{margin === undefined ? text.rough : text.margin(margin.low, margin.high)}</p>}
-        {field === 'maxHr' && <p className="st-hint">{measured ? text.maxRuns(measured.runs, measured.value, formatDateNL(measured.day)) : text.maxNone}</p>}
+        {field === 'maxHr' && <p className="st-hint">{measured ? text.maxRuns(measured.runs, measured.value, formatDateNL(measured.day)) : guess !== undefined ? text.leadEstimate : text.maxNone}</p>}
+        {field === 'maxHr' && auto && hr.maxHr === undefined && <BirthYearRow year={settings.birthYear} today={today} hint={guess !== undefined ? text.birthYearReplaced : settings.birthYear !== undefined && hr.lthr !== undefined ? text.birthYearLow(hr.lthr) : text.birthYearHint} onSave={(birthYear) => updateSettings({ birthYear })} />}
         {field === 'restingHr' && !fits && <p className="st-hint">{rest.value === undefined ? text.morningsFew(rest.days, SOURCE_ANCHOR_RULES.restMinDays) : text.mornings(rest.days, rest.value)}</p>}
         <p className="st-lab" style={{ marginTop: 24 }}>{text.mode}</p>
         <ChoiceList

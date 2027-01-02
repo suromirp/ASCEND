@@ -38,6 +38,7 @@ export const en: HeartStrapText = {
   zone: (zone: number) => `Zone ${zone}`,
   below: 'Below zone 1',
   noZones: 'Fill in your threshold under Heart rate, then you see your zone here too.',
+  estimated: 'Your zones are an estimate from your year of birth.',
   picture: (bpm: number, zone: string) => `Your heart rate is ${bpm}.${zone ? ` ${zone}.` : ''}`,
   connected: 'Connected',
   notConnected: 'Not connected',

@@ -15,8 +15,7 @@ import type { IllnessEpisode } from '../../models/illness';
 import type { NightJudgment } from '../../models/checkIn';
 import { ignoredNightDates } from '../body/shortNight';
 import { plannedRpeTop } from '../today/coach';
-import type { HeartRateSettings } from '../body/heartRateZones';
-import { zoneBpm } from '../body/heartRateZones';
+import { heartRateFor, zoneBpm, type HeartRateBasis } from '../body/heartRateZones';
 import { fatigueEvents, type FatigueEvent, type LegFatigueInputs } from '../body/legFatigue';
 import { baselineOf, comparableLogs, isEasyPlanned, median, windowOf, type ComparisonContext } from '../running/runComparison';
 import { NOISE, STRENGTH_FOR_A_LINE, efficiencyOf, isUnavailable } from '../running/runMetrics';
@@ -130,7 +129,7 @@ export interface EffectsInput {
   // out.
   facts?: InfluenceEntry[];
   // Needed for the heart rate at a pace. Without it that measurement is not there.
-  run?: { hr: HeartRateSettings | undefined; legs: LegFatigueInputs; chestStrap: boolean };
+  run?: { hr: HeartRateBasis; legs: LegFatigueInputs; chestStrap: boolean };
 }
 
 export interface EffectPoint {
@@ -307,12 +306,14 @@ export class InfluenceCalculator {
     const { run, logs, templates, program } = this.input;
     if (!run) return undefined;
     const diffs: { diff: number; center: number }[] = [];
+    // The numbers of that day, as in the sign and the run insight.
+    const hr = heartRateFor(run.hr, date);
     for (const subject of logs.filter((l) => l.completedDate === date && l.detail)) {
       const ctx: ComparisonContext = {
         logs: logs.filter((l) => l.id === subject.id || (!this.skipMornings.has(l.completedDate) && !this.skipLogs.has(l.id))),
         templates,
         program,
-        hr: run.hr,
+        hr,
         legs: run.legs,
         chestStrap: run.chestStrap,
         events: (this.events ??= fatigueEvents(run.legs)),
@@ -320,7 +321,7 @@ export class InfluenceCalculator {
       if (!isEasyPlanned(subject, ctx)) continue;
       const cmp = comparableLogs(subject, 'efficiency', ctx);
       if (!cmp.enough || cmp.referenceHr === undefined) continue;
-      const zone = zoneBpm(2, run.hr);
+      const zone = zoneBpm(2, hr);
       const value = (l: SessionLog) => {
         const r = efficiencyOf(l.detail, cmp.referenceHr as number, zone, windowOf('efficiency', l.detail?.movingSec ?? 0));
         return isUnavailable(r) ? undefined : r;

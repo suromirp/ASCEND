@@ -1,3 +1,4 @@
+import { heartRateByDay } from '../../engine/body/heartAnchors';
 import { resolveIntensityCounting } from '../../engine/settings/intensitySettings';
 import { useKeyFocus } from '../core/useKeyFocus';
 import { useState } from 'react';
@@ -34,7 +35,7 @@ import type { SessionLog } from '../../models/training';
 function useWeekReviewFor(weekStart: string): WeekReview | null {
   const { plannedSessions, sessionLogs, templates, program, planChangeLog, settings, openDraftId, injuryNotes } = useAppData();
   const keyFocus = useKeyFocus();
-  return buildWeekReview({ weekStart, plannedById: plannedByIdOf(plannedSessions), plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: todayISO(), illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: settings.heartRate, intensityCounting: resolveIntensityCounting(settings), keyFocus, injuries: injuryNotes });
+  return buildWeekReview({ weekStart, plannedById: plannedByIdOf(plannedSessions), plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: todayISO(), illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: heartRateByDay(settings), intensityCounting: resolveIntensityCounting(settings), keyFocus, injuries: injuryNotes });
 }
 
 /**
