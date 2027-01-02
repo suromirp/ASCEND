@@ -184,13 +184,17 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
   While it is open the pad says the number and the wheel only follows, without rolling.
 - Less and more go from dumbbell to dumbbell of the rack, also where the rack changes its step. From a weight you typed that
   is not in the series they keep the step, so 8 goes on to 10; in a rack with a missing or loose dumbbell they go to the next one.
+- During the rest the next set is a picture (`NextSet.tsx`, `nextPicture` in `lockScreen.ts`): a round per set, the weight with the
+  plates of your gym on one side, and a dot per rep with open ones for what you keep. It takes the room that is left: on a
+  short phone the drawing goes first, then the plates and the dots. A screen reader hears the old sentence. Plates that do
+  not make the weight are not drawn.
 - After a rest the clock counts on until your next set, on the screen (`useRestOver`) and in the notification.
 - Nothing on this screen redraws on a timer of its own. The clock counts on the second and only the clock (`useSecondsLeft`);
   the ring is one movement to the end of the rest, put right each second because it stands still while the phone sleeps.
 
 Decisions `2026-12-29-forge-above-the-lock-screen.md`, `2026-12-29-forge-lock-screen-choice-and-wheel.md`,
-`2026-12-29-forge-lock-screen-back-and-overtime.md` and
-`2026-12-29-forge-any-weight-on-the-lock-screen.md`.
+`2026-12-29-forge-lock-screen-back-and-overtime.md`,
+`2026-12-29-forge-any-weight-on-the-lock-screen.md` and `2027-01-02-forge-next-set-as-a-picture.md`.
 
 ## The course of a training
 The course (`engine/forge/session/forgeLog/`, shape in `models/forgeLog.ts`) shows per moment which set went from what to
