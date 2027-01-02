@@ -228,7 +228,7 @@ export const nl = {
     offline: 'Geen verbinding. Controleer je internet en probeer het later opnieuw.',
     failed: 'Zoeken lukte niet. Probeer het zo nog eens.',
     timeout: 'Zoeken duurde te lang. Probeer het zo nog eens.',
-    privacy: 'Wat je typt en het punt dat je aantikt gaan naar de adressenzoeker van de overheid (PDOK), en wat je typt soms ook naar Photon (OpenStreetMap). De kaart eromheen komt van OpenFreeMap. Je naam gaat nooit mee.',
+    privacy: 'Wat je typt en het punt dat je aantikt gaan naar de adressenzoeker van de overheid (PDOK), en wat je typt soms ook naar Photon (OpenStreetMap). De kaart komt van OpenFreeMap of OpenStreetMap, en je naam gaat nooit mee.',
     searching: (query: string) => `Zoeken naar ${query}`,
   },
 

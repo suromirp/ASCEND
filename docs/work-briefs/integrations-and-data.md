@@ -138,7 +138,7 @@ Android shell and updating it, and what ASCEND learns from that data.
   `engine/route/startPlaceChoice.ts#restoredStart`): a removed place gives nothing, a renamed one its new name. Who
   removes a place removes what points to it, routes in the same transaction.
 - The search for an address sends the whole text, to PDOK and for a name also to Photon; the i in the sheet says so, and
-  the screen carries no other line about it. A tap on the map asks PDOK only for the street, never with "Ongeveer" or abroad.
+  the screen carries no other line about it. A tap on the map asks PDOK only for the street, never with "Ongeveer" or abroad (a rough outline).
 - A screen that shows a start and the code that takes it over use the same distance for "this is already your place"
   (`placeSearch.ts#sameWithin`). A yes to the map services never changes `routeStart` when it was already set (`agree`).
 - `Place.address` is a line for the eye. Moving a place without a new one drops it, and nothing reads a position from it.

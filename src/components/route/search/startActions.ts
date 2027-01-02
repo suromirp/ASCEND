@@ -35,6 +35,7 @@ interface StartActionsInput {
   setAttempt: Dispatch<SetStateAction<number>>;
   setPlaces: Dispatch<SetStateAction<Place[]>>;
   setSaved: Dispatch<SetStateAction<RoutePoint | null | 'unread' | undefined>>;
+  setHomeKept: Dispatch<SetStateAction<Place | undefined>>;
   remember: (choice: RememberedStart | undefined) => void;
   places: Place[];
   allPlaces: Place[];
@@ -44,7 +45,7 @@ interface StartActionsInput {
 }
 
 // What a tap does with where the loop starts. No hooks: the state stays in useRouteSearch.
-export function startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, remember, places, allPlaces, startPlace, hereFound, mode }: StartActionsInput) {
+export function startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, setHomeKept, remember, places, allPlaces, startPlace, hereFound, mode }: StartActionsInput) {
   // "Start hier" applies to this search only and leaves "Thuis" where it is.
   async function startOnMap(from: { tap: RoutePoint }): Promise<StartAnswer> {
     const found = await startFromMap(from, { signal: locateStop.current.signal });
@@ -83,8 +84,10 @@ export function startActions({ locateStop, mounted, setStartPlace, setMapStart, 
   // for this training and saves nothing: a place that was just kept is taken over here.
   function choosePlace(found: FoundPlace, how: { kept?: Place } = {}) {
     const { kept } = how;
-    if (kept?.home) setSaved({ lat: kept.lat, lon: kept.lon });
-    else if (kept) setPlaces((list) => [...list.filter((p) => p.id !== kept.id), kept]);
+    if (kept?.home) {
+      setSaved({ lat: kept.lat, lon: kept.lon });
+      setHomeKept(kept);
+    } else if (kept) setPlaces((list) => [...list.filter((p) => p.id !== kept.id), kept]);
     const known = kept ?? savedAt(found, allPlaces, sameWithin(found));
     if (known?.home) return pickStart({ kind: 'home', label: known.name, placeId: known.id });
     setMapStart(undefined);

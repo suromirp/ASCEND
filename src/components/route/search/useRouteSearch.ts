@@ -18,6 +18,7 @@ import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolv
 import { routeSheetParts, routeSheetStage, searchFailLine } from '../../../engine/route/routeSheet';
 import { spotsPageFor } from '../../../engine/route/trainingSpots';
 import { findOtherLoop, grantRouteConsent, hasRouteConsent, PROPOSAL_LIMIT_MS, type RouteSearch } from '../../../storage/route/routeProposal';
+import { metersBetween } from '../../../engine/route/routeGeometry';
 import { askMapCenter, locateAnswerCounts, locateNow, maySearch, planStart, startView, resolveRouteStart, roundHere, type RouteStartMode, type StartPick } from '../../../engine/route/routeStart';
 import { getRouteStartPoint, locateStartHere, START_LOCATE_LIMIT_MS, type StartLocation } from '../../../storage/route/routeStart';
 import { homeFromStartPoint, placeNeed, placeReachKm, savedStartChips, startChoices } from '../../../engine/route/places';
@@ -77,6 +78,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const [startPlace, setStartPlace] = useState<StartPlace | undefined>();
   // Your saved places except "Thuis"; empty when storage does not answer.
   const [places, setPlaces] = useState<Place[]>([]);
+  // Thuis as it was kept, for its address only: where it lies is `stored`.
+  const [homeKept, setHomeKept] = useState<Place | undefined>();
   // The loop chosen on the map; without a choice the first. The kind stays for a next search, but only in the search
   // where you tapped does it count as your own choice.
   const [tap, setTap] = useState<{ base: string; adjusted: string | undefined; style: RouteStyle } | undefined>();
@@ -188,7 +191,9 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   useEffect(() => {
     let alive = true;
     void withTimeout(readPlaceStore(), CONSENT_LIMIT_MS).then((read) => {
-      if (alive && read.ok) setPlaces(read.places.filter((p) => !p.home));
+      if (!alive || !read.ok) return;
+      setPlaces(read.places.filter((p) => !p.home));
+      setHomeKept((now) => now ?? read.places.find((p) => p.home));
     }, () => undefined);
     return () => {
       alive = false;
@@ -199,7 +204,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // Someone who consented before there was a start choice gets the question once more, or the
   // loop would silently stay approximate and never start from the door.
   const asked = consent === true && settings.routeStart !== undefined;
-  const homePlace = saved ? homeFromStartPoint(saved, todayISO()) : undefined;
+  const homePlace = saved ? homeFromStartPoint(saved, todayISO(), undefined, homeKept && metersBetween(homeKept, saved) < 1 ? homeKept.address : undefined) : undefined;
   const allPlaces = homePlace ? [homePlace, ...places] : places;
   // Your position of this attempt, or why it failed.
   const hereFound = here?.attempt === attempt ? here.found : undefined;
@@ -310,7 +315,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const search: RouteSearch | 'busy' = answer === 'busy' && running.plans ? { kind: 'plans', plans: running.plans } : answer;
   const more = answer === 'busy' && !!running.plans;
 
-  const { startOnMap, pickStart, choosePlace, keepPlace, keepPoint, makeHome } = startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, remember, places, allPlaces, startPlace, hereFound, mode });
+  const { startOnMap, pickStart, choosePlace, keepPlace, keepPoint, makeHome } = startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, setHomeKept, remember, places, allPlaces, startPlace, hereFound, mode });
 
 
   async function choose(next: RouteStartMode) {
@@ -495,7 +500,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     keepPoint: homeUnread ? undefined : keepPoint,
     tapPoint: mapStart,
     choose,
-    agree: () => choose(settings.routeStart ?? 'here'),
+    agree: () => choose(mode),
     order: more ? okStyles : order,
     plans,
     okStyles,

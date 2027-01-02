@@ -73,8 +73,8 @@ describe('keeping the spot', () => {
 
 it('only a point in the Netherlands is asked for its street', () => {
   const inside: [number, number][] = [[52, 5], [50.85, 5.69], [51.37, 6.17], [51.44, 3.57], [53.22, 6.57], [52.22, 6.89], [53.18, 5.41], [51.69, 5.3], [52.95, 4.76]];
-  // Antwerp, Ghent, Düsseldorf, Aachen, Maaseik, Emden, Nordhorn and a mountain.
-  const abroad: [number, number][] = [[51.22, 4.4], [51.05, 3.72], [51.23, 6.78], [50.776, 6.084], [51.1, 5.79], [53.37, 7.21], [52.43, 7.07], [47, 9]];
+  // Antwerp, Ghent, Düsseldorf, Aachen, Maaseik, Emden, Nordhorn, Essen, Elten, Selfkant and a mountain.
+  const abroad: [number, number][] = [[51.22, 4.4], [51.05, 3.72], [51.23, 6.78], [50.776, 6.084], [51.1, 5.79], [53.37, 7.21], [52.43, 7.07], [51.47, 4.47], [51.86, 6.17], [51.02, 5.93], [47, 9]];
   expect(inside.filter(([lat, lon]) => !inNetherlands({ lat, lon }))).toEqual([]);
   expect(abroad.filter(([lat, lon]) => inNetherlands({ lat, lon }))).toEqual([]);
 });

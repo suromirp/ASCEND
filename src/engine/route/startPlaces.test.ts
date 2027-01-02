@@ -18,6 +18,11 @@ describe('two places of your own close together', () => {
     expect(chosen(home)).toEqual(['Thuis']);
     expect(chosen(near)).toEqual(['Werk']);
   });
+  it('an address near home and work is neither: the screen never names another place than where you start', () => {
+    const address = { lat: 52.4, lon: 6.9 + 0.07 / 68 };
+    const lit = (origin: typeof away | undefined) => startPlaceCards({ spots: [spot('heuvel', 0.2)], origin, hereLabel: 'Vanaf hier', templateId: 'tpl_hill_intervals', start: address, pointed: true, home: { ...home, label: 'Thuis' }, own }).filter((c) => c.chosen);
+    expect([lit(away), lit({ ...away, lat: 52.4 }), lit(undefined)]).toEqual([[], [], []]);
+  });
   it('a training place beside home does not take its light', () => {
     expect(chosen(home, [spot('heuvel', 0.1)])).toEqual(['Thuis']);
   });

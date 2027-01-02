@@ -49,12 +49,12 @@ export function spotToSave({ spot, name, places, today, id }: { spot: StartSpot;
   return { id, name: placeLabel({ name: asked, lat, lon, ...(found.region ? { region: found.region } : {}) }, places), lat, lon, ...(address && address !== asked ? { address } : {}), source: found.exact ? 'map' : 'search', createdAt: today };
 }
 
-// The country in rough lines, longitude first, drawn just inside the land border: a few streets at the border go without
-// their name rather than that a point abroad is sent.
+// The country in rough lines, longitude first, drawn inside the land border as well as rough lines can: a street at
+// the border goes without its name, and a spot just across it may still be asked for.
 const OUTLINE: readonly (readonly [number, number])[] = [
-  [3.3, 51.5], [3.38, 51.3], [3.55, 51.3], [3.9, 51.23], [4.2, 51.37], [4.45, 51.45], [4.82, 51.48], [5.05, 51.48], [5.15, 51.32], [5.5, 51.3],
-  [5.83, 51.17], [5.8, 51.06], [5.77, 50.95], [5.72, 50.91], [5.65, 50.87], [5.65, 50.82], [5.7, 50.76], [6.0, 50.77], [6.06, 50.9], [5.92, 51.05], [6.12, 51.17], [6.2, 51.38],
-  [6.19, 51.5], [5.98, 51.72], [6.0, 51.83], [6.4, 51.84], [6.78, 51.95], [6.72, 52.07], [7.02, 52.24], [7.02, 52.38], [6.68, 52.5], [6.7, 52.63],
+  [3.3, 51.5], [3.38, 51.3], [3.55, 51.3], [3.9, 51.23], [4.2, 51.37], [4.42, 51.49], [4.82, 51.5], [5.05, 51.48], [5.15, 51.32], [5.5, 51.3],
+  [5.83, 51.17], [5.8, 51.06], [5.77, 50.95], [5.72, 50.91], [5.65, 50.87], [5.65, 50.82], [5.7, 50.76], [6.0, 50.77], [6.0, 50.92], [5.86, 50.99], [5.86, 51.06], [6.05, 51.17], [6.2, 51.38],
+  [6.19, 51.5], [5.98, 51.72], [6.0, 51.9], [6.3, 51.9], [6.4, 51.85], [6.78, 51.95], [6.72, 52.07], [7.02, 52.24], [7.02, 52.38], [6.68, 52.5], [6.7, 52.63],
   [7.03, 52.65], [7.18, 53.0], [7.18, 53.28], [6.9, 53.5], [6.2, 53.6], [4.7, 53.3], [4.4, 52.5], [3.9, 52.0],
 ];
 
