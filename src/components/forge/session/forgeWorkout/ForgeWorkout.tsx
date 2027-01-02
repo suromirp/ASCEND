@@ -454,6 +454,7 @@ function ForgeWorkoutInner({
         onLocked={setLocked}
         title={template.name}
         workout={workout}
+        profile={strength.profile}
         activeRef={activeRef}
         rest={rest}
         setRest={setRest}

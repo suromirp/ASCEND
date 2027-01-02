@@ -57,7 +57,7 @@ interface TickDeps {
 }
 
 export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setFolded, setForgeLog, rest, setRest, alerted, dock, closeDock, baseRef, hints, learned, strength, bodyKg, reckonCtx, adjustCtx, readOnly, cleanOn, begin, markCause, setExercise, later, pageToOpen, scrollToRow, goToRow }: TickDeps) {
-  const { quickRir, setQuickRir, leftFrom, cleanAsk, setCleanAsk, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, setFellBack, setWhyOpen, setNoFit, setHeavyTip, clearHints } = hints;
+  const { quickRir, setQuickRir, waiting, leftFrom, cleanAsk, setCleanAsk, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, setFellBack, setWhyOpen, setNoFit, setHeavyTip, clearHints } = hints;
 
   // Looks again after every ticked set and after a chosen RIR; another tap replaces the old proposal.
   function proposeHeavier(ex: WorkoutExercise | undefined, slot: string, rowId: string) {
@@ -86,11 +86,31 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
   }
   const dropSlot = <T,>(l: Record<string, T>, slot: string) => (slot in l ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot)) : l);
 
+  // An exercise is done: it folds and the screen goes to the next one.
+  function moveOn(list: WorkoutExercise[], slot: string, next: RowRef | undefined) {
+    const calm = reducedMotion();
+    pageToOpen(list, calm ? 0 : 700);
+    later(() => {
+      setFolded((f) => ({ ...f, [slot]: true }));
+      if (next) later(() => scrollToRow(next.rowId), calm ? 0 : 320);
+    }, calm ? 0 : 380);
+  }
+
+  // Ticking elsewhere drops the question of the exercise that waited for it, so that one folds after all.
+  function stopWaiting(slot: string): boolean {
+    const held = waiting.current;
+    waiting.current = null;
+    if (!held || held === slot) return false;
+    setFolded((f) => ({ ...f, [held]: true }));
+    return true;
+  }
+
   function tick(slot: string, rowId: string) {
     if (!readOnly) begin();
     haptics.tap();
     primeAudio();
     baseRef.current = null;
+    const leftQuestion = stopWaiting(slot);
     const raw = tickRow(workout, slot, rowId, Date.now(), restRuleOf(strength));
     // The order after a tick is fixed in `settleAfterTick`: when a heavier set failed, the rest goes back and Forge
     // reckons no further. A hold has no weight, so Forge does not reckon there.
@@ -113,7 +133,7 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
     setQuickRir(asksRir ? { slot, rowId } : null);
     setCleanAsk(asksNeat ? { slot, rowId } : null);
     // The focus moves on to the next open set. When the exercise is done it folds, and the screen goes to the next
-    // one.
+    // one, but not before a question about this set is answered.
     const ticked = result.workout.find((e) => e.slot === slot)?.rows.find((r) => r.id === rowId)?.done;
     // After a set that was too heavy Forge proposes a lighter weight; another tap takes an old proposal away.
     const tickedEx = result.workout.find((e) => e.slot === slot);
@@ -165,13 +185,11 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
         if (!asksRir && !asksNeat) later(() => goToRow(result.workout, next), calm ? 0 : 700);
       } else if (after && exerciseComplete(after)) {
         if (dock?.slot === slot) closeDock();
-        pageToOpen(result.workout, calm ? 0 : 700);
-        later(() => {
-          setFolded((f) => ({ ...f, [slot]: true }));
-          if (next) later(() => scrollToRow(next.rowId), calm ? 0 : 320);
-        }, calm ? 0 : 380);
+        if (asksRir || asksNeat) waiting.current = slot;
+        else moveOn(result.workout, slot, next);
       } else if (next) {
-        later(() => scrollToRow(next.rowId), 140);
+        // A tick above the lock after a question left open: the page behind is still at that exercise.
+        later(() => (leftQuestion ? goToRow(result.workout, next) : scrollToRow(next.rowId)), 140);
       }
     } else {
       setActiveRef({ slot, rowId });
@@ -189,6 +207,7 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
     haptics.tap();
     primeAudio();
     baseRef.current = null;
+    stopWaiting(slot);
     clearHints(slot);
     setQuickRir(null);
     setCleanAsk(null);
@@ -221,10 +240,15 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
     }
   }
 
-  // After the answer to a question about a set in a superset, on to the exercise whose turn it is.
-  function onAfterAnswer(slot: string, otherOpen: boolean) {
+  // After the last answer about a set: on from a finished exercise, and in a superset to the one whose turn it is.
+  function onAfterAnswer(slot: string, otherOpen: boolean, list: WorkoutExercise[]) {
+    if (otherOpen) return;
+    const held = waiting.current === slot;
+    if (held) waiting.current = null;
+    const done = list.find((e) => e.slot === slot);
+    if (held && done && exerciseComplete(done)) return moveOn(list, slot, activeRef);
     const turn = supersetTurn(workout, workout.find((e) => e.slot === slot));
-    if (otherOpen || !turn || turn.slot === slot) return;
+    if (!turn || turn.slot === slot) return;
     later(() => goToRow(workout, { slot: turn.slot, rowId: turn.row.id }), reducedMotion() ? 0 : 200);
   }
 
@@ -307,7 +331,7 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
     setExercise(slot, () => settled.exercise);
     const after = settled.exercise;
     proposeHeavier(after, slot, rowId);
-    onAfterAnswer(slot, cleanAsk?.slot === slot);
+    onAfterAnswer(slot, cleanAsk?.slot === slot, workout.map((e) => (e.slot === slot ? after : e)));
     return after;
   }
 
@@ -316,7 +340,7 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
     setCleanAsk(null);
     haptics.tap();
     setExercise(slot, (e) => withClean(e, rowId, clean));
-    if (cleanAsk?.slot === slot) onAfterAnswer(slot, quickRir?.slot === slot);
+    if (cleanAsk?.slot === slot) onAfterAnswer(slot, quickRir?.slot === slot, workout);
   }
 
   // The band for the open sets of this exercise; a done set keeps its band.
