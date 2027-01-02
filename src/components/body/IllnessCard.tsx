@@ -9,8 +9,9 @@ import { useSheetClose } from '../../utils/useSheetClose';
 import { Portal } from '../core/Portal';
 import { Card, Eyebrow, PrimaryButton, SecondaryButton, SheetGrip } from '../core/ui';
 import { TextButton } from '../core/TextButton';
-import type { WeekFloorPlan } from '../../engine/week/weekFloor';
-import { WeekFloorSheet } from '../week/WeekFloorRow';
+import type { LighterWeekPlan } from '../../engine/week/lighterWeek';
+import { LighterWeekSheet } from '../week/LighterWeek';
+import { useLighterWeek } from '../week/useLighterWeek';
 import { FeverWhyButton } from './FeverWhy';
 import { coachText } from '../../text/coach';
 import { notFitText } from '../../text/notFit';
@@ -104,19 +105,20 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
  * Verplaatsen on the mission card.
  */
 export function NotFitLink({ plain = false, outlined = false }: { plain?: boolean; outlined?: boolean }) {
-  const { settings, program, templates, weekFloor } = useAppData();
+  const { settings } = useAppData();
+  const { plan, reason } = useLighterWeek();
   const { request, sheet } = useIllnessProposal();
   const [open, setOpen] = useState(false);
   // The plan of the moment of tapping: after Akkoord there is none any more.
-  const [floor, setFloor] = useState<WeekFloorPlan | null>(null);
+  const [floor, setFloor] = useState<LighterWeekPlan | null>(null);
   if (activeIllness(settings.illnessEpisodes)) return <>{sheet}</>;
   return (
     <>
       <button onClick={() => setOpen(true)} className={outlined ? 'flex-1 min-h-[44px] rounded-xl px-3 py-2 text-sm font-medium transition-all active:scale-[0.97] active:opacity-70' : plain ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-sm font-medium' : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center self-center text-xs font-medium'} style={outlined ? { border: '1.5px solid color-mix(in srgb, var(--color-action) 75%, transparent)', color: 'var(--color-action)' } : { color: 'var(--color-ink-dim)' }}>
         {notFitText.button}
       </button>
-      {open && <IllnessSheet onPick={async (kind) => { setOpen(false); await request({ action: 'report', kind }); }} onClose={() => setOpen(false)} onBusy={program && weekFloor ? () => { setOpen(false); setFloor(weekFloor); } : undefined} />}
-      {floor && <WeekFloorSheet plan={floor} templates={templates} onClose={() => setFloor(null)} />}
+      {open && <IllnessSheet onPick={async (kind) => { setOpen(false); await request({ action: 'report', kind }); }} onClose={() => setOpen(false)} onBusy={plan ? () => { setOpen(false); setFloor(plan); } : undefined} />}
+      {floor && <LighterWeekSheet plan={floor} reason={reason} onClose={() => setFloor(null)} />}
       {sheet}
     </>
   );

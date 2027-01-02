@@ -32,6 +32,7 @@ const NEUTRAL: Record<string, string> = {
   'src/engine/today/briefing/briefing.ts': 'vraagt alleen of de training gedaan is',
   'src/engine/history/completionSummary.ts': 'telt gedaan en wat vandaag of later nog komt',
   'src/engine/weather/weather.ts': 'alleen vandaag en later',
+  'src/engine/week/lighterWeek.ts': 'only the open trainings of today and later; a merged guest is a past row',
   'src/engine/today/widgetSummary.ts': 'alleen vandaag en gedaan',
   'src/engine/weather/weatherCourse.ts': 'only today and later, and only whether a training is done or skipped',
   'src/components/weather/WeatherTodayCard.tsx': 'only asks whether the training of today or later is done',

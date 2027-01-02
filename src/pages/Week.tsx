@@ -34,7 +34,7 @@ import { WeekReplanRow } from '../components/week/WeekReplanRow';
 import { placementStartDate, resolveEveningBefore } from '../engine/today/eveningBefore';
 import { floorLapsed } from '../engine/week/floorWeeks';
 import { coachText } from '../text/coach';
-import { WeekFloorRow } from '../components/week/WeekFloorRow';
+import { LighterWeekRow } from '../components/week/LighterWeek';
 import { WeekProposalRow } from '../components/week/WeekProposalRow';
 import { SheetRow, SheetRows } from '../components/core/SheetRows';
 import { TextButton } from '../components/core/TextButton';
@@ -90,7 +90,7 @@ import { Icon } from '../components/core/icons';
 const REST_RULES = ['REST-PULL', 'REST-SWAP', 'SKIPPED-KEY-TO-REST'];
 
 export function WeekPage() {
-  const { suggestMoves, trainingGoals, program, plannedSessions, templates, sessionLogs, settings, strengthExternal, templateById, sessionsForWeek, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, planChangeLog, advice, leavePeriods, weekFloor, weekNoticeFor, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, changeKind, showFailure, openDraftId, moveContext, injuryNotes } = useAppData();
+  const { suggestMoves, trainingGoals, program, plannedSessions, templates, sessionLogs, settings, strengthExternal, templateById, sessionsForWeek, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, planChangeLog, advice, leavePeriods, weekNoticeFor, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, changeKind, showFailure, openDraftId, moveContext, injuryNotes } = useAppData();
   const applyOrTell = applyOrTeller(applyProposal, showFailure, refresh);
   const merged = useMergedGuests();
   const toppedUp = useToppedUp();
@@ -212,9 +212,9 @@ export function WeekPage() {
   const canReturn = lapsed.some((s) => s.scheduledDate >= placementStartDate(today, new Date(), resolveEveningBefore(settings).time));
   const urgent = missed > 0 && !floored;
   const replanRow = replanOn && <WeekReplanRow key={weekStart} weekStart={weekStart} sub={canReturn ? coachText.floor.backSub : replanSub(urgent ? missed : 0)} lead={floored ? coachText.floor.back : undefined} />;
-  // "Alleen het belangrijkste deze week": only for the running week and only when something would lapse.
-  const floorPlan = current && program ? weekFloor : undefined;
-  const floorRow = floorPlan && <WeekFloorRow plan={floorPlan} templates={templates} />;
+  // "Druk of moe": the proposal for the running week. "Zelf aanpassen" opens the training on its move sheet.
+  const ownMove = (id: string) => { const session = plannedSessions.find((s) => s.id === id); if (session) { setOpenOnMove(true); setSelected(session); } };
+  const floorRow = current && program && <LighterWeekRow onOwn={ownMove} />;
   // "Aangepast door ASCEND": one outcome for the row, the sheet and the word on the day row.
   const adjustments = useMemo(() => weekAdjustments(planChangeLog, plannedSessions, templates, weekStart, today, settings.reentryWeeks, returnShortens(settings, program, templateById, today)), [planChangeLog, plannedSessions, templates, weekStart, today, settings, program, templateById]);
   const adjustedIds = useMemo(() => adjustedIdsOf(adjustments), [adjustments]);

@@ -36,13 +36,12 @@ describe('the choices for sleep and the gap to your target time in the back-up',
     expect(back.settings?.gapMoments).toBeUndefined();
   });
 
-  it('the choices for a week with only what matters most and the sleep proposal travel along; an unknown value does not', async () => {
-    await SettingsRepo.set({ floorStrength: 2, floorLong: false, sleepProposals: false });
+  it('the sleep proposal travels along; an unknown value does not, and the two choices of the old week floor are dropped', async () => {
+    await SettingsRepo.set({ sleepProposals: false });
     const envelope = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
-    expect(normalizeBackupToCurrentModel(envelope).settings).toMatchObject({ floorStrength: 2, floorLong: false, sleepProposals: false });
-    expect(normalizeBackupToCurrentModel({ ...envelope, payload: { ...envelope.payload, settings: { ...envelope.payload.settings, floorStrength: 'plan' } } }).settings).toMatchObject({ floorStrength: 'plan' });
-    envelope.payload.settings = { ...envelope.payload.settings, floorStrength: 4, floorLong: 'nee', sleepProposals: 1 };
-    const back = normalizeBackupToCurrentModel(envelope).settings;
+    expect(normalizeBackupToCurrentModel(envelope).settings).toMatchObject({ sleepProposals: false });
+    envelope.payload.settings = { ...envelope.payload.settings, floorStrength: 2, floorLong: false, sleepProposals: 1 };
+    const back = normalizeBackupToCurrentModel(envelope).settings as Record<string, unknown> | undefined;
     expect([back?.floorStrength, back?.floorLong, back?.sleepProposals]).toEqual([undefined, undefined, undefined]);
   });
 });

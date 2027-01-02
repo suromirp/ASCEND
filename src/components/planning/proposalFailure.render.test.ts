@@ -43,7 +43,7 @@ describe('a proposal that cannot be answered', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
-  it('Alleen het belangrijkste, a merge and topping up say that nothing changed', async () => {
+  it('a merge and topping up say that nothing changed', async () => {
     app.commitPlanChange.mockRejectedValueOnce(new Error('QuotaExceededError'));
     const { getByText } = render(createElement(MergeProposalSheet, { advice, onClose: () => undefined, failed: 'Niets veranderd.' }));
     fireEvent.click(getByText('Akkoord'));

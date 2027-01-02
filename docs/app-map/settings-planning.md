@@ -49,9 +49,6 @@ Hoofddeel
 [button: Testloop, 72 uur rust]
 Testloop
 72 uur rust
-[button: Meldingen in Week, Volgt je plan]
-Meldingen in Week
-Volgt je plan
 [button: Rond een vakantie]
 Rond een vakantie
 [button: Fijn afstellen]

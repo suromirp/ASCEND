@@ -34,8 +34,9 @@ import { isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { WarmupRow } from '../forge/session/WarmupRow';
 import { NotFitSheet } from './NotFitSheet';
 import { useIllnessProposal } from '../body/useIllnessProposal';
-import type { WeekFloorPlan } from '../../engine/week/weekFloor';
-import { WeekFloorSheet } from '../week/WeekFloorRow';
+import type { LighterWeekPlan } from '../../engine/week/lighterWeek';
+import { LighterWeekSheet } from '../week/LighterWeek';
+import { useLighterWeek } from '../week/useLighterWeek';
 import { notFitText } from '../../text/notFit';
 import { TodaySheet } from './yourDay/TodaySheet';
 import { CheckGlyph } from './yourDay/glyphs';
@@ -144,7 +145,7 @@ export function TodayMissionCard({
   const [showShorter, setShowShorter] = useState(false);
   const [showNotFit, setShowNotFit] = useState(false);
   // The plan of the moment of tapping: after Akkoord there is none any more.
-  const [floor, setFloor] = useState<WeekFloorPlan | null>(null);
+  const [floor, setFloor] = useState<LighterWeekPlan | null>(null);
   const illness = useIllnessProposal();
   const afterShorter = useRef<(() => void) | null>(null);
   // What was chosen in the menu happens only after the sheet has closed: never two layers at once.
@@ -152,7 +153,10 @@ export function TodayMissionCard({
   const variants = availableVariants(template);
   const shortVariant = variants.find((v) => v === 'short');
   const guide = useTrainingGuide(template.id);
-  const { program, sessionLogs, plannedSessions, templates, weekFloor } = useAppData();
+  const { program, sessionLogs, plannedSessions } = useAppData();
+  const lighter = useLighterWeek();
+  // Only when no later day fits for this training: with a later day "Niet fit" shows the move itself.
+  const weekPlan = lighter.plan?.leave && lighter.plan.session.id === session?.id ? lighter.plan : undefined;
   const staysBehind = useStaysBehind(session);
   const forgeWords = useForgeWords();
   const [showWatch, setShowWatch] = useState(false);
@@ -460,12 +464,13 @@ export function TodayMissionCard({
           onOtherDay={() => setShowMove(true)}
           onShorter={showShorterRow && !testDay ? askShorter : undefined}
           ownDay={testDay}
-          onFloor={program && weekFloor ? () => setFloor(weekFloor) : undefined}
+          onWeek={weekPlan ? () => setFloor(weekPlan) : undefined}
+          start={(lighter.reason === 'tired' || lighter.reason === 'slept') && !testDay ? 'tired' : undefined}
           onIll={(kind) => { void illness.request({ action: 'report', kind }); }}
           onClose={() => setShowNotFit(false)}
         />
       )}
-      {floor && <WeekFloorSheet plan={floor} templates={templates} onClose={() => setFloor(null)} />}
+      {floor && <LighterWeekSheet plan={floor} reason={lighter.reason} onOwn={() => setShowMove(true)} onClose={() => setFloor(null)} />}
       {illness.sheet}
 
       {showMove && (

@@ -20,8 +20,6 @@ export const TODAY_RULES: AdviceRule[] = [
   flag('test-oud', 'testWhenOld'),
   choice('rustiger-instap', 'reentry', 'rustigerInstap'),
   flag('week-vol', 'fullWeekAsk'),
-  choice('belangrijkste-kracht', 'floorStrength', 'belangrijksteKracht'),
-  flag('belangrijkste-lang', 'floorLong'),
   choice('niet-doorgegaan', 'missedTraining', 'nietDoorgegaan'),
   choice('niet-doorgegaan-dagen', 'missedTrainingDays', 'nietDoorgegaanDagen'),
   flag('log-koppelen', 'missedLink'),

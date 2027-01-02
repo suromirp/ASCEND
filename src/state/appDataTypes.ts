@@ -1,7 +1,7 @@
 // The shape useAppData returns, and the input of a few actions. Types only.
 
 import type { GroundAnswer } from '../models/runGround';
-import type { WeekFloorPlan } from '../engine/week/weekFloor';
+import type { LighterWeekPlan } from '../engine/week/lighterWeek';
 import type { SportRestOffer } from '../engine/history/sportRestOffer';
 import type { Program } from '../models/program';
 import type { WeekReplanPlan } from '../storage/week/weekReplan';
@@ -287,8 +287,9 @@ export interface AppData {
   // The concerns of a week, at once; the proposals only when asked (weekFixesFor, a few hundred ms).
   weekNoticeFor: (weekStart: string) => WeekNotice;
   weekFixesFor: (weekStart: string) => WeekNotice;
-  // What stays and lapses when the running week goes back to what matters most; absent when nothing would lapse.
-  weekFloor: WeekFloorPlan | undefined;
+  // The proposal for your week, busy or tired (engine/week/lighterWeek.ts), worked out when asked; undefined when
+  // nothing is open or the week has rules of its own.
+  lighterWeekNow: () => LighterWeekPlan | undefined;
   // Days off, vacations and treks. Adding or removing one is a proposal: planLeave computes it, applyLeave stores
   // the period and applies the proposal, only after Akkoord.
   leavePeriods: LeavePeriod[];
