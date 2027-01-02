@@ -57,7 +57,7 @@ export const FORGE_GYM_HELP: Record<string, SettingsHelp> = {
   },
   'standen-onthouden': {
     title: 'Standen onthouden',
-    lead: 'Forge onthoudt de gewichten die je op een kabel of toestel met blok afvinkt. Minder en Meer springen dan van stand naar stand.',
+    lead: 'Forge onthoudt de gewichten die je op een kabel of toestel met blok intikt. Minder en Meer springen dan van stand naar stand.',
     points: [
       { head: 'Zonder vraag', text: 'na het afvinken staat er een regel met Terugdraaien. Die haalt alleen de stand weg, niet je set.' },
       { head: 'Eerste keer', text: 'bij een nieuw toestel neemt Forge de gewichten over uit je eerdere trainingen in deze sportschool. Een oude typefout streep je weg bij Standen per toestel.' },

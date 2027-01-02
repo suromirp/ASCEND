@@ -93,7 +93,7 @@ describe('Forge in a light week', () => {
       ['dumbbell-preacher-curl', 'x14@2 x14@2 x14@2'],
     ],
     tpl_lower_a: [
-      ['back-squat', 'o27.5x10@ o40x8@ o57.5x4@ 80x5@2 77.5x7@2 75x7@2 75x7@2'],
+      ['back-squat', 'o27.5x10@ o40x8@ o57.5x4@ 80x5@2 77.5x6@2 75x7@2 75x7@2'],
       ['romanian-deadlift', 'o50x5@ 77.5x8@2 75x9@2 72.5x9@2'],
       ['seated-leg-curl', 'x11@2 x11@2 x11@2'],
       ['bulgarian-split-squat', 'x9@2 x9@2 x9@2'],
