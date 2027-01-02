@@ -65,6 +65,21 @@ describe('other days', () => {
     expect(Object.keys(trainings(back.shape.days)).sort()).toEqual(Object.keys(was).sort());
   });
 
+  it('no choice of days after another puts hills the day after the long run, and days back bring no more than before', () => {
+    const all = Array.from({ length: 128 }, (_, mask) => OPEN.map((_, i) => i + 1).filter((d) => mask & (1 << (d - 1))));
+    for (const goal of ['trek', 'race'] as const) for (const first of all) {
+      const one = plan(first, {}, goal);
+      if (!one) continue;
+      for (const second of [[2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 6, 7], [2, 4, 5, 6, 7]]) {
+        const two = plan(second, { weekShape: one.shape, restDay: one.restDay }, goal)!;
+        expect([first, second, two.shape.days.tpl_hill_intervals === (two.shape.days.tpl_long_run ?? 9) + 1]).toEqual([first, second, false]);
+      }
+    }
+    const four = { weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 3, tpl_hill_intervals: 4, tpl_long_run: 7 }, allowed: [1, 2, 3, 4, 5, 6, 7] }, restDay: 1 };
+    const three = plan([2, 4, 7], four)!;
+    expect(Object.keys(trainings(plan([1, 2, 3, 4, 5, 6, 7], { weekShape: three.shape, restDay: three.restDay })!.shape.days))).toHaveLength(4);
+  });
+
   it('who trains less than the days allow gets no training more with another day', () => {
     const settings = { weekShape: { days: { tpl_easy_run: 2, tpl_long_run: 7 }, allowed: [2, 4, 6, 7] }, restDay: 1 };
     expect(plan([2, 3, 4, 6, 7], settings)!.added).toEqual([]);
@@ -144,6 +159,16 @@ describe('the rows of the plan', () => {
   it('a sport you switched off does not come back with another day', () => {
     const settings = { weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 4 }, allowed: [2, 4] }, restDay: 1, enabledSports: { running: false } };
     expect(plan([2, 4, 6], settings)!.added.filter((id) => !id.includes('upper') && !id.includes('lower'))).toEqual([]);
+  });
+
+  it('a training you skipped does not come back in its week', () => {
+    const fewer = plan([2, 4, 6, 7])!;
+    const back = changeTrainingDays({ templates, settings: { weekShape: fewer.shape, restDay: fewer.restDay }, allowedDays: OPEN, goal: 'trek', days: [2, 3, 4, 5, 6, 7] })!;
+    const id = back.added[0];
+    const skip = row(id, 1, 3, { status: 'skipped', lock: { by: 'user', at: 'x' } });
+    const sessions = [skip, row('tpl_long_run', 1, 7), row('tpl_long_run', 2, 7)];
+    const { items } = trainingDayItems({ templates, sessions, logs: [], today: TODAY, placeFrom: TODAY, was: fewer.shape.days, change: back, reason: { move: 'm', remove: 'r', added: 'a' } });
+    expect(items.filter((i) => i.newSessionDraft?.templateId === id).map((i) => i.newSessionDraft!.weekStartDate)).toEqual([addDays(TODAY, 14)]);
   });
 
   it('a sport of your own on a closed day is never touched', () => {

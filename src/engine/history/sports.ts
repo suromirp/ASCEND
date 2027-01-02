@@ -123,6 +123,8 @@ export interface WeekShape {
   allowed?: number[];
   /** The goal that brought the third run (engine/running/thirdRun.ts), so its way back is one question. */
   thirdRunFor?: string;
+  /** How many trainings a week you had before you chose fewer days, so the days back bring as many and no more. */
+  usual?: number;
 }
 
 // The one list of templates a week shape may name. `tpl_lower_b` has no fixed day in the default pattern; only a week
@@ -148,8 +150,8 @@ export function parseWeekShape(raw: unknown): WeekShape | undefined {
   const allowed = Array.isArray(allowedRaw)
     ? [...new Set(allowedRaw.filter((d): d is number => typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b)
     : [];
-  const { thirdRunFor } = raw as { thirdRunFor?: unknown };
-  return { days: clean, ...(allowed.length > 0 ? { allowed } : {}), ...(typeof thirdRunFor === 'string' && thirdRunFor ? { thirdRunFor } : {}) };
+  const { thirdRunFor, usual } = raw as { thirdRunFor?: unknown; usual?: unknown };
+  return { days: clean, ...(allowed.length > 0 ? { allowed } : {}), ...(typeof thirdRunFor === 'string' && thirdRunFor ? { thirdRunFor } : {}), ...(typeof usual === 'number' && Number.isInteger(usual) && usual >= 1 && usual <= 7 ? { usual } : {}) };
 }
 
 function applyWeekShape(pattern: SessionTemplate[], shape: WeekShape | undefined): SessionTemplate[] {

@@ -224,7 +224,8 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
   // The cheapest first. The first one without a conflict wins, otherwise the best of the first four hundred.
   const threeRuns = [EASY, HILLS, LONG, 'tpl_full_body'].every((id) => ids.includes(id));
   let bestCost = Infinity;
-  const costOf = (days: Record<string, number>, conflicts: number) => (threeRuns ? threeRunCost(templates, days) : conflicts);
+  // Hills the day after the long run do not survive the planning run: it puts them on a day that is taken.
+  const costOf = (days: Record<string, number>, conflicts: number) => (threeRuns ? threeRunCost(templates, days) : conflicts) + (input.keep && days[HILLS] === days[LONG] + 1 ? 5 : 0);
   // A week that exists already is not made better unasked: as good as it is now is good enough.
   const nowConflicts = input.keep ? shapeSpacingConflicts(templates, input.keep.now) : 0;
   const enough = input.keep ? costOf(input.keep.now, nowConflicts) : 0;

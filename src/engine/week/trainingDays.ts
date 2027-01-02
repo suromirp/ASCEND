@@ -67,8 +67,11 @@ export function changeTrainingDays({ templates, settings, allowedDays, goal, day
   const now = weekNow(templates, settings);
   const ids = Object.keys(now);
   const before = trainingDaysNow(settings, allowedDays);
-  // Who trains less than the days allow chose that, so another day is then only more choice.
-  const count = ids.length >= trainableDays(before) ? room : Math.min(ids.length, room);
+  const old = parseWeekShape(settings.weekShape);
+  // Who trains less than the days allow chose that, so another day is then only more choice. After fewer days the days
+  // back bring as many trainings as there were.
+  const most = old?.usual !== undefined ? Math.max(old.usual, ids.length) : ids.length >= trainableDays(before) ? room : ids.length;
+  const count = Math.min(most, room);
   const strength = ids.some(isStrengthTemplateId);
   const sports = { ...DEFAULT_ENABLED_SPORTS, ...settings.enabledSports };
   const has = (id: string) => templates.some((t) => t.id === id && isTemplatePlannable(t, sports));
@@ -76,10 +79,11 @@ export function changeTrainingDays({ templates, settings, allowedDays, goal, day
   const keep = fitTo(ids, count, wanted);
   const week = chooseWeekShape(templates, { goal, daysPerWeek: keep.length, allowedDays: days, strength, keep: { ids: keep, now, restDay: settings.restDay ?? 1 } });
   if (week.count < MIN_DAYS) return undefined;
-  const old = parseWeekShape(settings.weekShape);
+  const usual = Math.max(old?.usual ?? 0, ids.length);
+  const heavyGap = (week: Record<string, number>) => dayGuide(week, templates).between ?? GUIDE.between;
   return {
-    days, restDay: week.restDay, shape: { ...week.shape, ...(old?.thirdRunFor ? { thirdRunFor: old.thirdRunFor } : {}) },
-    added: week.kept.filter((id) => !ids.includes(id)), removed: ids.filter((id) => !week.kept.includes(id)), tight: week.tight,
+    days, restDay: week.restDay, shape: { ...week.shape, ...(old?.thirdRunFor ? { thirdRunFor: old.thirdRunFor } : {}), ...(week.kept.length < usual ? { usual } : {}) },
+    added: week.kept.filter((id) => !ids.includes(id)), removed: ids.filter((id) => !week.kept.includes(id)), tight: week.tight || (heavyGap(week.shape.days) < GUIDE.between && heavyGap(now) >= GUIDE.between),
   };
 }
 
@@ -160,9 +164,15 @@ export function trainingDayItems(input: DaysInput): DayItems {
     return !(rules.holds(date, 'light') && template && isLegHeavyTemplate(template)) && !tooEarlyFor(date, template);
   };
   const weeks = new Map<string, PlannedSession[]>();
+  const skipped = new Set<string>();
   for (const s of sessions) {
     const monday = mondayOfWeek(s.scheduledDate);
-    if (s.status === 'skipped' || addDays(monday, 6) < placeFrom) continue;
+    if (addDays(monday, 6) < placeFrom) continue;
+    // What you skipped does not come back in its week. What the planning or a period let go may.
+    if (s.status === 'skipped') {
+      if (s.lock?.by === 'user') skipped.add(`${monday} ${slotOf(s.templateId)}`);
+      continue;
+    }
     weeks.set(monday, [...(weeks.get(monday) ?? []), s]);
   }
   for (const [monday, rows] of [...weeks].sort(([a], [b]) => a.localeCompare(b))) {
@@ -226,11 +236,16 @@ export function trainingDayItems(input: DaysInput): DayItems {
       else drop(s);
     }
     let short = false;
-    for (const slot of change.added.filter((id) => !present.has(id))) {
+    for (const slot of change.added.filter((id) => !present.has(id) && !skipped.has(`${monday} ${id}`))) {
       const day = change.shape.days[slot];
       const own = addDays(monday, day - 1);
-      const date = !taken.has(own) && takes(own, slot) ? own : nearest(slot, day);
-      if (!date) { short = true; continue; }
+      // In a week that has begun only on its own day, so nothing piles up in the days that are left.
+      const begun = monday < placeFrom;
+      const date = !taken.has(own) && takes(own, slot) ? own : begun ? undefined : nearest(slot, day);
+      if (!date) {
+        short ||= !begun;
+        continue;
+      }
       taken.add(date);
       // Without a lock, so the planning run gives it the form of its phase and the week check may still move it.
       out.items.push({ action: 'add', newSessionDraft: { templateId: slot, scheduledDate: date, weekStartDate: monday }, restore: true, reason: reason.added, generatedBy: SOURCE });

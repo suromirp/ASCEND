@@ -55,7 +55,7 @@ describe('other training days', () => {
   it('fewer, back, fewer, other: never two on a day, never one on a closed day, and back gives the same week', async () => {
     const key = (all: Awaited<ReturnType<typeof training>>) => all.filter((s) => s.scheduledDate >= '2026-10-26').map((s) => `${s.scheduledDate} ${s.templateId}`).sort();
     const start = key(await training());
-    for (const days of [[2, 4, 6, 7], [2, 3, 4, 5, 6, 7], [2, 4, 6, 7], [1, 3, 5, 7], [6, 7], [2, 3, 4, 5, 6, 7]]) {
+    for (const days of [[2, 4, 6, 7], [2, 3, 4, 5, 6, 7], [2, 4, 6, 7], [1, 3, 5, 7], [2, 3], [2, 3, 4, 5, 6, 7]]) {
       await applyHorizonPlanNow((await change(days)).plan);
       const now = (await training()).filter((s) => s.scheduledDate >= '2026-10-26');
       const dates = now.map((s) => s.scheduledDate);
