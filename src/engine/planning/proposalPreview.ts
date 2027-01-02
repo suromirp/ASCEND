@@ -1,6 +1,6 @@
 // Shows what a proposal does by applying it to a copy of the plan. Nothing is saved.
 
-import { isPlainWalk } from '../history/sports';
+import { isPlainWalk, isRestTemplate } from '../history/sports';
 import type { PlanChangeItem } from '../../models/planChange';
 import type { LeavePeriod } from '../../models/leave';
 import type { PlannedSession, SessionTemplate, SessionType } from '../../models/training';
@@ -11,7 +11,6 @@ import type { Program } from '../../models/program';
 import { mondayOfWeek, weekDates } from '../../utils/dates';
 import { leaveLabelOn, type LeaveLabel } from '../week/leave';
 import { raceDatesOf } from '../goals/raceWindow';
-import { REST_DAY_COPY } from '../../data/restDayCopy';
 
 // 'anders' is the same day with another training.
 type PreviewChange = 'nieuw' | 'hierheen' | 'weg' | 'vervalt' | 'anders';
@@ -57,10 +56,6 @@ export interface PreviewMove {
   // A fixed length that goes, where the usual one is not known here.
   usualLength?: true;
   leaveOn?: boolean;
-  // A rest day. The sheet picks the word by the setting, and a new one shows no minutes.
-  rest?: true;
-  // Only with `newName`: the new training is a rest day. `rest` then speaks of the old one.
-  newRest?: true;
 }
 
 export interface ProposalPreviewData {
@@ -70,6 +65,10 @@ export interface ProposalPreviewData {
   after?: PlannedSession[];
   // The rows that visibly change, worked out apart from the lines, so `sheetAnswer` can check that each has one.
   changedIds?: string[];
+  // Stored rest rows that the proposal changes: nothing to read, so they ask no line, and "Akkoord" still stores them.
+  emptyIds?: string[];
+  // How many of those are new: a new row has no id in the proposal yet.
+  emptyNew?: number;
   // The proposal could not be applied, so there is nothing to show.
   failed?: true;
 }
@@ -144,16 +143,19 @@ export function previewBetween(...args: Parameters<typeof betweenRows>): Proposa
   return withFixedMinutesOf(args[1], () => betweenRows(...args));
 }
 
-function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templates: SessionTemplate[], leave?: LeavePeriod[], alsoWeeks: string[] = [], program?: Program | null): ProposalPreviewData {
+function betweenRows(rowsNow: PlannedSession[], rowsAfter: PlannedSession[], templates: SessionTemplate[], leave?: LeavePeriod[], alsoWeeks: string[] = [], program?: Program | null): ProposalPreviewData {
   const byId = new Map(templates.map((t) => [t.id, t]));
+  // A rest row is an empty day, and an empty day that comes, goes or moves is no change to read. A training that gives
+  // way to it goes, and one that takes its place comes.
+  const seen = (rows: PlannedSession[]) => rows.map((s) => (isRestTemplate(byId.get(s.templateId)) ? { ...s, status: 'skipped' as const } : s));
+  const [sessions, after] = [seen(rowsNow), seen(rowsAfter)];
   const races = raceDatesOf(after, byId);
-  const isRestRow = (templateId: string) => { const t = byId.get(templateId); return t?.type === 'recovery' && !isPlainWalk(t); };
   // Named as Week names it.
   const info = (s: PlannedSession) => {
     const t = byId.get(s.templateId);
     // A plain walk is shown as a walk, never as a rest day.
     const type = t && isPlainWalk(t) ? ('hiking' as SessionType) : t?.type ?? ('cardio' as SessionType);
-    return { name: type === 'recovery' ? REST_DAY_COPY.rest.title : byId.get(s.templateId)?.name ?? 'Training', type, templateId: s.templateId, plannedMinutes: s.plannedMinutes };
+    return { name: t?.name ?? 'Training', type, templateId: s.templateId, plannedMinutes: s.plannedMinutes };
   };
   // Only when the length is certain. With a weekly progression it depends on the program, so without one nothing is said.
   const newMinutes = (s: PlannedSession): number | undefined => {
@@ -187,7 +189,7 @@ function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templa
     if (!was) {
       if (s.status === 'skipped') continue;
       added.add(s.id);
-      moves.push({ name: info(s).name, action: 'add', to: s.scheduledDate, sessionId: s.id, isNew: true, ...(isRestRow(s.templateId) ? {} : { minutes: newMinutes(s) }) });
+      moves.push({ name: info(s).name, action: 'add', to: s.scheduledDate, sessionId: s.id, isNew: true, minutes: newMinutes(s) });
     } else if (was.status === 'skipped' && s.status !== 'skipped') {
       added.add(s.id);
       moves.push({ name: info(s).name, action: 'add', to: s.scheduledDate, sessionId: s.id });
@@ -212,14 +214,6 @@ function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templa
       moves.push({ name: info(s).name, action: 'mark', to: s.scheduledDate, sessionId: s.id, leaveOn: !!s.leave });
     }
   }
-  const rowOf = new Map([...sessions, ...after].map((s) => [s.id, s]));
-  for (const m of moves) {
-    const row = m.sessionId ? rowOf.get(m.sessionId) : undefined;
-    // A change names both: `rest` says it of the old training, `newRest` of the new one.
-    const named = m.newName !== undefined ? before.get(m.sessionId ?? '') : row;
-    if (named && isRestRow(named.templateId)) m.rest = true;
-    if (m.newName !== undefined && row && isRestRow(row.templateId)) m.newRest = true;
-  }
   moves.sort((a, b) => MOVE_ORDER[a.action] - MOVE_ORDER[b.action] || (a.from ?? a.to ?? '').localeCompare(b.from ?? b.to ?? ''));
 
   const weeks = new Set<string>(alsoWeeks);
@@ -231,10 +225,14 @@ function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templa
 
   const afterById = new Map(after.map((s) => [s.id, s]));
   const changedIds = [...new Set([...sessions.map((s) => s.id), ...after.map((s) => s.id)])].filter((id) => visiblyChanged(before.get(id), afterById.get(id)));
+  const [emptyBefore, emptyAfter] = [rowsNow, rowsAfter].map((rows) => new Map(rows.map((s) => [s.id, s])));
+  const emptyIds = [...new Set([...emptyBefore.keys(), ...emptyAfter.keys()])].filter((id) => !changedIds.includes(id) && visiblyChanged(emptyBefore.get(id), emptyAfter.get(id)));
   return {
     moves,
-    after,
+    after: rowsAfter,
     changedIds,
+    emptyIds,
+    emptyNew: emptyIds.filter((id) => !emptyBefore.has(id)).length,
     weeks: [...weeks].sort().slice(0, MAX_WEEKS).map((weekStart) => ({
       weekStart,
       days: weekDates(weekStart).map((date) => {
@@ -266,10 +264,13 @@ export interface SheetAnswer {
   unshown: boolean;
 }
 
-export function sheetAnswer(o: { answerless?: boolean; items: readonly PlanChangeItem[]; data: Pick<ProposalPreviewData, 'moves' | 'changedIds' | 'failed'>; extraLines: number }): SheetAnswer {
+export function sheetAnswer(o: { answerless?: boolean; items: readonly PlanChangeItem[]; data: Pick<ProposalPreviewData, 'moves' | 'changedIds' | 'emptyIds' | 'emptyNew' | 'failed'>; extraLines: number }): SheetAnswer {
   if (o.answerless) return { showEmpty: true, canAccept: false, unshown: false };
   // A prescription and a keep change no row of the plan.
-  const real = o.items.filter((i) => i.action !== 'keep' && i.action !== 'replace' && i.action !== 'reduce');
+  const empty = new Set(o.data.emptyIds ?? []);
+  const all = o.items.filter((i) => i.action !== 'keep' && i.action !== 'replace' && i.action !== 'reduce');
+  let newEmpty = o.data.emptyNew ?? 0;
+  const real = all.filter((i) => (i.plannedSessionId ? !empty.has(i.plannedSessionId) : i.action !== 'add' || newEmpty-- <= 0));
   const listed = o.data.moves.length + o.extraLines;
   const unshown = { showEmpty: false, canAccept: false, unshown: true };
   if (real.length > 0 && (o.data.failed || listed === 0)) return unshown;

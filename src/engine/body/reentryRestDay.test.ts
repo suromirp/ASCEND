@@ -150,10 +150,8 @@ describe('Monday a rest day after twelve days of nothing', () => {
 
   it('without Akkoord the rest day says honestly how long you did not train; N is derived', () => {
     expect(pauseRestDayLine({ logs, templates, today: T })).toBe('Je trainde 12 dagen niet. Vandaag rustig beginnen: houd je eerste training korter dan gewoon.');
-    expect(pauseRestDayLine({ logs, templates, today: T, mode: 'active' })).toBe('Je trainde 12 dagen niet. Vandaag rustig beginnen: wandel een half uur, en houd je eerste training korter dan gewoon.');
     // With the proposal on screen it says how long it was, so the card does not repeat it.
     expect(pauseRestDayLine({ logs, templates, today: T, told: true })).toBe('Er staat vandaag geen training.');
-    expect(pauseRestDayLine({ logs, templates, today: T, mode: 'active', told: true })).toBe('Er staat vandaag geen training.');
     // Not on a holiday and not while building back after illness: those days have a card of their own.
     expect(pauseRestDayLine({ logs, templates, today: T, leave: [{ id: 'v', kind: 'no_training', startDate: T, endDate: t(3) }] })).toBeUndefined();
     expect(pauseRestDayLine({ logs, templates, today: T, illness: [{ id: 'z', kind: 'below_neck', startDate: t(-4), endDate: t(-1) }] })).toBeUndefined();

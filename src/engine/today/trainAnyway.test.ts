@@ -15,7 +15,7 @@ const moved = (sessions: PlannedSession[], more: Record<string, Partial<Schedule
   return { changes: [{ sessionId: id, templateId: s.templateId, templateName: s.templateId, fromDate: s.scheduledDate, toDate: date }], reason: '', resolved: true, ...more[id] };
 };
 const facts = (sessions: PlannedSession[], over: Partial<TrainAnywayFacts> = {}): TrainAnywayFacts => ({
-  today: TODAY, sessions, logs: [], templateById: new Map(templates.map((t) => [t.id, t])), context: {}, propose: moved(sessions), legsClose: () => false, restFollow: () => undefined, ...over,
+  today: TODAY, sessions, logs: [], templateById: new Map(templates.map((t) => [t.id, t])), context: {}, propose: moved(sessions), legsClose: () => false, ...over,
 });
 const ids = (f: TrainAnywayFacts) => trainAnywayOptions(f).map((o) => o.session.id);
 
@@ -49,13 +49,6 @@ describe('"Toch trainen" on an empty day', () => {
     const real = (id: string, date: string) => proposeMove(rows, sessionTemplates, id, date, [], undefined, undefined, undefined, monday);
     expect(real('legs', monday).changes.length).toBeGreaterThan(1);
     expect(ids(facts(rows, { today: monday, propose: real }))).toEqual(['up']);
-  });
-
-  it('takes the rest day along to the freed day', () => {
-    const follow: ScheduleProposal = { changes: [{ sessionId: 'r', templateId: 'rest', templateName: 'Rust', fromDate: TODAY, toDate: '2026-11-21' }], reason: '', resolved: true };
-    const options = trainAnywayOptions(facts(week, { restFollow: () => follow }));
-    expect(options[0].proposal.changes.map((c) => c.sessionId)).toEqual(['a', 'r']);
-    expect(options.map((o) => o.line)).toEqual(['Je rustdag gaat naar zaterdag.', 'Zondag wordt dan leeg. Je rustdag gaat naar zaterdag.']);
   });
 
   it('offers nothing with a fever, nothing heavy with a cold, and does train on a holiday', () => {

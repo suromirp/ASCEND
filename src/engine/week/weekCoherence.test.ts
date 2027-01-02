@@ -107,7 +107,7 @@ describe('missed has one direction', () => {
     expect(r.keyMissedName).toBe('Lange duurloop');
     // Week opnieuw plannen also puts back an accepted catch-up of this week. The hint says so, or the promise of a
     // catch-up would lapse silently.
-    expect(missed.value).toMatch(/De lange duurloop is de belangrijkste; die komt na Akkoord op een vrije dag, als dat past\. Week opnieuw plannen zet de rest van je week terug naar het plan, ook een inhaal\.$/);
+    expect(missed.value).toMatch(/De lange duurloop is de belangrijkste; die komt na Akkoord op een lege dag, als dat past\. Week opnieuw plannen zet de rest van je week terug naar het plan, ook een inhaal\.$/);
     expect(missed.value).toContain(MISSED_KEY_REPLAN_HINT);
   });
 

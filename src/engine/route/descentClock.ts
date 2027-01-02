@@ -247,7 +247,7 @@ const daysText = (n: number) => (n === 1 ? '1 dag' : `${n} dagen`);
 // ", na je ..." puts the stair session behind the easy training of that day.
 const afterText = (slot: DescentSlot) => (slot.after ? `, na je ${slot.after.name.charAt(0).toLowerCase()}${slot.after.name.slice(1)}` : '');
 
-const WHY = 'Na een afdaling zijn je bovenbenen een paar weken beschermd tegen de spierschade van de volgende. Na drie en zes weken was dat in onderzoek nog zo, na negen niet meer. Al vijf minuten bergaf halveerde het krachtverlies na een lange afdaling een week later. Drie weken is een veilige eigen grens. Een afdaling telt vanaf 100 m dalen in een wandeling of loop, of als de training zelf een afdaaltraining is. Het voorstel kiest een vrije dag met 48 uur tot je zware beendagen en niet naast een harde loop. Anders na een herstelwandeling of rustige loop, nooit de dag voor een zware beendag. Zonder Akkoord verandert er niets.';
+const WHY = 'Na een afdaling zijn je bovenbenen een paar weken beschermd tegen de spierschade van de volgende. Na drie en zes weken was dat in onderzoek nog zo, na negen niet meer. Al vijf minuten bergaf halveerde het krachtverlies na een lange afdaling een week later. Drie weken is een veilige eigen grens. Een afdaling telt vanaf 100 m dalen in een wandeling of loop, of als de training zelf een afdaaltraining is. Het voorstel kiest een lege dag met 48 uur tot je zware beendagen en niet naast een harde loop. Anders na een herstelwandeling of rustige loop, nooit de dag voor een zware beendag. Zonder Akkoord verandert er niets.';
 const WHY_TAPER = 'Eén korte afdaling 7 tot 14 dagen voor vertrek houdt je bovenbenen beschermd voor de eerste dagen van je tocht. In de laatste week doe je niets nieuws: dat geeft spierpijn op de tocht zelf. De meeste valpartijen van bergwandelaars gebeuren bergaf (Faulhaber e.a. 2020). Zonder Akkoord verandert er niets.';
 
 function addProposal(title: string, day: string, template: SessionTemplate, reason: string, rule: string, why: string): PlanChangeProposal {
@@ -354,7 +354,7 @@ export function descentAdvice(input: DescentAdviceInput): Advice[] {
   }
   const when = `${formatWeekdayDateNL(slot.day)}${afterText(slot)}`;
   const lead = `${fact} Een korte trapsessie op ${when}${slot.after ? ',' : ''} houdt je benen beschermd.`;
-  const effect = `Met Akkoord staat ${template.name} (${minutes} minuten) op ${when}${slot.after ? '' : ', een vrije dag'}. Met Liever niet blijft je week zoals hij is en komt de vraag op zijn vroegst op ${again} terug.`;
+  const effect = `Met Akkoord staat ${template.name} (${minutes} minuten) op ${when}${slot.after ? '' : ', een lege dag'}. Met Liever niet blijft je week zoals hij is en komt de vraag op zijn vroegst op ${again} terug.`;
   const proposal = addProposal(title, slot.day, template, 'Een korte afdaalprikkel: je laatste afdaling is drie weken of langer geleden.', DESCENT_CLOCK_RULE, WHY);
   return [{ id, trigger: 'plan_update', ruleId: DESCENT_CLOCK_RULE, title, effect, lead, brief, why: WHY, priority: 2, proposal }];
 }

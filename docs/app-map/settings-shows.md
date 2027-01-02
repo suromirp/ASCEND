@@ -53,20 +53,11 @@ Vragen als je week te vol wordt
 [button: Patronen per weekdag]
 Patronen per weekdag
 [button: Uitleg: Patronen per weekdag]
-[button: Rustdag schuift mee]
-Rustdag schuift mee
-[button: Uitleg: Rustdag schuift mee]
-[button: Rustdag terugzetten voorstellen]
-Rustdag terugzetten voorstellen
-[button: Uitleg: Rustdag terugzetten voorstellen]
-[button: Rustdag voorstellen uit je ritme]
-Rustdag voorstellen uit je ritme
-[button: Uitleg: Rustdag voorstellen uit je ritme]
 [button: Log op een andere dag koppelen]
 Log op een andere dag koppelen
-[button: Gemiste training op je rustdag]
-Gemiste training op je rustdag
-[button: Uitleg: Gemiste training op je rustdag]
+[button: Gemiste training op een lege dag]
+Gemiste training op een lege dag
+[button: Uitleg: Gemiste training op een lege dag]
 [button: Gemiste training samenvoegen]
 Gemiste training samenvoegen
 [button: Gemiste sets bijvullen]

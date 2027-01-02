@@ -38,7 +38,7 @@ describe('MISSED-CATCH-UP', () => {
       expect.objectContaining({ plannedSessionId: 'rd', action: 'remove' }),
       expect.objectContaining({ plannedSessionId: 'hi', action: 'remove' }),
     ]));
-    expect(advice.effect).toContain('Lange Duurloop doe je vandaag in plaats van je rustdag');
+    expect(advice.effect).toContain('Lange Duurloop doe je vandaag, op een lege dag');
   });
 
   it('in the evening it catches up from tomorrow on, never today', () => {
@@ -331,7 +331,7 @@ describe('SKIPPED-KEY-TO-REST', () => {
 
   it('offers the rest day straight away, the evening of the skip', () => {
     const advice = computeAdvice(inputs({ templates: all, plannedSessions: planned, asOf: '2026-10-11' })).find((a) => a.ruleId === 'SKIPPED-KEY-TO-REST')!;
-    expect(advice.effect).toBe('Doe hem morgen in plaats van je rustdag: vandaag deed je geen training, dus die rust heb je niet nodig.');
+    expect(advice.effect).toBe('Doe hem morgen, op een lege dag: vandaag deed je geen training, dus die rust heb je niet nodig.');
     expect(advice.proposal?.changes).toEqual([
       expect.objectContaining({ plannedSessionId: 'lr', action: 'move', toDate: '2026-10-12' }),
       expect.objectContaining({ plannedSessionId: 'rd', action: 'remove' }),
@@ -361,7 +361,7 @@ describe('REST-PULL', () => {
 
   it('brings the rest day to today and the training you just moved to tomorrow', () => {
     const advice = computeAdvice(inputs({ templates: all, plannedSessions: [moved, ps('rd', 'rest', '2026-10-16', '2026-10-12')], asOf: '2026-10-15' })).find((a) => a.ruleId === 'REST-PULL')!;
-    expect(advice.effect).toBe('Dan is vandaag je rustdag en doe je morgen Easy Run.');
+    expect(advice.effect).toBe('Vandaag rust je dan en morgen doe je Easy Run.');
     expect(advice.proposal?.changes).toEqual([
       expect.objectContaining({ plannedSessionId: 'rd', action: 'move', toDate: '2026-10-15' }),
       expect.objectContaining({ plannedSessionId: 'er', action: 'move', toDate: '2026-10-16' }),
@@ -381,6 +381,11 @@ describe('REST-PULL', () => {
     const advice = computeAdvice(inputs({ templates: all, plannedSessions: [lowerMoved, ps('rd', 'rest', '2026-10-16', '2026-10-12'), ps('hk', 'hike', '2026-10-17', '2026-10-12')], asOf: '2026-10-15' })).find((a) => a.ruleId === 'REST-PULL')!;
     expect(advice.title).toBe('Vandaag en morgen rust');
     expect(advice.proposal).toBeUndefined();
+  });
+
+  it('stays quiet when you put a training on tomorrow yourself: there is no empty day to swap', () => {
+    const planned = [{ ...moved, scheduledDate: '2026-10-16', lock: { by: 'user' as const, at: '2026-10-15T08:00:00Z' } }, ps('rd', 'rest', '2026-10-16', '2026-10-12')];
+    expect(computeAdvice(inputs({ templates: all, plannedSessions: planned, asOf: '2026-10-15' })).some((a) => a.ruleId === 'REST-PULL')).toBe(false);
   });
 
   it('stays quiet when you trained today or still have a training today', () => {

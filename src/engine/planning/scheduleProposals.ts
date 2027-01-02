@@ -233,7 +233,7 @@ export function proposeMove(
     const advice = keys.length === 0
       ? 'Zonder ingestelde trainingstijd staat er hoogstens één training per dag; stel bij Instellingen, Mijn week, Trainingstijd per dag in hoeveel tijd je hebt, dan mogen er twee op een dag.'
       : !hasCountedBudget(dailyTimeBudget)
-        ? 'Trainingstijd per dag staat uit: een tweede training op een dag mag alleen als er geen andere vrije dag in de week is. Verplaats hem zelf of zet de trainingstijd weer aan.'
+        ? 'Trainingstijd per dag staat uit: een tweede training op een dag mag alleen als er geen andere lege dag in de week is. Verplaats hem zelf of zet de trainingstijd weer aan.'
         : 'Geef een dag meer tijd bij Instellingen, Mijn week, Trainingstijd per dag, of verplaats hem zelf.';
     return `Let op: ${templateName(templateMap, conflicting.templateId)} valt nu binnen de hersteltijd van een andere zware sessie voor ${musclesWith(conflicting)} (ongeveer 48 uur). Deze week is er geen dag met genoeg trainingstijd over om hem heen te schuiven. ${advice}`;
   }
@@ -358,7 +358,7 @@ export function proposeNoTimeToday(
     } else {
       proposals.push({
         changes: [{ sessionId: session.id, templateId: session.templateId, templateName: templateName(templateById, session.templateId), fromDate: todayDate, toDate: todayDate }],
-        reason: 'Geen vrije dag meer deze week, sessie wordt overgeslagen.',
+        reason: 'Geen lege dag meer deze week, sessie wordt overgeslagen.',
         resolved: false,
       });
     }

@@ -2,14 +2,15 @@
 
 import type { Weekday } from '../../../models/goalEngineConfig';
 import { type DevicePermissions } from '../../core/deviceNotices';
-import { DEFAULT_ENABLED_SPORTS, parseWeekShape, SPORT_LIST, weeklyPatternTemplates, type Sport } from '../../history/sports';
+import { parseWeekShape, SPORT_LIST, type Sport } from '../../history/sports';
 import { isStrengthTemplateId } from '../../week/weekShape';
 import { formatNumberNL } from '../../../utils/number';
 import { formatClock } from '../../../utils/clock';
+import { trainingDaysText } from '../../../text/trainingDays';
 import type { SettingsFacts } from './summaryTypes';
 
 export const deviceOf = (f: SettingsFacts): DevicePermissions | undefined => (f.device && f.device !== 'unknown' ? f.device : undefined);
-export const WEEKDAYS_SHORT = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+const WEEKDAYS_SHORT = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 export const num = (n: number, decimals = 2) => formatNumberNL(n, decimals);
 export const lower = (text: string) => text.toLowerCase();
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -31,30 +32,18 @@ export function trainingDays(f: SettingsFacts): number {
   return WEEKDAY_ORDER.filter((d) => (f.dailyTimeBudget[d]?.preferredMinutes ?? 0) > 0).length;
 }
 
-// The trainings of a week you chose at the first questions that the planning still places: without a sport or strength
-// you switched off. Undefined without such a week.
-function ownWeekDays(f: SettingsFacts): [string, number][] | undefined {
-  const s = f.settings;
-  const shape = parseWeekShape(s.weekShape);
-  if (!shape) return undefined;
-  const placed = f.templates && new Set(weeklyPatternTemplates(f.templates, { ...s, enabledSports: { ...DEFAULT_ENABLED_SPORTS, ...s.enabledSports } }).map((t) => t.id));
-  return Object.entries(shape.days).filter(([id]) => id !== 'tpl_herstel' && (!placed || placed.has(id)));
-}
-
-// The training days of that week, 1 Monday to 7 Sunday; undefined without such a week.
-export function weekShapeDays(f: SettingsFacts): number[] | undefined {
-  const own = ownWeekDays(f);
-  return own && [...new Set(own.map(([, d]) => d))].sort((a, b) => a - b);
-}
-
 // A week you chose at the first questions without a strength day.
 export function weekWithoutStrength(s: SettingsFacts['settings']): boolean {
   const shape = parseWeekShape(s.weekShape);
   return !!shape && !Object.keys(shape.days).some(isStrengthTemplateId);
 }
 
-export function restDayIndex(f: SettingsFacts): number {
-  return (f.settings.restDay ?? 1) - 1;
+/** The days you train on in a few words, the same on every row that names them. */
+export function trainingDaysWords(days: readonly number[] | undefined): string | undefined {
+  if (!days?.length) return undefined;
+  const off = WEEKDAYS_SHORT.filter((_, i) => !days.includes(i + 1));
+  const text = trainingDaysText.summary;
+  return off.length === 0 ? text.every : off.length === 1 ? text.butOne(off[0]) : days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ');
 }
 
 // The last day with a weight from MacroFactor, the only state of that source.

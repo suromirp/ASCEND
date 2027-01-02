@@ -18,7 +18,8 @@ describe('the week as a proposal would leave it', () => {
     const day = (d: string) => w.days.find((x) => x.date === d)!;
     expect(day('2026-10-27').entries.map((e) => [e.name, e.change])).toEqual([['Bovenlichaam A', undefined], ['Testloop 5 km', 'hierheen']]);
     expect(day('2026-10-29').entries.find((e) => e.name === 'Testloop 5 km')).toMatchObject({ change: 'weg', otherDate: '2026-10-27' });
-    expect(day('2026-10-29').entries.some((e) => e.type === 'recovery' && !e.change)).toBe(true);
+    // The rest row of that day is an empty day, so it is no entry.
+    expect(day('2026-10-29').entries).toHaveLength(1);
     expect(day('2026-10-28').changed).toBe(false);
     // Nothing in the input was changed.
     expect(week.find((x) => x.id === 't')!.scheduledDate).toBe('2026-10-29');
@@ -53,11 +54,10 @@ describe('the week as a proposal would leave it', () => {
 });
 
 describe('a training that becomes a rest day', () => {
-  it('keeps its own name before the change', () => {
+  it('is a training that goes', () => {
     const items: PlanChangeItem[] = [{ plannedSessionId: 'b', action: 'move', toDate: '2026-10-28', templateId: 'tpl_herstel', reason: '', generatedBy: ['test'] }];
     const [move] = previewProposal(items, week, templates).moves;
-    expect(move).toMatchObject({ action: 'change', name: 'Benen A (zwaar)', newName: 'Rustdag', newRest: true });
-    expect(move.rest).toBeUndefined();
+    expect(move).toMatchObject({ action: 'remove', name: 'Benen A (zwaar)' });
   });
 });
 

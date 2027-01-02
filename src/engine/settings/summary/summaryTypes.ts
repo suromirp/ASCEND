@@ -49,6 +49,8 @@ export interface SettingsFacts {
   settings: AppSettings;
   // The trainings, for what only counts while its place in the template is still right.
   templates?: SessionTemplate[];
+  // The days you train on, 1 (Monday) to 7 (engine/week/trainingDays.ts).
+  trainingDays?: number[];
   // Minutes per weekday as they are with the planning.
   dailyTimeBudget: Partial<Record<Weekday, { preferredMinutes: number }>>;
   // Whether the minutes per day count. Absent = on (engine/week/timeBudget.ts).

@@ -141,7 +141,7 @@ export function afterMainGoalChange(
   const main = mainGoal(goals, withLadder);
   if (!main || goalTiming(main, today).state !== 'past') return { proposal: false, lines: [] };
   if (to === 'maintain') {
-    return { proposal: true, lines: ['Vanaf deze week weer gewone onderhoudsweken, met je weekschema en je rustdag.', 'Je geschiedenis blijft zoals hij is.'] };
+    return { proposal: true, lines: ['Vanaf deze week weer gewone onderhoudsweken, met je eigen trainingsdagen.', 'Je geschiedenis blijft zoals hij is.'] };
   }
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
   const open = planned.filter((s) => s.scheduledDate >= today && s.status !== 'skipped' && !logged.has(s.id)).length;

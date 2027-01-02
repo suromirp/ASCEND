@@ -107,7 +107,7 @@ describe('the choices from the start apply', () => {
     const plan = await computeHorizonPlan(input);
     const templates = await SessionTemplatesRepo.getAll();
     const data = withDurationScope(plan.registers, () => previewProposal(plan.proposal.changes, [], templates, undefined, undefined, plan.programAfter));
-    const shown = data.moves.filter((m) => m.isNew && !m.rest).slice(0, 12);
+    const shown = data.moves.filter((m) => m.isNew).slice(0, 12);
     expect(shown.length).toBe(12);
     await applyHorizonPlanNow(plan);
     await primePlanningRegisters();

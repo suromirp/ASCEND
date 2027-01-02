@@ -444,7 +444,7 @@ export const REPAIR_REASON: Record<RepairRule, string> = {
   'LEAVE-AROUND': 'het best rond je vakantie',
   'FIXED-SPORT': 'je vaste afspraak',
   'KIND-AMOUNT': 'hoeveel per soort',
-  'REST-DAY': 'je rustdag blijft vrij',
+  'REST-DAY': 'er blijft een lege dag',
   'TWO-HARD-RUNS': 'niet twee harde lopen op één dag',
   'HARD-DAYS': 'niet te veel harde dagen in een week',
   'TEST-DAY': 'niets zwaars op de dag van een test of wedstrijd',

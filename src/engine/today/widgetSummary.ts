@@ -15,7 +15,7 @@ import { addDays } from '../../utils/dates';
 
 export interface WidgetSummary {
   date: string;
-  // The training, "Rustdag", "Vakantie", or "Rust vandaag" when ill.
+  // The training, "Rust", "Vakantie", or "Rust vandaag" when ill.
   title: string;
   minutes?: number;
   /** For the icon; rest, vacation and illness are 'rest'. */
@@ -71,7 +71,7 @@ export function widgetSummary(input: WidgetInput): WidgetSummary {
   if (doneSession && doneTemplate) {
     return { date, title: doneTemplate.name, minutes: resolveEffectiveFullDuration(doneTemplate, doneSession.scheduledDate, program), kind: sportKind(doneTemplate), done: true, ...tomorrow };
   }
-  return { date, title: 'Rustdag', kind: 'rest', ...tomorrow };
+  return { date, title: 'Rust', kind: 'rest', ...tomorrow };
 }
 
 function tomorrowOf(input: WidgetInput, periods: LeavePeriod[] | undefined): Pick<WidgetSummary, 'tomorrow' | 'tomorrowRest'> {

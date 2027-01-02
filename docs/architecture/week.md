@@ -34,7 +34,7 @@ off. A past week reports nothing.
 
 - LEAVE-OFF, ILL and NO-GYM: a training on a day that is away, ill or without a gym. A test or race on a day with fever
   is reported as well.
-- REST-DAY: a training on your fixed rest day.
+- REST-DAY: a week without one empty day.
 - LEG-SPACING and TWO-HARD-RUNS: heavy work too close together.
 - HARD-DAYS: more hard days than the limit, only in a week with a hard sport of your own.
 - TEST-DAY, AFTER-TEST, TEST-FRESH and TEST-REST: the room around a test. TEST-REST asks 72 hours after a heavy day, or
@@ -99,7 +99,7 @@ follows the same road as Verplaatsen in the action sheet, with your lock, `moved
 its own day the row belongs to the plan again. A run the race block gave the Saturday (`blockQuiet`) has the place of the hills,
 also when it is done, skipped or carries `raceEase` as well. A week that misses a training is not an untouched week.
 
-A clean move is applied at once. A clash, a second training that has to shift, your rest day, a day without enough time,
+A clean move is applied at once. A clash, a second training that has to shift, a day without enough time,
 a day without a gym, a day of a holiday or trek, a light day around a trek, any test and any training of a holiday ask first. Two heavy leg days in a row ask "Twee zware
 beendagen achter elkaar. Toch hier?". Logged, past, skipped, rest and race rows cannot be dragged. While you drag,
 `engine/week/weekDrag.ts#dayVerdicts` colours each day: mint fits, amber asks, muted cannot.
@@ -118,19 +118,13 @@ Setting: `dragWeek`.
 
 Two trainings of the same week trade days through Ruilen in the action sheet, or by letting go on a day with exactly one
 training that may move (setting `dropOnTraining`). Who may swap is who may drag. `engine/week/weekSwap.ts#checkSwap`
-judges the week after the swap in both directions: 48 hours, closed days, your rest day, the time, and two heavy leg days
+judges the week after the swap in both directions: 48 hours, closed days, the time, and two heavy leg days
 in a row.
 
 A clash makes "Liever niet" the main button. Only a test or a training of a holiday asks for plain Akkoord. Two trainings
 that go badly together get the quiet "Beter niet op één dag", which asks nothing.
 `storage/week/weekSwap.ts#writeSwap` writes both rows or neither; undo works only while both are still as the swap left
 them.
-
-### The rest day follows
-
-When your move or swap lands on the day of your rest day, `engine/week/restDayFollows.ts#restDayFollowProposal` proposes
-to move the rest day to the vacated day, else to the nearest free day of that week, never beside a test or race. It
-shares one sheet and one undo with your move (setting `restDayFollows`).
 
 ### Another kind of run
 
@@ -195,21 +189,41 @@ review read it through `state/usePublicHolidays.ts#useEmptyDays`.
 `engine/today/trainAnyway.ts` offers at most three trainings of the rest of this week that fit today, each with the week
 after the move. It offers only a move of one training on its own, because a resolved proposal can still push a test
 aside. It leaves out a test, a fixed appointment, a row of a period, two heavy leg days in a row and anything heavy while
-you are ill. Your rest day goes along to the freed day, in the same Akkoord. When nothing fits there is no button, and
+you are ill. When nothing fits there is no button, and
 the plus logs a training at once. Nothing moves before "Zet op vandaag".
 
-## The rest day
+## Your training days
 
-An empty day on your fixed rest day reads "Rust" with "je vaste rustdag". When that day is taken by a training,
-`engine/week/restDayThisWeek.ts` names the first free day of the week the rest day, preferably not before a heavy day.
-Both are display only.
-A planned rest row says nothing about resting on purpose beside a training that is done or still open that day
+"Trainingsdagen" under Instellingen, Mijn week asks on which days you train (`components/settings/groups/TrainingDaysSheet.tsx`).
+`engine/week/trainingDays.ts#trainingDaysNow` gives the days of now: the allowed days without the weekday the plan leaves empty.
+`changeTrainingDays` keeps your trainings and moves as few as it can; a training leaves only when there are fewer days
+than trainings. `trainingDayItems` turns that into rows of one proposal with Akkoord, week by week:
+- What you locked, moved, skipped or did stays, and so do a test, a race and the training open in Forge. Their days are
+  taken, and the sheet names how many stay on a day you switched off.
+- A training goes to the day of its kind, else to the nearest free training day. Only what finds no day goes.
+- A training that comes back gets no lock, so the planning run gives it the form of its phase.
+
+The run of the planning that follows may still take out a run that the weekly prescription had added, when the new days
+give it no room. The proposal lists it as gone.
+
+Under the picture stand three guidelines (`dayGuide`, `GUIDE`): two empty days a week, at most five in a row, one day
+between two trainings that are heavy for the legs. They never block a choice. What research says about each, and whether
+it is backed or a choice, comes from `data/scheduleRules.ts`.
+
+## Empty days
+
+There is no fixed rest day to choose. A day without a training is an empty day, and Week and Vandaag say "Rust" on it.
+`AppSettings.restDay` stays as the one weekday the plan itself leaves empty: it follows from your training days
+(`trainingDays.ts#changeTrainingDays`), has no row in Instellingen and asks nothing. The planning run and a proposal of
+ASCEND keep that day empty. Your own hand puts a training there without a question, and the days under Verplaatsen are
+your own hand too. Let op speaks only when a week has no
+empty day at all.
+
+A rest row (`recovery`) without a log is an empty day (`engine/week/dayPlan.ts#isEmptyRest`): no screen and no proposal
+shows it, and for your own hand it takes no place or minutes (`withoutEmptyRest`). A walk leaves the day empty too, but
+keeps its row.
+A rest row with a log says nothing about resting on purpose beside a training that is done or still open that day
 (`engine/forge/session/restRow.ts#restRowText`).
-
-`engine/week/restDayBack.ts` proposes to bring back a rest row that a proposal let go, once its day is empty again. It
-stays quiet when the two days before had no load, when a missed test or key training fits there, and when another proposal
-puts something on that day (setting `restDayBack`). After Akkoord the row stays among the rows the plan once removed, so
-a rule that reads that set also checks the status of the row.
 
 ## Holidays
 

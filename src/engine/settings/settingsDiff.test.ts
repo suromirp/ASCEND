@@ -25,7 +25,6 @@ const everything: AppSettings = {
   routeHeightCheck: 'off',
   changeApplyMode: 'always_ask',
   ambition: 'stevig',
-  restDayMode: 'active',
   hardSameDay: true,
   sportRestKeep: 'vanzelf',
   longRunThenLegs: true,
@@ -93,9 +92,6 @@ const everything: AppSettings = {
   afterRunQuestions: 'all',
   askDoubtTest: false,
   newTestOnStops: false, testWhenOld: false,
-  restDayBack: false,
-  restDayFollows: false,
-  restDayRhythm: false,
   publicHolidayOffers: false,
   publicHolidayCountry: 'BE',
   fullWeekAsk: false,
@@ -255,7 +251,7 @@ describe('adviceDifferences', () => {
 
   it('only what affects the planning is marked', () => {
     const planIds = adviceDifferences(everything).filter((d) => d.plan).map((d) => d.id).sort();
-    expect(planIds).toEqual(['aanloop-wedstrijd', 'ambitie', 'beenindex-leert', 'beginnersstart', 'doel-zonder-datum', 'golven', 'krachttraining', 'lange-loop', 'lange-loop-benen', 'lange-zondag', 'na-hoofddoel', 'opbouw-start', 'rust-na-tocht', 'rustdag-doen', 'sport-duur', 'test-rust', 'vakantie-opzij', 'vakantie-schuiven', 'weekendblok', 'zware-dingen']);
+    expect(planIds).toEqual(['aanloop-wedstrijd', 'ambitie', 'beenindex-leert', 'beginnersstart', 'doel-zonder-datum', 'golven', 'krachttraining', 'lange-loop', 'lange-loop-benen', 'lange-zondag', 'na-hoofddoel', 'opbouw-start', 'rust-na-tocht', 'sport-duur', 'test-rust', 'vakantie-opzij', 'vakantie-schuiven', 'weekendblok', 'zware-dingen']);
   });
 
   it('every setting in the list is in the index and has a place', () => {
@@ -290,8 +286,8 @@ describe('resetPatch', () => {
   it('resets everything to the advice, in two parts: what can be done at once and what affects the planning', () => {
     const all = adviceDifferences(everything).map((d) => d.id);
     const { now, plan, planTitles } = resetPatch(everything, all);
-    expect(Object.keys(plan).sort()).toEqual(['afterMainGoal', 'ambition', 'beginnerBuild', 'beginnerLadder', 'beginnerStart', 'goalWithoutDate', 'hardSameDay', 'leaveAround', 'leaveCrowding', 'legIndexLearning', 'longRunGrowth', 'longRunThenLegs', 'longSundaySession', 'raceLeadInMode', 'restDayMode', 'sportDurationChange', 'strengthTraining', 'testRest', 'trekLegRest', 'waves', 'weekendBlock']);
-    expect(planTitles).toHaveLength(20);
+    expect(Object.keys(plan).sort()).toEqual(['afterMainGoal', 'ambition', 'beginnerBuild', 'beginnerLadder', 'beginnerStart', 'goalWithoutDate', 'hardSameDay', 'leaveAround', 'leaveCrowding', 'legIndexLearning', 'longRunGrowth', 'longRunThenLegs', 'longSundaySession', 'raceLeadInMode', 'sportDurationChange', 'strengthTraining', 'testRest', 'trekLegRest', 'waves', 'weekendBlock']);
+    expect(planTitles).toHaveLength(19);
     expect(Object.keys(now)).not.toContain('ambition');
     const after = apply(apply(everything, now), plan);
     expect(adviceDifferences(after)).toEqual([]);
@@ -300,7 +296,7 @@ describe('resetPatch', () => {
   it('without the planning part the planning stays', () => {
     const { now } = resetPatch(everything, adviceDifferences(everything).map((d) => d.id));
     const half = apply(everything, now);
-    expect(adviceDifferences(half).map((d) => d.id).sort()).toEqual(['aanloop-wedstrijd', 'ambitie', 'beenindex-leert', 'beginnersstart', 'doel-zonder-datum', 'golven', 'krachttraining', 'lange-loop', 'lange-loop-benen', 'lange-zondag', 'na-hoofddoel', 'opbouw-start', 'rust-na-tocht', 'rustdag-doen', 'sport-duur', 'test-rust', 'vakantie-opzij', 'vakantie-schuiven', 'weekendblok', 'zware-dingen']);
+    expect(adviceDifferences(half).map((d) => d.id).sort()).toEqual(['aanloop-wedstrijd', 'ambitie', 'beenindex-leert', 'beginnersstart', 'doel-zonder-datum', 'golven', 'krachttraining', 'lange-loop', 'lange-loop-benen', 'lange-zondag', 'na-hoofddoel', 'opbouw-start', 'rust-na-tocht', 'sport-duur', 'test-rust', 'vakantie-opzij', 'vakantie-schuiven', 'weekendblok', 'zware-dingen']);
     expect(half.ambition).toBe('stevig');
   });
 

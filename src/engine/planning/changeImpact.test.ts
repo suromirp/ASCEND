@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifyChangeImpact, needsConfirmation, describeChanges, askBeforeApplying } from './changeImpact';
+import { classifyChangeImpact, needsConfirmation, describeChanges, noticeLines, askBeforeApplying } from './changeImpact';
 import { computeScheduleFit } from './scheduleFit';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
 
@@ -102,5 +102,21 @@ describe('computeSportEnableProposal', () => {
     const planned = [session('u1', '2026-10-21', '2026-10-19', 'tpl_b')];
     const { proposal } = computeSportEnableProposal([run], 'Hardlopen', planned, [run, upper], null, {}, 'automatic', asOf);
     expect(proposal.changes).toEqual([expect.objectContaining({ action: 'add', newSessionDraft: { templateId: 'tpl_run', scheduledDate: '2026-10-20', weekStartDate: '2026-10-19' } })]);
+  });
+});
+
+describe('noticeLines: a rest row is an empty day', () => {
+  const templates = [tpl('tpl_herstel', 'Herstelwandeling'), tpl('tpl_a', 'Kracht')].map((t) => (t.id === 'tpl_herstel' ? { ...t, type: 'recovery' as const } : t));
+  const rows = [session('rust', '2026-09-29', '2026-09-28', 'tpl_herstel'), session('kracht', '2026-09-30', '2026-09-28')];
+
+  it('only a rest row: one sentence, never "0 trainingen"', () => {
+    expect(noticeLines([{ plannedSessionId: 'rust', action: 'remove', reason: '' }], rows, templates)).toEqual(['Je planning hoefde niet te veranderen.']);
+  });
+
+  it('beside a training only the training, and a training in its place comes in by its own name', () => {
+    expect(noticeLines([{ plannedSessionId: 'rust', action: 'remove', reason: '' }, { plannedSessionId: 'kracht', action: 'remove', reason: '' }], rows, templates)).toHaveLength(1);
+    const [line] = noticeLines([{ plannedSessionId: 'rust', action: 'swap', templateId: 'tpl_a', fromDate: '2026-09-29', toDate: '2026-09-29', reason: '' }], rows, templates);
+    expect(line).toContain('Kracht toegevoegd op');
+    expect(line).not.toContain('Herstelwandeling');
   });
 });

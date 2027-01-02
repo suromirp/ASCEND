@@ -11,6 +11,7 @@ a pause and planning without a goal.
   of every proposal
 - `engine/planning/scheduler.ts#legSpacingDays` the hours between heavy leg days; `scheduler.ts#respectsHeavySpacing`
   the check for a chosen day
+- `engine/week/trainingDays.ts#changeTrainingDays` other training days, fewest moves
 - `engine/planning/scheduleFit.ts#computeScheduleFit` a free day after a changed setting, the rest day last
 - `engine/running/raceBlock.ts#applyRaceBlocks` the race block, the calm start, the lead-in and the recovery after a goal
 - `engine/planning/programLayout.ts#layoutPhases` phases and waves; `programLayout.ts#directionSwaps` the swaps
@@ -46,13 +47,16 @@ a pause and planning without a goal.
 
 ## Traps
 
+- Test a setting that adds and drops trainings as fewer, back, fewer, other; count days with two.
+- `patternSlotOf` maps a test run to the easy run: ask `idIsTestOrRace` before you move or remove by slot.
+
 ### Reproducing and testing
 - An error only with real data needs `state/planningSync.ts#primePlanningRegisters` and
   `TZ=Europe/Amsterdam` (skill `replay`). Without it durations differ from the app.
-- Starts in one test file share registers: prime again, or give `applyHorizonPlanNow` `prime`.
+- Starts in one test file share registers: prime, or give `applyHorizonPlanNow` `prime`.
 - A new rule can undo itself in the next run. Test `planPass` twice and three openings in a row
   (`storage/planning/openingPingPong.test.ts`); test an Akkoord with three openings after it.
-- A fix can exist already, or miss the cause: replay it.
+- Replay a fix first.
 - A test on the kind of a tempo run or intervals outside a block proves nothing: the race block converts them.
 - A fixture without logs gets the calmer return. To test catching up, set
   `reentry: { choice: 'off' }`.
@@ -65,8 +69,8 @@ a pause and planning without a goal.
 
 ### The planning run
 - The route per training is left out of `horizonKey` on purpose. It is a list by the id of the planned session
-  (`storage/route/sessionRoutes.ts`), not a field on it.
-- A new check on a day goes through `dayRules` (`dayRulesScan.test.ts`). That scan sees names only, not your period check.
+  (`storage/route/sessionRoutes.ts`).
+- A new check on a day goes through `dayRules` (`dayRulesScan.test.ts`). It sees names only.
 - The week check can move a row and put it back in one run. Report the net change (`databaseHorizon.ts#changedNet`).
 - A change by hand is alone (`yourMoves.ts`).
 - The race block runs again in every turn. A rule there that reverses the week check makes them shift in turns; let the
@@ -94,7 +98,7 @@ a pause and planning without a goal.
   addition must drop that removal too (`weeklyPrescriptionDiff.ts#withoutOrphanedRemovals`), or the week loses a training.
 - The reverse holds too: a pair of removal and addition falls away on both sides (`withoutOrphanedAdds`), and the
   recount goes on until the run removes nothing more (`settleWithRound`).
-- A safety net that reads the logbook can hold back a rightful training. Test that too.
+- A safety net that reads the logbook can hold back a rightful training.
 - A new prescription (`replace`, `reduce`) is no change while the row stays equal: no notice and no logbook line
   (`weeklyPrescriptionDiff.ts#realPlanChanges`). If a screen starts to show the prescription, it is.
 - A new template without a fixed day becomes a candidate by itself (`weeklyPrescriptionBuilder.ts#rankCandidateTemplates`)
@@ -152,8 +156,9 @@ a pause and planning without a goal.
   number, so a renamed block template no longer matches and a second one appears.
 
 ### Free days, holidays and treks
-- A row that is put back gets no lock and no fixed length, or it stays stuck. This also holds for the rest day proposal:
-  its rows are `restore`, and a lock of yours on the new rest day drops the advice.
+- A row that is put back gets no lock and no fixed length, or it stays stuck. This also holds for other
+  training days: what comes back is `restore`.
+- Stored rest rows are hidden: only those still gets Akkoord (`emptyIds`), and no sentence counts them.
 - A row that a period shortened and you then moved gets its length back when the period goes. Removing only the mark leaves
   it short (`planLeaveChange`, a `keep` with `restore`).
 - Changing a period first undoes the old one. What the new period still touches may not get its length back.
@@ -193,17 +198,14 @@ a pause and planning without a goal.
 - A pause takes a day out of the count only when nothing is logged on it. Give `loggedIds` to
   `engine/week/weekLogs.ts#leftOutOfCount`, and `{ leave, illness }` to `deriveSessionStatus` for a past day; test with a
   log on an ill day and with the last day of the illness.
-- The invariant in the app map about let go against missed needs a state with days before the report (`ziek-eerder`).
-  Without such a line it fails rather than staying silently empty.
+- The app map invariant about let go against missed needs a state with days before the report (`sick-earlier`).
 - A pause counts from the last real training, not from the end of a reported period. The return is over once you have
   trained after it, not when the calendar is a week further.
 - The id of a proposal belongs to the cause (the day of return), the window to the day you choose. An id per day brings it
   back after Liever niet; a window from the cause lies partly in the past; one that expires in a few days is never seen.
-- A new cause within the same pause (extended, recorded afterwards) does not ask again after Liever niet.
-- A limit on how often ASCEND proposes holds for the proposal, not for one cause: test the day just after every window,
-  with an earlier Liever niet and an earlier Akkoord.
-- Test a proposal that expires after a pause also with no log after the pause and with a rest day on the first day
-  (`engine/body/reentryRestDay.test.ts`).
+- A limit on how often ASCEND proposes holds for the proposal, not for one cause, also within one pause: test the day
+  just after every window, with an earlier Liever niet and Akkoord.
+- Test a proposal that expires after a pause also with no later log (`engine/body/reentryRestDay.test.ts`).
 - The day view gives the illness rule only for today (`engine/week/dayPlan.ts#weekPlan`). What it holds back is in
   `illHeld` and may not be named as "Training"; later days stay until "Weer beter" removes them.
 
@@ -226,7 +228,7 @@ a pause and planning without a goal.
   gets a place in `VOICE_RANK`.
 - HARD-THEN-SPACE does not count a test or race. A test that needs a second proposal beside TEST-RETRY uses a loose hard
   run.
-- A rule that skips a kind of log picks the newest log first: test a skipped newest log.
+- A rule that skips a kind of log: test a skipped newest log.
 - An opening sheet takes its id from the cause, or it comes back every day.
 - Test the boundary day of the descent clock itself, with the training of the first proposal already planned. A sentence
   that promises a term uses the same constant as the id (`descentClock.ts#DECLINE_QUIET_DAYS`; the calibration hike has
@@ -234,7 +236,7 @@ a pause and planning without a goal.
 - A setting is visible once its proposal can come: it asks the same question as the advice (`descentClockContext`).
 - A calibration hike is linked only on its own day, or a walk near it becomes the measurement. A new place that links gets
   the exception of `plannedMatch.ts#candidatePlanned` and `engine/week/missedTraining.ts#linkCandidates`.
-- Never compare moving time with the duration of a log with breaks.
+- Never compare moving time with a duration with breaks.
 - A new template of type recovery that is not recovery (`tpl_walk`, role `plain_walk`) reads as "Herstel" by default. Check
   `engine/history/sports.ts#sessionKindLabel`, the moment after "Gedaan", the facts, the Logboek and
   `engine/history/logbookMonth.ts#emptyMonthTitle`.
@@ -273,7 +275,7 @@ a pause and planning without a goal.
 - Made short stays (`madeShort.ts`); past goal: `planPassed`.
 - An addition is asked; Liever niet holds per kind (`plannerCard.ts`).
 - The time per training (`sessionCap.ts`) never stretches silently (`sessionCapLine`).
-- A swapped leg day keeps its quiet Saturday by its mark (`raceBlock`) and never takes your rest day.
+- A swapped leg day keeps its quiet Saturday by its mark (`raceBlock`) and never takes the day the plan leaves empty.
 - The preparation of a race (`racePrep.ts`) lies over the race block; its text comes from a simulation. A changed row
   keeps its old kind in `raceEase` after its day: open every day (`raceLeadInDaily.test.ts`).
 - `steadyRuns.ts` moves the run after the long one, by Akkoord; `steady` equal to `from` is a new preparation.

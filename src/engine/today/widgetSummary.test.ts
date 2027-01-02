@@ -16,12 +16,12 @@ describe('widgetSummary', () => {
     expect(s.title).toBe(byId.get('tpl_easy_run')!.name);
     expect(s.minutes).toBeGreaterThan(0);
   });
-  it('says Rustdag without a training', () => {
-    expect(widgetSummary({ ...base, today: '2026-11-04', sessions: [ps('a', 'tpl_easy_run', '2026-11-06')] })).toEqual({ date: '2026-11-04', title: 'Rustdag', kind: 'rest', tomorrowRest: true });
+  it('says Rust without a training', () => {
+    expect(widgetSummary({ ...base, today: '2026-11-04', sessions: [ps('a', 'tpl_easy_run', '2026-11-06')] })).toEqual({ date: '2026-11-04', title: 'Rust', kind: 'rest', tomorrowRest: true });
   });
   it('skips a skipped training and one that is done', () => {
     const skipped = widgetSummary({ ...base, today: '2026-11-04', sessions: [ps('a', 'tpl_easy_run', '2026-11-04', { status: 'skipped' })] });
-    expect(skipped.title).toBe('Rustdag');
+    expect(skipped.title).toBe('Rust');
     const log = { id: 'l', plannedSessionId: 'a', templateId: 'tpl_easy_run' } as SessionLog;
     const done = widgetSummary({ ...base, logs: [log], today: '2026-11-04', sessions: [ps('a', 'tpl_easy_run', '2026-11-04')] });
     expect(done.title).toBe(byId.get('tpl_easy_run')!.name);

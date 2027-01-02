@@ -65,9 +65,9 @@ describe('a light missed training on the first rest day of the reentry', () => {
     expect(p.cause).toBe('away');
     expect(p.catchUp).toEqual({ sessionId: `p-tpl_easy_run-${s.t(-1)}`, name: name('tpl_easy_run'), fromDate: s.t(-1), toDate: s.t(1) });
     expect(reentryEffect(p, s.T)).toContain(`${name('tpl_easy_run')} van wo 17 februari haal je op vr 19 februari in.`);
-    expect(reentryNote(p.week, undefined, undefined, p.catchUp)).toContain('je eerste rustdag in die dagen, net zo kort als de rest.');
+    expect(reentryNote(p.week, undefined, undefined, p.catchUp)).toContain('je eerste lege dag in die dagen, net zo kort als de rest.');
     expect(reentryEffect(p, s.T)).not.toMatch(/[–—]/);
-    expect(reentryNote(p.week, undefined, undefined, p.catchUp)).toContain('je eerste rustdag in die dagen');
+    expect(reentryNote(p.week, undefined, undefined, p.catchUp)).toContain('je eerste lege dag in die dagen');
   });
 
   it('as advice on Vandaag: in the same proposal, and the row is taken for other proposals', () => {

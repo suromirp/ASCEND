@@ -79,7 +79,6 @@ import { Card, Eyebrow } from '../components/core/ui';
 import { DayRow, CreatineRow, YourDay, type YourDayEntry } from '../components/today/yourDay/DayRow';
 import { DoneTodayCard, QuietDayCard } from '../components/today/yourDay/QuietDayCard';
 import { EmptyTodayCard } from '../components/today/yourDay/EmptyTodayCard';
-import { TrainAnywayButton } from '../components/today/TrainAnyway';
 import { useDayTaps } from '../components/today/yourDay/useDayTaps';
 import { todayMission } from '../engine/today/todayMission';
 import { looseTrainingDone, standingTomorrow, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
@@ -229,14 +228,15 @@ function TodayContent() {
   const { tomorrow, tomorrowLine, stripTap } = useDayTaps(plan, today, program, setActionSheetSession);
   const doneAsPlanned = (s: PlannedSession, t: SessionTemplate) => void tickOff(logSession, asPlannedLog(s, t, program, today), tickNotice);
   // A quiet day already says there is nothing; "Morgen: Niets gepland" would repeat it.
-  const quietTomorrow = tomorrow.kind === 'none' ? undefined : tomorrowLine;
+  // Nor does it promise rest on a day off, on a trek, while you are ill or before the plan starts.
+  const restTomorrow = tomorrow.kind === 'rest' && emptyKind(addDays(today, 1)) === 'rest' && !illness && !notStarted && mainTiming?.state !== 'underway';
+  const quietTomorrow = tomorrow.kind === 'none' || (tomorrow.kind === 'rest' && !restTomorrow) ? undefined : tomorrowLine;
   // Done today: a log that counts today (a MacroFactor training that began yesterday carries the file date but
   // counts on the day of its planned training).
   const plannedById = plannedByIdOf(plannedSessions);
   const doneToday = sessionLogs.filter((l) => logDay(l, plannedById) === today);
   // Only minutes from logs with a usable duration; without any, no number.
   const doneMinutes = doneToday.reduce((sum, l) => sum + (loggedMinutes(l) ?? 0), 0);
-  const restMode = settings.restDayMode ?? 'rest';
   const loggingTemplate = loggingSession ? templateById.get(loggingSession.templateId) : undefined;
   const actionSheetTemplate = actionSheetSession ? templateById.get(actionSheetSession.templateId) : undefined;
   const actionSheetLog = actionSheetSession ? sessionLogs.find((l) => l.plannedSessionId === actionSheetSession.id) : undefined;
@@ -262,7 +262,6 @@ function TodayContent() {
 
   const restTemplate = restToday ? templateById.get(restToday.templateId) : undefined;
   const walk = restTemplate && isPlainWalk(restTemplate) ? restTemplate : undefined;
-  const restHeader = !!restToday && !primary && !walk;
   // The training the "Hoe ging het?" row already names is not listed again as done.
   const askedPlannedId = watchQuestion?.question.log.plannedSessionId;
   const trainingRows = trainingRowsForYourDay(
@@ -309,7 +308,7 @@ function TodayContent() {
       key: `training-${s.id}`,
       kind: 'training',
       done: done || skipped,
-      word: rest ? REST_DAY_COPY[restMode].title : t.name,
+      word: rest ? REST_DAY_COPY.title : t.name,
       node: (
         <DayRow
           label={done ? 'Gedaan' : skipped ? skipWord(skipReasonOf(s, t)) : wasMoved ? 'Verplaatst' : 'Training'}
@@ -317,9 +316,9 @@ function TodayContent() {
           state={trainingRowState(status, false)}
           onClick={() => setActionSheetSession(s)}
           sheetFrom
-          trailing={rest ? REST_DAY_COPY[restMode].badge : minutes !== undefined ? `${minutes} min` : undefined}
+          trailing={rest ? REST_DAY_COPY.badge : minutes !== undefined ? `${minutes} min` : undefined}
         >
-          {rest ? REST_DAY_COPY[restMode].title : t.name}
+          {rest ? REST_DAY_COPY.title : t.name}
         </DayRow>
       ),
     });
@@ -341,7 +340,7 @@ function TodayContent() {
 
   // One filled mint button on Vandaag. When the mission has it, other cards are outlined; a decision is always
   // outlined. Decision: 2026-11-12-mission-card.md.
-  const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && (!!walk || (restMode === 'active' && !looseDone)));
+  const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && !!walk);
 
   // Only after pain yesterday or on the day of a test or race; any other day there is no tip.
   const coachLine = primary && primaryTemplate && mission ? coachLineForToday({
@@ -375,26 +374,24 @@ function TodayContent() {
       onShortVersion={() => { setLoggingVariant('full'); setLoggingAtForm(false); setLoggingShort(true); setLoggingSession(primary); }}
       onShorter={shorterSetting === 'off' ? undefined : (minutes) => proposeShorter(primary, primaryTemplate, minutes)}
     />
-  ) : restToday && !allTodayDone && !(looseDone && !walk) ? (
+  ) : restToday && walk && !allTodayDone ? (
     <QuietDayCard
-      title={walk ? walk.name : REST_DAY_COPY[restMode].title}
-      body={walk ? weekText.walk(plannedRowMinutes(restToday, walk, program)) : pauseRestDayLine({ logs: sessionLogs, templates, today, leave: leavePeriods, illness: settings.illnessEpisodes, mode: restMode, told: advice[0]?.ruleId === 'REENTRY' }) ?? REST_DAY_COPY[restMode].valley}
-      detail={!walk && restMode === 'active' ? REST_DAY_COPY.active.detail : undefined}
-      doneLabel={walk || restMode === 'active' ? 'Gedaan' : undefined}
+      title={walk.name}
+      body={weekText.walk(plannedRowMinutes(restToday, walk, program))}
+      doneLabel="Gedaan"
       onDone={() => { const t = templateById.get(restToday.templateId); if (t) doneAsPlanned(restToday, t); }}
-      linkLabel={walk || restMode === 'active' ? 'Invullen wat je deed' : 'Toch gewandeld?'}
+      linkLabel="Invullen wat je deed"
       onLink={() => { const t = templateById.get(restToday.templateId); if (t) startSession(restToday, t, 'full'); }}
       tomorrow={quietTomorrow}
-      action={walk || emptyKind(today) === 'ill' ? undefined : <TrainAnywayButton />}
     />
   ) : (allTodayDone && anyDoneToday) || looseDone ? (
     <DoneTodayCard
       title="Vandaag zit erop"
       line={`${doneToday.map((l) => templateById.get(l.templateId)?.name).filter(Boolean).join(' en ')} gedaan${doneMinutes > 0 ? `, ${doneMinutes} min` : ''}`}
-      tomorrow={tomorrowLine}
+      tomorrow={quietTomorrow}
     />
   ) : (
-    <EmptyTodayCard underway={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : undefined} pastText={mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today }) : undefined} onHoliday={onHoliday} takenOff={allTodayDone} ill={!!illness} kind={emptyKind(today)} notStarted={notStarted} tomorrow={quietTomorrow} />
+    <EmptyTodayCard underway={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : undefined} pastText={mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today }) : undefined} onHoliday={onHoliday} takenOff={allTodayDone} pause={pauseRestDayLine({ logs: sessionLogs, templates, today, leave: leavePeriods, illness: settings.illnessEpisodes, told: advice[0]?.ruleId === 'REENTRY' })} ill={!!illness} kind={emptyKind(today)} notStarted={notStarted} tomorrow={quietTomorrow} />
   );
 
   // A proposal about the whole plan gets its own row above the mission.
@@ -481,7 +478,7 @@ function TodayContent() {
           <Eyebrow>{weekdayShortNL(today)} {formatDateNL(today)}</Eyebrow>
           {position && (
             <p className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>
-              {waveHeader(position) ?? weekPositionLabel(position)}{restHeader ? ' · rustdag' : ''}
+              {waveHeader(position) ?? weekPositionLabel(position)}
             </p>
           )}
         </header>

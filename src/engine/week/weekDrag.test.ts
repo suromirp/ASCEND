@@ -71,7 +71,7 @@ describe('dayVerdicts', () => {
     expect(k).toEqual({ '2026-09-28': 'blocked', '2026-09-29': 'free', '2026-09-30': 'shared', '2026-10-01': 'origin', '2026-10-02': 'free', '2026-10-03': 'free', '2026-10-04': 'shared' });
     const v = dayVerdicts(ctx(base), 'easy', MON);
     expect(v[0]).toMatchObject({ droppable: false, tone: 'none', chip: 'Dag is voorbij', line: 'Maandag 28 september is al voorbij.' });
-    expect(v[1]).toMatchObject({ droppable: true, tone: 'ok', ask: false, chip: 'Vrije dag', line: 'Dinsdag 29 september. Vrije dag.' });
+    expect(v[1]).toMatchObject({ droppable: true, tone: 'ok', ask: false, chip: 'Lege dag', line: 'Dinsdag 29 september. Lege dag.' });
     expect(v[2].line).toMatch(/^Woensdag 30 september\. Samen met .*, samen \d+ min\./);
     expect(v[3]).toMatchObject({ droppable: true, chip: 'Hier staat hij nu' });
   });
@@ -93,10 +93,15 @@ describe('dayVerdicts', () => {
     expect(v.line).toContain('krijg je een voorstel');
   });
 
-  it('your rest day is amber and first asks whether you really want that', () => {
+  it('the day the plan leaves empty asks nothing: your own hand decides', () => {
     const v = dayVerdicts(ctx(base, { move: { restDay: 5 } }), 'easy', MON).find((x) => x.date === '2026-10-02')!;
-    expect(v).toMatchObject({ kind: 'rest', droppable: true, tone: 'warn', ask: true, chip: 'Je rustdag' });
-    expect(v.askReason).toBe('Dit is je rustdag. Een rustdag is er om te herstellen.');
+    expect(v).toEqual(dayVerdicts(ctx(base), 'easy', MON).find((x) => x.date === '2026-10-02'));
+    expect(v.ask).toBeFalsy();
+    // Also with the stored rest row on it, which takes no place and no minutes.
+    const withRow = [...base, s('rust', 'tpl_herstel', '2026-10-02')];
+    for (const more of [{}, { dailyTimeBudget: { fri: day(60) } }, { sameDayPairingPreference: 'never' as const }]) {
+      expect(dayVerdicts(ctx(withRow, more), 'easy', MON).find((x) => x.date === '2026-10-02')).toMatchObject({ kind: 'free', chip: 'Lege dag', ask: false });
+    }
   });
 
   it('a day where the time does not fit is amber', () => {
@@ -127,11 +132,11 @@ describe('dayVerdicts', () => {
     expect(v).toMatchObject({ kind: 'ask', droppable: true, ask: true, askReason: 'Rond je tocht houd je je benen liever fris.', skipRules: ['LEAVE-LIGHT'] });
   });
 
-  it('a holiday on your rest day asks about both, the holiday first', () => {
+  it('a holiday on the day the plan leaves empty asks about the holiday alone', () => {
     const c = ctx(base, { move: { restDay: 5, leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-02', endDate: '2026-10-02' }] } });
     const v = dayVerdicts(c, 'easy', MON).find((x) => x.date === '2026-10-02')!;
-    expect(v).toMatchObject({ kind: 'ask', chip: 'Vakantie', skipRules: ['LEAVE-OFF', 'REST-DAY'] });
-    expect(v.askReason).toMatch(/^Je hebt dan vakantie\. Dit is je rustdag\.$/);
+    expect(v).toMatchObject({ kind: 'ask', chip: 'Vakantie', skipRules: ['LEAVE-OFF'] });
+    expect(v.askReason).toBe('Je hebt dan vakantie.');
   });
 
   it('no thought dash anywhere in a sentence or label', () => {
@@ -190,12 +195,12 @@ describe('decideMove', () => {
     const p = { changes: [{ sessionId: 'x', templateId: 't', templateName: 'T', fromDate: '2026-10-01', toDate: '2026-10-02' }], reason: 'Let op.', resolved: false };
     expect(decideMove(p).action).toBe('ask');
   });
-  it('a rest day or a full day is a question with its own reason', () => {
-    const verdict = dayVerdicts(ctx(week, { move: { restDay: 5 } }), 'easy', MON).find((x) => x.date === '2026-10-02')!;
+  it('a holiday or a full day is a question with its own reason', () => {
+    const verdict = dayVerdicts(ctx(week, { move: { leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-02', endDate: '2026-10-02' }] } }), 'easy', MON).find((x) => x.date === '2026-10-02')!;
     const d = decideMove(move('easy', '2026-10-02'), { verdict });
     expect(d.action).toBe('ask');
     expect(d.proposal.resolved).toBe(false);
-    expect(d.proposal.reason).toBe('Dit is je rustdag. Een rustdag is er om te herstellen.');
+    expect(d.proposal.reason).toBe('Je hebt dan vakantie.');
   });
   it('a test always asks, also when everything is clean, with Akkoord next to Liever niet', () => {
     const d = decideMove(move('easy', '2026-10-02'), { askAlways: true });

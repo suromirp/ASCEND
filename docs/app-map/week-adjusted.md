@@ -11,7 +11,7 @@ Address: `#/week`. Clock: 31 October 2026, 08:00. Width: 390 px.
 --- card 1 ---
 [button: Rustige duurloopMa 26·56 min·zonder planGedaan]
 Rust
-Di 27 · je rustdag op maandag is bezet
+Di 27 · niets gepland
 [button: Benen A (zwaar)Wo 28·45 min· gemist· aangepast]
 [button: Verplaats of ruil Benen A (zwaar), nu op woensdag, gemist, aangepast. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]
 [button: Testloop 5 kmDo 29· gemistGemist]
@@ -42,5 +42,6 @@ Hoogte: minuten maal zwaarte.
 [label: Meer over deze week]
 [button: Je week tot nu0 van 3 gedaan · 0:56 uur]
 [button: Aangepast door ASCEND2 trainingen deze week]
+[button: TrainingsdagenElke dag]
 [button: Eerste Kerstdag · vr 25 decAls vrije dag zetten?]
 [button: Vrije dagen en vakantiesNiets gepland]

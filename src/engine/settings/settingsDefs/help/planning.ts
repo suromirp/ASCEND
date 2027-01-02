@@ -15,14 +15,6 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
       { head: 'Veranderen', text: 'je planning verandert zoals je bij Wijzigingen koos: eerst een voorstel, of meteen met een melding en ongedaan maken.' },
     ],
   },
-  rustdag: {
-    title: 'Rustdag',
-    lead: 'De dag waarop je niet traint. Een andere dag is eerst een voorstel, pas na Akkoord verandert er iets.',
-    points: [
-      { head: 'Altijd', text: 'het weekend blijft voor je lange trainingen.' },
-      { head: 'Bezet', text: 'staat er deze week een training op je rustdag, dan heet een vrije dag in Week "Rustdag deze week", liefst niet vlak voor een zware dag. Er verschuift niets.' },
-    ],
-  },
   meerdere: {
     title: 'Twee trainingen per dag',
     lead: 'Twee trainingen op één dag, als je tijd het toelaat?',
@@ -56,7 +48,7 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
     points: [
       { head: 'De soorten', text: 'Kracht, Lange duur (je lange loop van de week), Harde training (de loop waarbij je hijgt, zoals intervallen of tempo) en Rustige duur.' },
       { head: 'Eerst de duur', text: '15 procent korter of langer, afgerond op 5 minuten. Nooit meer dan 110 procent van je langste training van die soort in de laatste 30 dagen.' },
-      { head: 'Dan het aantal', text: 'Meer zet er een training bij op een vrije dag, als de regels het toelaten. Minder laat er een weg als er meer dan één staat. De 48 uur tussen zware beendagen, de rust na een tocht of wedstrijd, je rustdag en het aantal harde dagen schuiven nooit.' },
+      { head: 'Dan het aantal', text: 'Meer zet er een training bij op een lege dag, als de regels het toelaten. Minder laat er een weg als er meer dan één staat. De 48 uur tussen zware beendagen, de rust na een tocht of wedstrijd en het aantal harde dagen schuiven nooit.' },
     ],
   },
   'bundel-sporten-tellen': {
@@ -185,15 +177,6 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
       { head: 'Wat er gebeurt', text: 'een nieuwe of gemiste test komt alleen op een dag met genoeg rust. Staat een test te dicht op een zware dag, dan meldt Week het met een voorstel. Wat jij vastzette verschuift niet zonder jouw Akkoord.' },
     ],
   },
-  'rustdag-terug': {
-    title: 'Rustdag terugzetten voorstellen',
-    lead: 'Liet een voorstel je rustdag vervallen en is die dag later weer leeg, dan krijg je een voorstel om hem terug te zetten.',
-    points: [
-      { head: 'Wanneer', text: 'op je vaste rustdag, als er die dag niets gepland of gedaan is en de week zijn rust niet al op een andere dag heeft.' },
-      { head: 'Niet', text: 'als je de twee dagen ervoor niet trainde, als je de rustdag zelf oversloeg, of als een gemiste test of sleuteltraining van je doel op die dag past.' },
-      { head: 'Alleen met Akkoord', text: 'eerst een voorstel, pas na Akkoord verandert er iets. Na Liever niet blijft de dag leeg en krijg je er geen vraag meer over.' },
-    ],
-  },
   feestdagen: {
     title: 'Feestdagen voorstellen',
     lead: 'Valt er een officiële feestdag in je planning, dan krijg je in Week een voorstel om hem als vrije dag te zetten. Pas na Akkoord verandert er iets.',
@@ -212,29 +195,11 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
       { head: 'Vakantie', text: 'een vakantie of tocht weet niet in welk land hij is, en op die dagen komt geen voorstel. Woon of werk je over de grens, kies dan dat land.' },
     ],
   },
-  'rustdag-schuift': {
-    title: 'Rustdag schuift mee',
-    lead: 'Zet je een training op de dag van je rustdag, dan krijg je een voorstel om de rustdag naar de dag te zetten die vrijkwam.',
-    points: [
-      { head: 'Welke dag', text: 'de dag waar de training stond, als die vrij is en niet voorbij. Anders de vrije dag in dezelfde week die het dichtst bij ligt, nooit direct naast een test of wedstrijd.' },
-      { head: 'Niet', text: 'als je week geen vrije dag meer heeft, op een dag van je vakantie of tocht, of als je de rustdag al deed of oversloeg.' },
-      { head: 'Alleen met Akkoord', text: 'jouw verplaatsing blijft altijd staan. Na Liever niet verandert er niets, na Akkoord kun je het ongedaan maken.' },
-    ],
-  },
-  'rustdag-ritme': {
-    title: 'Rustdag voorstellen uit je ritme',
-    lead: 'ASCEND kijkt acht weken terug naar de dag waarop je toch niet traint. Traint je op je rustdag vaak en is een andere dag bijna altijd vrij, dan stelt ASCEND die dag voor.',
-    points: [
-      { head: 'Welke dag', text: 'de maandag na je zware weekend, of de vrijdag ervoor. De maandag gaat voor, tenzij je op maandag zelf vaak traint.' },
-      { head: 'Niet', text: 'met minder dan zes weken in beeld, in een week met vakantie, tocht of ziekte, tijdens een rustiger instap, of als de training van de nieuwe rustdag nergens past of door jou is vastgezet.' },
-      { head: 'Alleen met Akkoord', text: 'de eerste zin zegt welke training verschuift en waarheen. Na Liever niet komt dit acht weken niet terug, na Akkoord kun je het ongedaan maken.' },
-    ],
-  },
   weekvoorstel: {
     title: 'Voorstel bij een probleem in de week',
     lead: 'Klopt er iets niet in je week en is het niet vanzelf te herstellen, omdat jij of een eerder voorstel de training vastzette, dan krijg je een voorstel.',
     points: [
-      { head: 'Wat telt als probleem', text: 'geen rustdag, zware beendagen te dicht op elkaar, twee harde lopen op een dag, een zware training na een test, twee volle lange trainingen, benen niet fris voor een test, een gemiste training die je haalt naar een week waarin hij al staat.' },
+      { head: 'Wat telt als probleem', text: 'geen lege dag, zware beendagen te dicht op elkaar, twee harde lopen op een dag, een zware training na een test, twee volle lange trainingen, benen niet fris voor een test, een gemiste training die je haalt naar een week waarin hij al staat.' },
       { head: 'Nooit stil', text: 'eerst een voorstel, pas na Akkoord verandert er iets. In een volle week kan de lichtste training vervallen, nooit een lange duurloop, harde loop, test, wedstrijd of tocht. Alleen wat je zelf uit een eerdere week haalde, kan er wel weer uit.' },
       { head: 'Liever niet of uit', text: 'je week blijft zoals hij is en de melding blijft staan. Uit haalt alleen de knop met het voorstel weg.' },
     ],
@@ -337,7 +302,7 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
     title: 'Trainingen slepen in Week',
     lead: 'Sleep een training met het greepje naar een andere dag. Het gaat zoals Verplaatsen in het actieblad. Uit haalt de grepen weg.',
     points: [
-      { head: 'Een botsing', text: 'twee zware beendagen binnen 48 uur, of je rustdag, zie je al tijdens het slepen. Bij het loslaten krijg je een voorstel met Akkoord. Liever niet laat alles staan.' },
+      { head: 'Een botsing', text: 'twee zware beendagen binnen 48 uur zie je al tijdens het slepen. Bij het loslaten krijg je een voorstel met Akkoord. Liever niet laat alles staan.' },
       { head: 'Loslaten op een training', text: 'staat er op die dag precies één training die mag bewegen, dan ruilen de twee van dag. Liever samen op één dag? Kies dat bij Loslaten op een training.' },
       { head: 'Test en wedstrijd', text: 'een testloop verplaats of ruil je altijd met Akkoord. Een wedstrijd verplaats je via je doel op de Ascend-tab. Een gewone verplaatsing gaat meteen, met Ongedaan maken.' },
     ],
@@ -370,13 +335,13 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
     ],
   },
   'instap-rustdag': {
-    title: 'Gemiste training op je rustdag',
-    lead: 'Na een vakantie of een stille periode zonder ziekte zet de rustiger instap een lichte training die je miste op je eerste rustdag in die zeven dagen.',
+    title: 'Gemiste training op een lege dag',
+    lead: 'Na een vakantie of een stille periode zonder ziekte zet de rustiger instap een lichte training die je miste op je eerste lege dag in die zeven dagen.',
     points: [
       { head: 'Welke training', text: 'de laatste die je miste in de pauze of de dagen terug: kracht of een rustige loop, nooit een test, een harde loop of de lange duurloop. Vandaag telt nog niet als gemist.' },
       { head: 'Grenzen', text: 'geen zware benen binnen 48 uur van een andere zware beensessie, en een training die je zelf vastzette blijft staan. Hij duurt net zo kort als de rest van de instap.' },
-      { head: 'Na ziekte', text: 'blijft de rustdag een rustdag.' },
-      { head: 'Alleen met Akkoord', text: 'het hoort bij het voorstel van de rustiger instap; Liever niet laat alles staan. Uit: de instap zet niets op je rustdag.' },
+      { head: 'Na ziekte', text: 'blijft die dag leeg.' },
+      { head: 'Alleen met Akkoord', text: 'het hoort bij het voorstel van de rustiger instap; Liever niet laat alles staan. Uit: de instap zet niets op een lege dag.' },
     ],
   },
 };

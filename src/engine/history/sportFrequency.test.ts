@@ -95,7 +95,7 @@ describe('computeSportFrequencyPlan', () => {
       expect(r.proposal.changes).toEqual([]);
       expect(r.restKeptWeeks).toBe(1);
       expect(r.shortWeeks).toBe(0);
-      expect(r.proposal.consequences).toContain('een keer fietsen minder: anders blijft er geen rustdag over');
+      expect(r.proposal.consequences).toContain('een keer fietsen minder: anders blijft er geen lege dag over');
       expect(r.proposal.consequences).not.toContain('heeft al');
     });
 

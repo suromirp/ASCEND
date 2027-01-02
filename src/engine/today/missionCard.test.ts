@@ -153,10 +153,10 @@ describe('a planned walk', () => {
   const session = { id: 'w', templateId: walk.id } as PlannedSession;
 
   it('tomorrow is a walk, not a rest day', () => {
-    expect(tomorrowText(tomorrowEntryOf({ date: '2026-10-14', strip: [], stripRest: false, walk: { session, template: walk, done: false } }, program))).toBe('Wandeling');
+    expect(tomorrowText(tomorrowEntryOf({ date: '2026-10-14', strip: [], walk: { session, template: walk, done: false } }, program))).toBe('Wandeling');
   });
 
-  it('can be ticked off whatever the rest day setting', () => {
-    expect(canTickOffAsPlanned(walk, false, 'rest')).toBe(true);
+  it('can be ticked off', () => {
+    expect(canTickOffAsPlanned(walk, false)).toBe(true);
   });
 });

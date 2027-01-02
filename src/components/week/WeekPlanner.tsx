@@ -20,7 +20,6 @@ import { deriveSessionStatus } from '../../engine/history/sessionStatus';
 import { raceDatesOf } from '../../engine/goals/raceWindow';
 import { makesHeavyLegDay } from '../../engine/planning/strengthStart';
 import { REST_DAY_COPY } from '../../data/restDayCopy';
-import { emptyDayText } from '../../engine/week/restDayBack';
 import { emptyDays, emptyDayWords } from '../../engine/week/emptyDay';
 import { useAppData } from '../../state/AppDataContext';
 import { LeaveBand } from './LeaveBand';
@@ -118,17 +117,16 @@ function SessionRow({
   // The second line of a rest day: "bewust herstel", or the training you did that day.
   restLine?: string;
 }) {
-  const { settings: { restDayMode, illnessEpisodes }, openDraftId } = useAppData();
+  const { settings: { illnessEpisodes }, openDraftId } = useAppData();
   const merged = useMergedGuests();
   // When the second line wraps, the next line must not start with a loose "·".
   const subRef = useRef<HTMLSpanElement>(null);
   // One observer per row covers a change of width. Measuring again after every render covers a change of text.
   useLayoutEffect(() => watchLooseSeparators(subRef.current), []);
   useLayoutEffect(() => hideLooseSeparators(subRef.current));
-  const restMode = restDayMode ?? 'rest';
   const isRest = template.type === 'recovery';
   const walk = isPlainWalk(template);
-  const rowName = isRest && !walk ? REST_DAY_COPY[restMode].title : template.name;
+  const rowName = isRest && !walk ? REST_DAY_COPY.title : template.name;
   const { status, wasMoved, log } = deriveSessionStatus(session, logs, isRest, { leave, templates, illness: illnessEpisodes, races, openDraft: openDraftId, programStart: program?.startDate, merged });
   // The icon and word follow the sheet: a skipped row that lapsed through illness is called Vervallen. This is display
   // only; the count reads `status`.
@@ -470,7 +468,7 @@ export function WeekPlanner({
         const quietWord = quietWordOn(periodWeek, date, rows.length + loose.length + gone.length);
         // An empty day is rest, a day off or a day you are ill, each with its own picture.
         const kind = emptyKind(date);
-        const empty = emptyDayWords(date, kind, emptyDayText(date, settings.restDay ?? (program ? 1 : undefined), sessions, templateById, { logs, today, leave }), { today, logged: loggedIds, sessions: plannedSessions, templateById, holidays: holidayNames });
+        const empty = emptyDayWords(date, kind, { today, logged: loggedIds, sessions: plannedSessions, templateById, holidays: holidayNames });
         return (
           <Fragment key={date}>
           <div

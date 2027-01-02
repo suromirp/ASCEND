@@ -41,7 +41,7 @@ function useFlow(data: Loaded) {
     program: null, plannedSessions: data.plannedSessions, sessionLogs: [], trainingGoals: [], goalMilestones: [], injuryNotes: [],
     goalEngineConfig: DEFAULT_GOAL_ENGINE_CONFIG, settings: data.settings, setSettings, templates: data.templates, planChangeLog: [],
     stretchCompletion: {} as never, setStretchCompletion: () => undefined, setRecentChange, refresh,
-    commitPlanChangeOutcome: actions.commitPlanChangeOutcome, commitPlanChange: actions.commitPlanChange, showStatusOnlyChange,
+    commitPlanChangeOutcome: actions.commitPlanChangeOutcome, showStatusOnlyChange,
   });
   return { leave, change: () => box.change };
 }

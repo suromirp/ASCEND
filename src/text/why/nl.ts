@@ -253,6 +253,24 @@ export const nl = {
       who: 'Gezonde volwassenen, vooral mannen, een paar weken tot maanden lang.',
       unknown: 'Snelle kracht, zoals springen, groeit samen met veel duurtraining wat minder.',
     },
+    emptyDays: {
+      title: 'Lege dagen in je week',
+      said: 'Topduursporters met minder dan twee rustdagen per week meldden vaker een overbelastingsblessure.',
+      who: '446 Finse duursporters van 15 tot 35 jaar, in een vragenlijst.',
+      unknown: 'Of die rustdagen de blessures voorkomen, en of dat ook voor jou geldt.',
+    },
+    daysInRow: {
+      title: 'Dagen achter elkaar',
+      said: 'Hoeveel dagen achter elkaar goed is, heeft niemand gemeten. Vijf is een keuze van ASCEND.',
+      who: '',
+      unknown: 'Hoeveel dagen achter elkaar jij aankunt.',
+    },
+    betweenHeavy: {
+      title: 'Ruimte tussen zware benen',
+      said: 'Twee dagen na een zware beentraining ging hardlopen nog minder goed.',
+      who: 'Twaalf mannen zonder ervaring met krachttraining.',
+      unknown: 'Of één dag ertussen genoeg is, en hoe het gaat als je vaker kracht doet.',
+    },
     twoGoals: {
       title: 'Twee doelen samen',
       said: 'Vasthouden kost minder training dan opbouwen, en daardoor kunnen twee doelen naast elkaar.',

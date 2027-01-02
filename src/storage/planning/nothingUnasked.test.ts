@@ -11,8 +11,8 @@ import { patternDays, planPass, type PlanPassContext } from '../../engine/planni
 import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
 import { walkBeforeLines } from '../../engine/planning/walkBeforeMain';
 import { planEndDay } from '../../engine/planning/programLayout';
-import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
 import { previewProposal } from '../../engine/planning/proposalPreview';
+import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
 import { plannedMinutesOf, resolveVariantDuration } from '../../engine/planning/substitutions';
 import { trekRecoveryDays } from '../../engine/planning/trekPhases';
 import { isHike } from '../../engine/running/ladderHikes';
@@ -20,7 +20,7 @@ import { LADDER_SATURDAY } from '../../engine/today/calmStart';
 import { afterGoalWindows } from '../../engine/running/afterGoalWindows';
 import { raceBlocks } from '../../engine/running/raceBlock';
 import { planLeaveChange } from '../../engine/week/leaveProposal';
-import { planRestDayChange } from '../../engine/week/restDayProposal';
+import { allBut, planOtherDays } from '../../test/trainingDaysTestKit';
 import { effectiveTimeBudget } from '../../engine/week/timeBudget';
 import type { StartGoalKind } from '../../engine/week/weekShape';
 import { primePlanningRegisters } from '../../state/planningSync';
@@ -32,6 +32,7 @@ import { clearTrainingPlace, resetTrainingPlaceCache, saveTrainingPlace } from '
 import { writePlanChange } from '../week/planChangeWrite';
 import { planWeekReplan } from '../week/weekReplan';
 import { applyHorizonPlanNow, computeHorizonPlan } from './horizonPlan';
+import type { HorizonPlan } from './horizonTypes';
 
 // The plan never changes without a proposal, and a proposal says exactly what is stored. Made-up profiles.
 
@@ -101,6 +102,16 @@ async function expectQuiet(from: string, days = 3): Promise<void> {
   }
 }
 
+/** What the sheet told is what is stored: every row on the day, in the kind and the length the proposal gave it. */
+async function expectTold(plan: HorizonPlan): Promise<void> {
+  const before = await PlannedSessionsRepo.getAll();
+  const told = new Map(applyPlanChangeItems(plan.proposal.changes, before, () => 'new', { by: 'proposal', at: 'then' }).sessions.map((r) => [r.id, r]));
+  expect((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status).toBe('applied');
+  const now = new Map((await PlannedSessionsRepo.getAll()).map((r) => [r.id, r]));
+  const say = (r?: PlannedSession) => (!r || r.status === 'skipped' ? 'gone' : `${r.scheduledDate} ${r.templateId} ${r.plannedMinutes ?? ''}`);
+  expect(before.map((r) => `${r.id} ${say(now.get(r.id))}`)).toEqual(before.map((r) => `${r.id} ${say(told.get(r.id))}`));
+}
+
 async function context(): Promise<{ stored: PlannedSession[]; periods: LeavePeriod[]; restDay: number; anchor?: string; base: (restDay: number, leave: LeavePeriod[]) => PlanPassContext }> {
   const today = new Date().toLocaleDateString('sv');
   const [stored, settings, goals, milestones, templates, programs, config] = await Promise.all([PlannedSessionsRepo.getAll(), SettingsRepo.get(), TrainingGoalsRepo.getAll(), GoalMilestonesRepo.getAll(), SessionTemplatesRepo.getAll(), ProgramsRepo.getAll(), GoalEngineConfigRepo.get()]);
@@ -148,16 +159,12 @@ describe('the day after your last race', () => {
 describe('Akkoord on another week', () => {
   const goal = dayOf(30, 6);
   // A race on every weekday, because the rows around it are where the proposal lost what the race block had done.
-  for (const [weekday, restDay] of [[0, 2], [2, 2], [4, 2], [5, 2], [6, 2], [2, 4], [5, 4]] as const) {
-    it(`a rest day (${restDay}) stores the whole row, with a race on day ${weekday}`, async () => {
+  for (const [weekday, empty] of [[0, 2], [2, 2], [4, 2], [5, 2], [6, 2], [2, 4], [5, 4]] as const) {
+    it(`no training on weekday ${empty} any more stays as agreed, with a race on day ${weekday}`, async () => {
       await start('race', { race: '10k', goalDate: goal });
       await change([raceOn(dayOf(7, weekday))]);
-      const { stored, periods, anchor, base } = await context();
-      const templates = await SessionTemplatesRepo.getAll();
-      const { proposal } = planRestDayChange({ restDay, sessions: stored, logs: [], templates, today: TODAY, anchor, context: base(restDay, periods) });
-      const told = applyPlanChangeItems(proposal.changes, stored, () => 'told', { by: 'proposal', at: 'preview' }).sessions;
-      expect(await writePlanChange(proposal, { settings: { restDay: restDay as 2 } })).not.toBe('stale');
-      expect(seen(await PlannedSessionsRepo.getAll())).toEqual(seen(told));
+      const { plan } = await planOtherDays(allBut(empty), TODAY, 'race');
+      await expectTold(plan);
       await expectQuiet(TODAY);
     }, 60000);
   }
@@ -202,23 +209,30 @@ describe('hill trainings on the flat in the weeks around a race', () => {
     }
   }, 60000);
 
-  for (const what of ['a rest day', 'a holiday'] as const) {
-    it(`${what} stays as agreed`, async () => {
-      await start('race', { race: '10k', goalDate: dayOf(30, 6) });
-      await change([raceOn(dayOf(7, 5))]);
-      await flat();
-      await expectQuiet(TODAY, 1);
-      const { stored, periods, restDay, anchor, base } = await context();
-      const templates = await SessionTemplatesRepo.getAll();
-      const period: LeavePeriod = { id: 'away', kind: 'no_training', startDate: dayOf(5, 1), endDate: dayOf(5, 4) };
-      const { proposal, settings } = what === 'a rest day'
-        ? { ...planRestDayChange({ restDay: 4, sessions: stored, logs: [], templates, today: TODAY, anchor, context: base(4, periods) }), settings: { restDay: 4 as const } }
-        : { ...planLeaveChange({ mode: 'add', period, existing: periods, sessions: stored, logs: [], templates, today: TODAY, context: (ps) => ({ ...base(restDay, ps), until: addDays(period.endDate, 21) }) }), settings: { leavePeriods: [period] } };
-      expect(proposal.changes.length).toBeGreaterThan(0);
-      expect(await writePlanChange(proposal, { settings })).not.toBe('stale');
-      await expectQuiet(TODAY);
-    }, 60000);
-  }
+  it('other training days stay as agreed', async () => {
+    await start('race', { race: '10k', goalDate: dayOf(30, 6) });
+    await change([raceOn(dayOf(7, 5))]);
+    await flat();
+    await expectQuiet(TODAY, 1);
+    const { plan } = await planOtherDays(allBut(4), TODAY, 'race');
+    expect(plan.proposal.changes.length).toBeGreaterThan(0);
+    await expectTold(plan);
+    await expectQuiet(TODAY);
+  }, 60000);
+
+  it('a holiday stays as agreed', async () => {
+    await start('race', { race: '10k', goalDate: dayOf(30, 6) });
+    await change([raceOn(dayOf(7, 5))]);
+    await flat();
+    await expectQuiet(TODAY, 1);
+    const { stored, periods, restDay, base } = await context();
+    const templates = await SessionTemplatesRepo.getAll();
+    const period: LeavePeriod = { id: 'away', kind: 'no_training', startDate: dayOf(5, 1), endDate: dayOf(5, 4) };
+    const { proposal } = planLeaveChange({ mode: 'add', period, existing: periods, sessions: stored, logs: [], templates, today: TODAY, context: (ps) => ({ ...base(restDay, ps), until: addDays(period.endDate, 21) }) });
+    expect(proposal.changes.length).toBeGreaterThan(0);
+    expect(await writePlanChange(proposal, { settings: { leavePeriods: [period] } })).not.toBe('stale');
+    await expectQuiet(TODAY);
+  }, 60000);
 });
 
 // Akkoord fixes a row on its new day, so an easy run that became hard there would stay so, close to the legs.

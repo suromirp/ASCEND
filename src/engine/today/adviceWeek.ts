@@ -68,7 +68,7 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   // stacking.
   const phrase = keyPhrase(inputs.keyFocus);
   const rule = phrase
-    ? `Je haalt hoogstens één training in: de belangrijkste gemiste sleuteltraining (${phrase}). Op een vrije dag in dezelfde week, nooit binnen 48 uur van een andere zware beendag of naast een andere harde loop. Een rustdag vandaag of morgen mag de inhaaldag zijn als je de dag ervoor niets deed. De rest vervalt, al gaan zware lifts soms mee in een andere krachttraining. Twee trainingen op één dag om bij te benen helpt niet.`
+    ? `Je haalt hoogstens één training in: de belangrijkste gemiste sleuteltraining (${phrase}). Op een lege dag in dezelfde week, nooit binnen 48 uur van een andere zware beendag of naast een andere harde loop. Een rustdag vandaag of morgen mag de inhaaldag zijn als je de dag ervoor niets deed. De rest vervalt, al gaan zware lifts soms mee in een andere krachttraining. Twee trainingen op één dag om bij te benen helpt niet.`
     : 'Met Rustig aan heeft je week geen sleuteltraining, dus je haalt niets in. Twee trainingen op één dag om bij te benen helpt niet.';
   const missed = recentMissed
     .map((s) => ({ s, template: templateById.get(s.templateId) }))
@@ -100,11 +100,11 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
       usedRest = true;
       const short = keyCatchUpShort(s, template, restDay.scheduledDate, inputs, templateById);
       const minutes = short?.minutes;
-      items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: restDay.scheduledDate, plannedMinutes: minutes, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op je rustdag: de dag ervoor deed je geen training.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
+      items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: restDay.scheduledDate, plannedMinutes: minutes, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op een lege dag: de dag ervoor deed je geen training.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
       items.push({ plannedSessionId: restDay.id, action: 'remove', reason: 'Rustdag niet nodig: de dag ervoor deed je geen training.', generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
-      caughtUp.push(`${template.name} doe je ${restDay.scheduledDate === inputs.asOf ? 'vandaag' : 'morgen'} in plaats van je rustdag, want ${restDay.scheduledDate === inputs.asOf ? 'gisteren' : 'vandaag'} deed je geen training${short ? `. Korter, ${short.minutes} minuten: ${weekWord(restDay.scheduledDate, inputs.asOf)} heeft al een ${lower(short.own)}, en twee volle in één week is te veel ineens` : ''}`);
+      caughtUp.push(`${template.name} doe je ${restDay.scheduledDate === inputs.asOf ? 'vandaag' : 'morgen'}, op een lege dag, want ${restDay.scheduledDate === inputs.asOf ? 'gisteren' : 'vandaag'} deed je geen training${short ? `. Korter, ${short.minutes} minuten: ${weekWord(restDay.scheduledDate, inputs.asOf)} heeft al een ${lower(short.own)}, en twee volle in één week is te veel ineens` : ''}`);
     } else if (catchUp) {
-      items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: catchUp, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op een vrije dag in dezelfde week.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
+      items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: catchUp, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op een lege dag in dezelfde week.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
       caughtUp.push(`${template.name} haal je in op ${formatWeekdayDateNL(catchUp)}`);
     } else {
       const notChosen = key && !!chosen && s.id !== chosen.id;
@@ -211,7 +211,7 @@ export function restSwapAdvice(inputs: AdviceInputs, templateById: Map<string, S
     { plannedSessionId: session.id, action: 'move', fromDate: tomorrow, toDate: today, reason: 'Naar voren: gisteren geen training, dus de rustdag van vandaag is niet nodig.', generatedBy: ['engine/adviceEngine.ts', 'REST-SWAP'] },
     { plannedSessionId: rest.id, action: 'move', fromDate: today, toDate: tomorrow, reason: 'Rustdag een dag later, na de training.', generatedBy: ['engine/adviceEngine.ts', 'REST-SWAP'] },
   ];
-  const title = 'Gisteren geen training: je rustdag kan een dag schuiven';
+  const title = 'Gisteren geen training: de training van morgen kan vandaag';
   return [{ id: `restswap:${rest.id}`, trigger: 'plan_update', ruleId: 'REST-SWAP', title, effect, why: rule, priority: 3, proposal: proposal(title, items, effect, rule) }];
 }
 
@@ -242,7 +242,7 @@ export function skippedKeyAdvice(inputs: AdviceInputs, templateById: Map<string,
     const title = `${template.name} overgeslagen`;
     const short = keyCatchUpShort(s, template, rest.scheduledDate, inputs, templateById);
     const minutes = short?.minutes;
-    const effect = `Doe hem ${when} in plaats van je rustdag: ${before} deed je geen training, dus die rust heb je niet nodig.${short ? ` Wel korter, ${short.minutes} minuten: ${weekWord(rest.scheduledDate, inputs.asOf)} heeft al een ${lower(short.own)}, en twee volle in één week is te veel ineens.` : ''}`;
+    const effect = `Doe hem ${when}, op een lege dag: ${before} deed je geen training, dus die rust heb je niet nodig.${short ? ` Wel korter, ${short.minutes} minuten: ${weekWord(rest.scheduledDate, inputs.asOf)} heeft al een ${lower(short.own)}, en twee volle in één week is te veel ineens.` : ''}`;
     const items: PlanChangeItem[] = [
       { plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: rest.scheduledDate, plannedMinutes: minutes, reason: `Overgeslagen op ${formatWeekdayDateNL(s.scheduledDate)}, gedaan op de rustdag erna.`, generatedBy: ['engine/adviceEngine.ts', 'SKIPPED-KEY-TO-REST'] },
       { plannedSessionId: rest.id, action: 'remove', reason: `Rustdag niet nodig: ${before} geen training.`, generatedBy: ['engine/adviceEngine.ts', 'SKIPPED-KEY-TO-REST'] },
@@ -270,16 +270,11 @@ export function restPullAdvice(inputs: AdviceInputs, templateById: Map<string, S
   if (isIllnessDay(today, inputs.illnessEpisodes, today)) return [];
   if (inputs.program && today < inputs.program.startDate) return [];
 
-  const restToToday: PlanChangeItem = { plannedSessionId: rest.id, action: 'move', fromDate: tomorrow, toDate: today, reason: 'Vandaag staat er geen training meer: dit is je rustdag.', generatedBy: ['engine/adviceEngine.ts', 'REST-PULL'] };
-  const rule = 'Staat er vandaag geen training meer en is morgen je rustdag, dan is vandaag al een rustdag. Het voorstel zet de rust op vandaag en een training op morgen, als die past zonder te dicht op een zware training te zitten.';
-  const title = 'Geen training meer vandaag. Wordt dit je rustdag?';
-  // Tomorrow already has a training next to the rest day, moved there by the user.
-  const tomorrowTraining = inputs.plannedSessions.find((s) => s.scheduledDate === tomorrow && isTraining(s) && open(s));
-  if (tomorrowTraining) {
-    const name = templateById.get(tomorrowTraining.templateId)?.name ?? 'je training';
-    const effect = `Dan is vandaag je rustdag en doe je morgen ${name}.`;
-    return [{ id: `restpull:${rest.id}`, trigger: 'plan_update', ruleId: 'REST-PULL', title, effect, why: rule, priority: 3, proposal: proposal(title, [restToToday], effect, rule) }];
-  }
+  const restToToday: PlanChangeItem = { plannedSessionId: rest.id, action: 'move', fromDate: tomorrow, toDate: today, reason: 'Vandaag staat er geen training meer.', generatedBy: ['engine/adviceEngine.ts', 'REST-PULL'] };
+  const rule = 'Staat er vandaag geen training meer en is morgen ook leeg, dan zet het voorstel een training op morgen, als die past zonder te dicht op een zware training te zitten.';
+  const title = 'Geen training meer vandaag. Morgen trainen?';
+  // Tomorrow already has a training, so there is no empty day to swap.
+  if (inputs.plannedSessions.some((s) => s.scheduledDate === tomorrow && isTraining(s) && open(s))) return [];
   // The training that just moved away from today first, then the nearest ones.
   const candidates = inputs.plannedSessions
     .filter((s) => isTraining(s) && open(s) && !usedIds.has(s.id) && s.scheduledDate > tomorrow && daysBetween(tomorrow, s.scheduledDate) <= 5)
@@ -289,13 +284,13 @@ export function restPullAdvice(inputs: AdviceInputs, templateById: Map<string, S
     if (!template || !isTemplatePlannable(template, inputs.enabledSports)) continue;
     const others = inputs.plannedSessions.filter((s) => s.id !== c.id && s.id !== rest.id && s.status !== 'skipped' && (s.scheduledDate >= today || loggedIds.has(s.id)));
     if (!respectsHeavySpacing(tomorrow, template, others, templateById, inputs.logs, c.id)) continue;
-    const effect = `Dan is vandaag je rustdag en doe je morgen ${template.name}${c.movedFromDate === today ? '' : ` (gepland op ${formatWeekdayDateNL(c.scheduledDate)})`}.`;
+    const effect = `Vandaag rust je dan en morgen doe je ${template.name}${c.movedFromDate === today ? '' : ` (gepland op ${formatWeekdayDateNL(c.scheduledDate)})`}.`;
     const items: PlanChangeItem[] = [restToToday, { plannedSessionId: c.id, action: 'move', fromDate: c.scheduledDate, toDate: tomorrow, reason: 'Naar de oude rustdag: de rust is naar vandaag gegaan.', generatedBy: ['engine/adviceEngine.ts', 'REST-PULL'] }];
     return [{ id: `restpull:${rest.id}`, trigger: 'plan_update', ruleId: 'REST-PULL', title, effect, why: rule, priority: 3, proposal: proposal(title, items, effect, rule) }];
   }
   return [{
     id: `restpull:${rest.id}`, trigger: 'plan_update', ruleId: 'REST-PULL', title: 'Vandaag en morgen rust',
-    effect: 'Morgen past geen training zonder te dicht op een zware training te zitten. Twee rustdagen achter elkaar is ook prima: je komt fris aan bij de volgende.',
+    effect: 'Morgen past geen training zonder te dicht op een zware training te zitten. Twee lege dagen achter elkaar is ook prima: je komt fris aan bij de volgende.',
     why: rule, priority: 1,
   }];
 }

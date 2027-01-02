@@ -62,6 +62,7 @@ export const nl = {
   // A day you switched off, where you may still put a training yourself.
   closedDay: 'Geen trainingsdag',
   addedNotice: (count: number) => (count === 1 ? '1 training erbij' : `${count} trainingen erbij`),
+  nothingMoved: 'Je planning hoefde niet te veranderen.',
   // The same training once more in a week, because you moved one to it from another week.
   longApart: {
     reason: 'genoeg dagen tussen je lange trainingen',
@@ -100,6 +101,7 @@ export const nl = {
     open: (name: string, from: string, to: string) => `${name} van ${from} staat nu op ${to}. Open die week.`,
   },
   // The question before you put a training on such a day yourself.
+  emptyDay: 'Lege dag',
   empty: { rest: 'Rust', free: 'Vrije dag', ill: 'Ziek', recover: 'je herstelt van je training', nothing: 'niets gepland', illLine: 'eerst beter worden' },
   // The card of today without a training.
   emptyToday: {
@@ -119,7 +121,6 @@ export const nl = {
     empties: (day: string) => `${day} wordt dan leeg.`,
     stays: (day: string, names: string) => `Op ${day} houd je ${names}.`,
     and: ' en ',
-    restTo: (day: string) => `Je rustdag gaat naar ${day}.`,
     place: 'Zet op vandaag',
     other: 'Training loggen',
   },
@@ -129,7 +130,6 @@ export const nl = {
   // A run gets another kind because the week around it changed.
   otherKind: {
     period: (training: string, day: string, now: string) => `${training} op ${day} wordt ${now}: je week ziet er anders uit door je periode.`,
-    restDay: (training: string, now: string) => `${training} wordt ${now} in de week met je nieuwe rustdag.`,
   },
   // `room` only when nothing hard for the legs stands beside it.
   oneLegDay: (name: string, room: boolean) => `Eén zware beendag: ${name}.${room ? ' Je benen hebben ruimte.' : ''}`,

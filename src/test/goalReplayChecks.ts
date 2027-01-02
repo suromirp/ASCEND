@@ -35,9 +35,18 @@ function sheetFaults(a: Added, templates: Map<string, SessionTemplate>): string[
     const m = near.get(row.id);
     const label = `${c.what} ${short(row.template)}${c.now && c.now.template !== row.template ? ` to ${short(c.now.template)}` : ''}`;
     if (c.what === 'gone' && !m && !said(row, 'vervalt')) out.push(`${label} not named`);
+    // An empty day is no change to read: a training that makes way for it goes, one that takes its place comes.
+    if (c.was?.rest) {
+      if (m?.action !== 'add' && !said(row, 'komt erbij')) out.push(`${label} not named`);
+      continue;
+    }
+    if (c.now?.rest) {
+      if (m?.action !== 'remove' && !said(row, 'vervalt')) out.push(`${label} not named`);
+      continue;
+    }
     if (c.what === 'swapped') {
-      if (m ? bare(m.newName ?? '') !== name(c.now!) && !m.newRest : !said(row, `wordt ${name(c.now!)}`)) out.push(`${label} not named`);
-      if (m?.minutes !== undefined && !c.now!.rest && m.minutes !== c.now!.minutes) out.push(`${label} other minutes: says ${m.minutes}, Week ${c.now!.minutes}`);
+      if (m ? bare(m.newName ?? '') !== name(c.now!) : !said(row, `wordt ${name(c.now!)}`)) out.push(`${label} not named`);
+      if (m?.minutes !== undefined && m.minutes !== c.now!.minutes) out.push(`${label} other minutes: says ${m.minutes}, Week ${c.now!.minutes}`);
     }
     if (c.what === 'moved') {
       if (m ? m.to !== c.now!.date : sheet.counts === '' && !sheet.later.some((l) => bare(l.name) === name(row))) out.push(`${label} not named`);
@@ -49,7 +58,7 @@ function sheetFaults(a: Added, templates: Map<string, SessionTemplate>): string[
   // The other way round: a line of the near weeks that is not so in Week.
   const [was, now] = [new Map(a.before.map((r) => [r.id, r])), a.after];
   for (const m of sheet.near) {
-    if (m.rest || m.newRest || !m.to || m.action === 'remove' || m.action === 'mark') continue;
+    if (!m.to || m.action === 'remove' || m.action === 'mark') continue;
     const there = now.filter((r) => r.date === m.to && name(r) === bare(m.newName ?? m.name));
     if (there.length === 0) out.push(`${m.action} ${m.newName ?? m.name} is not in Week on that day`);
     else if (m.minutes !== undefined && !there.some((r) => r.minutes === m.minutes)) out.push(`${m.action} ${m.newName ?? m.name}: says ${m.minutes}, Week ${there[0].minutes}`);

@@ -9,6 +9,7 @@ import { marksOf } from '../planning/rowMarks';
 import type { PlanChangeItem } from '../../models/planChange';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { formatDateNL, mondayOfWeek, weekdayInTextNL } from '../../utils/dates';
+import { isRestTemplate } from '../history/sports';
 import { lockLevel } from '../week/weekValidator';
 
 const SOURCE = ['engine/horizonChange.ts'];
@@ -33,6 +34,8 @@ export interface HorizonDiffInput {
 
 export interface HorizonDiff {
   items: PlanChangeItem[];
+  /** Those of `items` that are about a training. Stored rest rows are empty days: written along, never counted. */
+  trainings: PlanChangeItem[];
   /** What stays although it falls on or after the goal day, because you fixed it yourself. */
   notes: string[];
   counts: { moved: number; changed: number; added: number; removed: number };
@@ -47,11 +50,21 @@ export function diffHorizon(input: HorizonDiffInput): HorizonDiff {
   const logged = new Set(input.logs.map((l) => l.plannedSessionId).filter(Boolean));
   const nameById = new Map(input.templates.map((t) => [t.id, t.name]));
   const nameOf = (id: string) => nameById.get(id) ?? 'Training';
+  const restIds = new Set(input.templates.filter(isRestTemplate).map((t) => t.id));
+  const isRest = (s: PlannedSession) => restIds.has(s.templateId);
   const afterById = new Map(after.map((s) => [s.id, s]));
   const beforeIds = new Set(before.map((s) => s.id));
   const open = (s: PlannedSession) => s.scheduledDate >= today && !logged.has(s.id);
   const pastGoal = (date: string) => !!goalDay && date >= goalDay;
   const items: PlanChangeItem[] = [];
+  const trainings: PlanChangeItem[] = [];
+  // Counts the last item, unless it is about a rest row only.
+  const count = (kind: keyof HorizonDiff['counts'], was: PlannedSession | undefined, now: PlannedSession | undefined) => {
+    const [from, to] = [was && !isRest(was), now && !isRest(now)];
+    if (!from && !to) return;
+    trainings.push(items[items.length - 1]);
+    counts[was && now ? (from && to ? kind : from ? 'removed' : 'added') : kind]++;
+  };
   const counts = { moved: 0, changed: 0, added: 0, removed: 0 };
 
   for (const b of before) {
@@ -62,7 +75,7 @@ export function diffHorizon(input: HorizonDiffInput): HorizonDiff {
     if (b.status === 'skipped') {
       if (a && a.status !== 'skipped') {
         items.push({ plannedSessionId: b.id, action: 'add', restore: true, newSessionDraft: { templateId: a.templateId, scheduledDate: a.scheduledDate, weekStartDate: mondayOfWeek(a.scheduledDate) }, toDate: a.scheduledDate, ...(a.plannedMinutes !== undefined ? { plannedMinutes: a.plannedMinutes } : {}), ...(a.madeShort ? { madeShort: a.madeShort } : {}), marks: marksOf(a), ...(b.leave && (a.leave?.role ?? 'dropped') === 'dropped' ? { leave: null } : {}), reason, generatedBy: SOURCE });
-        counts.added++;
+        count('added', undefined, a);
       }
       continue;
     }
@@ -71,7 +84,7 @@ export function diffHorizon(input: HorizonDiffInput): HorizonDiff {
         : input.rollEnd && b.scheduledDate >= input.rollEnd ? 'Hoort niet meer bij je plan. Je plan vult zich week voor week aan.' : reason;
       // Off the plan entirely, as the planning pass does it. Undo puts it back.
       items.push({ plannedSessionId: b.id, action: 'remove', restore: true, ...(a ? {} : { discard: true }), fromDate: b.scheduledDate, reason: why, generatedBy: SOURCE });
-      counts.removed++;
+      count('removed', b, undefined);
       continue;
     }
     const otherTemplate = a.templateId !== b.templateId;
@@ -85,23 +98,22 @@ export function diffHorizon(input: HorizonDiffInput): HorizonDiff {
       reason: otherTemplate ? `${nameOf(b.templateId)} wordt ${nameOf(a.templateId)}. ${reason}`.trim() : reason,
       generatedBy: SOURCE,
     });
-    if (otherTemplate) counts.changed++;
-    else counts.moved++;
+    count(otherTemplate ? 'changed' : 'moved', b, a);
   }
   for (const a of after) {
     if (beforeIds.has(a.id) || a.status === 'skipped' || a.scheduledDate < today) continue;
     // A race has the length of its distance, and not the one of its template.
     items.push({ action: 'add', restore: true, newSessionDraft: { templateId: a.templateId, scheduledDate: a.scheduledDate, weekStartDate: mondayOfWeek(a.scheduledDate) }, toDate: a.scheduledDate, ...(a.plannedMinutes !== undefined ? { plannedMinutes: a.plannedMinutes } : {}), reason, generatedBy: SOURCE });
-    counts.added++;
+    count('added', undefined, a);
   }
 
   const notes: string[] = [];
   for (const a of after) {
-    if (!open(a) || a.status === 'skipped' || !pastGoal(a.scheduledDate) || lockLevel(a, logged, today) !== 1) continue;
+    if (!open(a) || a.status === 'skipped' || isRest(a) || !pastGoal(a.scheduledDate) || lockLevel(a, logged, today) !== 1) continue;
     notes.push(`${nameOf(a.templateId)} op ${day(a.scheduledDate)} blijft staan, ook al valt hij na je doeldag: die zette je zelf vast. Haal hem zelf weg als hij niet meer past.`);
   }
 
-  return { items, notes, counts, consequences: describeCounts(counts) };
+  return { items, trainings, notes, counts, consequences: describeCounts(counts) };
 }
 
 const n = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);

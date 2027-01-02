@@ -132,7 +132,7 @@ export interface DayQuestion {
 
 /**
  * `also` holds every other cause on that day. `more` holds the other causes that also say something about this
- * step, in order of priority: dragging onto your rest day without a gym asks about both.
+ * step, in order of priority: dragging onto a holiday without a gym asks about both.
  */
 export type DayVerdict =
   | { ok: true; also: DayCause[]; more?: undefined }
@@ -141,8 +141,7 @@ export type DayVerdict =
 /**
  * One table, so dragging, swapping, the sheet and Let op use the same words. `chip` has at most 28 characters.
  * `line` is a whole sentence with the day in it, `kept` follows the day inside a sentence. `ask` is the question
- * for a step of yours that is allowed after Akkoord. It leaves out the day and is one sentence; only the rest day
- * has two, and together with another reason only the first is shown.
+ * for a step of yours that is allowed after Akkoord. It leaves out the day and is one sentence.
  */
 export const DAY_CAUSE_TEXT: Record<DayCause, { chip: string; kept: string; line: (day: string) => string; ask?: string }> = {
   history: { chip: 'Dag is voorbij', kept: 'is al voorbij', line: (day) => `${day} is al voorbij.` },
@@ -159,7 +158,7 @@ export const DAY_CAUSE_TEXT: Record<DayCause, { chip: string; kept: string; line
   nogym: { chip: 'Zonder sportschool', kept: 'valt in je periode zonder sportschool', line: () => 'Sportschool nodig, en je zit zonder sportschool.', ask: 'Sportschool nodig, en je zit zonder sportschool.' },
   strength_off: { chip: 'Kracht staat uit', kept: 'valt buiten je planning, kracht staat uit', line: () => 'Krachttraining staat uit.' },
   eased: { chip: 'Rustige week', kept: 'valt in een rustige week', line: (day) => `${day} valt in een rustige week.` },
-  rest: { chip: 'Je rustdag', kept: 'is je rustdag', line: () => 'Dit is je rustdag. Een rustdag is er om te herstellen.', ask: 'Dit is je rustdag. Een rustdag is er om te herstellen.' },
+  rest: { chip: 'Lege dag', kept: 'blijft leeg', line: (day) => `${day} laat je planning leeg.` },
   fixed: { chip: 'Vaste afspraak', kept: 'is een vaste afspraak', line: () => 'Een vaste afspraak van een sport is van jou.' },
   free: { chip: 'Vrije dag', kept: 'is een vrije dag', line: (day) => `${day}. Vrije dag.` },
 };
@@ -246,9 +245,10 @@ function rule(cause: DayCause, q: DayQuestion, fact: DayFact, today: string): Da
       return step === 'place' ? 'drop' : step === 'add' || step === 'catch_up' || step === 'add_set' ? 'refuse' : undefined;
     case 'eased':
       return step === 'add' || step === 'add_set' ? 'refuse' : undefined;
+    // The day the plan itself leaves empty. Your own hand puts a training there without a question.
     case 'rest':
       if (step === 'place') return 'move';
-      return step === 'move' ? (you ? 'warn' : 'refuse') : undefined;
+      return step === 'move' && !you ? 'refuse' : undefined;
     case 'fixed':
       return step === 'catch_up' || (step === 'move' && !you) ? 'refuse' : undefined;
     case 'free':

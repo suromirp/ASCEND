@@ -153,7 +153,7 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
     warnings.push(`Past eigenlijk niet: in ${shortWeeks} ${shortWeeks === 1 ? 'week' : 'weken'} (vanaf ${formatWeekdayDateNL(firstShortWeek!)}) is geen dag met ruimte voor nog een ${label.toLowerCase()}sessie. Geef dagen meer tijd bij Trainingstijd per dag, sta meerdere trainingen op één dag toe, of kies een lager aantal.`);
   }
   if (restKeptWeeks > 0) {
-    warnings.push(`In ${restKeptWeeks} ${restKeptWeeks === 1 ? 'week' : 'weken'} (vanaf ${formatWeekdayDateNL(firstRestKeptWeek!)}) een keer ${label.toLowerCase()} minder: anders blijft er geen rustdag over.`);
+    warnings.push(`In ${restKeptWeeks} ${restKeptWeeks === 1 ? 'week' : 'weken'} (vanaf ${formatWeekdayDateNL(firstRestKeptWeek!)}) een keer ${label.toLowerCase()} minder: anders blijft er geen lege dag over.`);
   }
   if (clashWeeks > 0) {
     warnings.push(`In ${clashWeeks} ${clashWeeks === 1 ? 'week' : 'weken'} kon het alleen dicht op een andere zware training.`);

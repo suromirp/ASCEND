@@ -1,20 +1,11 @@
 // Days, time per training, rest day and heavy things together.
 
+import { trainingDaysText } from '../../../../text/trainingDays';
 import { settingsText } from '../../../../text/settings';
 import { B, def } from '../parts';
 import type { SettingDef } from '../types';
 
 export const PLANNING_DAYS_CHOICES = {
-  rustdagDoen: def({
-    group: settingsText.groups.week,
-    title: 'Op je rustdag',
-    line: 'Wat er op je rustdag staat.',
-    advice: 'rest' as 'rest' | 'active',
-    options: [
-      { value: 'rest', label: 'Rust', note: 'Wandelen mag, er valt niets af te vinken' },
-      { value: 'active', label: 'Hersteldag', note: '20 tot 30 min heel rustig, telt niet mee' },
-    ],
-  }),
   meerdere: def({
     group: settingsText.groups.week,
     title: 'Twee trainingen per dag',
@@ -53,7 +44,15 @@ export const PLANNING_DAYS: SettingDef[] = [
     place: { row: true },
     title: 'Dagen en tijd',
     search: false,
-    sheet: { eyebrow: settingsText.groups.week, title: 'Dagen en tijd', line: 'Hoeveel tijd je hebt en wanneer je rust.' },
+    sheet: { eyebrow: settingsText.groups.week, title: 'Dagen en tijd', line: 'Op welke dagen je traint en hoeveel tijd je hebt.' },
+  },
+  {
+    id: 'trainingsdagen',
+    page: 'planning',
+    place: { in: 'bundel-dagen' },
+    title: trainingDaysText.title,
+    note: trainingDaysText.note,
+    keywords: trainingDaysText.keywords,
   },
   {
     id: 'trainingstijd',
@@ -81,42 +80,6 @@ export const PLANNING_DAYS: SettingDef[] = [
     keywords: ['tijd', 'minuten', 'duur', 'lengte', 'korter', 'grens', 'hoogstens', 'per training', 'dagen en tijd'],
     help: true,
     choice: { key: 'tijdPerTraining', def: PLANNING_DAYS_CHOICES.tijdPerTraining },
-  },
-  {
-    id: 'rustdag',
-    page: 'planning',
-    place: { in: 'bundel-dagen' },
-    title: 'Rustdag',
-    note: 'Op welke dag je rust, en wat je dan doet. Een andere dag laat eerst zien wat er verschuift.',
-    keywords: ['rust', 'vrije dag', 'hersteldag', 'herstel', 'maandag', 'dagen en tijd'],
-    help: true,
-  },
-  {
-    id: 'rustdag-doen',
-    page: 'planning',
-    place: { in: 'bundel-dagen' },
-    title: 'Op je rustdag',
-    note: 'Rust, of een lichte hersteldag van 20 tot 30 minuten.',
-    keywords: ['rust', 'hersteldag', 'wandelen', 'actief herstel', 'dagen en tijd'],
-    choice: { key: 'rustdagDoen', def: PLANNING_DAYS_CHOICES.rustdagDoen },
-  },
-  {
-    id: 'rustdag-schuift',
-    page: 'laat-zien',
-    place: { row: true },
-    title: 'Rustdag schuift mee',
-    note: 'Zet je een training op je rustdag, dan krijg je een voorstel om de rustdag naar de dag te zetten die vrijkwam.',
-    keywords: ['rustdag', 'rust', 'herstel', 'schuiven', 'meeschuiven', 'verplaatsen', 'slepen', 'vrij', 'voorstel', 'dagen en tijd'],
-    help: true,
-  },
-  {
-    id: 'rustdag-ritme',
-    page: 'laat-zien',
-    place: { row: true },
-    title: 'Rustdag voorstellen uit je ritme',
-    note: 'ASCEND kijkt acht weken terug naar de dag waarop je toch niet traint.',
-    keywords: ['rustdag', 'rust', 'ritme', 'gedrag', 'weekdag', 'vrijdag', 'maandag', 'weekend', 'voorstel', 'dagen en tijd'],
-    help: true,
   },
   {
     id: 'meerdere',

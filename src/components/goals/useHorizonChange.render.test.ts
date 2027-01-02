@@ -16,7 +16,7 @@ import type { HorizonPlan } from '../../storage/planning/horizonPlan';
 const plan = (extra: Partial<HorizonPlan>): HorizonPlan => ({
   input: { title: 'Test', why: '', explanation: '', trigger: 'goal_removed' },
   proposal: { id: 'p', trigger: 'goal_removed', issue: 'Test', changes: [], alternatives: [], consequences: '', explanation: '', createdAt: '' },
-  notes: [], lengths: [], counts: { moved: 0, changed: 0, added: 0, removed: 0 }, ...extra,
+  notes: [], lengths: [], trainings: [], counts: { moved: 0, changed: 0, added: 0, removed: 0 }, ...extra,
 });
 const ASKS = plan({ asksRaces: [{ id: 'race', date: '2027-04-18' }] });
 

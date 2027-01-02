@@ -15,9 +15,8 @@ import type { RestWeekday } from '../../engine/week/restDay';
 export interface PlanningSettings {
   // How fast runs and hikes build up (engine/goals/ambition.ts). Absent = standaard.
   ambition?: 'rustig' | 'standaard' | 'stevig';
-  // Real rest, or a light recovery day of 20 to 30 minutes (data/restDayCopy.ts).
-  restDayMode?: 'rest' | 'active';
-  // Monday to Friday (engine/week/restDay.ts). Absent = Monday.
+  // The weekday the plan itself leaves empty, Monday to Friday (engine/week/restDay.ts). It follows from your training
+  // days (engine/week/trainingDays.ts) and is no setting of its own. Absent = Monday.
   restDay?: RestWeekday;
   // Leg strength and a hard run on one day, at least 6 hours apart
   // (engine/planning/scheduler.ts#setHardSameDayAllowed).
@@ -168,15 +167,6 @@ export interface PlanningSettings {
   // Your Akkoord on the next trek while the one before it is over but not closed: a trek that ended before this day no
   // longer counts in the phases. Cleaned on import (cleanPlanningSettings.ts).
   trekPhasesFrom?: string;
-  // When a proposal removed your rest day and that day is empty again, ASCEND proposes to put it back, with Akkoord
-  // (engine/week/restDayBack.ts). Absent = on.
-  restDayBack?: boolean;
-  // When you put a training on your rest day, ASCEND proposes to move the rest day to the day that came free, with
-  // Akkoord (engine/week/restDayFollows.ts). Absent = on.
-  restDayFollows?: boolean;
-  // When you do train on your rest day and another day that protects the heavy weekend was free nearly always for
-  // eight weeks, ASCEND proposes that day, with Akkoord (engine/week/restDayAdvice.ts). Absent = on.
-  restDayRhythm?: boolean;
   // A public holiday within your planning becomes a proposal for a day off, with Akkoord
   // (engine/week/publicHolidays.ts). Off fetches nothing. Absent = on. Cleaned on import
   // (storage/core/migrationsSettings.ts#migrateHolidaySettings).

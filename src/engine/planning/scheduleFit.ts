@@ -131,9 +131,9 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       if (restDates.has(newDate)) {
         const nearName = (x: { near: PlannedSession }) => templateById.get(x.near.templateId)?.name ?? 'een andere training';
         const why = tooClose.length > 0
-          ? `${tooClose.map((x) => `${weekdayLongNL(x.date)} ligt te dicht op ${nearName(x)} (${weekdayLongNL(x.near.scheduledDate)})`).join(', ')} voor dezelfde spieren, de rustdag is de enige dag die past.`
+          ? `${tooClose.map((x) => `${weekdayLongNL(x.date)} ligt te dicht op ${nearName(x)} (${weekdayLongNL(x.near.scheduledDate)})`).join(', ')} voor dezelfde spieren, je lege dag is de enige dag die past.`
           : 'er is geen andere dag met ruimte.';
-        restDayNotes.push(`${template.name} gaat naar je rustdag (${formatWeekdayDayMonthNL(newDate)}): ${why}`);
+        restDayNotes.push(`${template.name} gaat naar je lege dag (${formatWeekdayDayMonthNL(newDate)}): ${why}`);
       }
       items.push({
         plannedSessionId: s.id,
@@ -196,7 +196,7 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
   const stuckNames = [...new Set(stuck)].join(', ');
   // Says which of the two it is: no free day, or only days too close to a heavy training for the same muscles.
   const stuckWhy = stuck.every((name) => stuckBySpacing.has(name))
-    ? 'geen andere dag die past: de vrije dagen liggen te dicht op een zware training voor dezelfde spieren'
+    ? 'geen andere dag die past: de lege dagen liggen te dicht op een zware training voor dezelfde spieren'
     : stuck.some((name) => stuckBySpacing.has(name))
       ? 'geen andere dag die past: geen dag vrij, of te dicht op een zware training voor dezelfde spieren'
       : 'geen andere dag vrij';

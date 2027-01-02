@@ -1,4 +1,4 @@
-// Your own rest day. The pattern has its rest day on Monday. For another weekday, the weekday trainings are spread
+// The weekday the plan leaves empty. The pattern has it on Monday. For another weekday, the weekday trainings are spread
 // again: of every possible spread, the one that keeps the spacing between heavy sessions and moves them the least. The
 // weekend stays for the long sessions, so the rest day is one of Monday to Friday.
 
@@ -8,7 +8,6 @@ import { PATTERN_SWAPS } from '../planning/programLayout';
 import { addDays } from '../../utils/dates';
 
 export type RestWeekday = 1 | 2 | 3 | 4 | 5;
-export const REST_DAY_OPTIONS: RestWeekday[] = [1, 2, 3, 4, 5];
 
 const BASE_MONDAY = '2026-01-05';
 

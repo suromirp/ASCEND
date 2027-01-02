@@ -150,7 +150,7 @@ export function attentionLines(r: WeekReview): AttentionLine[] {
     out.push({
       key: 'missed', label: 'Gemist', warn: false,
       value: (r.keyMissedName
-        ? `${names}. De ${lower(r.keyMissedName)} is de belangrijkste; die komt na Akkoord op een vrije dag, als dat past.`
+        ? `${names}. De ${lower(r.keyMissedName)} is de belangrijkste; die komt na Akkoord op een lege dag, als dat past.`
         : `${names}. Laat het los; dubbel doen helpt niet.`) + (r.replan ? ` ${r.keyMissedName ? MISSED_KEY_REPLAN_HINT : MISSED_REPLAN_HINT}` : ''),
     });
   }

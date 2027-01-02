@@ -2,7 +2,7 @@
 // keeps a filter of its own. `sessions` counts on the planned day and `strip` on the day of doing; both say the
 // difference in words. Nothing here rewrites a log or a planned training.
 
-import { isPlainWalk } from '../history/sports';
+import { isPlainWalk, isRestTemplate } from '../history/sports';
 import type { IllnessEpisode } from '../../models/illness';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { addDays, weekDates } from '../../utils/dates';
@@ -21,6 +21,20 @@ export function hiddenFromDay(s: Pick<PlannedSession, 'status' | 'templateId' | 
   return s.status === 'skipped' && (templateById.get(s.templateId)?.type === 'recovery' || s.leave?.role === 'dropped');
 }
 
+/**
+ * A planned rest row that was not ticked off is an empty day: no screen shows a row for it, and it takes no place or
+ * minutes when you put a training there yourself (`withoutEmptyRest`). A plain walk is something to do and stays.
+ */
+export function isEmptyRest(s: Pick<PlannedSession, 'id' | 'templateId'>, templateById: ReadonlyMap<string, SessionTemplate>, logged: ReadonlySet<string | undefined>): boolean {
+  return isRestTemplate(templateById.get(s.templateId)) && !logged.has(s.id);
+}
+
+/** What counts on a day for your own hand: a stored rest row without a log is nothing. */
+export function withoutEmptyRest(sessions: readonly PlannedSession[], templateById: ReadonlyMap<string, SessionTemplate>, logs: readonly SessionLog[] = []): PlannedSession[] {
+  const logged = new Set(logs.map((l) => l.plannedSessionId));
+  return sessions.filter((s) => !isEmptyRest(s, templateById, logged));
+}
+
 interface StripEntry {
   session: PlannedSession;
   template: SessionTemplate;
@@ -36,8 +50,6 @@ export interface PlanDay {
   primary?: PlannedSession;
   rest?: PlannedSession;
   strip: StripEntry[];
-  // No training in the strip, but a rest day.
-  stripRest: boolean;
   // A plain walk of this day: it is no training and no rest day, and is shown as itself.
   walk?: StripEntry;
   // These count on the day of doing, like the strip. A training of tomorrow that you did today counts today, and its
@@ -69,8 +81,8 @@ const byPlace = (a: PlannedSession, b: PlannedSession) => a.scheduledDate.locale
 
 export function weekPlan(input: DayPlanInput): WeekPlan {
   const { weekStart, logs, templateById, today } = input;
-  const all = input.sessions.filter((s) => !hiddenFromDay(s, templateById));
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
+  const all = input.sessions.filter((s) => !hiddenFromDay(s, templateById) && !isEmptyRest(s, templateById, logged));
   const dayOf = countDayOf(logs, plannedByIdOf(input.sessions));
   const onDate = new Map<string, PlannedSession[]>();
   for (const s of all) onDate.set(s.scheduledDate, [...(onDate.get(s.scheduledDate) ?? []), s]);
@@ -120,11 +132,10 @@ export function weekPlan(input: DayPlanInput): WeekPlan {
       const template = templateById.get(s.templateId);
       return template && isPlainWalk(template) && s.status !== 'skipped' ? [{ session: s, template, done: logged.has(s.id) }] : [];
     })[0];
-    const stripRest = strip.length === 0 && !walk && candidates.some((s) => isRest(s) && s.status !== 'skipped');
     // A walk that was done is the day's mission done; a ticked recovery day is not.
     const allDone = candidates.some((s) => !isRest(s) || (isWalk(s) && logged.has(s.id))) && !primary;
     const anyDone = candidates.some((s) => logged.has(s.id));
-    return { date, sessions, order, primary, rest, strip, stripRest, ...(walk ? { walk } : {}), allDone, anyDone, illHeld };
+    return { date, sessions, order, primary, rest, strip, ...(walk ? { walk } : {}), allDone, anyDone, illHeld };
   };
 
   const days = weekDates(weekStart).map(buildDay);

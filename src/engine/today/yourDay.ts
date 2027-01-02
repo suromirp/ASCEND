@@ -28,13 +28,13 @@ export function tomorrowEntry(
 }
 
 // Reads the day view, so a training of tomorrow that was already done today is gone, also across the week boundary.
-export function tomorrowEntryOf(day: Pick<PlanDay, 'date' | 'strip' | 'stripRest' | 'walk'>, program: Program | null | undefined): TomorrowEntry {
+export function tomorrowEntryOf(day: Pick<PlanDay, 'date' | 'strip' | 'walk'>, program: Program | null | undefined): TomorrowEntry {
   const open = day.strip.filter((e) => !e.done);
   if (open.length > 0) {
     return { kind: 'training', names: open.map((e) => e.template.name), minutes: open.reduce((sum, e) => sum + plannedRowMinutes(e.session, e.template, program), 0) };
   }
   if (day.strip.length === 0 && day.walk && !day.walk.done) return { kind: 'walk' };
-  if (day.strip.length === 0 && day.stripRest) return { kind: 'rest' };
+  if (day.strip.length === 0 && !day.walk) return { kind: 'rest' };
   return { kind: 'none' };
 }
 
@@ -52,7 +52,7 @@ export function tomorrowText(entry: TomorrowEntry): string {
     const names = entry.names ?? [];
     return names.length > 1 ? eveningText.both(joinNL(names), entry.minutes ?? 0) : `${names[0]}, ${entry.minutes} min`;
   }
-  if (entry.kind === 'rest') return 'Rustdag, wandelen mag';
+  if (entry.kind === 'rest') return 'Rust, wandelen mag';
   if (entry.kind === 'walk') return weekText.walkName;
   return 'Niets gepland';
 }

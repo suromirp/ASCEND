@@ -25,7 +25,7 @@ import { TrekGoalScreen } from './TrekGoalScreen';
 const inWeeks = (n: number) => addDays(todayISO(), 7 * n);
 const plan = (input: HorizonChangeInput, over: Partial<HorizonPlan> = {}): HorizonPlan => ({
   input, proposal: { id: 'p', trigger: 'goal_created', issue: 'Test', changes: [], alternatives: [], consequences: '', explanation: '', createdAt: '' },
-  notes: [], lengths: ['Wandeling wordt langer.'], counts: { moved: 0, changed: 0, added: 0, removed: 0 }, ...over,
+  notes: [], lengths: ['Wandeling wordt langer.'], trainings: [], counts: { moved: 0, changed: 0, added: 0, removed: 0 }, ...over,
 } as unknown as HorizonPlan);
 const trek = (details: TrainingGoal['details'], over: Partial<TrainingGoal> = {}): TrainingGoal =>
   ({ ...buildGoalDraft({ id: 'trek', now: '', tile: 'trek', details: details ?? {}, date: inWeeks(24), name: 'Tocht', priority: 'top', order: 0 }), ...over }) as TrainingGoal;

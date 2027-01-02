@@ -34,7 +34,7 @@ import { rollingCutoff, rowsPastRollingEnd } from '../../engine/planning/rolling
 import { REPLACED_ROWS_ARCHIVE_KEY, readReplacedArchive, replacedByPlanRows, replacedNoticeLine, withArchived } from '../../engine/forge/program/replacedRows';
 import { openDraftId } from '../../engine/history/sessionStatus';
 import { readSession } from '../../utils/forgeSessionStore';
-import { relayoutForRestDay } from '../../engine/week/restDayProposal';
+import { relayoutForRestDay } from '../../engine/week/restDayRelayout';
 import { programPackTarget } from '../../engine/goals/gr5Profile';
 import { makeId } from '../../utils/id';
 import { goalsAsStored } from '../../engine/goals/goalsAfter';

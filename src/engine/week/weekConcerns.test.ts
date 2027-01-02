@@ -51,23 +51,21 @@ describe('weekConcerns', () => {
   it('a week without a rest day: the card line, the fact and the row text', () => {
     const list = weekConcerns(input(fullWeek()), MONDAY);
     const rest = list.find((c) => c.rule === 'REST-DAY')!;
-    expect(rest.headline).toBe('Deze week heeft geen rustdag.');
+    expect(rest.headline).toBe('Deze week heeft geen lege dag.');
     expect(rest.fact).toBe('Op elke dag staat een training.');
-    expect(rest.notes).toEqual({ 'w-3': 'op je rustdag' });
+    expect(rest.notes).toEqual({ 'w-3': 'geen lege dag deze week' });
     // Two full long runs are a second point, with the text at the later one.
     const long = list.find((c) => c.rule === 'ONE-LONG')!;
     expect(long.notes).toEqual({ 'w-6': 'tweede lange training' });
     expect(noticeHeadline(list)).toBe('Deze week heeft 2 punten die niet kloppen.');
-    expect(rowNotes(list).get('w-3')).toBe('op je rustdag');
+    expect(rowNotes(list).get('w-3')).toBe('geen lege dag deze week');
   });
 
-  it('a free day elsewhere: the training on your rest day is called that too', () => {
-    // A test run, level 2, on your rest day is reported also when another day is free.
+  it('an empty day elsewhere: a test on the day the plan leaves empty is no concern', () => {
     const sessions = fullWeek().filter((s) => s.id !== 'w-1').map((s) => (s.id === 'w-3' ? { ...s, templateId: 'tpl_test_run', lock: undefined, status: 'planned' as const } : s));
-    const rest = weekConcerns(input(sessions), MONDAY).find((c) => c.rule === 'REST-DAY')!;
-    expect(rest.headline).toBe('Je rustdag heeft een training.');
-    expect(rest.fact).toBe('Testloop 5 km staat op donderdag 29, je rustdag.');
-    expect(rest.why).toContain('Je testloop schuift niet');
+    expect(weekConcerns(input(sessions), MONDAY).find((c) => c.rule === 'REST-DAY')).toBeUndefined();
+    const full = fullWeek().map((s) => (s.id === 'w-3' ? { ...s, templateId: 'tpl_test_run', lock: undefined, status: 'planned' as const } : s));
+    expect(weekConcerns(input(full), MONDAY).find((c) => c.rule === 'REST-DAY')!.why).toContain('Je testloop schuift niet');
   });
 
   it('too close together: both trainings get their text', () => {

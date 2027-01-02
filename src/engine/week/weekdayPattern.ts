@@ -6,7 +6,7 @@
 import type { PlannedSession, SessionLog } from '../../models/training';
 import { addDays, isoWeekday } from '../../utils/dates';
 
-export const PATTERN_WEEKS = 8;
+const PATTERN_WEEKS = 8;
 const MIN_OCCASIONS = 6;
 const MIN_MISSED = 4;
 const MIN_SHARE = 0.5;

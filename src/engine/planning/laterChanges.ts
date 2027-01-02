@@ -24,25 +24,24 @@ interface Group { action: LaterAction; what: string; days: { at: string; from?: 
 const dayText = (iso: string) => formatShortDayNL(iso).replaceAll(' ', '\u00a0');
 
 /**
- * `restName`: what a rest day is called, which depends on a setting. `lengthsTold`: the proposal names other lengths in a
+ * `lengthsTold`: the proposal names other lengths in a
  * list of its own (lengthChanges.ts), so they are left out here.
  */
-export function laterChanges(moves: readonly PreviewMove[], restName: string, lengthsTold = false): { named: LaterChange[]; counts: string } {
+export function laterChanges(moves: readonly PreviewMove[], lengthsTold = false): { named: LaterChange[]; counts: string } {
   return inDutch(() => {
     // Read inside, because the catalogue follows the language at the moment you read it.
     const text = weekText.later;
     const byName = new Map<string, Map<string, Group>>();
     let [moved, marked] = [0, 0];
     const put = (m: PreviewMove, action: LaterAction, what: string) => {
-      const name = m.rest ? restName : m.name;
-      const groups = byName.get(name) ?? new Map<string, Group>();
+      const groups = byName.get(m.name) ?? new Map<string, Group>();
       const group = groups.get(what) ?? { action, what, days: [] };
       group.days.push({ at: m.to ?? m.from ?? '', ...(m.from && m.to && m.from !== m.to ? { from: m.from } : {}) });
       groups.set(what, group);
-      byName.set(name, groups);
+      byName.set(m.name, groups);
     };
     for (const m of moves) {
-      const becomes = m.newRest ? restName : m.newName;
+      const becomes = m.newName;
       if (becomes !== undefined) put(m, 'change', text.becomes(becomes));
       else if (m.action === 'remove') put(m, 'remove', text.goes);
       else if (m.action === 'add') put(m, 'add', text.comes);
@@ -50,8 +49,7 @@ export function laterChanges(moves: readonly PreviewMove[], restName: string, le
       else {
         const length = m.minutes !== undefined ? text.length(m.minutes) : m.usualLength ? text.usualLength : undefined;
         if (length !== undefined && !lengthsTold) put(m, 'length', length);
-        // Your rest day has its own line in the first weeks, and is no training.
-        else if (m.action === 'move' && !m.rest) moved++;
+        else if (m.action === 'move') moved++;
       }
     }
     const first = (g: Group) => g.days[0].at;

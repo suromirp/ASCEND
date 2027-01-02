@@ -68,7 +68,8 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
   // the week check leaves the place of a test to this rule.
   const restDates = new Set(inputs.plannedSessions.filter((s) => open(s) && isRestTemplate(templateById.get(s.templateId))).map((s) => s.scheduledDate));
   const onRestDay = again ? undefined : inputs.plannedSessions
-    .filter((s) => s.templateId === TEST_RUN_ID && open(s) && s.scheduledDate > today && restDates.has(s.scheduledDate) && !usedIds.has(s.id))
+    // A test you put there yourself stays: your own hand needs no advice about an empty day.
+    .filter((s) => s.templateId === TEST_RUN_ID && open(s) && s.lock?.by !== 'user' && s.scheduledDate > today && restDates.has(s.scheduledDate) && !usedIds.has(s.id))
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))[0];
   // A test in the next two weeks for which the legs are clearly not fresh by the index. Near the line the card says
   // to decide during the warm-up.
@@ -105,7 +106,7 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
   const by = ['engine/adviceEngine.ts', again ? 'TEST-RETRY' : 'TEST-MAKE-ROOM'];
   const why = forced?.why ?? again?.why ?? `De testloop van 5 km is het meetpunt voor je wedstrijdtempo: daaruit volgen je tempo en je voorspelde tijd. Daarom hoort hij erin, ook als er een andere training voor moet wijken. ${PROPOSAL_LINE}`;
   const missedWord = lost.status === 'skipped' ? 'overgeslagen' : 'gemist';
-  const title = forced ? forced.title : again ? again.title : onRestDay ? `Testloop van ${formatWeekdayDateNL(lost.scheduledDate)} staat op je rustdag` : notFresh ? `Testloop van ${formatWeekdayDateNL(lost.scheduledDate)}: je benen zijn dan nog niet fris` : `Testloop van ${formatWeekdayDateNL(lost.scheduledDate)} ${missedWord}`;
+  const title = forced ? forced.title : again ? again.title : onRestDay ? `Testloop van ${formatWeekdayDateNL(lost.scheduledDate)} staat op een lege dag` : notFresh ? `Testloop van ${formatWeekdayDateNL(lost.scheduledDate)}: je benen zijn dan nog niet fris` : `Testloop van ${formatWeekdayDateNL(lost.scheduledDate)} ${missedWord}`;
   const adviceId = forced?.id ?? again?.id ?? `testroom:${lost.id}`;
   const moveItem = (date: string): PlanChangeItem => ({ plannedSessionId: lost.id, action: 'move', fromDate: lost.scheduledDate, toDate: date, reason: 'De testloop is het meetpunt voor je tempo.', generatedBy: by });
 

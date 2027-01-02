@@ -248,29 +248,25 @@ describe('firstPlanLines: the text follows the week of the plan', () => {
     expect(line).not.toMatch(/past het/);
   });
 
-  it('the word for the rest day follows Op je rustdag, in both states', () => {
+  it('names the day of a rest row as Rust', () => {
     const text = { head: [], tail: [] };
     const rows = [row(2, 'Bovenlichaam A', true), row(1, 'Herstelwandeling', false, true)];
-    expect(firstPlanLines(text, rows, false, 'rest')).toContain('Rustdag: maandag.');
-    expect(firstPlanLines(text, rows, false, 'active')).toContain('Hersteldag: maandag.');
-    expect(firstPlanLines(text, rows)).toContain('Rustdag: maandag.');
+    expect(firstPlanLines(text, rows)).toContain('Rust: maandag.');
   });
 
   it('the rest day only if the week has a recovery row, on the day of that row', () => {
     const text = { head: [], tail: [] };
-    expect(firstPlanLines(text, [row(2, 'Bovenlichaam A', true), row(7, 'Lange duurloop')]).some((l) => l.startsWith('Rustdag'))).toBe(false);
-    expect(firstPlanLines(text, [row(2, 'Bovenlichaam A', true), row(3, 'Herstelwandeling', false, true)])).toContain('Rustdag: woensdag.');
+    expect(firstPlanLines(text, [row(2, 'Bovenlichaam A', true), row(7, 'Lange duurloop')]).some((l) => l.startsWith('Rust'))).toBe(false);
+    expect(firstPlanLines(text, [row(2, 'Bovenlichaam A', true), row(3, 'Herstelwandeling', false, true)])).toContain('Rust: woensdag.');
   });
 
-  it('a plain walk is a walk and never the rest day; the rest day is then the fixed one, which Week leaves empty', () => {
+  it('a plain walk is a walk and never the rest day; the rest day is then the weekday the plan leaves empty', () => {
     const text = { head: [], tail: [], restDay: 1 };
     const walk = { ...row(4, 'Wandeling', false, true), walk: true };
     const lines = firstPlanLines(text, [row(2, 'Wandelen en joggen'), walk, row(6, 'Lange duurloop')]);
     expect(lines).toContain('Daarnaast wandel je op donderdag.');
-    expect(lines).toContain('Rustdag: maandag.');
-    expect(lines.join(' ')).not.toContain('Rustdag: donderdag');
-    // The empty fixed rest day is "Rustdag" in Week, also when a recovery row would be a "Hersteldag".
-    expect(firstPlanLines(text, [walk], false, 'active')).toContain('Rustdag: maandag.');
+    expect(lines).toContain('Rust: maandag.');
+    expect(lines.join(' ')).not.toContain('Rust: donderdag');
     expect(lines).toContain('2 trainingen per week (dinsdag: Wandelen en joggen, zaterdag: Lange duurloop).');
   });
 
@@ -290,7 +286,7 @@ describe('firstPlanLines: the text follows the week of the plan', () => {
 
   it('no fixed rest day in the text when something stands on it', () => {
     const lines = firstPlanLines({ head: [], tail: [], restDay: 1 }, [row(1, 'Bovenlichaam A', true)]);
-    expect(lines.some((l) => l.startsWith('Rustdag'))).toBe(false);
+    expect(lines.some((l) => l.startsWith('Rust'))).toBe(false);
   });
 
   it('not every week is like that: the sentence names the first full week', () => {
@@ -333,7 +329,7 @@ describe('the notes name what Week shows on that day', () => {
     ];
     const lines = firstPlanLines({ head: [], tail: [] }, rows);
     expect(lines).toContain('1 training per week (donderdag: Wandelen en joggen).');
-    expect(lines).toContain('Rustdagen: maandag en zaterdag.');
+    expect(lines).toContain('Rust: maandag en zaterdag.');
   });
   it('the note about the free weekday counts days, because a walk is one of them', () => {
     const plan = buildFirstPlan({ ...defaultAnswers('race'), daysPerWeek: 6, allowedDays: [1, 2, 3, 4, 5, 6] }, templates, TODAY, NOW);

@@ -48,9 +48,9 @@ describe('suggestMoveDates', () => {
     const off = suggestions.map((x) => ['mon', 'wed', 'fri'].includes(weekdayOf(x.date)));
     expect(off).toContain(true);
     expect(off).toEqual([...off].sort((a, b) => Number(a) - Number(b)));
-    expect(suggestions.map((x) => x.note)).toEqual(off.map((closed) => (closed ? 'Geen trainingsdag' : 'Vrije dag')));
+    expect(suggestions.map((x) => x.note)).toEqual(off.map((closed) => (closed ? 'Geen trainingsdag' : 'Lege dag')));
     // Three at a time, so with enough other days it is not offered at all.
-    expect(withOpenDays(open, () => suggestMoveDates([s('easy', 'tpl_easy_run', '2026-10-01')], templates, 'easy', [], program, undefined, 'automatic', '2026-09-28')).every((x) => x.note === 'Vrije dag')).toBe(true);
+    expect(withOpenDays(open, () => suggestMoveDates([s('easy', 'tpl_easy_run', '2026-10-01')], templates, 'easy', [], program, undefined, 'automatic', '2026-09-28')).every((x) => x.note === 'Lege dag')).toBe(true);
   });
 
   it('says it when the training gets shorter on the new day, and only then', () => {
@@ -58,15 +58,15 @@ describe('suggestMoveDates', () => {
     const suggestions = suggestMoveDates([s('easy', 'tpl_easy_run', '2026-10-01')], templates, 'easy', [], program, undefined, 'automatic', MON, 14);
     setDurationAdjustments([]);
     for (const x of suggestions) {
-      if (x.date < '2026-10-03') expect(x.note).toBe('Vrije dag');
-      else expect(x.note).toMatch(/^Vrije dag\. Duurt dan \d+ min in plaats van \d+$/);
+      if (x.date < '2026-10-03') expect(x.note).toBe('Lege dag');
+      else expect(x.note).toMatch(/^Lege dag\. Duurt dan \d+ min in plaats van \d+$/);
     }
     expect(new Set(suggestions.map((x) => x.date < '2026-10-03')).size).toBe(2);
   });
 
   it('says whether the day is free or shared', () => {
     const suggestions = suggestMoveDates(week, templates, 'upperB', [], program, budget, 'automatic', '2026-10-01');
-    expect(suggestions.every((x) => (x.free && x.note === 'Vrije dag') || (!x.free && /^Met .*, samen \d+ min$/.test(x.note)))).toBe(true);
+    expect(suggestions.every((x) => (x.free && x.note === 'Lege dag') || (!x.free && /^Met .*, samen \d+ min$/.test(x.note)))).toBe(true);
   });
 
   // A free day is offered before a day that already holds a long training.
@@ -136,9 +136,13 @@ describe('suggestMoveDates', () => {
       expect(dates({ leave: [trek] })).not.toContain(free[1]);
     });
 
-    it('never the rest day', () => {
+    it('the day the plan leaves empty is a suggestion like any other', () => {
       const restDay = new Date(`${free[0]}T12:00:00Z`).getUTCDay() || 7;
-      expect(dates({ restDay }).every((d) => (new Date(`${d}T12:00:00Z`).getUTCDay() || 7) !== restDay)).toBe(true);
+      expect(dates({ restDay })).toEqual(free);
+      // Also with the stored rest row on it: it takes no place, no minutes and no name.
+      const row = { id: 'rust', templateId: 'tpl_herstel', scheduledDate: free[0], weekStartDate: free[0], status: 'planned' as const, order: 0 };
+      const notes = suggestMoveDates([...now, row], templates, 'upperB', [], program, budget, 'never', '2026-09-29', 7, { restDay });
+      expect(notes.find((x) => x.date === free[0])).toMatchObject({ free: true, note: 'Lege dag' });
     });
 
     it('never on or after the day of the main goal', () => {

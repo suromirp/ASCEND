@@ -162,7 +162,7 @@ function sheetOf(plan: HorizonPlan, f: Facts, today: string): Sheet {
   const { moves } = withDurationScope(plan.registers, () => previewProposal(plan.proposal.changes, f.planned, f.templates, (s) => s, f.settings.leavePeriods, program));
   const until = listedUntil(plan.proposal.changes, today);
   const isNear = (m: PreviewMove) => (m.from ?? m.to ?? '') <= until;
-  const later = laterChanges(moves.filter((m) => !isNear(m)), 'Rustdag', true);
+  const later = laterChanges(moves.filter((m) => !isNear(m)), true);
   return { notes: plan.notes, lengths: plan.lengths, near: moves.filter(isNear), later: later.named.map(({ name, lines }) => ({ name, lines })), counts: later.counts, issue: plan.proposal.issue, consequences: plan.proposal.consequences, conflicts: plan.conflicts?.length ?? 0, explanation: plan.proposal.explanation };
 }
 

@@ -72,7 +72,7 @@ describe('TEST-RETRY takes the rest day of a week only when that week gets anoth
     const ch = a.proposal!.changes;
     expect(ch.find((c) => c.plannedSessionId === 'long')).toMatchObject({ action: 'move', toDate: '2026-11-09' });
     expect(ch.find((c) => c.plannedSessionId === 'easy')?.action).toBe('remove');
-    expect(a.effect).toContain('Rustige duurloop van do 12 november vervalt: dat wordt je rustdag.');
+    expect(a.effect).toContain('Rustige duurloop van do 12 november vervalt: die dag blijft leeg.');
     expect(a.effect).not.toMatch(/[–—]/);
   });
 
@@ -106,7 +106,7 @@ describe('TEST-RETRY takes the rest day of a week only when that week gets anoth
     const ch = a.proposal!.changes;
     expect(ch.find((c) => c.plannedSessionId === 'long')?.action).toBe('remove');
     expect(ch.find((c) => c.plannedSessionId === 'walk')).toBeUndefined();
-    expect(a.effect).toContain('Lange duurloop van zo 8 november vervalt deze keer: zo houd je die week een rustdag.');
+    expect(a.effect).toContain('Lange duurloop van zo 8 november vervalt deze keer: zo houd je die week een lege dag.');
   });
 
   it('simply lets the long endurance run move when the week keeps another rest day', () => {

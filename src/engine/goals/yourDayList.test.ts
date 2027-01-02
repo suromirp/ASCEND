@@ -163,7 +163,7 @@ describe('Stand and morgen', () => {
   });
 
   it('rest day tomorrow and nothing morgen; when the big card already says it, then no line', () => {
-    expect(standingLines({ ...base, tomorrow: { kind: 'rest' } })[1].value).toBe('Rustdag, wandelen mag');
+    expect(standingLines({ ...base, tomorrow: { kind: 'rest' } })[1].value).toBe('Rust, wandelen mag');
     expect(standingLines({ ...base, tomorrow: { kind: 'none' } })[1].value).toBe('Niets gepland');
     expect(standingLines({ ...base, tomorrow: undefined })).toHaveLength(1);
   });

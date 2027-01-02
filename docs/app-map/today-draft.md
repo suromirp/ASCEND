@@ -23,7 +23,7 @@ Basis, week 1 van 4
 --- card 3 ---
 Vandaag
 ### Rust
-Vandaag staat er niets gepland.
+Rust hoort bij trainen. Wandelen mag, traplopen telt ook.
 [button: Toch trainen]
 [button: Morgen: Lange duurloop, 50 min]
 

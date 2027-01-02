@@ -1,4 +1,3 @@
-import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { calmStartOpen } from '../today/calmStart';
 import { describe, expect, it } from 'vitest';
 import { durationNote } from './summary/summaryForge';
@@ -21,6 +20,7 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
       tue: { preferredMinutes: 60 }, wed: { preferredMinutes: 60 }, thu: { preferredMinutes: 60 },
       fri: { preferredMinutes: 60 }, sat: { preferredMinutes: 120 }, sun: { preferredMinutes: 150 },
     },
+    trainingDays: [2, 3, 4, 5, 6, 7],
     pairing: 'automatic',
     position: { weekInProgram: 9, totalWeeks: 45, phaseName: 'OPBOUW', phaseWeek: 3, phaseWeeks: 18 },
     goal: { name: 'GR5 / ALPENKLAAR', date: '2027-07-04' },
@@ -47,20 +47,9 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
 }
 
 describe('rowSummary: planning', () => {
-  it('counts the days with time and names the rest day', () => {
+  it('counts the days with time', () => {
     expect(rowSummary('trainingstijd', facts()).value).toBe('6 dagen');
     expect(rowSummary('trainingstijd', facts({ dailyTimeBudget: {} }))).toEqual({ value: 'Niet ingesteld', dim: true });
-    expect(rowSummary('rustdag', facts()).value).toBe('Maandag');
-    expect(rowSummary('rustdag', facts({ settings: { ...facts().settings, restDay: 3 } })).value).toBe('Woensdag');
-  });
-
-  it('the row Rustdag says that you chose a week of your own, with the days', () => {
-    expect(rowSummary('rustdag', facts()).sub).toBeUndefined();
-    const shaped = facts({ settings: { ...facts().settings, restDay: 3, weekShape: { days: { tpl_long_run: 7, tpl_upper_a: 2, tpl_easy_run: 4, tpl_hill_intervals: 6 } } } });
-    expect(rowSummary('rustdag', shaped)).toEqual({ value: 'Woensdag', sub: 'Eigen week: di, do, za, zo' });
-    // A damaged shape does not count.
-    const damaged = facts({ settings: { ...facts().settings, weekShape: { days: { tpl_long_run: 9 } } } });
-    expect(rowSummary('rustdag', damaged).sub).toBeUndefined();
   });
 
   it('the row Sporten counts the roles (sports that count, step 5)', () => {
@@ -89,26 +78,19 @@ describe('rowSummary: planning', () => {
     expect(rowSummary('zware-dingen', facts({ pairing: 'never' })).hidden).toBe(true);
   });
 
-  it('the group Planning says the rest day and the number of days, not only "6 dagen"', () => {
+  it('the group Planning says on how many days you train', () => {
     const s = groupSummary('planning', facts({ settings: { ...facts().settings, sportFrequency: { running: 3 } } }));
-    expect(s.value).toBe('Rust ma, 6 dagen');
+    expect(s.value).toBe('6 dagen');
     expect(s.sub).toBe('Hardlopen 3× per week');
   });
 
-  it('a week from the first questions counts its own days, and without a strength day Kracht does not say "Aan"', () => {
+  it('a week from the first questions without a strength day: Kracht does not say "Aan"', () => {
     const settings = { ...facts().settings, weekShape: { days: { tpl_easy_run: 2, tpl_hill_intervals: 4, tpl_long_run: 6, tpl_herstel: 1 } } as never };
-    expect(groupSummary('planning', facts({ settings })).value).toBe('Rust ma, 3 dagen');
     expect(groupSummary('forge', facts({ settings }))).toMatchObject({ value: 'Niet in je week', dim: true });
     expect(groupSummary('forge', facts()).value).toBe('Aan');
-    expect(rowSummary('bundel-dagen', facts({ settings })).value).toBe('3 dagen');
   });
 
-  it('strength switched off takes its days out of the count', () => {
-    const { templates } = buildDefaultProgramData();
-    const settings = { ...facts().settings, weekShape: { days: { tpl_easy_run: 2, tpl_upper_a: 3, tpl_lower_a: 5, tpl_long_run: 6 } } as never };
-    expect(groupSummary('planning', facts({ settings, templates })).value).toBe('Rust ma, 4 dagen');
-    expect(groupSummary('planning', facts({ settings: { ...settings, strengthTraining: false }, templates })).value).toBe('Rust ma, 2 dagen');
-  });
+
 });
 
 describe('rowSummary: goal and treks', () => {
@@ -1021,10 +1003,10 @@ describe('rowSummary: the morning card and the morning notification', () => {
 describe('rowSummary: rows with a sheet', () => {
   const withSettings = (extra: object, over: Partial<SettingsFacts> = {}) => facts({ settings: { ...facts().settings, ...extra }, ...over });
 
-  it('Dagen en tijd counts the days and names the rest day', () => {
-    expect(rowSummary('bundel-dagen', facts())).toEqual({ value: '6 dagen', dim: false, sub: 'Rust op maandag' });
-    expect(rowSummary('bundel-dagen', facts({ dailyTimeBudget: {} })).value).toBe('Rust ma');
-    expect(rowSummary('bundel-dagen', facts({ dailyTimeBudget: {}, settings: { ...facts().settings, restDay: 3 } })).value).toBe('Rust wo');
+  it('Dagen en tijd says your training days, the same as the row Trainingsdagen', () => {
+    expect(rowSummary('bundel-dagen', facts())).toEqual({ value: '6 dagen', sub: 'Alles behalve ma' });
+    expect(rowSummary('trainingsdagen', facts()).value).toBe('Alles behalve ma');
+    expect(rowSummary('bundel-dagen', facts({ trainingDays: [1, 2, 3, 4, 5, 6, 7] }))).toEqual({ value: '7 dagen' });
     // Values in the row stay short enough for 360 px.
     for (const id of ['sporten', 'bundel-dagen', 'forge-leren', 'forge-vermoeidheid']) {
       expect(rowSummary(id, facts()).value!.length, id).toBeLessThanOrEqual(14);

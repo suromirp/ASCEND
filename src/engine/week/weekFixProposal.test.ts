@@ -38,7 +38,7 @@ describe('planWeekFix, a week without a rest day', () => {
 
   it('proposes to let the Rustige duurloop on Thursday lapse, with Akkoord and without moving anything', () => {
     const advice = planWeekFix(input(sessions), rest, MONDAY)!;
-    expect(advice).toMatchObject({ ruleId: 'WEEK-CHECK', trigger: 'plan_update', title: 'Je week heeft geen rustdag' });
+    expect(advice).toMatchObject({ ruleId: 'WEEK-CHECK', trigger: 'plan_update', title: 'Je week heeft geen lege dag' });
     expect(advice.id).toBe('weekfix:REST-DAY:w-3:2026-10-29');
     expect(advice.effect).toBe('Laat de rustige duurloop op donderdag 29 gaan. Dan heb je donderdag vrij.');
     expect(advice.proposal!.changes).toEqual([expect.objectContaining({ plannedSessionId: 'w-3', action: 'remove', fromDate: '2026-10-29' })]);

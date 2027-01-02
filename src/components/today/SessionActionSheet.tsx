@@ -173,7 +173,6 @@ export function SessionActionSheet({
   // it out on purpose: their point is time and climbing on foot.
   const { settings, sessionLogs, logSession, reportStorageError, refresh } = useAppData();
   const reasonOf = useSkipReason();
-  const restMode = settings.restDayMode ?? 'rest';
   const bikeOption = isSportEnabled('cycling', settings.enabledSports) && templateSport(template) !== 'cycling'
     && (getModalities(template.id) ?? []).some((m) => isCyclingModality(m.key));
   const guide = useTrainingGuide(template.id);
@@ -298,16 +297,15 @@ export function SessionActionSheet({
   // A rest day has nothing to start, move or skip.
   if (template.type === 'recovery') {
     const walk = isPlainWalk(template);
-    const restTitle = walk ? template.name : REST_DAY_COPY[restMode].title;
-    const canFill = walk || restMode === 'active';
+    const restTitle = walk ? template.name : REST_DAY_COPY.title;
     return (
       <SheetFrame closing={closing} sheetRef={sheetRef} onClose={requestClose} label={restTitle} head={<SheetHeader eyebrow={eyebrow} title={restTitle} onClose={requestClose} />}>
-        <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{walk ? weekText.walk(fullDuration) : REST_DAY_COPY[restMode].detail}</p>
+        <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{walk ? weekText.walk(fullDuration) : REST_DAY_COPY.detail}</p>
         {walk && placeRow}
         <div className="mt-6 flex flex-col gap-4">
-          {canFill && onDoneAsPlanned && <PrimaryButton onClick={onDoneAsPlanned}>Gedaan</PrimaryButton>}
+          {walk && onDoneAsPlanned && <PrimaryButton onClick={onDoneAsPlanned}>Gedaan</PrimaryButton>}
           <SheetRows>
-            <SheetRow title={canFill ? 'Invullen wat je deed' : 'Toch een wandeling vastleggen'} onClick={() => onStart('full')} />
+            <SheetRow title={walk ? 'Invullen wat je deed' : 'Toch een wandeling vastleggen'} onClick={() => onStart('full')} />
           </SheetRows>
         </div>
       </SheetFrame>

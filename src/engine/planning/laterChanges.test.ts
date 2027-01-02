@@ -26,17 +26,22 @@ describe('a proposal names every kind of change', () => {
     expect(weeks[0].days.flatMap((d) => d.entries).find((e) => e.change === 'hierheen')).toMatchObject({ name: 'Rustige duurloop', otherName: 'Tempoloop' });
   });
 
-  it('a move to a rest day keeps the name of the training', () => {
-    const [move] = previewBetween([row('a', 'tempo', far(3))], [row('a', 'rest', far(4))], templates).moves;
-    expect(move).toMatchObject({ name: 'Tempoloop', newRest: true });
-    expect(move.rest).toBeUndefined();
+  it('a training that makes way for an empty day goes, and one that takes its place comes', () => {
+    const was = previewBetween([row('a', 'tempo', far(3)), row('b', 'rest', far(5))], [row('a', 'rest', far(4)), row('b', 'easy', far(5))], templates);
+    expect(was.moves).toEqual([expect.objectContaining({ action: 'remove', name: 'Tempoloop', from: far(3) }), expect.objectContaining({ action: 'add', name: 'Rustige duurloop', to: far(5) })]);
+    expect(was.changedIds).toEqual(['a', 'b']);
+  });
+
+  it('an empty day that moves is no line', () => {
+    const { moves, changedIds, weeks } = previewBetween([row('r', 'rest', far(3))], [row('r', 'rest', far(4))], templates);
+    expect([moves, changedIds, weeks]).toEqual([[], [], []]);
   });
 
   it('names far ahead what becomes another training, what goes and what comes, and counts days and lengths', () => {
     const before = [row('a', 'tempo', far(31)), row('b', 'tempo', far(38)), row('c', 'long', far(41)), row('d', 'easy', far(45)), row('e', 'easy', far(46))];
     const after = [row('a', 'easy', far(31)), row('b', 'easy', far(39)), row('d', 'easy', far(44)), row('e', 'easy', far(46), { plannedMinutes: 30 }), row('f', 'tempo', far(50))];
     const data = previewBetween(before, after, templates);
-    expect(plain(laterChanges(data.moves, 'Rustdag'))).toEqual({
+    expect(plain(laterChanges(data.moves))).toEqual({
       named: [
         { action: 'change', name: 'Tempoloop', lines: ['do 1 apr, do 8 apr naar vr 9 apr · wordt Rustige duurloop', 'di 20 apr · komt erbij'] },
         { action: 'remove', name: 'Lange duurloop', lines: ['zo 11 apr · vervalt'] },
@@ -44,19 +49,19 @@ describe('a proposal names every kind of change', () => {
       ],
       counts: '1 training krijgt een andere dag.',
     });
-    expect(laterChanges(data.moves, 'Rustdag', true).named.map((c) => c.name)).toEqual(['Tempoloop', 'Lange duurloop']);
+    expect(laterChanges(data.moves, true).named.map((c) => c.name)).toEqual(['Tempoloop', 'Lange duurloop']);
     expect(sheetAnswer({ items: [{ plannedSessionId: 'a', action: 'move', toDate: far(31) }], data, extraLines: 0 }).canAccept).toBe(true);
   });
 
   it('gives many days as a number with the first and the last', () => {
     const days = [31, 38, 45, 52];
     const { moves } = previewBetween(days.map((d) => row(`t${d}`, 'tempo', far(d))), days.map((d) => row(`t${d}`, 'easy', far(d))), templates);
-    expect(plain(laterChanges(moves, 'Rustdag')).named).toEqual([{ action: 'change', name: 'Tempoloop', lines: ['4 keer, van do 1 apr tot en met do 22 apr · wordt Rustige duurloop'] }]);
+    expect(plain(laterChanges(moves)).named).toEqual([{ action: 'change', name: 'Tempoloop', lines: ['4 keer, van do 1 apr tot en met do 22 apr · wordt Rustige duurloop'] }]);
   });
 
   it('does not count a rest day as a training, and keeps a date on one line', () => {
     const { moves } = previewBetween([row('r', 'rest', far(38)), row('a', 'tempo', far(40))], [row('r', 'rest', far(39)), row('a', 'easy', far(40))], templates);
-    const { named, counts } = laterChanges(moves, 'Rustdag');
+    const { named, counts } = laterChanges(moves);
     expect(counts).toBe('');
     expect(named[0].lines[0]).toContain('za\u00a010\u00a0apr');
   });
@@ -64,7 +69,7 @@ describe('a proposal names every kind of change', () => {
   it('says the length too when a fixed one goes together with another day', () => {
     const [before, after] = [[row('a', 'easy', far(3), { plannedMinutes: 55 })], [row('a', 'easy', far(4))]];
     expect(previewBetween(before, after, templates).moves[0]).toMatchObject({ action: 'move', usualLength: true });
-    expect(plain(laterChanges(previewBetween(before, after, templates).moves, 'Rustdag')).named[0].lines).toEqual(['do 4 mrt naar vr 5 mrt · krijgt de gewone lengte']);
+    expect(plain(laterChanges(previewBetween(before, after, templates).moves)).named[0].lines).toEqual(['do 4 mrt naar vr 5 mrt · krijgt de gewone lengte']);
   });
 });
 

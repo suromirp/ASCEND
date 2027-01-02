@@ -105,9 +105,6 @@ export interface Advice {
   // Rule REENTRY: the trainings of a catch-up advice that gives way to the re-entry. They stay busy (adviceBusyIds),
   // so that nothing asks about them or skips them in silence. Not stored.
   heldCatchUpIds?: string[];
-  // Rule REST-RHYTHM: the rest day goes to this day (1 to 5), together with the proposal that moves the trainings.
-  // Undo puts both back.
-  restDayRhythm?: { restDay: number };
   // The id of the advice that touches the same day or training and has to be answered first. Not stored.
   blockedBy?: string;
   // On the advice that stays: the ones that wait for it. Their trainings stay busy, but they show nowhere as a card.
@@ -204,8 +201,6 @@ export interface AdviceInputs {
   // The weekday of each place in the week, as the week check reads it, so that the catch-up asks the same check.
   // Absent: the own day of each template.
   slotDays?: Map<string, number>;
-  // "Rustdag terugzetten voorstellen". Absent means on.
-  restDayBack?: boolean;
   // "Voorstel bij een probleem in de week". Absent means on.
   weekFixProposal?: boolean;
   // "Log op een andere dag koppelen" and the pairs the user declined. A missed training that a loose log may belong

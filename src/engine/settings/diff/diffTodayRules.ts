@@ -19,7 +19,6 @@ export const TODAY_RULES: AdviceRule[] = [
   flag('nieuwe-test', 'newTestOnStops'),
   flag('test-oud', 'testWhenOld'),
   choice('rustiger-instap', 'reentry', 'rustigerInstap'),
-  flag('rustdag-terug', 'restDayBack'),
   flag('week-vol', 'fullWeekAsk'),
   choice('belangrijkste-kracht', 'floorStrength', 'belangrijksteKracht'),
   flag('belangrijkste-lang', 'floorLong'),

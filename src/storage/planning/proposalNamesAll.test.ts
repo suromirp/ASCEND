@@ -83,13 +83,13 @@ describe('what Akkoord changes stands in the proposal', () => {
       // The rows one by one up to this day, and the text of the sheet after it.
       const until = listedUntil(plan.proposal.changes, TODAY);
       const isNear = (m: PreviewMove) => (m.from ?? m.to ?? '') <= until;
-      const later = laterChanges(moves.filter((m) => !isNear(m)), 'Rustdag', true);
+      const later = laterChanges(moves.filter((m) => !isNear(m)), true);
       const says = (m: PreviewMove, words: string) => isNear(m) || later.named.some((c) => c.name === m.name && c.lines.some((l) => l.includes(words)));
       let [types, daysOnly] = [0, 0];
       for (const [id, { row, minutes }] of before) {
         const now = after.get(id);
         const move = line.get(id);
-        if (!now) expect(move && says(move, move.newRest ? 'wordt Rustdag' : 'vervalt'), `${row.scheduledDate} goes`).toBe(true);
+        if (!now) expect(move && says(move, 'vervalt'), `${row.scheduledDate} goes`).toBe(true);
         else if (now.row.templateId !== row.templateId) {
           types++;
           expect(move).toMatchObject({ name: nameOf(row.templateId), newName: nameOf(now.row.templateId) });

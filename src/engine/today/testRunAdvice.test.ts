@@ -76,13 +76,18 @@ describe('TEST-MAKE-ROOM: the test sits on your rest day', () => {
 
   it('proposes another day for the test, nearest to its own date and never a rest day', () => {
     const a = advice()!;
-    expect(a.title).toContain('staat op je rustdag');
+    expect(a.title).toContain('staat op een lege dag');
     const move = a.proposal!.changes.find((c) => c.action === 'move' && c.plannedSessionId === '2026-10-26-3')!;
     expect(move).toBeDefined();
     // Nothing is dropped: strength moves out of the way instead.
     expect(a.proposal!.changes.some((c) => c.action === 'remove')).toBe(false);
     expect(move.toDate).not.toBe(THURSDAY);
     expect(Math.abs((new Date(move.toDate! + 'T12:00:00Z').getTime() - new Date(THURSDAY + 'T12:00:00Z').getTime()) / 86400000)).toBeLessThanOrEqual(5);
+  });
+
+  it('a test you put there yourself stays without advice', () => {
+    const yours = onRest.map((s) => (s.templateId === 'tpl_test_run' ? { ...s, lock: { by: 'user' as const, at: '2026-10-20T10:00:00Z' } } : s));
+    expect(advice({ plannedSessions: yours })?.title ?? '').not.toContain('lege dag');
   });
 
   it('offers up to three options, the smallest change first and the same as the proposal', () => {

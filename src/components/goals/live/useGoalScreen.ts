@@ -133,11 +133,11 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
   const clash = clashLines(conflicts);
   // The hikes of a beginner are in neither the trainings nor the lengths, only in this line.
   const notes = plan ? [...(plan.hikes ? [plan.hikes] : []), ...plan.notes.filter((n) => !clash.includes(n))] : [];
-  const moves = !!plan && !unchanged && (plan.proposal.changes.length > 0 || plan.lengths.length > 0 || notes.length > 0);
+  const moves = !!plan && !unchanged && (plan.trainings.length > 0 || plan.lengths.length > 0 || notes.length > 0);
 
   const otherRows = plan?.otherHikes?.rows ?? [];
   const otherIds = new Set(otherRows.map((r) => r.id));
-  const onlyHikes = !!plan && otherRows.length > 0 && plan.proposal.changes.length === 0 && (plan.lengthRows ?? []).every((r) => otherIds.has(r.id));
+  const onlyHikes = !!plan && otherRows.length > 0 && plan.trainings.length === 0 && (plan.lengthRows ?? []).every((r) => otherIds.has(r.id));
 
   const change = () => setAlert(undefined);
 
@@ -166,7 +166,7 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
     }
   }
 
-  const line = problems[0] ?? (!fresh || !plan ? bar.working : waitsForRaces ? bar.races : unchanged ? (staysPast ? bar.newDay : bar.same) : waitsForClash ? bar.clash : afterAgreeLine(changeCounts(plan.proposal.changes.filter((c) => !plan.unseen?.includes(c.plannedSessionId ?? '')), [...(plan.lengthRows ?? []), ...otherRows], today), { lengths: plan.lengths.length > 0 || !!plan.hikes, hikes: otherRows.length === 0 ? undefined : onlyHikes ? 'only' : 'too' }));
+  const line = problems[0] ?? (!fresh || !plan ? bar.working : waitsForRaces ? bar.races : unchanged ? (staysPast ? bar.newDay : bar.same) : waitsForClash ? bar.clash : afterAgreeLine(changeCounts(plan.trainings.filter((c) => !plan.unseen?.includes(c.plannedSessionId ?? '')), [...(plan.lengthRows ?? []), ...otherRows], today), { lengths: plan.lengths.length > 0 || !!plan.hikes, hikes: otherRows.length === 0 ? undefined : onlyHikes ? 'only' : 'too' }));
 
   return {
     goal, id, today, details, draft, stored, plan, fresh, shown, notes, moves, clash, conflicts, clashOpen, answeredClash, questionId, closing, saving, line, isPast,

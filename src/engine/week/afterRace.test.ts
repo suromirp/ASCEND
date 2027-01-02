@@ -13,7 +13,6 @@ import { buildWeekReview } from './weekReview';
 import { afterRaceGuard, isTaperDay, raceDatesOf } from '../goals/raceWindow';
 import { strengthAdvice } from '../today/adviceLoad';
 import { weekLoss } from './fullWeek';
-import restDayBackSrc from './restDayBack.ts?raw';
 import weekdayPattern from '../../components/week/WeekdayPatternLine.tsx?raw';
 import { addDays, mondayOfWeek } from '../../utils/dates';
 import weekPage from '../../pages/Week.tsx?raw';
@@ -203,7 +202,7 @@ describe('R: the taper does not count as missed', () => {
     expect(weekPage).toMatch(/illness: settings\.illnessEpisodes, races(, openDraft: openDraftId)?(, programStart: program\?\.startDate)?(, merged)? \}/);
     expect(weekPlanner).toMatch(/illness: illnessEpisodes, races(, openDraft: openDraftId)?(, programStart: program\?\.startDate)?(, merged)? \}/);
     expect(weekPlanner).toMatch(/illness: settings\.illnessEpisodes, races(, openDraft: openDraftId)?(, programStart: program\?\.startDate)?(, merged)? \}/);
-    expect(weekPage).toMatch(/loggedIds: new Set\(sessionLogs\.map\(\(l\) => l\.plannedSessionId\)\), races(, openDraft: openDraftId)? \}\)\);/);
+    expect(weekPage).toMatch(/loggedIds, races(, openDraft: openDraftId)? \}\)\);/);
     expect(weekPlanner).toMatch(/races=\{races\}/);
     expect(standingData).toMatch(/races: raceDatesOf\(/);
     expect(season).toMatch(/races: raceDatesOf\(/);
@@ -285,10 +284,7 @@ describe('round 2: every voice, and an answer on the race folds nothing back', (
     expect(loss(plan)).toEqual([]);
   });
 
-  it('rest day back and the weekday pattern read the window too', () => {
-    // Through the one rule: `taperDone` in `dayRules` equals `isTaperDay`.
-    expect(restDayBackSrc).toMatch(/races: raceDatesOf\(input\.plannedSessions, byId\)/);
-    expect(restDayBackSrc).toMatch(/rules\.taperDone\(m\.scheduledDate\)/);
+  it('the weekday pattern reads the window too', () => {
     expect(weekdayPattern).toMatch(/isTaperDay\(d, races, today\)/);
   });
 });

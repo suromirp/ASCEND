@@ -47,7 +47,6 @@ const LEFT: Record<string, { calls: Partial<Record<typeof OLD[number], number>>;
   'engine/week/leaveProposal.ts': { calls: { leaveLabelOn: 1 }, why: 'het voorstel bij een periode zelf noemt de soort dag' },
   'engine/week/leaveWeek.ts': { calls: { leaveDays: 1 }, why: 'de periode in de week, voor de band' },
   'engine/planning/proposalPreview.ts': { calls: { leaveLabelOn: 1 }, why: 'het voorbeeld van een voorstel noemt de periode' },
-  'engine/week/restDayThisWeek.ts': { calls: { leaveDays: 1, leaveLabelOn: 1 }, why: 'dagkeuze van de rustdag deze week' },
   'engine/route/routeTarget.ts': { calls: { leaveDays: 1 }, why: 'de route van een tochtdag' },
   'engine/weather/weatherSwap.ts': { calls: { leaveLabelOn: 1 }, why: 'dagkeuze van het weer-voorstel' },
   'engine/week/weekValidator.ts': { calls: { leaveDays: 1, lightDays: 1 }, why: 'ronde: LEAVE-OFF en LEAVE-LIGHT (stap 5)' },

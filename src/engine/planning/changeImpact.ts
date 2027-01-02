@@ -4,7 +4,10 @@
 // The setting "Wijzigingen toepassen" then decides which of these are asked first and which are applied with a
 // notice.
 
+import { isRestTemplate } from '../history/sports';
 import { plural } from '../../text/plural';
+import { inDutch } from '../../text/language';
+import { weekText } from '../../text/week';
 import type { PlanChangeItem } from '../../models/planChange';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { isDateInForecastRange } from './planningHorizon';
@@ -54,12 +57,19 @@ export function describeChanges(items: PlanChangeItem[], sessions: PlannedSessio
   const sessionById = new Map(sessions.map((s) => [s.id, s]));
   const templateById = new Map(templates.map((t) => [t.id, t]));
   const nameOf = (templateId: string | undefined) => (templateId ? templateById.get(templateId)?.name : undefined) ?? 'Sessie';
+  const added = (what: string, date: string) => `${what} toegevoegd op ${shortDate(date)}`;
   const lines: string[] = [];
   // In date order, so that a long list reads like a calendar.
   const dateOf = (item: PlanChangeItem) => item.fromDate ?? item.newSessionDraft?.scheduledDate ?? (item.plannedSessionId ? sessionById.get(item.plannedSessionId)?.scheduledDate : undefined) ?? '';
   for (const item of [...items].sort((a, b) => dateOf(a).localeCompare(dateOf(b)))) {
     const session = item.plannedSessionId ? sessionById.get(item.plannedSessionId) : undefined;
     const name = nameOf(session?.templateId ?? item.newSessionDraft?.templateId);
+    // A rest row is an empty day: nothing to read about it, except when a training takes its place.
+    if (isRestTemplate(templateById.get(session?.templateId ?? item.newSessionDraft?.templateId ?? ''))) {
+      const day = item.toDate ?? item.fromDate ?? session?.scheduledDate;
+      if (day && item.templateId && !isRestTemplate(templateById.get(item.templateId))) lines.push(added(nameOf(item.templateId), day));
+      continue;
+    }
     switch (item.action) {
       case 'move':
       case 'swap': {
@@ -72,7 +82,7 @@ export function describeChanges(items: PlanChangeItem[], sessions: PlannedSessio
         break;
       }
       case 'add':
-        if (item.newSessionDraft) lines.push(`${name} toegevoegd op ${shortDate(item.newSessionDraft.scheduledDate)}`);
+        if (item.newSessionDraft) lines.push(added(name, item.newSessionDraft.scheduledDate));
         break;
       case 'remove':
         if (session) lines.push(`${name} op ${shortDate(session.scheduledDate)} vervalt`);
@@ -97,6 +107,12 @@ export function describeChanges(items: PlanChangeItem[], sessions: PlannedSessio
     }
   }
   return lines;
+}
+
+/** The lines of a notice. Only rest rows give none, and the notice would then count "0 trainingen". */
+export function noticeLines(items: PlanChangeItem[], sessions: PlannedSession[], templates: SessionTemplate[]): string[] {
+  const lines = describeChanges(items, sessions, templates);
+  return lines.length > 0 ? lines : [inDutch(() => weekText.nothingMoved)];
 }
 
 /**

@@ -192,7 +192,7 @@ describe('IJKTOCHT: the baseline and then every six weeks', () => {
     }
     const a = one({ plannedSessions: full })!;
     expect(a.proposal).toBeUndefined();
-    expect(a.lead).toContain('geen vrije dag die past');
+    expect(a.lead).toContain('geen lege dag die past');
     expect(a.effect).toContain('Na Begrepen');
   });
 });

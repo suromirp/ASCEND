@@ -179,7 +179,7 @@ export const nl = {
   // How many strength trainings a week holds, and what gives more.
   room: {
     full: (n: number) => `Je kunt ${n} keer per week kracht doen, want op je andere trainingsdagen staat al een training. Vaker kan pas als je een training weghaalt, of op een van die dagen tijd hebt voor twee trainingen.`,
-    close: (n: number) => `Je kunt ${n} keer per week kracht doen, want je vrije dagen liggen te dicht op een zware training. Vaker kan pas als er meer dagen tussen je zware trainingen zitten.`,
+    close: (n: number) => `Je kunt ${n} keer per week kracht doen, want je lege dagen liggen te dicht op een zware training. Vaker kan pas als er meer dagen tussen je zware trainingen zitten.`,
     none: 'Je hebt in de meeste weken geen dag vrij voor kracht. Dat kan pas als je een training weghaalt, of op een van je dagen tijd hebt voor twee trainingen.',
     own: (n: number) => `In de meeste weken is er geen dag voor alle ${n} trainingen. Dat lukt pas als je een andere training weghaalt, of op een dag tijd hebt voor twee trainingen.`,
     toTime: 'Je tijd per dag aanpassen',
