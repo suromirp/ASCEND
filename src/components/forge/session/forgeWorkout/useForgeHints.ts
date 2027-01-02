@@ -8,6 +8,8 @@ import type { Adjustment, NoFit } from '../../../../engine/forge/session/forgeAd
 export function useForgeHints() {
   // "Hoeveel over?" under the set you just ticked (`asksReserve` decides when).
   const [quickRir, setQuickRir] = useState<{ slot: string; rowId: string } | null>(null);
+  // A finished exercise that stays in view until its last question is answered.
+  const waiting = useRef<string | null>(null);
   // The exercise before and after your answer on the lock screen, where the answer may still change.
   const leftFrom = useRef<{ rowId: string; before: WorkoutExercise; raised: Raised | undefined; after: WorkoutExercise } | undefined>(undefined);
   // "Ging het netjes?" under the work set on a ladder step you just ticked; the next action in the exercise takes it
@@ -43,7 +45,7 @@ export function useForgeHints() {
     setHeavyTip(drop);
   }
 
-  return { quickRir, setQuickRir, leftFrom, cleanAsk, setCleanAsk, poundKept, setPoundKept, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, fellBack, setFellBack, whyOpen, setWhyOpen, noFit, setNoFit, heavyTip, setHeavyTip, clearHints };
+  return { quickRir, setQuickRir, waiting, leftFrom, cleanAsk, setCleanAsk, poundKept, setPoundKept, lighter, setLighter, heavier, setHeavier, raised, setRaised, raiseOff, setRaiseOff, fellBack, setFellBack, whyOpen, setWhyOpen, noFit, setNoFit, heavyTip, setHeavyTip, clearHints };
 }
 
 export type ForgeHints = ReturnType<typeof useForgeHints>;
