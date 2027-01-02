@@ -2,15 +2,20 @@
 // it can; fewer days means fewer trainings, and another day brings one back. This only works out the new week and the
 // rows that go along. It always goes into a proposal with Akkoord (components/settings/groups/useTrainingDays.tsx).
 
+import type { IllnessEpisode } from '../../models/illness';
+import type { LeavePeriod } from '../../models/leave';
 import type { PlanChangeItem } from '../../models/planChange';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import type { Weekday } from '../../models/goalEngineConfig';
 import { addDays, isoWeekday, mondayOfWeek } from '../../utils/dates';
-import { parseWeekShape, WEEK_SHAPE_TEMPLATE_IDS, type PatternSettings, type WeekShape } from '../history/sports';
+import { DEFAULT_ENABLED_SPORTS, isTemplatePlannable, parseWeekShape, WEEK_SHAPE_TEMPLATE_IDS, type PatternSettings, type WeekShape } from '../history/sports';
 import { patternDays } from '../planning/planPass';
 import { patternSlotOf } from '../planning/programLayout';
 import { marksOf } from '../planning/rowMarks';
 import { isLegHeavyTemplate } from '../planning/scheduler';
+import { idIsTestOrRace } from '../planning/templateRoles';
+import { dayRules } from './dayRules';
+import { tooEarlyFor } from './openDays';
 import { chooseWeekShape, isStrengthTemplateId, keptFor, MIN_DAYS, trainableDays, type StartGoalKind } from './weekShape';
 
 const SOURCE = ['engine/trainingDays.ts'];
@@ -65,7 +70,8 @@ export function changeTrainingDays({ templates, settings, allowedDays, goal, day
   // Who trains less than the days allow chose that, so another day is then only more choice.
   const count = ids.length >= trainableDays(before) ? room : Math.min(ids.length, room);
   const strength = ids.some(isStrengthTemplateId);
-  const has = (id: string) => templates.some((t) => t.id === id);
+  const sports = { ...DEFAULT_ENABLED_SPORTS, ...settings.enabledSports };
+  const has = (id: string) => templates.some((t) => t.id === id && isTemplatePlannable(t, sports));
   const wanted = (n: number) => keptFor({ goal, daysPerWeek: n, allowedDays: days, strength, wholeBody: ids.includes('tpl_full_body') }, n, has);
   const keep = fitTo(ids, count, wanted);
   const week = chooseWeekShape(templates, { goal, daysPerWeek: keep.length, allowedDays: days, strength, keep: { ids: keep, now, restDay: settings.restDay ?? 1 } });
@@ -75,6 +81,21 @@ export function changeTrainingDays({ templates, settings, allowedDays, goal, day
     days, restDay: week.restDay, shape: { ...week.shape, ...(old?.thirdRunFor ? { thirdRunFor: old.thirdRunFor } : {}) },
     added: week.kept.filter((id) => !ids.includes(id)), removed: ids.filter((id) => !week.kept.includes(id)), tight: week.tight,
   };
+}
+
+export type ChangeLine = 'goes' | 'comes' | 'oneLeft' | 'tight' | 'loose';
+
+/** What the sheet says about other days, the most important first. */
+export function changeLines(change: TrainingDaysChange, now: Record<string, number>): ChangeLine[] {
+  const { days, added, removed, shape, tight } = change;
+  const kept = Object.entries(now).every(([id, day]) => shape.days[id] === day);
+  return [
+    ...(removed.length > 0 ? ['goes' as const] : []),
+    ...(added.length > 0 ? ['comes' as const] : []),
+    ...(days.length === ALL.length && Object.keys(shape.days).filter((id) => id !== WALK).length === ALL.length - 1 ? ['oneLeft' as const] : []),
+    ...(tight ? ['tight' as const] : []),
+    ...(kept && added.length === 0 ? ['loose' as const] : []),
+  ];
 }
 
 // What matters least for this goal goes first, and comes back last.
@@ -95,70 +116,128 @@ function fitTo(ids: string[], count: number, wanted: (n: number) => string[]): s
 export interface DaysInput {
   sessions: readonly PlannedSession[];
   logs: readonly SessionLog[];
+  templates: readonly SessionTemplate[];
   today: string;
   /** The first day something new may go on (engine/today/eveningBefore.ts). */
   placeFrom: string;
   /** The day of the main goal: nothing is laid out on it or after it. */
   anchor?: string;
+  /** The training that is open in Forge. */
+  openPlannedId?: string;
+  leave?: readonly LeavePeriod[];
+  illness?: readonly IllnessEpisode[];
   was: Record<string, number>;
   change: TrainingDaysChange;
-  reason: { move: string; remove: string };
+  reason: { move: string; remove: string; added: string };
 }
 
+export interface DayItems {
+  items: PlanChangeItem[];
+  /** What stays on a day you switched off: your own choice, a test, a race or a training you have open. */
+  stays: PlannedSession[];
+  /** Weeks without a free day for a training that comes back. */
+  noRoomWeeks: number;
+}
+
+// An easy run with strides stands on the day of the easy run.
+const slotOf = (templateId: string) => (templateId === 'tpl_strides_run' ? 'tpl_easy_run' : patternSlotOf(templateId));
+
 /**
- * The rows that go along: what the system planned and what stood on a day you no longer train on. What you moved, fixed,
- * skipped or did stays, and so does what a holiday placed. `stays` are your own trainings on a day you switched off.
+ * The rows that go along, week by week, inside their own week. What you moved, fixed, skipped or did stays, and so do a
+ * test, a race and what a holiday placed; their days are taken. The rest keeps its day when it can, else goes to the day
+ * of its kind, else to the nearest free training day. Only what finds no day at all goes.
  */
-export function trainingDayItems({ sessions, logs, today, placeFrom, anchor, was, change, reason }: DaysInput): { items: PlanChangeItem[]; stays: PlannedSession[] } {
+export function trainingDayItems(input: DaysInput): DayItems {
+  const { sessions, logs, templates, today, placeFrom, anchor, openPlannedId, was, change, reason } = input;
+  const byId = new Map(templates.map((t) => [t.id, t]));
   const logged = new Set(logs.map((l) => l.plannedSessionId));
-  const items: PlanChangeItem[] = [];
-  const stays: PlannedSession[] = [];
-  const slots = change.shape.days;
-  // Where each training stands once the rows before it have moved, so an extra one finds a day that is really free.
-  const at = new Map(sessions.filter((s) => s.status !== 'skipped').map((s) => [s.id, s.scheduledDate]));
-  const extras: PlannedSession[] = [];
+  const rules = dayRules({ today, leave: input.leave, illness: input.illness });
+  const out: DayItems = { items: [], stays: [], noRoomWeeks: 0 };
+  const open = (date: string) => change.days.includes(isoWeekday(date));
+  const takes = (date: string, templateId: string) => {
+    if (date < placeFrom || (anchor && date >= anchor) || !open(date) || rules.leaveDay(date) || rules.ill(date)) return false;
+    const template = byId.get(templateId);
+    return !(rules.holds(date, 'light') && template && isLegHeavyTemplate(template)) && !tooEarlyFor(date, template);
+  };
+  const weeks = new Map<string, PlannedSession[]>();
   for (const s of sessions) {
-    if (s.scheduledDate < placeFrom || s.scheduledDate < today || logged.has(s.id) || s.status === 'skipped' || s.leave) continue;
-    if (anchor && s.scheduledDate >= anchor) continue;
-    const day = isoWeekday(s.scheduledDate);
-    const closed = !change.days.includes(day);
-    if (s.status === 'moved' || s.lock?.by === 'user') {
-      if (closed) stays.push(s);
-      continue;
-    }
-    const slot = patternSlotOf(s.templateId);
-    if (change.removed.includes(slot)) {
-      if (!s.lock || closed) items.push({ plannedSessionId: s.id, action: 'remove', fromDate: s.scheduledDate, reason: reason.remove, generatedBy: SOURCE });
-      if (!s.lock || closed) at.delete(s.id);
-      continue;
-    }
-    const to = slots[slot];
-    // The second one of a kind in a week has no day of its own either: the first one stands there.
-    const second = sessions.some((o) => o.id !== s.id && at.has(o.id) && patternSlotOf(o.templateId) === slot && mondayOfWeek(o.scheduledDate) === mondayOfWeek(s.scheduledDate)
-      && (o.scheduledDate < s.scheduledDate || (o.scheduledDate === s.scheduledDate && o.id < s.id)));
-    if (closed && (second || !to) && WEEK_SHAPE_TEMPLATE_IDS.includes(slot) && slot !== WALK) {
-      extras.push(s);
-      continue;
-    }
-    // A training that an earlier proposal fixed only goes when its day is no training day any more.
-    if (!to || to === day || !(closed || (!s.lock && was[slot] !== to))) continue;
-    const date = addDays(mondayOfWeek(s.scheduledDate), to - 1);
-    if (date < placeFrom || (anchor && date >= anchor)) continue;
-    at.set(s.id, date);
-    items.push(moveTo(s, date, reason.move));
-  }
-  // A training that is only there in some weeks has no day of its own: it goes to the nearest day that is free.
-  for (const s of extras) {
     const monday = mondayOfWeek(s.scheduledDate);
-    const taken = new Set(at.values());
-    const free = change.days.map((d) => addDays(monday, d - 1)).filter((d) => d >= placeFrom && !(anchor && d >= anchor) && !taken.has(d) && isoWeekday(d) !== change.restDay);
-    const day = isoWeekday(s.scheduledDate);
-    const date = free.sort((a, b) => Math.abs(isoWeekday(a) - day) - Math.abs(isoWeekday(b) - day)).at(0);
-    if (!date) continue;
-    at.set(s.id, date);
-    items.push(moveTo(s, date, reason.move));
+    if (s.status === 'skipped' || addDays(monday, 6) < placeFrom) continue;
+    weeks.set(monday, [...(weeks.get(monday) ?? []), s]);
   }
-  return { items, stays };
+  for (const [monday, rows] of [...weeks].sort(([a], [b]) => a.localeCompare(b))) {
+    const taken = new Set<string>();
+    const arrived = new Set<string>();
+    const movers: { s: PlannedSession; to: string }[] = [];
+    const later: PlannedSession[] = [];
+    const present = new Set<string>();
+    const go = (s: PlannedSession, date: string) => {
+      taken.add(date);
+      arrived.add(date);
+      if (date !== s.scheduledDate) out.items.push(moveTo(s, date, reason.move));
+    };
+    const drop = (s: PlannedSession) => out.items.push({ plannedSessionId: s.id, action: 'remove', fromDate: s.scheduledDate, restore: true, discard: true, reason: reason.remove, generatedBy: SOURCE });
+    const nearest = (templateId: string, day: number) => change.days.map((d) => addDays(monday, d - 1)).filter((d) => !taken.has(d) && takes(d, templateId))
+      .sort((a, b) => Math.abs(isoWeekday(a) - day) - Math.abs(isoWeekday(b) - day)).at(0);
+
+    for (const s of [...rows].sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order)) {
+      const slot = slotOf(s.templateId);
+      const day = isoWeekday(s.scheduledDate);
+      const yours = s.status === 'moved' || s.lock?.by === 'user' || s.id === openPlannedId || idIsTestOrRace(s.templateId, byId);
+      const past = logged.has(s.id) || s.scheduledDate < placeFrom || (!!anchor && s.scheduledDate >= anchor);
+      if (slot === WALK) {
+        // The rest row goes along to the new rest day, or goes when that day is over. It takes no day from a training.
+        const rest = addDays(monday, change.restDay - 1);
+        if (!past && !yours && !s.lock && !s.leave && rest !== s.scheduledDate) {
+          if (rest >= placeFrom && !(anchor && rest >= anchor)) out.items.push(moveTo(s, rest, reason.move));
+          else drop(s);
+        }
+        continue;
+      }
+      const ours = !past && !yours && !s.leave && WEEK_SHAPE_TEMPLATE_IDS.includes(slot);
+      if (!ours) {
+        if (byId.get(s.templateId)?.type !== 'recovery') taken.add(s.scheduledDate);
+        if (!past && yours && !s.leave && !open(s.scheduledDate)) out.stays.push(s);
+        present.add(slot);
+      } else if (change.removed.includes(slot)) drop(s);
+      else if (present.has(slot) || !change.shape.days[slot]) later.push(s);
+      else {
+        present.add(slot);
+        const to = change.shape.days[slot];
+        // What the planning or an Akkoord put on another day than that of its kind stays there while you train that day.
+        const follows = !open(s.scheduledDate) || (was[slot] !== to && (!s.lock || day === was[slot]));
+        if (follows && to !== day) movers.push({ s, to: addDays(monday, to - 1) });
+        else taken.add(s.scheduledDate);
+      }
+    }
+    const stranded: PlannedSession[] = [];
+    for (const { s, to } of movers) {
+      if (!taken.has(to) && takes(to, s.templateId)) go(s, to);
+      else stranded.push(s);
+    }
+    // A training that is only there in some weeks, or the second of its kind, has no day of its own.
+    for (const s of [...stranded, ...later]) {
+      if (open(s.scheduledDate) && !(later.includes(s) ? arrived : taken).has(s.scheduledDate)) {
+        taken.add(s.scheduledDate);
+        continue;
+      }
+      const date = nearest(s.templateId, isoWeekday(s.scheduledDate));
+      if (date) go(s, date);
+      else drop(s);
+    }
+    let short = false;
+    for (const slot of change.added.filter((id) => !present.has(id))) {
+      const day = change.shape.days[slot];
+      const own = addDays(monday, day - 1);
+      const date = !taken.has(own) && takes(own, slot) ? own : nearest(slot, day);
+      if (!date) { short = true; continue; }
+      taken.add(date);
+      // Without a lock, so the planning run gives it the form of its phase and the week check may still move it.
+      out.items.push({ action: 'add', newSessionDraft: { templateId: slot, scheduledDate: date, weekStartDate: monday }, restore: true, reason: reason.added, generatedBy: SOURCE });
+    }
+    if (short) out.noRoomWeeks++;
+  }
+  return out;
 }
 
 function moveTo(s: PlannedSession, date: string, reason: string): PlanChangeItem {

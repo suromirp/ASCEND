@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { markOf, ruleRecord } from '../../../data/scheduleRules';
 import { weekPlan } from '../../../engine/week/dayPlan';
-import { dayGuide, GUIDE } from '../../../engine/week/trainingDays';
+import { changeLines, dayGuide, GUIDE } from '../../../engine/week/trainingDays';
 import { useAppData } from '../../../state/AppDataContext';
 import { settingsText } from '../../../text/settings';
 import { trainingDaysText } from '../../../text/trainingDays';
@@ -73,11 +73,8 @@ export function TrainingDaysSheet({ onClose }: { onClose: () => void }) {
   const shown = same ? week : change?.shape.days;
   const guide = shown && dayGuide(shown, templates);
   const names = (ids: string[]) => ids.map((id) => templates.find((t) => t.id === id)?.name ?? id).join(', ');
-  const line = !shown ? text.tooFew
-    : change?.removed.length ? text.goes(names(change.removed))
-    : change?.added.length ? text.comes(names(change.added))
-    : days.length === 7 && guide?.empty === 1 ? text.oneLeft
-    : change?.tight ? text.tight : undefined;
+  const say = { goes: () => text.goes(names(change?.removed ?? [])), comes: () => text.comes(names(change?.added ?? [])), oneLeft: () => text.oneLeft, tight: () => text.tight, loose: () => text.loose };
+  const lines = !shown ? [text.tooFew] : change ? changeLines(change, week).map((l) => say[l]()) : [];
   return (
     <>
       <Sheet eyebrow={settingsText.groups.week} title={text.title} line={text.line} onClose={onClose}>
@@ -87,7 +84,9 @@ export function TrainingDaysSheet({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col gap-3 rounded-2xl border p-3" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-card)' }}>
             <OrdinaryWeek title={same ? undefined : text.now} days={week} />
             {!same && shown && <OrdinaryWeek title={text.then} days={shown} />}
-            {line && <p className="text-sm leading-relaxed" role="status" style={{ color: 'var(--color-ink)' }}>{line}</p>}
+            <div role="status" className="flex flex-col gap-1 empty:hidden">
+              {lines.map((l) => <p key={l} className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{l}</p>)}
+            </div>
           </div>
           {guide && (
             <ul className="rounded-2xl border px-3" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-card)' }}>

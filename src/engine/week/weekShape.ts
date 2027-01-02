@@ -231,7 +231,7 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
   for (const cand of usable.slice(0, 400)) {
     const conflicts = spacingConflicts(slotsOf(cand.days), byId);
     // The long run leaves the weekend only when that saves more than one hard run beside it.
-    const weekday = threeRuns && allowed.some((d) => d >= 6) && cand.days[ids.indexOf(LONG)] < 6;
+    const weekday = threeRuns && (input.keep?.now[LONG] ?? 7) >= 6 && allowed.some((d) => d >= 6) && cand.days[ids.indexOf(LONG)] < 6;
     const cost = costOf(Object.fromEntries(ids.map((id, i) => [id, cand.days[i]])), conflicts) + (threeRuns && weekday ? 3 : 0);
     if (cost < bestCost) {
       best = { days: cand.days, conflicts };

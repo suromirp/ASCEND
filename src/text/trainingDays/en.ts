@@ -13,10 +13,11 @@ export const en: TrainingDaysText = {
   oneLeft: 'ASCEND leaves one day empty by itself.',
   comes: (names) => `Added: ${names}.`,
   goes: (names) => `Dropped: ${names}.`,
+  loose: 'Your ordinary week stays as it is. Only a single training on a day you switch off moves.',
   tight: 'On these days two heavy trainings stand close together.',
   guide: {
     empty: 'Empty days a week',
-    emptyAim: (n) => `Guideline ${n}`,
+    emptyAim: (n) => `Guideline ${n} or more`,
     inRow: 'Days in a row',
     inRowAim: (n) => `Guideline ${n} at most`,
     between: 'Days between heavy legs',
@@ -34,7 +35,7 @@ export const en: TrainingDaysText = {
   remove: 'No longer fits on your training days.',
   added: 'Fits on your new training days.',
   days: (days) => `You train on ${days}.`,
-  stays: (n) => (n === 1 ? 'One training you fixed yourself stays on another day.' : `${n} trainings you fixed yourself stay on another day.`),
+  stays: (n) => (n === 1 ? 'One training that you chose yourself or that is a test stays on another day.' : `${n} trainings that you chose yourself or that are tests stay on another day.`),
   noRoom: (n) => (n === 1 ? 'In 1 week there is no room for a training more.' : `In ${n} weeks there is no room for a training more.`),
   declined: 'Your training days and your plan stay as they were.',
 };

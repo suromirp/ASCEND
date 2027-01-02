@@ -149,7 +149,6 @@ const NO_FINDER: Record<string, string> = {
   'engine/week/restDayProposal.ts': 'the days follow the new week, and each training asks tooEarlyFor',
   'engine/week/weekValidator.ts': 'says that a training stands on the rest day',
   'engine/week/dayRules.ts': 'the reasons of one day',
-  'engine/week/trainingDays.ts': 'your new training days themselves, before they are stored',
   'engine/week/leaveBlock.ts': 'a walk or the long training on a free day you added on purpose',
   'storage/core/databaseHorizon.ts': 'madeOnOpenDays gets the chosen days themselves',
 };

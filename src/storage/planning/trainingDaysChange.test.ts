@@ -14,7 +14,7 @@ const TODAY = '2026-10-21';
 async function change(days: number[]) {
   const [settings, config, templates, sessions] = await Promise.all([SettingsRepo.get(), GoalEngineConfigRepo.get(), SessionTemplatesRepo.getAll(), PlannedSessionsRepo.getAll()]);
   const next = changeTrainingDays({ templates, settings, allowedDays: config.availability.allowedDays, goal: 'trek', days })!;
-  const { items } = trainingDayItems({ sessions, logs: [], today: TODAY, placeFrom: TODAY, was: weekNow(templates, settings), change: next, reason: { move: 'm', remove: 'r' } });
+  const { items } = trainingDayItems({ templates, sessions, logs: [], today: TODAY, placeFrom: TODAY, was: weekNow(templates, settings), change: next, reason: { move: 'm', remove: 'r', added: 'a' } });
   const plan = await computeHorizonPlan({
     title: 't', why: 'w', explanation: 'e', trigger: 'availability_changed', settings: { weekShape: next.shape, restDay: next.restDay as AppSettings['restDay'] },
     engineConfig: { availability: { ...config.availability, allowedDays: next.days.map((d) => WEEKDAY_KEYS[d - 1]) } }, ...(items.length ? { startItems: items } : {}),
@@ -51,6 +51,23 @@ describe('other training days', () => {
       expect(await rows()).toBe(after);
     }, 60_000);
   }
+
+  it('fewer, back, fewer, other: never two on a day, never one on a closed day, and back gives the same week', async () => {
+    const key = (all: Awaited<ReturnType<typeof training>>) => all.filter((s) => s.scheduledDate >= '2026-10-26').map((s) => `${s.scheduledDate} ${s.templateId}`).sort();
+    const start = key(await training());
+    for (const days of [[2, 4, 6, 7], [2, 3, 4, 5, 6, 7], [2, 4, 6, 7], [1, 3, 5, 7], [6, 7], [2, 3, 4, 5, 6, 7]]) {
+      await applyHorizonPlanNow((await change(days)).plan);
+      const now = (await training()).filter((s) => s.scheduledDate >= '2026-10-26');
+      const dates = now.map((s) => s.scheduledDate);
+      expect([days, dates.length - new Set(dates).size]).toEqual([days, 0]);
+      expect(now.filter((s) => !days.includes(isoWeekday(s.scheduledDate))).map((s) => `${s.templateId} ${s.scheduledDate}`)).toEqual([]);
+      const after = await rows();
+      await syncProgramHorizon();
+      expect(await rows()).toBe(after);
+      if (days.length === 6) expect(key(now).filter((k) => !start.includes(k)).length).toBeLessThan(start.length * 0.1);
+      if (days.length === 6) expect(Math.abs(now.length - start.length)).toBeLessThan(3);
+    }
+  }, 60_000);
 
   it('the days of now change nothing at all', async () => {
     const before = await rows();

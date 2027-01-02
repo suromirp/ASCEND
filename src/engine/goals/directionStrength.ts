@@ -141,8 +141,6 @@ export interface StrengthPlanContext {
   illnessEpisodes?: IllnessEpisode[];
   /** The planned session that is open in Forge now: it stays. */
   openPlannedId?: string;
-  /** Why, for a change that is not about a direction. */
-  reason?: string;
 }
 
 export interface StrengthPlanItems {
@@ -154,7 +152,7 @@ export interface StrengthPlanItems {
 }
 
 export function strengthPlanItems(reshape: Pick<StrengthReshape, 'shape' | 'added' | 'removed' | 'to'>, ctx: StrengthPlanContext): StrengthPlanItems {
-  const reason = ctx.reason ?? `Je richting vraagt ${reshape.to} keer kracht per week.`;
+  const reason = `Je richting vraagt ${reshape.to} keer kracht per week.`;
   const logged = new Set(ctx.logs.map((l) => l.plannedSessionId));
   const removing = new Set(reshape.removed);
   const items: PlanChangeItem[] = ctx.plannedSessions

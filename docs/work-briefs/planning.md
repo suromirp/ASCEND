@@ -47,6 +47,9 @@ a pause and planning without a goal.
 
 ## Traps
 
+- Test a setting that adds and takes off trainings as fewer, back, fewer, other, and count the days with two.
+- `patternSlotOf` maps a test run to the easy run: ask `idIsTestOrRace` before you move or remove by slot.
+
 ### Reproducing and testing
 - An error only with real data needs `state/planningSync.ts#primePlanningRegisters` and
   `TZ=Europe/Amsterdam` (skill `replay`). Without it durations differ from the app.

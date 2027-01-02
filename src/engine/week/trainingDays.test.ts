@@ -18,7 +18,7 @@ const row = (templateId: string, week: number, day: number, patch: Partial<Plann
   return { id: `${templateId}-${week}-${day}`, templateId, scheduledDate, weekStartDate: mondayOfWeek(scheduledDate), status: 'planned', order: 0, ...patch };
 };
 const weekOf = (week: number) => Object.entries(was).map(([id, day]) => row(id, week, day));
-const itemsFor = (sessions: PlannedSession[], days: number[]) => trainingDayItems({ sessions, logs: [], today: TODAY, placeFrom: TODAY, was, change: plan(days)!, reason: { move: 'm', remove: 'r' } });
+const itemsFor = (sessions: PlannedSession[], days: number[]) => trainingDayItems({ templates, sessions, logs: [], today: TODAY, placeFrom: TODAY, was, change: plan(days)!, reason: { move: 'm', remove: 'r', added: 'a' } });
 
 describe('the days you have now', () => {
   it('are every day but the rest day for who never chose, and your own days for who did', () => {
@@ -107,7 +107,7 @@ describe('the rows of the plan', () => {
     const settings = { weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 3, tpl_hill_intervals: 4, tpl_long_run: 7 }, allowed: [1, 2, 3, 4, 5, 6, 7] }, restDay: 1 };
     const change = plan([2, 3, 4, 6, 7], settings)!;
     const sessions = [...Object.entries(weekNow(templates, settings)).map(([id, day]) => row(id, 1, day)), row('tpl_easy_run', 1, 5)];
-    const { items } = trainingDayItems({ sessions, logs: [], today: TODAY, placeFrom: TODAY, was: weekNow(templates, settings), change, reason: { move: 'm', remove: 'r' } });
+    const { items } = trainingDayItems({ templates, sessions, logs: [], today: TODAY, placeFrom: TODAY, was: weekNow(templates, settings), change, reason: { move: 'm', remove: 'r', added: 'a' } });
     expect(items.map((i) => [i.plannedSessionId, isoWeekday(i.toDate!)])).toEqual([['tpl_easy_run-1-5', 6]]);
   });
 
@@ -115,8 +115,35 @@ describe('the rows of the plan', () => {
     const settings = { weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 3, tpl_hill_intervals: 4, tpl_long_run: 7 }, allowed: [1, 2, 3, 4, 5, 6, 7] }, restDay: 1 };
     const change = plan([2, 3, 4, 6, 7], settings)!;
     const sessions = [...Object.entries(weekNow(templates, settings)).map(([id, day]) => row(id, 1, day)), row('tpl_hill_intervals', 1, 5)];
-    const { items } = trainingDayItems({ sessions, logs: [], today: TODAY, placeFrom: TODAY, was: weekNow(templates, settings), change, reason: { move: 'm', remove: 'r' } });
+    const { items } = trainingDayItems({ templates, sessions, logs: [], today: TODAY, placeFrom: TODAY, was: weekNow(templates, settings), change, reason: { move: 'm', remove: 'r', added: 'a' } });
     expect(items.map((i) => [i.plannedSessionId, isoWeekday(i.toDate!)])).toEqual([['tpl_hill_intervals-1-5', 6]]);
+  });
+
+  it('a test, a race and the training you have open in Forge stay and keep their day taken', () => {
+    const test = row('tpl_test_run', 1, closed);
+    const openRow = row('tpl_hill_intervals', 2, closed);
+    const { items, stays } = trainingDayItems({ templates, sessions: [test, openRow], logs: [], today: TODAY, placeFrom: TODAY, openPlannedId: openRow.id, was, change: plan([1, ...without])!, reason: { move: 'm', remove: 'r', added: 'a' } });
+    expect(items).toEqual([]);
+    expect(stays.map((s) => s.id)).toEqual([test.id, openRow.id]);
+  });
+
+  it('in the middle of a week no training lands on one that cannot move any more, and none on your own row', () => {
+    for (let today = 0; today < 7; today++) for (const days of [[1, 2, 4, 6, 7], [1, 3, 5, 7], [1, 2, 3, 5, 6], [2, 4, 6, 7]]) {
+      const placeFrom = addDays(TODAY, today);
+      const own = row('tpl_padel', 1, days[0], { lock: { by: 'user', at: 'x' } });
+      // Monday is empty in the week of now; your own row was alone on its day.
+      const sessions = [...weekOf(0), ...weekOf(1), ...(days[0] === 1 ? [own] : [])];
+      const { items } = trainingDayItems({ templates, sessions, logs: [], today: placeFrom, placeFrom, was, change: plan(days)!, reason: { move: 'm', remove: 'r', added: 'a' } });
+      const gone = new Set(items.filter((i) => i.action === 'remove').map((i) => i.plannedSessionId));
+      const after = sessions.filter((s) => !gone.has(s.id)).map((s) => items.find((i) => i.plannedSessionId === s.id)?.toDate ?? s.scheduledDate).filter((d) => d >= placeFrom);
+      expect([today, days, new Set(after).size]).toEqual([today, days, after.length]);
+      expect(after.every((d) => days.includes(isoWeekday(d)))).toBe(true);
+    }
+  });
+
+  it('a sport you switched off does not come back with another day', () => {
+    const settings = { weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 4 }, allowed: [2, 4] }, restDay: 1, enabledSports: { running: false } };
+    expect(plan([2, 4, 6], settings)!.added.filter((id) => !id.includes('upper') && !id.includes('lower'))).toEqual([]);
   });
 
   it('a sport of your own on a closed day is never touched', () => {

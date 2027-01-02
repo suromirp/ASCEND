@@ -203,10 +203,11 @@ the plus logs a training at once. Nothing moves before "Zet op vandaag".
 "Trainingsdagen" under Instellingen, Mijn week asks on which days you train (`components/settings/groups/TrainingDaysSheet.tsx`).
 `engine/week/trainingDays.ts#trainingDaysNow` gives the days of now: the allowed days without the fixed rest day.
 `changeTrainingDays` keeps your trainings and moves as few as it can; a training leaves only when there are fewer days
-than trainings. `trainingDayItems` turns that into rows of one proposal with Akkoord:
-- What you locked, moved, skipped or did stays, and the sheet says so.
-- A training that an earlier proposal fixed goes only when its day closes.
-- A training without a day of its own, or the second of its kind, goes to the nearest free training day.
+than trainings. `trainingDayItems` turns that into rows of one proposal with Akkoord, week by week:
+- What you locked, moved, skipped or did stays, and so do a test, a race and the training open in Forge. Their days are
+  taken, and the sheet names how many stay on a day you switched off.
+- A training goes to the day of its kind, else to the nearest free training day. Only what finds no day goes.
+- A training that comes back gets no lock, so the planning run gives it the form of its phase.
 
 The run of the planning that follows may still take out a run that the weekly prescription had added, when the new days
 give it no room. The proposal lists it as gone.

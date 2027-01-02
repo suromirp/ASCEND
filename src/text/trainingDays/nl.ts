@@ -13,10 +13,11 @@ export const nl = {
   oneLeft: 'ASCEND laat zelf een dag leeg.',
   comes: (names: string) => `Erbij: ${names}.`,
   goes: (names: string) => `Eraf: ${names}.`,
+  loose: 'Je gewone week blijft zo. Alleen een losse training op een dag die je uitzet schuift op.',
   tight: 'Met deze dagen staan twee zware trainingen dicht bij elkaar.',
   guide: {
     empty: 'Lege dagen per week',
-    emptyAim: (n: number) => `Richtlijn ${n}`,
+    emptyAim: (n: number) => `Richtlijn minstens ${n}`,
     inRow: 'Dagen achter elkaar',
     inRowAim: (n: number) => `Richtlijn hoogstens ${n}`,
     between: 'Dagen tussen zware benen',
@@ -34,7 +35,7 @@ export const nl = {
   remove: 'Past niet meer op je trainingsdagen.',
   added: 'Past op je nieuwe trainingsdagen.',
   days: (days: string) => `Je traint op ${days}.`,
-  stays: (n: number) => (n === 1 ? 'Eén training die je zelf vastzette, blijft op een andere dag staan.' : `${n} trainingen die je zelf vastzette, blijven op een andere dag staan.`),
+  stays: (n: number) => (n === 1 ? 'Eén training die je zelf koos of die een test is, blijft op een andere dag staan.' : `${n} trainingen die je zelf koos of die een test zijn, blijven op een andere dag staan.`),
   noRoom: (n: number) => (n === 1 ? 'In 1 week past er geen training bij.' : `In ${n} weken past er geen training bij.`),
   declined: 'Je trainingsdagen en je plan blijven zoals ze waren.',
 };
