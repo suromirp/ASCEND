@@ -52,6 +52,7 @@ import { WeekDragGhost } from './WeekDragGhost';
 import { WeekDragNote } from './WeekDragNote';
 import { useFlipList } from '../core/useFlipList';
 import { DRAG_FAILED, type useWeekDrag, type WeekHandle } from './useWeekDrag';
+import { weekText } from '../../text/week';
 
 const dayLabel = (date: string) => {
   const short = weekdayInTextNL(date);
@@ -468,7 +469,7 @@ export function WeekPlanner({
         const quietWord = quietWordOn(periodWeek, date, rows.length + loose.length + gone.length);
         // An empty day is rest, a day off or a day you are ill, each with its own picture.
         const kind = emptyKind(date);
-        const empty = emptyDayWords(date, kind, emptyDayText(date, settings.restDay ?? (program ? 1 : undefined), sessions, templateById, { logs, today, leave }), { sessions, templateById, holidays: holidayNames });
+        const empty = emptyDayWords(date, kind, emptyDayText(date, settings.restDay ?? (program ? 1 : undefined), sessions, templateById, { logs, today, leave }), { today, logged: loggedIds, sessions, templateById, holidays: holidayNames });
         return (
           <Fragment key={date}>
           <div
@@ -488,7 +489,7 @@ export function WeekPlanner({
               <div className="flex min-h-[40px] items-center gap-3 px-3 py-2" style={isToday ? todayStyle : undefined}>
                 <span className="min-w-0 flex-1 pl-12 text-[13px] leading-4 tabular-nums" style={{ color: isToday ? 'var(--color-status)' : 'var(--color-ink-dim)' }}>{dayLabel(date)} · {quietWord}</span>
                 {isToday && onAddFree && (
-                  <button type="button" onClick={onAddFree} aria-label="Training loggen" className="-my-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ color: 'var(--color-ink-dim)' }}>
+                  <button type="button" onClick={onAddFree} aria-label={weekText.trainAnyway.title} className="-my-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ color: 'var(--color-ink-dim)' }}>
                     <Icon name="plus" size={20} />
                   </button>
                 )}
@@ -510,7 +511,7 @@ export function WeekPlanner({
                   <span className="block text-xs leading-4 tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{dayLabel(date)} · {empty.line}</span>
                 </span>
                 {isToday && onAddFree && (
-                  <button type="button" onClick={onAddFree} aria-label="Training loggen" className="-my-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ color: 'var(--color-ink-dim)' }}>
+                  <button type="button" onClick={onAddFree} aria-label={weekText.trainAnyway.title} className="-my-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ color: 'var(--color-ink-dim)' }}>
                     <Icon name="plus" size={20} />
                   </button>
                 )}

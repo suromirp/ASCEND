@@ -3,6 +3,7 @@ import type { SessionLog } from '../../../models/training';
 import { weekdayLongNL } from '../../../utils/dates';
 import type { WeekPlan } from '../../../engine/week/dayPlan';
 import type { EmptyDayKind } from '../../../engine/week/emptyDay';
+import { weekText } from '../../../text/week';
 import { Icon } from '../../core/icons';
 import { Pictogram, type PictogramName } from '../../core/pictograms';
 import { LightCard } from '../../core/ui';
@@ -13,10 +14,10 @@ import { lookOfLog } from '../../history/logbook/sportLook';
 // variants for a light surface: the strip is in a `LightCard`, and `.on-light` switches them.
 
 const MAX_PER_DAY = 2;
-const EMPTY: Record<EmptyDayKind, { icon: PictogramName; color: string; word: string }> = {
-  rest: { icon: 'rust', color: 'var(--color-ink-dim)', word: 'rustdag' },
-  free: { icon: 'vrij', color: 'var(--color-status)', word: 'vrije dag' },
-  ill: { icon: 'ziek', color: 'var(--color-status)', word: 'ziek' },
+const EMPTY: Record<EmptyDayKind, { icon: PictogramName; color: string }> = {
+  rest: { icon: 'rust', color: 'var(--color-ink-dim)' },
+  free: { icon: 'vrij', color: 'var(--color-status)' },
+  ill: { icon: 'ziek', color: 'var(--color-status)' },
 };
 
 function DayGlyph({ icon, done, small }: { icon: PictogramName; done: boolean; small: boolean }) {
@@ -98,7 +99,7 @@ export function WeekStrip({
           // Done on another day than planned: the strip names the planned day, and Week names the day it was done.
           const what = training.length > 0
             ? training.map((t) => `${t.template.name}${t.plannedOn ? ` van ${t.plannedOn}` : ''}, ${state(t.done)}`).join(' en ')
-            : empty.word;
+            : weekText.empty[emptyKind(date)].toLowerCase();
           const label = weekdayLongNL(date);
           return (
             <li key={date} className="flex flex-col items-center" aria-label={`${label.charAt(0).toUpperCase()}${label.slice(1)}${isToday ? ' (vandaag)' : ''}: ${what}`}>

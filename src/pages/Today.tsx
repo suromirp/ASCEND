@@ -78,6 +78,8 @@ import { MORNING_ROUTINE, EVENING_ROUTINE } from '../data/stretches';
 import { Card, Eyebrow } from '../components/core/ui';
 import { DayRow, CreatineRow, YourDay, type YourDayEntry } from '../components/today/yourDay/DayRow';
 import { DoneTodayCard, QuietDayCard } from '../components/today/yourDay/QuietDayCard';
+import { EmptyTodayCard } from '../components/today/yourDay/EmptyTodayCard';
+import { TrainAnywayButton } from '../components/today/TrainAnyway';
 import { useDayTaps } from '../components/today/yourDay/useDayTaps';
 import { todayMission } from '../engine/today/todayMission';
 import { looseTrainingDone, standingTomorrow, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
@@ -383,6 +385,7 @@ function TodayContent() {
       linkLabel={walk || restMode === 'active' ? 'Invullen wat je deed' : 'Toch gewandeld?'}
       onLink={() => { const t = templateById.get(restToday.templateId); if (t) startSession(restToday, t, 'full'); }}
       tomorrow={quietTomorrow}
+      action={walk || emptyKind(today) === 'ill' ? undefined : <TrainAnywayButton />}
     />
   ) : (allTodayDone && anyDoneToday) || looseDone ? (
     <DoneTodayCard
@@ -391,20 +394,7 @@ function TodayContent() {
       tomorrow={tomorrowLine}
     />
   ) : (
-    <QuietDayCard
-      title={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : mainTiming?.state === 'past' ? 'Je hoofddoel ligt achter je' : onHoliday ? 'Vakantie' : allTodayDone ? 'Vandaag geen training' : notStarted?.title ?? 'Rust of vrije dag'}
-      body={mainTiming?.state === 'underway'
-        ? 'De tocht is je training. Tot het eind staat er niets anders gepland.'
-        : mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today })
-        : onHoliday
-        ? 'Vrij vandaag. Er staat niets op de planning.'
-        : allTodayDone
-          ? illness
-            ? 'Je bent ziek gemeld. Rust uit. Wat je mist, hoef je niet in te halen.'
-            : 'Je training van vandaag is van de planning gehaald. Rust is ook training.'
-          : notStarted?.body ?? 'Vandaag staat er niets gepland.'}
-      tomorrow={quietTomorrow}
-    />
+    <EmptyTodayCard underway={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : undefined} pastText={mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today }) : undefined} onHoliday={onHoliday} takenOff={allTodayDone} ill={!!illness} kind={emptyKind(today)} notStarted={notStarted} tomorrow={quietTomorrow} />
   );
 
   // A proposal about the whole plan gets its own row above the mission.

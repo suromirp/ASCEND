@@ -185,6 +185,17 @@ A missed strength training can go along in a later one of the same week (merged)
 with Akkoord. The host row points back at its guest; whether the guest is absorbed is derived in
 `engine/history/sessionMerge.ts` and never stored as a flag. A topped up row says "+4 sets bijgevuld".
 
+## An empty day
+
+`engine/week/emptyDay.ts` says what an empty day is, for its picture and word only: `ill` (a fever or stomach flu you
+reported), `free` (a holiday, a trek, a free day or a public holiday) or `rest` (any other). Vandaag, Week and the week
+review read it through `state/usePublicHolidays.ts#useEmptyDays`.
+
+"Toch trainen" stands on the card of an empty day on Vandaag and behind the plus of today in Week.
+`engine/today/trainAnyway.ts` offers at most three trainings of the coming seven days that fit today, each with the week
+after the move. It leaves out a test, a walk of a trek, a training that would stand in this week twice and one that lands
+too close to another heavy one. With a fever there is no button. Nothing moves before "Zet op vandaag".
+
 ## The rest day
 
 An empty day on your fixed rest day reads "Rustdag" with "je vaste rustdag". When that day is taken by a training,

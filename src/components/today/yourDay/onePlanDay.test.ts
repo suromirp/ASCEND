@@ -41,7 +41,7 @@ describe('symptom B: a training of tomorrow that you did today', () => {
     const labels = stripLabels(sessions, logs, WEDNESDAY);
     // The strip puts it on the day it was done and names the planned day.
     expect(labels[2]).toBe(`Woensdag (vandaag): ${nameOf('tpl_tempo_run')} van do 19, gedaan`);
-    expect(labels[3]).toBe('Donderdag: rustdag');
+    expect(labels[3]).toBe('Donderdag: rust');
   });
 
   it('symptom B: the bar names the difference with Week in one word, as Week says "wo 18"', () => {
@@ -49,7 +49,7 @@ describe('symptom B: a training of tomorrow that you did today', () => {
     // words.
     const labels = stripLabels(sessions, logs, WEDNESDAY);
     const wednesdayNamesThursday = /\bdo\b|donderdag/i.test(labels[2]);
-    const thursdayNotEmpty = labels[3] !== 'Donderdag: rustdag';
+    const thursdayNotEmpty = labels[3] !== 'Donderdag: rust';
     expect(wednesdayNamesThursday || thursdayNotEmpty).toBe(true);
   });
 });

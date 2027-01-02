@@ -101,6 +101,28 @@ export const nl = {
   },
   // The question before you put a training on such a day yourself.
   empty: { rest: 'Rust', free: 'Vrije dag', ill: 'Ziek', recover: 'je herstelt van je training', nothing: 'niets gepland', illLine: 'eerst beter worden' },
+  // The card of today without a training.
+  emptyToday: {
+    underway: 'De tocht is je training. Tot het eind staat er niets anders gepland.',
+    goalPast: 'Je hoofddoel ligt achter je',
+    holiday: { title: 'Vakantie', body: 'Vrij vandaag. Er staat niets op de planning.' },
+    takenOff: { title: 'Vandaag geen training', ill: 'Je bent ziek gemeld. Rust uit. Wat je mist, hoef je niet in te halen.', body: 'Je training van vandaag is van de planning gehaald. Rust is ook training.' },
+    nothing: 'Vandaag staat er niets gepland.',
+  },
+  trainAnyway: {
+    notNow: 'Niet nu',
+    today: 'Vandaag',
+    title: 'Toch trainen',
+    intro: 'Dit past vandaag. Zo ziet je week er daarna uit.',
+    none: 'De trainingen van de komende dagen passen vandaag niet goed. Je kunt wel iets anders doen.',
+    from: (minutes: number, day: string) => `${minutes} min, staat op ${day}`,
+    best: 'Past het best.',
+    empties: (day: string) => `${day} wordt dan leeg.`,
+    stays: (day: string, names: string) => `Op ${day} houd je ${names}.`,
+    and: ' en ',
+    place: 'Zet op vandaag',
+    other: 'Iets anders gedaan',
+  },
   illRow: 'ziek',
   shorterThen: (then: number, now: number) => `Duurt dan ${then} min in plaats van ${now}`,
   keptAsk: { off: 'Je hebt dan vakantie.', trek: 'Je bent dan op tocht.', light: 'Rond je tocht houd je je benen liever fris.' },
