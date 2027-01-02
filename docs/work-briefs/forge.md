@@ -85,7 +85,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
   weight you typed stays; `lighterForEstimate` has a proposal for that case, which no screen shows.
 - The estimate never goes over the top of the range, nor in the set you changed. With equal sets every set you put
   on a new weight counts as changed; more than the limited `forgeReps` counts as better.
-- A typed weight above Forge's own never asks more reps than Forge asked there, below never fewer unless a set went worse. Write a row only through
+- A typed weight above Forge's own never asks more reps than Forge asked there, below no fewer unless a set went worse. Write a row only through
   `workoutRow.ts#forgeWrites`, or old `planReps` come back. In a log `repsAsked` and `weightKgAsked` can be of two weights;
   do not swap one.
 - An open goal or a set to failure has no top: `OPEN_ROOM` keeps out a much lighter weight with many more reps.
