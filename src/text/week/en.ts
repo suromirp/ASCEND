@@ -92,6 +92,8 @@ export const en: WeekText = {
     staysBehind: (exercises, one) => `${exercises} ${one ? 'does' : 'do'} not come along to another week.`,
     open: (name, from, to) => `${name} from ${from} is now on ${to}. Open that week.`,
   },
+  shorterThen: (then: number, now: number) => `Takes ${then} min then instead of ${now}`,
+  keptAsk: { off: 'You are on holiday then.', trek: 'You are on your trek then.', light: 'Around your trek you had better keep your legs fresh.' },
   otherKind: {
     period: (training, day, now) => `${training} on ${day} becomes ${now}: your week looks different because of your period.`,
     restDay: (training, now) => `${training} becomes ${now} in the week with your new rest day.`,

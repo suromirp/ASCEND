@@ -31,6 +31,13 @@ describe('widgetSummary', () => {
     const s = widgetSummary({ ...base, today: '2026-11-04', sessions: [ps('a', 'tpl_easy_run', '2026-11-04')], leavePeriods: [{ id: 'p', kind: 'no_training', startDate: '2026-11-03', endDate: '2026-11-06' } as never] });
     expect(s).toEqual({ date: '2026-11-04', title: 'Vakantie', kind: 'rest', tomorrowRest: true });
   });
+  it('shows the training you put on a holiday yourself, today and tomorrow', () => {
+    const mine = ps('a', 'tpl_easy_run', '2026-11-04', { status: 'moved', lock: { by: 'user', at: '2026-11-03T08:00:00.000Z' } });
+    const leavePeriods = [{ id: 'p', kind: 'no_training', startDate: '2026-11-03', endDate: '2026-11-06' } as never];
+    const name = byId.get('tpl_easy_run')!.name;
+    expect(widgetSummary({ ...base, today: '2026-11-04', sessions: [mine], leavePeriods }).title).toBe(name);
+    expect(widgetSummary({ ...base, today: '2026-11-03', sessions: [mine], leavePeriods }).tomorrow).toBe(name);
+  });
   it('says Rust vandaag (not Ziek) while ill with a fever', () => {
     const s = widgetSummary({ ...base, today: '2026-11-04', sessions: [ps('a', 'tpl_easy_run', '2026-11-04')], illnessEpisodes: [{ id: 'i', kind: 'below_neck', startDate: '2026-11-03' } as never] });
     expect(s).toEqual({ date: '2026-11-04', title: 'Rust vandaag', kind: 'rest' });
