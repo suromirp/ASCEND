@@ -130,10 +130,15 @@ function windowHr(set: StreamSet, from: number, to: number): StretchHr {
   return { avg: weight > 0 ? sum / weight : undefined, gap };
 }
 
-/** Whether the ground contact balance covers [from, to). Only a strap on the torso gives that balance. */
+/**
+ * Whether a strap measured [from, to): never when the list of sensors knows only the wrist, and then by the heartbeats or the
+ * balance. A strap of the list counts without them, but not when its balance falls away in this piece: then it came loose.
+ */
 export function strapDuring(set: StreamSet, from: number, to: number): boolean {
+  if (set.heartSensor === 'wrist') return false;
+  if (heartbeatsCover(set)) return true;
   const bal = set.stanceBalanceLeftPct;
-  if (!bal) return false;
+  if (!bal) return set.heartSensor === 'strap';
   let n = 0;
   let seen = 0;
   for (let i = 0; i < set.timeSec.length; i++) {
@@ -145,7 +150,7 @@ export function strapDuring(set: StreamSet, from: number, to: number): boolean {
 }
 
 /** The mark on the log is there from a tenth of the run; to change a number the strap must cover the run itself. */
-export const strapThroughout = (set: StreamSet | undefined): boolean => !!set && (strapDuring(set, 0, Infinity) || heartbeatsCover(set));
+export const strapThroughout = (set: StreamSet | undefined): boolean => !!set && strapDuring(set, 0, Infinity);
 
 // The test part in the clock of the stream. `bestFive.startSec` is clock time but `bestFive.sec` leaves standing
 // still out, so the two are never added up. Start and end are read from the stream by distance, with a metre of
@@ -221,7 +226,7 @@ export function lthrFromEffort(log: SessionLog, test: TestResult, ctx: EffortCon
     if (hr.gap) return reject('hrGap');
     avg = hr.avg;
     window = 'stream';
-    seen = strapDuring(set, from, to) || heartbeatsCover(set);
+    seen = strapDuring(set, from, to);
     lost = !seen && log.detail?.quality.chestStrapSeen === true;
   } else {
     // The fastest 5 km of a race says nothing about its window.

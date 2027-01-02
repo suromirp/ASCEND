@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { RunDetail } from '../../../models/runDetail';
 import type { SessionLog } from '../../../models/training';
+import { runHeartRate } from '../../../engine/body/heartAnchors';
 import { painReports } from '../../../engine/body/pain';
 import { isIndoorLog } from '../../../engine/history/sports';
 import { profileMapLine } from '../../../engine/route/heightCalibration';
@@ -60,7 +61,7 @@ export function useRunDetailView(log: SessionLog) {
   const parts = useWithoutEdges(log);
   const rd = parts?.rd;
   const rules = parts?.rules;
-  const hr = settings.heartRate;
+  const hr = useMemo(() => runHeartRate(settings, log.completedDate), [settings, log.completedDate]);
   const { chestStrap, detail } = useMemo(() => resolveRunInsight(settings.runInsight), [settings.runInsight]);
   const hills = isHillRun(log, templates);
   const role = runKindOf(log, templates);
@@ -112,7 +113,7 @@ export function useRunDetailView(log: SessionLog) {
   if (!rd || !rules || !parts || !picture || !compare) return undefined;
   const d = log.cardioData ?? log.outdoorData;
   return {
-    rd, rules, edge: parts.edge, kind, hills, indoor, ...picture, tiles, compare,
+    rd, rules, edge: parts.edge, kind, hills, indoor, hr, ...picture, tiles, compare,
     verdict: runVerdict(rules, kind),
     formKeys, advice,
     cadenceOn: detail.form.cadence,

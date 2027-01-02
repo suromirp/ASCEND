@@ -2,7 +2,7 @@
 // (a jump in time, or standing still) is no moving time. The altitude goes through the shared counter with hysteresis,
 // so barometer noise does not become climbing. Logs with an older profile keep their numbers.
 
-import type { ActivityDetail, DetailConditions, DetailSlice, RunDynamics, StreamSet, TerrainStretch } from '../../models/activityDetail';
+import type { ActivityDetail, DetailConditions, DetailSlice, HeartSensor, RunDynamics, StreamSet, TerrainStretch } from '../../models/activityDetail';
 import type { MetricSource } from '../../models/sessionMeasures';
 import { isNum } from '../../utils/guards';
 import { round } from '../../utils/round';
@@ -109,6 +109,21 @@ function meanOver(values: Series, intervals: Moving[], from = 0, to = intervals.
 
 // The share of the series that the times between heartbeats must cover: an estimate.
 const HEARTBEAT_COVER = 0.9;
+
+export const isHeartSensor = (v: unknown): v is HeartSensor => v === 'strap' || v === 'wrist';
+
+// The balance covers at least this share of the run before it says anything.
+const BALANCE_SHARE = 0.1;
+
+/**
+ * Whether the run was measured with a chest strap. The list of sensors goes first: with a pod at the waist the balance is there
+ * while the wrist measured the heart rate. Then the heartbeats, then the balance. Without proof it counts as the wrist.
+ */
+function strapSeen(set: StreamSet): boolean {
+  if (set.heartSensor) return set.heartSensor === 'strap';
+  const balance = set.stanceBalanceLeftPct;
+  return heartbeatsCover(set) || (!!balance && balance.filter(isNum).length >= set.timeSec.length * BALANCE_SHARE);
+}
 
 /**
  * Whether the times between heartbeats cover the whole series. A watch writes them while running only with a strap; it can
@@ -242,8 +257,8 @@ export function buildActivityDetail(streams: StreamSet, opts: BuildOptions): Act
   const quality: ActivityDetail['quality'] = { heartRateCoveragePct: round((heartCovered / movingSec) * 100) };
   const ownGain = gain.reduce((s, g) => s + g, 0);
   if (altitude && isNum(opts.reportedGainM) && opts.reportedGainM > 0) quality.gainAgreementPct = round((ownGain / opts.reportedGainM) * 100);
-  const balance = streams.stanceBalanceLeftPct;
-  if ((balance && balance.filter(isNum).length >= n * 0.1) || heartbeatsCover(streams)) quality.chestStrapSeen = true;
+  if (strapSeen(streams)) quality.chestStrapSeen = true;
+  if (streams.heartSensor) quality.heartSensor = streams.heartSensor;
 
   return {
     version: 1,

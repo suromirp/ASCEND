@@ -104,9 +104,7 @@ interface Shared {
 
 // Scrolling and a finger over the graph change only this part, so the page below is not drawn again with every step.
 function FoldingRun({ view, eyebrow, title, choice, onPick, has, toggle, onClose }: Shared & { eyebrow: string; title: string; onClose: () => void }) {
-  const { settings } = useAppData();
-  const hr = settings.heartRate;
-  const { rd, bars, laps, stretches } = view;
+  const { rd, bars, laps, stretches, hr } = view;
   const [spot, setSpot] = useState<number | null>(null);
 
   const extras = (['cadence', 'powerW'] as const).filter((key) => (key !== 'cadence' || view.cadenceOn) && (rd.line[key] ?? []).some(isNum));
@@ -179,8 +177,7 @@ function FoldingRun({ view, eyebrow, title, choice, onPick, has, toggle, onClose
 
 function Below({ log, view, explain, choice, onPick, has, toggle }: Shared & { log: SessionLog; explain: boolean }) {
   const { sessionLogs, settings, templates } = useAppData();
-  const hr = settings.heartRate;
-  const { rd, bars, kind } = view;
+  const { rd, bars, kind, hr } = view;
   const isTest = kind === 'test';
   const test = useMemo(() => (isTest ? testState(sessionLogs, judgmentOptions(settings, templates), log.id) : undefined), [isTest, sessionLogs, settings, templates, log.id]);
   // The open question of a test comes first; once answered it moves to the end.

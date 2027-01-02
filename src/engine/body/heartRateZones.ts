@@ -12,6 +12,11 @@ export interface HeartRateSettings {
   restingHr?: number;
 }
 
+/** One set of numbers, or the numbers of a day: a run of the past is read with what held then (heartAnchors.ts#heartRateByDay). */
+export type HeartRateBasis = HeartRateSettings | ((day: string) => HeartRateSettings | undefined);
+
+export const heartRateFor = (basis: HeartRateBasis | undefined, day: string): HeartRateSettings | undefined => (typeof basis === 'function' ? basis(day) : basis);
+
 // Fractions of the base heart rate.
 type Band = [number, number];
 

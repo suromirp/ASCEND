@@ -18,11 +18,12 @@ export interface HeartHead {
   lead: string;
 }
 
-/** The first thing you read: what the number is, and between which numbers a next test lies. Where it comes from is in the row. */
-export function heartHead(settings: Settings, margin: ThresholdMargin | undefined): HeartHead {
+/** `estimate`: a maximum out of your year of birth (ageMax.ts). The first thing you read: what the number is, and between which numbers a next test lies. Where it comes from is in the row. */
+export function heartHead(settings: Settings, margin: ThresholdMargin | undefined, estimate?: number): HeartHead {
   const text = thresholdText.heart;
   const hr = settings.heartRate ?? {};
-  if (hr.lthr === undefined) return hr.maxHr === undefined ? { title: text.headNone, lead: text.leadNone } : { title: text.headMax(hr.maxHr), lead: text.leadMax };
+  if (hr.lthr === undefined && estimate !== undefined) return { title: text.headEstimate(estimate), lead: text.leadEstimate };
+  if (hr.lthr === undefined) return hr.maxHr === undefined ? { title: text.headNone, lead: heartIsAuto(settings, 'maxHr') ? text.leadNone : text.leadNoneHand } : { title: text.headMax(hr.maxHr), lead: text.leadMax };
   const sure = heartIsAuto(settings, 'lthr') || margin?.lab ? (margin?.sound ? text.within(margin.low, margin.high) : text.rough) : '';
   return { title: text.head(hr.lthr), lead: `${text.lead} ${sure}`.trim() };
 }

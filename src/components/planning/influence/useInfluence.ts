@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { runHeartRate } from '../../../engine/body/heartAnchors';
 import { judgmentsInUse } from '../../../engine/body/shortNight';
 import { useAppData } from '../../../state/AppDataContext';
 import { useDetailsOn } from '../../running/useRunInsight';
@@ -32,15 +33,16 @@ function useComparisonContext(): ComparisonContext {
 export function useDeviations(logs: readonly SessionLog[]): ReadonlyMap<string, HeartRateDeviation> {
   const ctx = useComparisonContext();
   const detailsOn = useDetailsOn();
+  const { settings } = useAppData();
   return useMemo(() => {
     const map = new Map<string, HeartRateDeviation>();
     for (const log of logs) {
       if (!log.detail || logSport(log) !== 'running') continue;
-      const d = heartRateDeviation(log, ctx, detailsOn);
+      const d = heartRateDeviation(log, { ...ctx, hr: runHeartRate(settings, log.completedDate) }, detailsOn);
       if (d) map.set(log.id, d);
     }
     return map;
-  }, [logs, ctx, detailsOn]);
+  }, [logs, ctx, settings, detailsOn]);
 }
 
 export function useDeviation(log: SessionLog | undefined): HeartRateDeviation | undefined {

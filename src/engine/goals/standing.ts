@@ -9,7 +9,7 @@ import { fatigueEvents, legFatigueOn, sessionImpulse, PLANNED_RPE, PLANNED_STREN
 import { resolveEffectiveStressProfile } from '../body/stressProfile';
 import { logSport, templateSport } from '../history/sports';
 import { findModalityByKey } from '../../data/modalities';
-import type { HeartRateSettings } from '../body/heartRateZones';
+import { heartRateFor, type HeartRateBasis } from '../body/heartRateZones';
 import { minutesByZone } from '../body/intensityMinutes';
 import type { IntensityCounting } from '../settings/intensitySettings';
 import { estimatedHikingMinutes, typicalDayValue } from './goalRoute';
@@ -298,7 +298,7 @@ export function plannedEffortKind(t: SessionTemplate | undefined): PlannedEffort
 }
 
 /** `judge` sets the margin for an easy training that was too hard or near your limit (easyRunVerdict.ts). */
-export function intensityMix(logs: SessionLog[], templates: SessionTemplate[], today: string, hr?: HeartRateSettings, days = 28, counting: IntensityCounting = 'heartrate', judge: EasyJudge = EASY_JUDGE_ADVICE): IntensityMix {
+export function intensityMix(logs: SessionLog[], templates: SessionTemplate[], today: string, hr?: HeartRateBasis, days = 28, counting: IntensityCounting = 'heartrate', judge: EasyJudge = EASY_JUDGE_ADVICE): IntensityMix {
   const byId = new Map(templates.map((t) => [t.id, t]));
   const since = addDays(today, -days);
   const mix: IntensityMix = { sessions: { easy: 0, middle: 0, hard: 0 }, minutes: { easy: 0, middle: 0, hard: 0 }, totalMinutes: 0, measuredSessions: 0, plannedSessions: 0, unit: counting === 'plan' ? 'sessions' : 'minutes', easyShare: 0, easyTooHard: [], easyNearLimit: [], total: 0 };
@@ -321,7 +321,7 @@ export function intensityMix(logs: SessionLog[], templates: SessionTemplate[], t
       mix.minutes[kind] += l.durationMinutes;
     }
     if (kind === 'easy') {
-      const verdict = easyRunVerdict(l, { hr, judge, byProfile: !!measured });
+      const verdict = easyRunVerdict(l, { hr: heartRateFor(hr, l.completedDate), judge, byProfile: !!measured });
       if (verdict.kind === 'te-hard') mix.easyTooHard.push({ date: l.completedDate, name, why: verdict.why });
       else if (verdict.kind === 'rond') mix.easyNearLimit.push({ date: l.completedDate, name, marginBpm: verdict.marginBpm });
     }

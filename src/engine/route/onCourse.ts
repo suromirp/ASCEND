@@ -11,7 +11,7 @@ import type { IllnessEpisode } from '../../models/illness';
 import type { LeavePeriod } from '../../models/leave';
 import { addDays, daysBetween, mondayOfWeek, resolveProgramWeek } from '../../utils/dates';
 import { plannedByIdOf } from '../history/logDay';
-import type { HeartRateSettings } from '../body/heartRateZones';
+import type { HeartRateBasis } from '../body/heartRateZones';
 import type { IntensityCounting } from '../settings/intensitySettings';
 import { buildWeekReview, type WeekReview } from '../week/weekReview';
 import { isRacePhase } from '../planning/phaseNames';
@@ -74,7 +74,7 @@ export interface Adherence {
   enough: boolean;
 }
 
-interface ReviewInputsLite { heartRate: HeartRateSettings; intensityCounting: IntensityCounting }
+interface ReviewInputsLite { heartRate: HeartRateBasis; intensityCounting: IntensityCounting }
 export type AdherenceInputs = Pick<CourseInputs, 'today' | 'program' | 'plannedSessions' | 'logs' | 'templates' | 'planChangeLog' | 'illnessEpisodes' | 'leavePeriods' | 'keyFocus' | 'openDraft'> & Partial<Pick<ReviewInputsLite, 'heartRate' | 'intensityCounting'>>;
 
 export function recentAdherence(inputs: AdherenceInputs): Adherence {

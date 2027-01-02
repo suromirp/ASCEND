@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { useLegFatigueInputs } from '../body/useLegFatigueInputs';
+import { runHeartRate } from '../../engine/body/heartAnchors';
 import type { RunInsight, ShownInsight } from '../../engine/running/insight/insightModel';
 import { runInsight } from '../../engine/running/insight/runInsight';
 import { getWatchState, onWatchChange } from '../../storage/integrations/externalActivities';
@@ -57,7 +58,7 @@ export function useRunInsight(logId: string | undefined, options: { brake?: bool
       return {
         failed: false,
         insight: runInsight({
-          log, logs: sessionLogs, templates, program, hr: settings.heartRate, legs,
+          log, logs: sessionLogs, templates, program, hr: runHeartRate(settings, log.completedDate), legs,
           settings: settings.runInsight, detailsOn, shown: brake ? shown : undefined, today: todayISO(),
           excludedLogIds: excluded,
         }),
@@ -66,7 +67,7 @@ export function useRunInsight(logId: string | undefined, options: { brake?: bool
       // A card without insight is better than a broken screen: it says comparing failed.
       return { failed: true };
     }
-  }, [log, sessionLogs, templates, program, settings.heartRate, settings.runInsight, excluded, legs, detailsOn, shown, brake]);
+  }, [log, sessionLogs, templates, program, settings, excluded, legs, detailsOn, shown, brake]);
   const insight = computed.insight;
 
   // Still reading after the limit, the card gives up with one line.

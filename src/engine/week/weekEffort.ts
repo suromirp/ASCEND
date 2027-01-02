@@ -5,7 +5,7 @@
 // never counts.
 
 import type { SessionLog, SessionTemplate } from '../../models/training';
-import type { HeartRateSettings } from '../body/heartRateZones';
+import type { HeartRateBasis } from '../body/heartRateZones';
 import { minutesByZone } from '../body/intensityMinutes';
 import type { IntensityCounting } from '../settings/intensitySettings';
 import { plannedEffortKind } from '../goals/standing';
@@ -14,7 +14,7 @@ import { hoursMinutes } from '../../utils/hoursMinutes';
 
 export interface EffortMinutes { easy: number; hard: number; uncounted: number }
 
-export function effortMinutes(logs: SessionLog[], templateById: Map<string, SessionTemplate>, hr?: HeartRateSettings, counting: IntensityCounting = 'heartrate'): EffortMinutes {
+export function effortMinutes(logs: SessionLog[], templateById: Map<string, SessionTemplate>, hr?: HeartRateBasis, counting: IntensityCounting = 'heartrate'): EffortMinutes {
   const out: EffortMinutes = { easy: 0, hard: 0, uncounted: 0 };
   for (const l of logs) {
     if (l.type === 'recovery') continue;

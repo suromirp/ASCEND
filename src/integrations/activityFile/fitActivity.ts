@@ -2,13 +2,14 @@
 // numbers of the messages and fields come from the public profile of the format.
 
 import type { ExternalActivity } from '../../engine/integrations/activityImport/externalActivity';
-import type { RunDynamics, StreamKind, StreamSet } from '../../models/activityDetail';
+import type { HeartSensor, RunDynamics, StreamKind, StreamSet } from '../../models/activityDetail';
 import type { StoredLap, StoredLapSource } from '../../models/activityStreams';
 import type { SubjectiveFeel } from '../../models/training';
 import { countedSportOfExternalType } from '../../data/sports';
 import { round } from '../../utils/round';
 import { cadenceOf, kindOf } from '../intervals/activities';
 import { decodeFit, hasSecondFile, type FitMessage } from './fitDecode';
+import { DEVICE_INFO, heartSensorOf } from './fitHeartSensor';
 
 /** 'no-activity': a route, a planned workout or settings. 'many-sports': more than one sport in one file.
  * 'many-files': more than one training in one zip or file. */
@@ -111,7 +112,7 @@ function dynamicsOf(session: FitMessage): RunDynamics | undefined {
 }
 
 type Reader = (m: FitMessage) => number | undefined;
-type SeriesKey = Exclude<keyof StreamSet, 'timeSec' | 'rrMs' | 'start' | 'position'>;
+type SeriesKey = Exclude<keyof StreamSet, 'timeSec' | 'rrMs' | 'heartSensor' | 'start' | 'position'>;
 
 // The same limits as the series of the other sources: a value no body can do is a gap.
 const SERIES: Record<SeriesKey, { kind: StreamKind; read: Reader }> = {
@@ -248,9 +249,17 @@ function lapsOf(messages: readonly FitMessage[], startSec: number, run: boolean)
 
 const present = (series: (number | null)[] | undefined): number[] => series?.filter((v): v is number => v !== null) ?? [];
 
+/** Only the sensor of the heart rate, without reading the series. Throws a FitFormatError. */
+export function readFitHeartSensor(bytes: Uint8Array): HeartSensor | undefined {
+  const messages = decodeFit(bytes, new Set([SESSION, DEVICE_INFO]));
+  const starts = messages.filter((m) => m.num === SESSION).map((m) => num(m, 2));
+  // Several sports in one file: the list belongs to no single one of them.
+  return starts.length === 1 && starts[0] !== undefined ? heartSensorOf(messages, starts[0]) : undefined;
+}
+
 /** Throws an ActivityFileError or a FitFormatError. */
 export function readFitActivity(bytes: Uint8Array): ActivityFile {
-  const messages = decodeFit(bytes, new Set([SESSION, LAP, RECORD, ACTIVITY, HEARTBEATS]));
+  const messages = decodeFit(bytes, new Set([SESSION, LAP, RECORD, ACTIVITY, HEARTBEATS, DEVICE_INFO]));
   if (hasSecondFile(bytes)) throw new ActivityFileError('many-files');
   const sessions = messages.filter((m) => m.num === SESSION);
   if (sessions.length > 1) throw new ActivityFileError('many-sports');
@@ -271,6 +280,8 @@ export function readFitActivity(bytes: Uint8Array): ActivityFile {
   const ends = [elapsedSec && startSec + elapsedSec, num(session, TIMESTAMP)].filter((v): v is number => v !== undefined && v > startSec);
   const read = streamsOf(messages, startSec, ends.length > 0 ? Math.max(...ends) + END_MARGIN_SEC : Infinity, run);
   const heartRates = present(read?.set.heartRate);
+  const sensor = heartSensorOf(messages, startSec);
+  if (read && sensor && heartRates.length > 0) read.set.heartSensor = sensor;
   const rpe = positive(num(session, 193, 10));
   const start = localStart(startSec, messages.find((m) => m.num === ACTIVITY));
   const cadence = positive(num(session, 18));
