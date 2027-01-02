@@ -15,6 +15,7 @@ import { startChipKey, type StartChip } from '../../engine/route/places';
 import type { Place } from '../../models/place';
 import type { RoutePoint } from '../../models/route';
 import { NearbyPlaces, type NearbyAsk } from './NearbyPlaces';
+import { ownPlaceIcon } from './ownPlaceIcon';
 import { PlaceHits, PlaceSearchField } from './spot/PlaceSearchField';
 import { SpotScreen } from './spot/SpotScreen';
 import { usePlaceSearch } from './spot/usePlaceSearch';
@@ -23,7 +24,7 @@ const dim = { color: 'var(--color-ink-dim)' };
 
 export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, nearby, heading, rows, spot, onKept }: {
   // A hit, or the spot you tapped. Absent where a place is only kept (`onKept`).
-  onPick?: (found: FoundPlace, how?: { exact: boolean; kept?: Place }) => void;
+  onPick?: (found: FoundPlace, how?: { kept?: Place }) => void;
   onClose: () => void;
   // Your saved places with "Thuis" on top, and which one applies now.
   saved?: StartChip[];
@@ -56,10 +57,14 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
     if (focusAtOpen.current) field.current?.focus({ preventScroll: true });
   }, []);
 
-  function take(found: FoundPlace, how?: { exact: boolean; kept?: Place }) {
+  function take(found: FoundPlace, how?: { kept?: Place }) {
     onPick?.(found, how);
     requestClose();
   }
+  const addressOf = (c: StartChip) => {
+    const sub = spot?.places.find((p) => p.id === c.placeId)?.address;
+    return sub ? { sub } : {};
+  };
   const pick = (found: FoundPlace) => (spot ? setOnMap({ address: found }) : take(found));
   const line = view.kind === 'none' && !spot ? PLACE_UNKNOWN_LINE : search.line;
 
@@ -77,7 +82,7 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
             <SheetHeader
               eyebrow={heading?.eyebrow ?? routeWayText.panel.startAt}
               title={heading?.title ?? routeWayText.panel.otherPlace}
-              beside={<span className="mr-4 flex" aria-expanded={info}><InfoButton label={startSpotText.info} onClick={() => setInfo((v) => !v)} /></span>}
+              beside={<span className="mr-4 flex"><InfoButton label={startSpotText.info} expanded={info} onClick={() => setInfo((v) => !v)} /></span>}
               onClose={requestClose}
             />
             {info && <p role="status" className="text-sm leading-snug" style={dim}>{PLACE_PRIVACY_LINE}</p>}
@@ -88,14 +93,14 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
               <>
                 {line && <p role="status" className="text-sm leading-snug" style={{ color: view.kind === 'busy' ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{line}</p>}
                 {results.length > 0 && <PlaceHits results={results} onPick={pick} />}
-                {view.kind === 'none' && spot && <div className="flex"><SecondaryButton tone="ink" onClick={() => setOnMap({})}>{startSpotText.pointOut}</SecondaryButton></div>}
+                {(view.kind === 'none' || view.kind === 'error' || view.kind === 'timeout') && spot && <div className="flex"><SecondaryButton tone="ink" onClick={() => setOnMap({})}>{startSpotText.pointOut}</SecondaryButton></div>}
               </>
             ) : (
               <>
                 {rows?.(requestClose)}
                 {hasSaved && (
                   <SheetRows label={routeWayText.place.yours}>
-                    {saved.map((c) => <SheetRow key={startChipKey(c)} icon={c.kind === 'home' ? 'huis' : 'vlag'} title={c.label} checked={startChipKey(c) === chosen} onClick={() => { onPickSaved?.(c); requestClose(); }} />)}
+                    {saved.map((c) => <SheetRow key={startChipKey(c)} icon={c.kind === 'home' ? 'huis' : ownPlaceIcon(c.label)} title={c.label} {...addressOf(c)} checked={startChipKey(c) === chosen} onClick={() => { onPickSaved?.(c); requestClose(); }} />)}
                   </SheetRows>
                 )}
                 {nearby && onPick && <NearbyPlaces ask={nearby} onPick={(found) => take(found)} />}

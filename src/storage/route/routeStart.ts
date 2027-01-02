@@ -29,11 +29,11 @@ export async function getRouteStartPoint(): Promise<RoutePoint | undefined> {
 }
 
 // `source` says where a new "Thuis" comes from; an existing one only moves.
-export async function saveRouteStartPoint(point: RoutePoint, source: PlaceSource = 'here'): Promise<boolean> {
+export async function saveRouteStartPoint(point: RoutePoint, source: PlaceSource = 'here', address?: string): Promise<boolean> {
   const valid = validStartPoint(point);
   if (!valid) return false;
   try {
-    if (!(await setHomePoint(roundExact(valid), source))) return false;
+    if (!(await setHomePoint(roundExact(valid), source, undefined, undefined, address))) return false;
     // The hills around the previous point must not stay, and the loops found there neither.
     await clearExactTerrain();
     await forgetSearches();

@@ -30,7 +30,7 @@ export function FirstQuestion({ model, onDecline, onWithout }: { model: RouteSea
       {/* At large letters the third goes to a line of its own; no label spills over its edge. */}
       <div className="flex flex-wrap gap-2">
         {choices.map(([mode, label]) => (
-          <SecondaryButton key={mode} tone="ink" className="flex-1 whitespace-nowrap" onClick={() => void model.choose(mode)}>{label}</SecondaryButton>
+          <SecondaryButton key={mode} tone="ink" className="flex-1 whitespace-nowrap" onClick={() => void (place ? model.agree() : model.choose(mode))}>{label}</SecondaryButton>
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3">

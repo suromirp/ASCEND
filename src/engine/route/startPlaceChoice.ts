@@ -36,6 +36,7 @@ function cleanFound(raw: unknown): FoundPlace | undefined {
     ...(typeof f.kind === 'string' ? { kind: f.kind } : {}),
     ...(typeof f.region === 'string' ? { region: f.region } : {}),
     ...(typeof f.country === 'string' ? { country: f.country } : {}),
+    ...(f.exact === true ? { exact: true } : {}),
   };
 }
 

@@ -7,8 +7,8 @@ import { PLACE_NAME_MAX } from '../../../models/place';
 import type { RoutePoint } from '../../../models/route';
 import { placeAddress, type FoundPlace } from '../../../engine/route/placeSearch';
 import { MAKE_HOME_MOVE, resolveMapBase, resolveMapPhoto } from '../../../engine/route/routeMap';
-import { resolveRouteStart, roundExact } from '../../../engine/route/routeStart';
-import { keepChoices, spotToSave, startSpot, type KeepAs } from '../../../engine/route/startSpot';
+import { resolveRouteStart, roundExact, roundHere } from '../../../engine/route/routeStart';
+import { keepChoices, spotAddress, spotToSave, startSpot, type KeepAs } from '../../../engine/route/startSpot';
 import { homeFromStartPoint } from '../../../engine/route/places';
 import { savePlace } from '../../../storage/route/places';
 import { saveRouteStartPoint } from '../../../storage/route/routeStart';
@@ -29,6 +29,9 @@ import { useSpotStreet } from './useSpotStreet';
 const SAVE_LIMIT_MS = 5000;
 // How far the panel lies over the map, so its round corners have the map behind them.
 const OVER_PX = 16;
+// The streets around an address, close enough to point at a door.
+const ADDRESS_ZOOM = 16;
+const COUNTRY = { lat: 52.15, lon: 5.4, zoom: 6.2 };
 const ink = { color: 'var(--color-ink)' };
 const dim = { color: 'var(--color-ink-dim)' };
 const KEEP_ICON: Record<KeepAs, IconName | undefined> = { work: 'werk', home: 'huis', name: undefined };
@@ -42,17 +45,24 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
   center?: RoutePoint;
   places: readonly Place[];
   // The start of the route, with `kept` when you saved it first. Absent where a place is only kept.
-  onStart?: (found: FoundPlace, how: { exact: boolean; kept?: Place }) => void;
+  onStart?: (found: FoundPlace, how?: { kept?: Place }) => void;
   onKept?: (place: Place) => void;
   onClose: () => void;
 }) {
   const { settings, updateSettings } = useAppData();
-  const { closing, requestClose } = useSheetClose(onClose);
   const [tap, setTap] = useState<RoutePoint>();
   const street = useSpotStreet(tap, resolveRouteStart(settings.routeStart) !== 'approx');
   const spot = startSpot({ ...(address ? { address } : {}), ...(tap ? { tap } : {}), ...(street ? { street } : {}), places });
   const choices = keepChoices(places);
   const [keeping, setKeeping] = useState(!onStart);
+  // From the form for a name, back goes to the spot you chose, not out of the map.
+  const stepBack = () => {
+    if (!keeping || !onStart) return false;
+    setKeeping(false);
+    setFailed(false);
+    return true;
+  };
+  const { closing, requestClose } = useSheetClose(onClose, undefined, () => !stepBack());
   const [as, setAs] = useState<KeepAs>(choices[0] === 'work' ? 'work' : 'name');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,19 +88,22 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
     const today = todayISO();
     const point = roundExact(spot.found);
     // Thuis has one way in, which also clears the hills around the old point.
+    const address = spotAddress(spot);
     const place = as === 'home'
-      ? homeFromStartPoint(point, today, 'map')
+      ? homeFromStartPoint(point, today, 'map', address)
       : spotToSave({ spot, name: as === 'work' ? text.work : name, places, today, id: id.current });
-    const ok = !!place && await withTimeout(as === 'home' ? saveRouteStartPoint(point, 'map') : savePlace(place), SAVE_LIMIT_MS).catch(() => false);
+    const ok = !!place && await withTimeout(as === 'home' ? saveRouteStartPoint(point, 'map', address) : savePlace(place), SAVE_LIMIT_MS).catch(() => false);
     if (ok && place) onKept?.(place);
     if (!alive.current) return;
     setBusy(false);
     if (!ok || !place) return setFailed(true);
-    if (onStart) onStart({ ...spot.found, name: place.name }, { exact: spot.exact, kept: place });
+    if (onStart) onStart({ ...spot.found, name: place.name }, { kept: place });
     else requestClose();
   }
 
-  const at = address ?? center;
+  // Without an address the map opens around a place you know, rounded: never on the door itself. Else the whole country.
+  const known = center ?? places[0] ?? settings.homeLocation;
+  const at = address ? { lat: address.lat, lon: address.lon, zoom: ADDRESS_ZOOM } : known ? roundHere(known) : COUNTRY;
   return (
     <Portal>
       <div
@@ -101,7 +114,7 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
         style={{ paddingTop: 'var(--edge-top)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
       >
         <div className="mx-auto flex w-full max-w-md shrink-0 items-center gap-2 py-2 pl-1 pr-4">
-          <button type="button" onClick={requestClose} aria-label={routeStartText.back} className="flex h-[52px] w-11 shrink-0 items-center justify-center" style={ink}><Icon name="terug" size={22} /></button>
+          <button type="button" onClick={() => { if (!stepBack()) requestClose(); }} aria-label={routeStartText.back} className="flex h-[52px] w-11 shrink-0 items-center justify-center" style={ink}><Icon name="terug" size={22} /></button>
           {/* The field as you left it: a tap goes back to typing. */}
           <button type="button" onClick={requestClose} aria-label={routeWayText.place.search} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 text-left" style={{ background: 'var(--color-charcoal)', borderColor: 'var(--color-control-border)' }}>
             <span aria-hidden className="shrink-0" style={ink}><Icon name="zoeken" size={20} /></span>
@@ -116,7 +129,7 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
               noPin
               routes={[]}
               chosen={undefined}
-              {...(at ? { center: at } : {})}
+              center={at}
               base={resolveMapBase(settings.routeMapBase)}
               photo={resolveMapPhoto(settings.routeMapPhoto)}
               onPhoto={(v) => void updateSettings({ routeMapPhoto: v }).catch(() => undefined)}
@@ -130,7 +143,7 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
           <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-4" style={{ paddingBottom: 'calc(var(--edge-bottom) + 12px)' }}>
             <div aria-live="polite" className="min-h-[46px]">
               <h2 className="truncate text-lg font-semibold leading-snug" style={ink}>{form ? text.keep : spot?.found.name ?? text.nothing}</h2>
-              <p className="text-sm leading-snug" style={dim}>{form ? [spot.found.name, spot.sub !== text.tapElsewhere && spot.exact && address ? spot.sub : undefined].filter(Boolean).join(', ') : spot?.sub ?? text.tapFirst}</p>
+              <p className="text-sm leading-snug" style={dim}>{form ? [spot.found.name, spot.sub !== text.tapElsewhere && tap && address ? spot.sub : undefined].filter(Boolean).join(', ') : spot?.sub ?? text.tapFirst}</p>
             </div>
             {form && (
               <>
@@ -161,7 +174,7 @@ export function SpotScreen({ address, center, places, onStart, onKept, onClose }
             )}
             {(failed || busy) && <p role="status" className="text-sm leading-snug" style={{ color: failed ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{failed ? text.failed : text.saving}</p>}
             <div className="flex items-stretch gap-2">
-              <PrimaryButton disabled={form ? busy || !named : !spot || !onStart} onClick={() => { if (form) void keep(); else if (spot) onStart?.(spot.found, { exact: spot.exact }); }}>{onStart ? (form ? text.saveAndStart : text.start) : text.save}</PrimaryButton>
+              <PrimaryButton disabled={form ? busy || !named : !spot || !onStart} onClick={() => { if (form) void keep(); else if (spot) onStart?.(spot.found); }}>{onStart ? (form ? text.saveAndStart : text.start) : text.save}</PrimaryButton>
               {onStart && canKeep && !form && (
                 <button type="button" aria-label={text.keep} title={text.keep} onClick={() => setKeeping(true)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>
                   <Icon name="bewaar" size={20} />

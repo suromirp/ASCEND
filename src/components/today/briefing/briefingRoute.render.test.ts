@@ -491,13 +491,16 @@ describe('without a route', () => {
   });
   it('does not ask again where to start once you chose a place', async () => {
     const choose = vi.fn();
-    const x = await mount(EASY, model({ stage: 'first-question', choose, placeStart: { name: 'Werk', point: { lat: 52, lon: 5 } }, ...NO_LOOP } as Partial<RouteSearchModel>));
+    const agree = vi.fn();
+    const x = await mount(EASY, model({ stage: 'first-question', choose, agree, placeStart: { name: 'Werk', point: { lat: 52, lon: 5 } }, ...NO_LOOP } as Partial<RouteSearchModel>));
     expect(x.box.textContent).toContain(briefingText.start.from('Werk'));
     expect(x.box.textContent).not.toContain(briefingText.start.title);
     expect(x.box.textContent).toContain(briefingText.start.line);
-    expect(choose).not.toHaveBeenCalled();
+    expect(agree).not.toHaveBeenCalled();
     await x.tap(routeWayText.briefing.search);
-    expect(choose).toHaveBeenCalledWith('here');
+    expect(agree).toHaveBeenCalledTimes(1);
+    // The setting of where you start is not answered again.
+    expect(choose).not.toHaveBeenCalled();
     await x.done();
   });
   it('asks no weather of another place and offers no search for a hill', () => {

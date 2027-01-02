@@ -81,8 +81,6 @@ const FIT_MAX_ZOOM = 16;
 const POINT_ZOOM = 15;
 // With only a centre (map without loop) a bit wider, to see the area and tap a start.
 const CENTER_ZOOM = 14;
-// An address: the streets around it, close enough to point at a door.
-const NEAR_ZOOM = 16;
 
 export function createRouteMapView(container: HTMLElement, base: MapBase, data: MapViewData, events: MapViewEvents, deps: MapViewDeps, photo = false): RouteMapView {
   const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
@@ -147,7 +145,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     return points.length === 0 && data.center ? [data.center] : points;
   };
   const onlyCenter = (data = latest) => data.routes.length === 0 && !data.sketch?.aim && !Object.values(data.dots).some(Boolean) && !!data.center;
-  const pointZoom = (data = latest) => (data.center?.near ? NEAR_ZOOM : onlyCenter(data) ? CENTER_ZOOM : POINT_ZOOM);
+  const pointZoom = (data = latest) => data.center?.zoom ?? (onlyCenter(data) ? CENTER_ZOOM : POINT_ZOOM);
   const report = (state: MapViewState) => {
     if (!destroyed) events.onState(state);
   };

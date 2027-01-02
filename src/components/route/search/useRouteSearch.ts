@@ -494,6 +494,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     keepPoint: homeUnread ? undefined : keepPoint,
     tapPoint: mapStart,
     choose,
+    agree: () => choose(settings.routeStart ?? 'here'),
     order: more ? okStyles : order,
     plans,
     okStyles,

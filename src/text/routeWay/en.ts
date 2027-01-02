@@ -226,7 +226,7 @@ export const en: RouteWayText = {
     offline: 'No connection. Check your internet and try again later.',
     failed: 'Searching did not work. Try again in a moment.',
     timeout: 'Searching took too long. Try again in a moment.',
-    privacy: 'What you type and the point you tap go to the address search of the Dutch government (PDOK). What you type may also go to Photon (OpenStreetMap), without your name.',
+    privacy: 'What you type and the point you tap go to the address search of the Dutch government (PDOK), and what you type sometimes also to Photon (OpenStreetMap). The map around it comes from OpenFreeMap. Your name never goes along.',
     searching: (query) => `Searching for ${query}`,
   },
 

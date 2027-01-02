@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPlaceSearch, PlaceSearchFailed, SECOND_EXTRA_MS, searchBoth } from './placeSearchSession';
+import { createPlaceSearch, PlaceSearchFailed, FIRST_LIMIT_MS, SECOND_EXTRA_MS, searchBoth } from './placeSearchSession';
 import { PLACE_FAILED_LINE, PLACE_SEARCH_LIMIT_MS, PLACE_SEARCH_MAX, PLACE_SEARCH_PAUSE_MS, type FoundPlace, type PlaceSearchView } from '../engine/route/placeSearch';
 
 const hit = (name: string): FoundPlace => ({ name, lat: 52, lon: 5, region: 'Gelderland', country: 'Nederland' });
@@ -160,6 +160,23 @@ describe('searchBoth: PDOK for the Netherlands, Photon for the rest', () => {
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toHaveBeenCalledWith([hit('Fopdorp')]);
+  });
+  it('a first that hangs never costs the hits of the second', async () => {
+    const hangs = () => new Promise<FoundPlace[]>(() => undefined);
+    for (const term of ['Verzonnen Kop', 'Bergweg 1, Fopdorp']) {
+      const done = vi.fn();
+      void searchBoth(term, live(), hangs, async () => [top]).then(done);
+      await vi.advanceTimersByTimeAsync(FIRST_LIMIT_MS);
+      expect(done).toHaveBeenCalledWith([top]);
+    }
+  });
+  it('a late first still counts while the second hangs, within the limit of the whole search', async () => {
+    const done = vi.fn();
+    const late = () => new Promise<FoundPlace[]>((answer) => { setTimeout(() => answer([house]), FIRST_LIMIT_MS + 2000); });
+    void searchBoth('Bergweg 1', live(), late, () => new Promise(() => undefined)).then(done);
+    await vi.advanceTimersByTimeAsync(FIRST_LIMIT_MS + 2000);
+    expect(done).toHaveBeenCalledWith([house]);
+    expect(FIRST_LIMIT_MS + SECOND_EXTRA_MS).toBeLessThan(PLACE_SEARCH_LIMIT_MS);
   });
   it('stopped during the first: no more call to the second', async () => {
     const stop = new AbortController();

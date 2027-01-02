@@ -114,7 +114,7 @@ export interface StartPlacesInput {
   /** You set that you never drive to a training: only places you can walk to, and the one the route already starts at. */
   noDrive?: boolean;
   /** Your saved Thuis, with its name. It gets a card of its own unless you are there. */
-  home?: RoutePoint & { label: string };
+  home?: RoutePoint & { label: string; address?: string };
   /** Your own kept places, Thuis not among them: they come right after Thuis. */
   own?: readonly (RoutePoint & { id: string; name: string; address?: string })[];
 }
@@ -132,25 +132,27 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
   const filter = filterForTraining(templateId);
   // A place you can walk to in a few minutes is where you are, and one you kept has its own card.
   const all = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s) && !own.some((p) => near(p, s))) : [];
-  const startedOwn = atHere || !start ? undefined : own.filter((p) => near(start, p)).sort((a, b) => metersBetween(start, a) - metersBetween(start, b))[0];
+  // Two places can lie close together, such as home and work in one town: the nearest one is where the route starts.
+  const startedHome = !atHere && !!start && !!home && !origin.home && near(start, home) && [...own, ...all].every((p) => metersBetween(start, home) < metersBetween(start, p));
+  const startedOwn = atHere || startedHome || !start ? undefined : own.filter((p) => near(start, p)).sort((a, b) => metersBetween(start, a) - metersBetween(start, b))[0];
   // A hill you chose for its climb stands in the row, also when it is not one for this kind of training.
-  if (!atHere && !startedOwn && !nearestTo(start, all)) {
+  if (!atHere && !startedHome && !startedOwn && !nearestTo(start, all)) {
     const hill = nearestTo(start, spots.filter((s) => s.climbM !== undefined && !near(origin, s)));
     if (hill) all.push(hill);
   }
-  const started = atHere ? undefined : nearestTo(start, all);
+  const started = atHere || startedHome ? undefined : nearestTo(start, all);
   const fitting = noDrive ? all.filter((s) => s === started || startTravel(origin, s).mode === 'walk') : all;
   const travels = new Map(fitting.map((s) => [s.id, startTravel(origin, s)]));
   const kmOf = (s: TrainingSpot) => travels.get(s.id)?.roadKm ?? 0;
   const advisedSpot = advised && advised !== 'origin' ? nearestTo(advised, fitting) : undefined;
-  const chosenSpot = atHere ? undefined : nearestTo(start, fitting);
+  const chosenSpot = atHere || startedHome ? undefined : nearestTo(start, fitting);
   // The first card is lit only when the route really starts there: a start tapped on the map is neither. Without a
   // position only `atHere` can say so, because the row then counts from somewhere you may not be.
-  const atOrigin = atHere ?? (!origin.locate && !chosenSpot && !startedOwn && (!start || near(start, origin)));
+  const atOrigin = atHere ?? (!origin.locate && !startedHome && !chosenSpot && !startedOwn && (!start || near(start, origin)));
   // Thuis is a place like the others unless you are there.
   const away = home && !origin.home ? home : undefined;
   const homeCard: StartPlaceCard[] = away
-    ? [{ key: HOME_CARD, name: away.label, origin: false, home: true, chosen: !atOrigin && !chosenSpot && !startedOwn && !!start && near(start, away), advised: false, point: { lat: away.lat, lon: away.lon }, ...(origin.locate ? {} : { travel: startTravel(origin, away) }) }]
+    ? [{ key: HOME_CARD, name: away.label, ...(away.address ? { address: away.address } : {}), origin: false, home: true, chosen: startedHome || (!atOrigin && !chosenSpot && !startedOwn && !!start && near(start, away)), advised: false, point: { lat: away.lat, lon: away.lon }, ...(origin.locate ? {} : { travel: startTravel(origin, away) }) }]
     : [];
   const ownCards: StartPlaceCard[] = own.map((p) => ({ key: p.id, placeId: p.id, name: p.name, ...(p.address ? { address: p.address } : {}), origin: false, chosen: p === startedOwn && !atOrigin, advised: false, point: { lat: p.lat, lon: p.lon }, ...(near(origin, p) ? {} : { travel: startTravel(origin, p) }) }));
   // The row stays the same while you look around: near and far first, and what the advice names or what you chose

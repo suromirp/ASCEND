@@ -92,7 +92,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   start?: RoutePoint;
   // Only the centre of the map when there is no start (your position failed); never a ring or
   // start point.
-  center?: RoutePoint;
+  center?: RoutePoint & { zoom?: number };
   base: MapBase;
   onChoose: (style: RouteStyle) => void;
   // "Start hier" applies to this search only and has its own time limit.
@@ -167,9 +167,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // The centre by its numbers: a new object with the same position does not set the map again.
   const centerLat = centerIn?.lat;
   const centerLon = centerIn?.lon;
-  // An address you look at is shown close by: you point at a front door, not at a town.
-  const near = pinPick?.address !== undefined;
-  const center = useMemo(() => (centerLat !== undefined && centerLon !== undefined ? { lat: centerLat, lon: centerLon, near } : undefined), [centerLat, centerLon, near]);
+  const centerZoom = centerIn?.zoom;
+  const center = useMemo(() => (centerLat !== undefined && centerLon !== undefined ? { lat: centerLat, lon: centerLon, ...(centerZoom !== undefined ? { zoom: centerZoom } : {}) } : undefined), [centerLat, centerLon, centerZoom]);
   const motion = useMotionMode();
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<RouteMapView | undefined>(undefined);

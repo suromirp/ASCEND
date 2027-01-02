@@ -292,11 +292,13 @@ A cache kept in `meta` needs four things: an end date that also removes it from 
 The search field takes an address or a name (`src/integrations/placeSearchSession.ts#createPlaceSearch`), and the whole
 text leaves the device, without who asks. PDOK (`src/integrations/pdok.ts`, the address register of the Dutch government)
 answers an address, Photon (OpenStreetMap) a name, a summit and everything abroad. With a number in the text Photon is
-only asked when no hit of PDOK holds every word; without one both are asked at once, and the second gets 2.5 seconds more.
+only asked when no hit of PDOK holds every word; without one both are asked at once, and the second gets 2.5
+seconds more. When PDOK is silent for four seconds, Photon is asked as well, and the first answer with hits counts.
 An i beside the close button says where the text goes; there is no line about it on the screen.
 
 A hit opens the map (`src/components/route/spot/SpotScreen.tsx`), where a tap moves the start away from the front door.
-For the name of that spot its point goes to PDOK, only inside the Netherlands and never with "Ongeveer"; without an answer
+For the name of that spot its point goes to PDOK, only inside the
+Netherlands (a rough outline, drawn inside the border) and never with "Ongeveer"; without an answer
 in three seconds it is called a point on the map. What the panel says and what is kept is `engine/route/startSpot.ts`. A
 kept place may carry an `address`, a line for the eye: nothing reads a position from it. "Thuis" moves through
 `saveRouteStartPoint`, so the routes kept for the old one go with it.

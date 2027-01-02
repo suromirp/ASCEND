@@ -57,7 +57,7 @@ function WhereQuestion({ model, target, onDecline, onWithout, eyebrow }: { model
     return (
       <PanelCard role="group" aria-label={text.start.from(place)} className="flex flex-col gap-3">
         <p className={TITLE} style={ink}>{text.start.from(place)}</p>
-        <div className="flex"><SecondaryButton tone="ink" onClick={() => void model.choose('here')}>{routeWayText.briefing.search}</SecondaryButton></div>
+        <div className="flex"><SecondaryButton tone="ink" onClick={() => void model.agree()}>{routeWayText.briefing.search}</SecondaryButton></div>
         {more}
       </PanelCard>
     );

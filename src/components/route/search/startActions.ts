@@ -2,7 +2,7 @@ import type { RoutePoint } from '../../../models/route';
 import { roundExact, startFailureReason, type resolveRouteStart, type StartPick } from '../../../engine/route/routeStart';
 import { saveRouteStartPoint, START_LOCATE_LIMIT_MS, startFromMap, type StartLocation } from '../../../storage/route/routeStart';
 import type { StartChip } from '../../../engine/route/places';
-import { SAME_PLACE_M, SAME_SPOT_M, placeLabel, placeToSave, pointToSave, savedAt, type FoundPlace } from '../../../engine/route/placeSearch';
+import { placeLabel, placeToSave, pointToSave, sameWithin, savedAt, type FoundPlace } from '../../../engine/route/placeSearch';
 import { savePlace } from '../../../storage/route/places';
 import type { Place } from '../../../models/place';
 import { makeId } from '../../../utils/id';
@@ -81,11 +81,11 @@ export function startActions({ locateStop, mounted, setStartPlace, setMapStart, 
 
   // A hit near a saved place selects that place; a spot you tapped yourself only when it is that very spot. Holds
   // for this training and saves nothing: a place that was just kept is taken over here.
-  function choosePlace(found: FoundPlace, how: { exact?: boolean; kept?: Place } = {}) {
+  function choosePlace(found: FoundPlace, how: { kept?: Place } = {}) {
     const { kept } = how;
     if (kept?.home) setSaved({ lat: kept.lat, lon: kept.lon });
     else if (kept) setPlaces((list) => [...list.filter((p) => p.id !== kept.id), kept]);
-    const known = kept ?? savedAt(found, allPlaces, how.exact ? SAME_SPOT_M : SAME_PLACE_M);
+    const known = kept ?? savedAt(found, allPlaces, sameWithin(found));
     if (known?.home) return pickStart({ kind: 'home', label: known.name, placeId: known.id });
     setMapStart(undefined);
     if (known) {

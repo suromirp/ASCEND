@@ -21,8 +21,8 @@ import type { HeightPair } from '../../../engine/route/heightCalibration';
 
 export type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: string };
 
-// `exact`: you tapped that spot yourself; `kept`: it was just saved as this place.
-export type ChoosePlace = (found: FoundPlace, how?: { exact?: boolean; kept?: Place }) => void;
+// `kept`: it was just saved as this place.
+export type ChoosePlace = (found: FoundPlace, how?: { kept?: Place }) => void;
 
 export interface RouteSearchModel {
   /** Absent for a loop without a training. */
@@ -74,6 +74,8 @@ export interface RouteSearchModel {
   tapPoint: RoutePoint | undefined;
   // The first question.
   choose: (next: RouteStartMode) => Promise<void>;
+  /** Yes to the map services without a new answer to where you start: a setting you made before stays. */
+  agree: () => Promise<void>;
   // The loops, once there are any.
   order: RouteStyle[];
   plans: Record<RouteStyle, PlanOutcome> | undefined;

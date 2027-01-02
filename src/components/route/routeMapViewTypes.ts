@@ -49,8 +49,8 @@ export interface MapViewData {
   sketch?: MapSketch;
   // The centre without loop or start (your position failed): for the camera only, no ring or
   // start point.
-  // `near`: an address you look at, shown close by.
-  center?: RoutePoint & { near?: boolean };
+  // `zoom`: for a center that asks for another look than a town.
+  center?: RoutePoint & { zoom?: number };
   // A tap on the chosen loop is a tap on that point of the map.
   tapOnLoop?: boolean;
 }

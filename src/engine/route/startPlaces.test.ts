@@ -9,6 +9,20 @@ const spot = (id: string, km: number, over: Partial<TrainingSpot> = {}): Trainin
 });
 const cards = (spots: TrainingSpot[], over: Partial<Parameters<typeof startPlaceCards>[0]> = {}) => startPlaceCards({ spots, origin: home, templateId: 'tpl_hill_intervals', start: undefined, ...over });
 
+describe('two places of your own close together', () => {
+  const near = { lat: 52.4, lon: 6.9 + 0.15 / 68 };
+  const own = [{ id: 'w', name: 'Werk', ...near }];
+  const away = { name: 'Elders', label: 'Vanaf hier', lat: 52.6, lon: 6.9 };
+  const chosen = (start: { lat: number; lon: number }, spots: TrainingSpot[] = []) => startPlaceCards({ spots, origin: away, templateId: 'tpl_hill_intervals', start, home: { ...home, label: 'Thuis' }, own }).filter((c) => c.chosen).map((c) => c.name);
+  it('lights the one the route starts at, home or work', () => {
+    expect(chosen(home)).toEqual(['Thuis']);
+    expect(chosen(near)).toEqual(['Werk']);
+  });
+  it('a training place beside home does not take its light', () => {
+    expect(chosen(home, [spot('heuvel', 0.1)])).toEqual(['Thuis']);
+  });
+});
+
 describe('without a Thuis, a town or a position', () => {
   const own = [{ id: 'w', name: 'Werk', lat: 52.1, lon: 5.1, address: 'Dorpsstraat 1, Voorbeeld' }];
   it('offers where you are, to ask for, and your own places without a travel time', () => {

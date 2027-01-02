@@ -27,7 +27,7 @@ export type PlaceKind = 'peak' | 'nature' | 'place' | 'street' | 'address';
 // A street and an address say themselves what they are.
 const PLACE_KIND_LABEL: Partial<Record<PlaceKind, string>> = { get peak() { return routeWayText.place.peak; }, get nature() { return routeWayText.place.nature; }, get place() { return routeWayText.place.town; } };
 
-// A hit of the search service; `kind` is never stored.
+// A hit of the search service; `kind` is never stored with a place.
 export interface FoundPlace {
   name: string;
   lat: number;
@@ -35,6 +35,8 @@ export interface FoundPlace {
   kind?: PlaceKind;
   region?: string;
   country?: string;
+  /** You tapped this very spot on the map. */
+  exact?: boolean;
 }
 
 export type PlaceQuery = 'empty' | 'short' | 'ok';
@@ -148,6 +150,13 @@ const withoutPostcode = (region: string) => region.replace(/^\d{4} [A-Z]{2} /, '
 // What stands in the field after a choice, and as the address of a kept place: "Grote Markt 1, Groningen".
 export const placeAddress = (p: Pick<FoundPlace, 'name' | 'region'>): string => [p.name, p.region && withoutPostcode(p.region)].filter(Boolean).join(', ');
 
+// Where you live, for the weather: the town and about a kilometre, also when you searched your front door.
+export function townOf(p: FoundPlace): { name: string; lat: number; lon: number } {
+  const house = p.kind === 'address' || p.kind === 'street';
+  const km = (n: number) => Math.round(n * 100) / 100;
+  return { name: house && p.region ? withoutPostcode(p.region) : p.name, lat: km(p.lat), lon: km(p.lon) };
+}
+
 // How far the point you tapped lies from the address: "90 m", "1,2 km".
 export function distanceText(a: RoutePoint, b: RoutePoint): string {
   const m = metersBetween(a, b);
@@ -168,6 +177,10 @@ const clip = (name: string) => clipName(name);
 
 // A spot you tapped yourself is another place from here on: across the square can be the whole point of the tap.
 export const SAME_SPOT_M = 20;
+
+// How near a place of yours must lie to be the same as this hit. A summit or a town is a wide thing; a house, a street
+// and a spot you tapped are themselves. The screen that shows a start and the code that takes it over both ask this.
+export const sameWithin = (found: FoundPlace): number => (found.exact || found.kind === 'address' || found.kind === 'street' ? SAME_SPOT_M : SAME_PLACE_M);
 
 // The saved place at the same spot as a hit (within 100 m), "Thuis" included.
 export function savedAt(point: RoutePoint, places: readonly Place[], withinM: number = SAME_PLACE_M): Place | undefined {
@@ -196,7 +209,7 @@ export function placeLabel(found: FoundPlace, places: readonly Pick<Place, 'name
 // What "Bewaar als plek" does with a hit: an existing place is reused, otherwise a new one with
 // the chip name. `id` comes from outside to keep this pure.
 export function placeToSave(found: FoundPlace, places: readonly Place[], today: string, id: string): { kind: 'same'; place: Place } | { kind: 'new'; place: Place } {
-  const existing = savedAt(found, places);
+  const existing = savedAt(found, places, sameWithin(found));
   if (existing) return { kind: 'same', place: existing };
   const { lat, lon } = roundExact(found);
   return { kind: 'new', place: { id, name: placeLabel(found, places), lat, lon, source: 'search', createdAt: today } };
