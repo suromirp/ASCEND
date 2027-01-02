@@ -64,8 +64,8 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
 - The quiet Briefing map (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
 - The Briefing scrolls over a map (`route/MapPanel.tsx`), its height set per `moment` (your tap). What a search
-  brings goes below what you can tap, offers last.
-- Stop rules stand whole; their chip opens a sheet. The bar has at most two buttons.
+  brings goes below, offers last.
+- Stop rules stand whole; easy and long runs behind the chip, never pain. The bar: two buttons at most.
 - "Zonder route" (`withoutRoute.ts`): only a tap searches; only a taken route ends it.
 
 ### Text

@@ -5,7 +5,7 @@ import { normalizeBackupToCurrentModel } from '../integrations/backupNormalize';
 import { buildImportPreview } from '../integrations/backupPreview';
 import { applyImportPlan, createImportPlan, createPreImportSnapshot } from '../integrations/backupApply';
 import { defaultActionsForMode, defaultPlanPolicyForMode } from '../integrations/backupMerge';
-import { clearLearnedWeightsNow, forgetMachineWeightNow, rememberMachineWeight, restoreLearnedWeightsNow, saveLearnedWeightsNow, seedLearnedWeightsNow, type LearnedWeightsIo } from './learnedWeights';
+import { clearLearnedWeightsNow, forgetMachineWeightNow, rememberMachineWeight, restoreLearnedWeightsNow, saveLearnedWeightsNow, savePlateLoadingNow, seedLearnedWeightsNow, type LearnedWeightsIo } from './learnedWeights';
 import { exerciseById } from '../../data/exercises';
 import { DEFAULT_PROFILE, type GymProfile } from '../../engine/forge/program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../../engine/forge/program/strengthSettings/strengthSettings';
@@ -51,6 +51,19 @@ describe('writing away machine weights', () => {
     expect(await forgetMachineWeightNow({ exercise: machine, weightKg: 20 })).toEqual({ kind: 'forgotten', kg: 20 });
     expect(await learnedNow()).toEqual({ kg: [14] });
     expect(await forgetMachineWeightNow({ exercise: machine, weightKg: 20 })).toEqual({ kind: 'none', reason: 'gone' });
+  });
+
+  it('the way of loading is stored for this gym next to a machine weight of the same moment, and a hanging write says so', async () => {
+    const input = { gymId: 'g', exerciseId: 'hack-squat', today: '2026-12-10' };
+    await Promise.all([rememberMachineWeight({ exercise: machine, weightKg: 14, remember: true }), savePlateLoadingNow({ ...input, oneTotal: true })]);
+    const gymNow = resolveStrengthSettings(await stored()).profile;
+    expect(gymNow.exerciseMachine).toEqual({ 'hack-squat': [{ since: '2026-12-10', loading: 'one_total' }] });
+    expect(gymNow.exerciseStandsKg?.[machine.id]).toEqual({ kg: [14] });
+    await Promise.all([savePlateLoadingNow({ ...input, oneTotal: false }), savePlateLoadingNow({ ...input, oneTotal: true }), savePlateLoadingNow({ ...input, oneTotal: false })]);
+    expect(resolveStrengthSettings(await stored()).profile.exerciseMachine).toBeUndefined();
+    const broken: LearnedWeightsIo = { read: stored, write: async () => { throw new Error('vol'); } };
+    expect(await savePlateLoadingNow({ ...input, oneTotal: true }, broken)).toEqual({ kind: 'failed' });
+    expect(await savePlateLoadingNow({ ...input, gymId: 'weg', oneTotal: true })).toMatchObject({ kind: 'too_many' });
   });
 
   it('two taps shortly after each other: no machine weight is lost', async () => {

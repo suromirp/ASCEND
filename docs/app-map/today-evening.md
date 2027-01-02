@@ -39,7 +39,7 @@ Je dag
 --- card 6 ---
 [button: BenenFris] (aria: Benen: Fris)
 [button: Loggen of plannen]
-[button: Niet fit?]
+[button: Niet fit]
 
 --- card 7 ---
 Advies, gemist

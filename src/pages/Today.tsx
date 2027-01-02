@@ -81,7 +81,6 @@ import { DoneTodayCard, QuietDayCard } from '../components/today/yourDay/QuietDa
 import { useDayTaps } from '../components/today/yourDay/useDayTaps';
 import { todayMission } from '../engine/today/todayMission';
 import { looseTrainingDone, standingTomorrow, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
-import { flatChoice } from '../data/modalities';
 import { climbLimit } from '../engine/running/flatVersion';
 import { useTrainingPlaces } from '../components/route/useTrainingPlaces';
 import { useAscentAsks } from '../components/running/useAscentAsks';
@@ -339,14 +338,12 @@ function TodayContent() {
   // outlined. Decision: 2026-11-12-mission-card.md.
   const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && (!!walk || (restMode === 'active' && !looseDone)));
 
-  // The coach line is not in the mission card but on "Tip voor vandaag".
+  // Only after pain yesterday or on the day of a test or race; any other day there is no tip.
   const coachLine = primary && primaryTemplate && mission ? coachLineForToday({
     template: primaryTemplate,
-    date: primary.scheduledDate,
     program,
-    tomorrow: plan.day(addDays(today, 1)).strip.filter((e) => !e.done).map((e) => e.template),
     yesterdayLogs: sessionLogs.filter((l) => l.completedDate === addDays(today, -1)),
-    templateById, flat: !!flatChoice(primary.templateId, trainingPlaces?.[primary.id]),
+    templateById,
   }) : undefined;
   const tipText = concurrentTrainingTip?.reason ?? coachLine;
 
@@ -367,6 +364,7 @@ function TodayContent() {
       onMove={(date) => handleMove(primary.id, date)}
       onSkip={() => handleSkip(primary.id)}
       suggestions={suggestMoves(primary.id)}
+      ill={!!illness}
       onPickSuggestion={handleSuggestion}
       originalDate={primary.movedFromDate}
       onShorter={shorterSetting === 'off' ? undefined : (minutes) => proposeShorter(primary, primaryTemplate, minutes)}

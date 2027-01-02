@@ -4,7 +4,7 @@
 // a tap, and stops on leaving "Buiten" or closing the screen.
 
 import { walkHrFromSettings } from '../../../engine/body/walkHeartRate';
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PlannedSession, SessionTemplate } from '../../../models/training';
 import type { Program } from '../../../models/program';
@@ -41,6 +41,8 @@ import { useBriefingInput } from '../useBriefingView';
 import { usePlaceWeather } from '../../weather/usePlaceWeather';
 import { useTestReadiness } from '../../running/useTestReadiness';
 import { ShortTestBlock } from '../../running/ShortTestBlock';
+import { useShortTestBriefing } from '../../running/useShortTestBriefing';
+import { TEST_PAIN } from '../../../data/sessionStyle';
 import { useShortTestManual } from '../../running/useShortTestManual';
 import { shortTestRunMinutes } from '../../../engine/running/shortTest';
 import { testReadyLine } from '../../../engine/running/testReadiness';
@@ -50,6 +52,7 @@ import { weatherPageLink } from '../../../engine/weather/weatherPageLink';
 import type { BriefingOrigin } from '../../../engine/today/briefingReturn';
 import { markBriefingReturn } from '../../../utils/briefingReturn';
 import { showPlaceWeather } from '../../../engine/settings/overviewSettings';
+import { useHoldTap } from '../../route/useHoldTap';
 import { RouteStartScreen } from '../../route/start/RouteStartScreen';
 import { AwayLink } from '../../route/start/AwayLink';
 import { useStartPlaces } from '../../route/start/useStartPlaces';
@@ -114,8 +117,6 @@ import { FuelDetail, StretchDetail } from './BriefingDetails';
 
 // Keeping the route at the place may take this long at most; after that it stays only with the training.
 const PLACE_KEEP_LIMIT_MS = 3000;
-// Taps do nothing this long after the search itself changed the screen.
-const CHANGED_SCREEN_MS = 600;
 const dim = { color: 'var(--color-ink-dim)' };
 const ink = { color: 'var(--color-ink)' };
 const amber = { color: 'var(--color-warning)' };
@@ -218,17 +219,11 @@ export function TrainingBriefing({
   // With advice for home and no choice of your own, the map, the place line, the watch and the main button follow the
   // indoor way.
   const advisedIndoor = !ownKey && advice?.kind === 'advice' && advice.state === 'home' ? advice.indoor?.mainKey : undefined;
-  // Three things the search does by itself put a button where another one, or none, was: the programme indoors, a failure
-  // with "Opnieuw" and the question about the climb. A tap that was already on its way was meant for what stood there.
+  // What the search does by itself under your finger: the programme indoors, a failure with "Opnieuw", the question about
+  // the climb and a better route in place of the first. A tap that was already on its way was meant for what stood there.
   const failed = searchOn && (['ask', 'offline', 'timeout'].includes(searched.stage) || (searched.stage === 'plans' && searched.okStyles.length === 0));
   const brought = [advisedIndoor, failed, searched.ascent?.view.kind === 'offer'].join();
-  const calmUntil = useRef(0);
-  const broughtBefore = useRef(brought);
-  useLayoutEffect(() => {
-    if (broughtBefore.current !== brought) calmUntil.current = performance.now() + CHANGED_SCREEN_MS;
-    broughtBefore.current = brought;
-  }, [brought]);
-  const holdTap = (e: MouseEvent) => { if (performance.now() < calmUntil.current) { e.preventDefault(); e.stopPropagation(); } };
+  const holdTap = useHoldTap(brought, !!searched.swapped);
   const shownStored = advisedIndoor ?? stored;
   const shownInput = advisedIndoor ? { ...input, storedPlace: advisedIndoor } : input;
   const shownHome = advisedIndoor ? briefing(shownInput) : homeView;
@@ -254,6 +249,7 @@ export function TrainingBriefing({
   const advisedStart = advice?.kind === 'advice' ? (advice.state !== 'home' && advice.spot ? advice.spot.point : 'origin' as const) : advice?.kind === 'none' && (advice.cause === 'fits' || advice.cause === 'flat') ? 'origin' as const : undefined;
   // The same places as the start screen, so a place you travel to has the same main button here.
   const { away: wayThere, cards: startCards, pick: pickStart } = useStartPlaces(model, template.id, advisedStart);
+  const shortTest = useShortTestBriefing(session, shortTestRunMinutes(session, workout), view?.place);
   if (!view) return null;
 
   // Closing the screen leaves you with what is kept: a search for another route ends with it.
@@ -333,6 +329,7 @@ export function TrainingBriefing({
   const routeReady = view.footer.kind === 'route' && (showSaved || (!!picked && searchOn && showLoop));
   async function keepLoop(onSaved?: () => void) {
     if (!session || !picked) return;
+    model.hold?.();
     setSaveState('busy');
     const ok = await saveSessionRoute(session, sessionRouteFrom(session.id, picked.proposal, today));
     setSaveState(ok ? undefined : 'failed');
@@ -374,8 +371,8 @@ export function TrainingBriefing({
   // A place you travel to has its way there as the main button, as on the start screen.
   const away = showSaved ? undefined : wayThere;
   const shareLabel = model.sender ? watchText.route.label : routeStartText.gpx;
-  const shareRoute = () => { if (sendable) void send.go(sendable.style, sendable.proposal, false, takeRoute); };
-  const runRoute = () => { if (sendable) { takeRoute(); openGuidedRun(sendable.proposal.points, template.id, session?.id); } };
+  const shareRoute = () => { if (sendable) { model.hold?.(); void send.go(sendable.style, sendable.proposal, false, takeRoute); } };
+  const runRoute = () => { if (sendable) { model.hold?.(); takeRoute(); openGuidedRun(sendable.proposal.points, template.id, session?.id); } };
   // Without a watch that ticks off you do it yourself, also beside the route.
   const byHand = view.state.kind === 'manual' ? manual : undefined;
   const doneLabel = <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap"><CheckGlyph size={18} />{BRIEFING_TEXT.doneButton}</span>;
@@ -435,7 +432,10 @@ export function TrainingBriefing({
   const weatherRow = rows.find((r) => r.id === 'weather');
   const weather = weatherRow && !indoor && <WeatherChips row={weatherRow} outside={view.outside} onOpen={() => openRow(weatherRow)} />;
   const toStop = () => setSheet('stop');
-  const hasStop = view.stopSignals.length > 0;
+  // A run with the short test at the start keeps the sign of pain in view, as every test does.
+  const testStops = shortTest?.kind === 'brief' ? [TEST_PAIN] : [];
+  const stops = [...testStops, ...view.stopSignals];
+  const hasStop = stops.length > 0;
   // The place where the route starts, once there is a search; before that the way to choose how you go.
   const startName = showSaved ? text.changeRoute : searchOn ? startCards.find((c) => c.chosen)?.name : undefined;
   const startChip = byRoute && !(searchOn && model.stage === 'first-question') ? startName ?? routeStartText.openWhere : undefined;
@@ -520,7 +520,7 @@ export function TrainingBriefing({
           {!late && words}
           <TileGrid tiles={tiles} onOpen={openRow} />
           {/* Only for running. */}
-          <ShortTestBlock session={session} minutes={shortTestRunMinutes(session, workout)} place={view.place} />
+          <ShortTestBlock view={shortTest} />
           {/* From here on what a search brings: under everything you can tap, so nothing moves under your finger. */}
           {late && !heldBack && question && <div data-panel-block="question" tabIndex={-1} className="outline-none empty:hidden">{question}</div>}
           {late && words}
@@ -530,7 +530,7 @@ export function TrainingBriefing({
           {showRoute && !showSaved && model.more && say(text.better)}
           {/* Only outside, with the question about OpenStreetMap. */}
           {view.hills && !ownRound && !spotNamed && searchDone && <HillsNearbyLine tile template={template} date={date} className="px-1" />}
-          <StopTile signals={view.stopSignals} />
+          <StopTile signals={view.stopBehindButton ? testStops : stops} />
           {!guide && head.purpose && say(head.purpose)}
           {watchTicks && say(`${BRIEFING_TEXT.watchTicks}.`)}
           {view.state.kind !== 'watch' && say(view.state.line)}
@@ -573,7 +573,7 @@ export function TrainingBriefing({
         </TodaySheet>
       )}
       {sheet === 'stop' && (
-        <TodaySheet eyebrow={template.name} title={BRIEFING_TEXT.stop} onClose={() => setSheet(undefined)}><StopSignals signals={view.stopSignals} quiet /></TodaySheet>
+        <TodaySheet eyebrow={template.name} title={BRIEFING_TEXT.stop} onClose={() => setSheet(undefined)}><StopSignals signals={stops} quiet /></TodaySheet>
       )}
       {sheet === 'zones' && heart.zones && (
         <ZonesSheet eyebrow={template.name} guide={heart.zones} {...(heart.paceNote ? { note: heart.paceNote } : {})} onSettings={() => { const r = jumpRoute('lichaam', { jumpTo: 'hartslag' }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />

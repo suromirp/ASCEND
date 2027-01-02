@@ -164,6 +164,7 @@ export const EXERCISE_TRAITS: Record<string, ExerciseTraits> = {
   'pause-back-squat': {},
   'leg-press-quad-biased': {},
   'leg-press-calf-raise': {},
+  'calf-raise-plates': {},
   'seated-single-leg-curl': {},
   'weighted-roman-chair-back-extension': {},
   'weighted-ghd-hip-hinge': {},

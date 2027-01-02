@@ -73,29 +73,57 @@ export interface GymProfile {
 
 /**
  * How a machine with plates is loaded, from `since`. `baseKg`: the own or starting weight that is in the number (per
- * side: of one side). `loading`: the number is the total, or the weight of one side.
+ * side: of one side). `loading`: with 'total' and 'per_side' both sides carry the same and only the number differs,
+ * the two together or one of them. With 'one_total' the plates hang anywhere and the number is all of them.
+ * `twoSides`: what "2 kanten" gives back to somebody who wrote one side before 'one_total'.
  */
-export type MachineLoading = 'total' | 'per_side';
+export type MachineLoading = 'total' | 'per_side' | 'one_total';
 export interface MachineSetup {
   since: string;
   baseKg?: number;
   loading?: MachineLoading;
+  twoSides?: 'per_side';
 }
 
 export const MACHINE_SETUP_LIMITS = { maxBaseKg: 200, maxEntries: 12 };
 
+export const isOneTotal = (setup: Pick<MachineSetup, 'loading'> | undefined): boolean => setup?.loading === 'one_total';
+
+/** How much load one number in the row is: twice when you write one side. */
+export const loadFactor = (setup: Pick<MachineSetup, 'loading'> | undefined): number => (setup?.loading === 'per_side' ? 2 : 1);
+
+/** How often one plate of the list counts in the number: a pair, unless you write one side or hang them anywhere. */
+export const platesInNumber = (setup: Pick<MachineSetup, 'loading'> | undefined): 1 | 2 => (setup?.loading === 'per_side' || isOneTotal(setup) ? 1 : 2);
+
+// A log reads the entry of its day, and only its load factor. So above the limit only an entry goes that says the same
+// as the one before it; an entry that changes how older trainings read always stays.
+function withinLimit(list: MachineSetup[]): MachineSetup[] {
+  const out = [...list];
+  while (out.length > MACHINE_SETUP_LIMITS.maxEntries) {
+    const same = out.findIndex((s, i) => i < out.length - 1 && loadFactor(s) === loadFactor(out[i - 1]));
+    if (same < 0) break;
+    out.splice(same, 1);
+  }
+  return out;
+}
+
+const MACHINE_LOADINGS: readonly MachineLoading[] = ['total', 'per_side', 'one_total'];
+
 // Entries that may be stored: a valid date, own weight within the limit, ascending by date, one per day (the last
-// counts), at most the newest twelve. Undefined when nothing usable is there.
+// counts), at most twelve (`withinLimit`). Undefined when nothing usable is there.
 function cleanMachineSetups(raw: unknown): MachineSetup[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const byDay = new Map<string, MachineSetup>();
   for (const r of raw) {
     if (!isRecord(r) || typeof r.since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r.since)) continue;
-    const baseKg = isNum(r.baseKg) && r.baseKg > 0 && r.baseKg <= MACHINE_SETUP_LIMITS.maxBaseKg ? Math.round(r.baseKg * 100) / 100 : undefined;
-    const loading = r.loading === 'per_side' ? 'per_side' : r.loading === 'total' ? 'total' : undefined;
-    byDay.set(r.since, { since: r.since, ...(baseKg !== undefined ? { baseKg } : {}), ...(loading ? { loading } : {}) });
+    const loading = MACHINE_LOADINGS.find((l) => l === r.loading);
+    const twoSides = loading === 'one_total' && r.twoSides === 'per_side';
+    // The own weight of both sides together, where it was that of one side before.
+    const maxKg = MACHINE_SETUP_LIMITS.maxBaseKg * (twoSides ? 2 : 1);
+    const baseKg = isNum(r.baseKg) && r.baseKg > 0 && r.baseKg <= maxKg ? Math.round(r.baseKg * 100) / 100 : undefined;
+    byDay.set(r.since, { since: r.since, ...(baseKg !== undefined ? { baseKg } : {}), ...(loading ? { loading } : {}), ...(twoSides ? { twoSides: 'per_side' } : {}) });
   }
-  const list = [...byDay.values()].sort((a, b) => a.since.localeCompare(b.since)).slice(-MACHINE_SETUP_LIMITS.maxEntries);
+  const list = withinLimit([...byDay.values()].sort((a, b) => a.since.localeCompare(b.since)));
   return list.length > 0 ? list : undefined;
 }
 

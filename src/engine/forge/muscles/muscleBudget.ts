@@ -1,6 +1,7 @@
 // The muscle budget, the calculation behind Forge slim: a weekly target per muscle in fractional hard sets, the same
 // unit as the week volume (weightOf). Adding, shortening, focus and running all calculate in it.
 
+import { ONLY_BY_CHOICE } from '../../../data/exerciseFamilies';
 import { EXERCISES } from '../../../data/exercises';
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../../models/exercise';
 import type { ExercisePrescription, ExercisePriority, SessionLog } from '../../../models/training';
@@ -415,7 +416,7 @@ export function fillSlotFor(exercise: Pick<Exercise, 'id' | 'name' | 'pattern'>,
 // by id, so the order of EXERCISES does not matter.
 function isolationFor(m: MuscleGroup, allowed: (e: Exercise) => boolean, present: ReadonlySet<string>): Exercise | undefined {
   return EXERCISES.filter(
-    (e) => ISOLATION_PATTERNS.has(e.pattern) && e.primary.length === 1 && e.primary[0] === m && weightOf(e, m) >= 1 - EPS && !e.ladder && e.measure !== 'hold' && !present.has(e.id) && allowed(e),
+    (e) => ISOLATION_PATTERNS.has(e.pattern) && e.primary.length === 1 && e.primary[0] === m && weightOf(e, m) >= 1 - EPS && !e.ladder && !ONLY_BY_CHOICE.has(e.id) && e.measure !== 'hold' && !present.has(e.id) && allowed(e),
   ).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
 }
 

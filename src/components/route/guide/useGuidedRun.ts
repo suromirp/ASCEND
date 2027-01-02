@@ -13,7 +13,7 @@ import type { RunStep } from '../../../engine/running/runSteps';
 import { cueSounds, longerSounds, stepSounds } from '../../../integrations/cueSounds';
 import { requestFineAppLocationPermission } from '../../../integrations/geolocation';
 import { notificationPort } from '../../../integrations/notifications';
-import { isOffline } from '../../../integrations/routing';
+import { noWaysHere } from '../../../integrations/phoneRoutes';
 import { routeCues, type GuidedState } from '../../../integrations/routeCues';
 import { foundTurns } from '../../../storage/route/foundTurns';
 import { forgetRunningLine, keepRunningLine } from '../../../state/guidedRun';
@@ -73,7 +73,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         return setProblem(undefined);
       }
       setStage('unread');
-      setProblem(answer.reason === 'offline' || isOffline() ? guideText.offline : answer.reason === 'busy' ? guideText.busy : guideText.noTurns);
+      setProblem(answer.reason === 'offline' || noWaysHere(loop) ? guideText.offline : answer.reason === 'busy' ? guideText.busy : guideText.noTurns);
     });
   }, [loop, known, attempt, quiet]);
 

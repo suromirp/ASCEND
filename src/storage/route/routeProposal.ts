@@ -5,7 +5,8 @@
 
 import { MetaRepo } from '../core/database';
 import { grantTerrainConsent, getNearbyTerrain, getTerrainFailure, refreshNearbyTerrain } from './nearbyTerrain';
-import { brouterRoute } from '../../integrations/brouter';
+import { brouterRoute, phoneFirst } from '../../integrations/brouter';
+import { phoneCovers, wakePhoneRoutes } from '../../integrations/phoneRoutes';
 import { valhallaRoute } from '../../integrations/valhalla';
 import { isOffline, routeWithFallback } from '../../integrations/routing';
 import { sharedTileHeights, withTileHeights } from '../../integrations/elevationTiles';
@@ -59,6 +60,8 @@ export interface RouteSearchDeps {
   // Why the map last failed to arrive, from the terrain cache.
   terrainFailure?: (place: { name: string; lat: number; lon: number }, exact: boolean) => Promise<TerrainFailure | undefined>;
   offline?: () => boolean;
+  // Whether the phone itself works out routes here (integrations/phoneRoutes.ts), so no internet is needed.
+  onPhone?: (start: RoutePoint) => boolean;
   limitMs?: number;
   // The running step for the searching line; text only.
   onStep?: (step: RouteSearchStep) => void;
@@ -100,9 +103,10 @@ export const failureSince = (failure: TerrainFailure | undefined, sinceMs: numbe
 // `exactStart` is a real point of the user: the loop starts and ends exactly there, and
 // OpenStreetMap searches around it (four decimals, its own cache entry).
 export async function findRoutes(place: { lat: number; lon: number }, target: RouteTarget, deps: RouteSearchDeps = {}, exactStart?: RoutePoint): Promise<RouteSearch> {
-  if ((deps.offline ?? isOffline)()) return { kind: 'offline' };
   const rounded = roundStart(exactStart ?? place);
   const start = exactStart ?? rounded;
+  const own = await worksHere(deps, start);
+  if (own === 'offline') return { kind: 'offline' };
   const limitMs = deps.limitMs ?? PROPOSAL_LIMIT_MS;
   const budget = searchBudget(limitMs);
   const began = Date.now();
@@ -121,7 +125,11 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
     const terrainPlace = { name: '', ...(exactStart ? deps.terrainAt ?? exactStart : rounded) };
     // When the search stopped waiting, the map fetch runs on into the cache.
     let gaveUp = false;
-    const terrain = await withTimeout(terrainOf(terrainPlace, !!exactStart), budget.terrainMs).catch((err: unknown) => {
+    // The phone answers in a moment, so it does not wait for a newer map than the one kept here: that comes in beside it.
+    const kept = own === 'phone' ? await withTimeout(cachedOf(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined) : undefined;
+    const asked = terrainOf(terrainPlace, !!exactStart);
+    if (kept) asked.catch(() => undefined);
+    const terrain = kept ?? await withTimeout(asked, budget.terrainMs).catch((err: unknown) => {
       if (err instanceof TimeoutError) gaveUp = true;
       return withTimeout(cachedOf(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined);
     });
@@ -157,12 +165,19 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
   }
 }
 
+async function worksHere(deps: RouteSearchDeps, start: RoutePoint): Promise<'phone' | 'online' | 'offline'> {
+  if (!deps.onPhone) await wakePhoneRoutes();
+  if ((deps.onPhone ?? ((at) => phoneCovers([at])))(start)) return 'phone';
+  return (deps.offline ?? isOffline)() ? 'offline' : 'online';
+}
+
 // The router with the time limit: after it or after closing the work behind stops, and just
 // before it a running call answers as timed out, so the planner keeps the best loop.
 function guardedRoute(deps: RouteSearchDeps, began: number, routesUntilMs: number): { route: RouteFn; stopped: () => boolean; stop: () => void } {
   let over = false;
   const stopped = () => over || deps.signal?.aborted === true;
-  const planner = deps.route ?? routeWithFallback([brouterRoute({ quiet: deps.avoidBigRoads !== false }), valhallaRoute({ quiet: deps.avoidBigRoads !== false })], undefined, stopped);
+  const quiet = deps.avoidBigRoads !== false;
+  const planner = deps.route ?? phoneFirst(routeWithFallback([brouterRoute({ quiet }), valhallaRoute({ quiet })], undefined, stopped), { quiet });
   // Height from tiles within the same limit; if too late, the router's height.
   const heights = deps.heights === undefined ? (deps.route ? undefined : sharedTileHeights()) : deps.heights ?? undefined;
   // Half a second stays, so the line with the router's height still returns before the limit.
@@ -194,9 +209,9 @@ export async function findOtherLoop(
   deps: RouteSearchDeps = {},
   exactStart?: RoutePoint,
 ): Promise<OtherLoopResult> {
-  if ((deps.offline ?? isOffline)()) return { ok: false, line: otherLoopFailLine('offline') };
   const rounded = roundStart(exactStart ?? place);
   const start = exactStart ?? rounded;
+  if ((await worksHere(deps, start)) === 'offline') return { ok: false, line: otherLoopFailLine('offline') };
   const limitMs = deps.limitMs ?? PROPOSAL_LIMIT_MS;
   const budget = searchBudget(limitMs);
   const guarded = guardedRoute(deps, Date.now(), budget.routesUntilMs);

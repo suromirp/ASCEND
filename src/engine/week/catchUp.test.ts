@@ -4,7 +4,7 @@ import moveActions from '../../state/moveActions.ts?raw';
 import type { PlannedSession } from '../../models/training';
 import { proposeMove } from '../planning/scheduleProposals';
 import { decideMove, dayVerdicts, type DragContext } from './weekDrag';
-import { catchUpEligibility, catchUpNoteFor, catchUpPause, caughtUpNoteFor, catchUpRows, qualifiesForCatchUp, caughtUpMap, droppedCatchUps, validCatchUp } from './catchUp';
+import { catchUpEligibility, catchUpNoteFor, catchUpPause, caughtUpNoteFor, catchUpRows, qualifiesForCatchUp, caughtUpMap, droppedCatchUps, movedOutOfWeek, validCatchUp } from './catchUp';
 
 const { templates } = buildDefaultProgramData();
 const byId = new Map(templates.map((t) => [t.id, t]));
@@ -107,7 +107,7 @@ describe('texts and references', () => {
   const added = s('n', 'tpl_easy_run', '2026-10-01', { catchUp: { fromId: 'old', fromDate: '2026-09-28' } });
   it('the new row says where it comes from, the old one where it went', () => {
     expect(catchUpNoteFor(added)).toBe('verplaatst van ma 28');
-    expect(caughtUpNoteFor(added)).toBe('verplaatst naar do 1');
+    expect(caughtUpNoteFor(added, { scheduledDate: '2026-09-28' })).toBe('verplaatst naar do 1');
     expect(catchUpNoteFor(s('x', 'tpl_easy_run', '2026-10-01'))).toBeUndefined();
   });
   it('which rows are caught up: not when the new row itself is skipped', () => {
@@ -167,5 +167,61 @@ describe('droppedCatchUps', () => {
   });
   it('without the old row in the list the new one stays', () => {
     expect(droppedCatchUps([added('skipped')]).hidden.size).toBe(0);
+  });
+});
+
+// A missed training that you moved, missed again and moved once more.
+describe('a catch-up of a catch-up', () => {
+  const NEXT = '2026-10-11';
+  const chain = (lastDate: string, lastStatus: PlannedSession['status'] = 'planned') => [
+    s('a', 'tpl_lower_a', '2026-09-26', { status: 'skipped' }),
+    s('b', 'tpl_lower_a', '2026-10-01', { status: 'skipped', catchUp: { fromId: 'a', fromDate: '2026-09-26' } }),
+    s('c', 'tpl_lower_a', lastDate, { status: lastStatus, weekStartDate: lastDate > '2026-10-04' ? '2026-10-05' : MON, catchUp: { fromId: 'b', fromDate: '2026-10-01' } }),
+  ];
+  const shown = (rows: PlannedSession[], week: string) => [...movedOutOfWeek(rows, week).values()].flat().map((m) => `${m.from.id} ${caughtUpNoteFor(m.to, m.from)}`);
+
+  it('every old row points at the day it stands on now, and nothing lapsed', () => {
+    const rows = chain(NEXT);
+    expect([...caughtUpMap(rows)].map(([id, to]) => [id, to.id])).toEqual([['b', 'c'], ['a', 'c']]);
+    const dropped = droppedCatchUps(rows);
+    expect(dropped.hidden.size + dropped.olds.size).toBe(0);
+  });
+  it('each week it left says where it went, with the month', () => {
+    expect(shown(chain(NEXT), MON)).toEqual(['b verplaatst naar zo 11 okt']);
+    expect(shown(chain(NEXT), '2026-09-21')).toEqual(['a verplaatst naar zo 11 okt']);
+    expect(shown(chain(NEXT), '2026-10-05')).toEqual([]);
+    expect(catchUpNoteFor(chain(NEXT)[2])).toBe('verplaatst van do 1 okt');
+  });
+  it('within the week the new row says it, so the old day stays empty', () => {
+    expect(shown(chain('2026-10-03'), MON)).toEqual([]);
+    expect(shown(chain('2026-10-03'), '2026-09-21')).toEqual(['a verplaatst naar za 3 okt']);
+  });
+  it('twice in the same week it shows once, on its last day, in any order of the rows', () => {
+    const rows = chain(NEXT).map((r) => (r.id === 'a' ? { ...r, scheduledDate: MON, weekStartDate: MON } : r));
+    expect(shown(rows, MON)).toEqual(['b verplaatst naar zo 11 okt']);
+    expect(shown([...rows].reverse(), MON)).toEqual(['b verplaatst naar zo 11 okt']);
+  });
+  it('skipped after all, only the first row is left as the missed training', () => {
+    const rows = chain(NEXT, 'skipped');
+    expect(caughtUpMap(rows).size).toBe(0);
+    expect([...droppedCatchUps(rows).hidden]).toEqual(['b', 'c']);
+    expect(droppedCatchUps(rows).olds.has('a')).toBe(true);
+    expect(shown(rows, MON)).toEqual([]);
+  });
+  it('a file with a circle does not hang', () => {
+    const rows = [s('a', 'tpl_lower_a', MON, { status: 'skipped', catchUp: { fromId: 'b', fromDate: MON } }), s('b', 'tpl_lower_a', MON, { status: 'skipped', catchUp: { fromId: 'a', fromDate: MON } }), s('c', 'tpl_lower_a', NEXT, { catchUp: { fromId: 'b', fromDate: MON } })];
+    expect([...caughtUpMap(rows).keys()].sort()).toEqual(['a', 'b']);
+  });
+});
+
+describe('an exercise that came back goes along within its week', () => {
+  const forgeAdd = { kind: 'catchup' as const, proposalId: 'p', at: 'x', from: ['log'], add: [{ slot: 'ex1', templateId: 'tpl_lower_b', sets: 4, fromId: 'log' }] };
+  const old = s('old', 'tpl_lower_a', MON, { forgeAdd });
+  it('the same week keeps it, another week does not', () => {
+    expect(catchUpRows(old, '2026-10-01', lock, 'n').added.forgeAdd).toEqual(forgeAdd);
+    expect(catchUpRows(old, '2026-10-05', lock, 'n').added.forgeAdd).toBeUndefined();
+  });
+  it('a merge or a top-up belongs to the row that was missed', () => {
+    expect(catchUpRows({ ...old, forgeAdd: { ...forgeAdd, kind: 'merge' } }, '2026-10-01', lock, 'n').added.forgeAdd).toBeUndefined();
   });
 });

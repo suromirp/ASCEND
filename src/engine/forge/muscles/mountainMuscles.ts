@@ -2,6 +2,7 @@
 // ordinary strength programme often skips, and as a fourth row balance exercises. When one gets too little over the
 // last four weeks there is one quiet proposal to add one exercise, and nothing changes before Akkoord.
 
+import { ONLY_BY_CHOICE } from '../../../data/exerciseFamilies';
 import { EXERCISES, exerciseById } from '../../../data/exercises';
 import type { Exercise, MuscleGroup } from '../../../models/exercise';
 import type { GoalKindId, TrainingGoal } from '../../../models/goals';
@@ -276,7 +277,7 @@ const mainMuscle = (e: Exercise, muscle: MuscleGroup): boolean => loadMusclesOf(
 
 export function mountainPickFor(muscle: MuscleGroup, inTarget: ReadonlySet<string>, profile: Pick<GymProfile, 'barsKg'>): Exercise | undefined {
   return EXERCISES
-    .filter((e) => mainMuscle(e, muscle) && !e.ladder && !isBalance(e) && !inTarget.has(e.id) && (e.resistance !== 'barbell' || profile.barsKg.length > 0))
+    .filter((e) => mainMuscle(e, muscle) && !e.ladder && !ONLY_BY_CHOICE.has(e.id) && !isBalance(e) && !inTarget.has(e.id) && (e.resistance !== 'barbell' || profile.barsKg.length > 0))
     .sort((a, b) => loadMusclesOf(a).primary.length - loadMusclesOf(b).primary.length || RESISTANCE_ORDER.indexOf(a.resistance) - RESISTANCE_ORDER.indexOf(b.resistance) || a.name.localeCompare(b.name))[0];
 }
 

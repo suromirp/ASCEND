@@ -57,8 +57,8 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - Turning round where a route runs twice: `runsBack`. A `jump`: no road.
 - Before the start (`RouteStartScreen.tsx`): your position is never Thuis; "Vanaf hier" is the
   first card (`startPlaces.ts`). Ways above them (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
-- A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is
-  never swapped (`earlyLoop.ts`). Kept 3 days; a test calls `forgetSearches()`.
+- A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). A better loop
+  replaces the first unless used (`hold`) (`earlyLoop.ts`). Kept 3 days; tests call `forgetSearches()`.
 - A failed search gives a loop back only if asked from the marked start (`engine/route/lastShown.ts`), else no run button.
   A loop shown again keeps its height licence and dark line.
 - That screen holds every choice; climb only on your tap. One message (`cardMessage`).
@@ -70,4 +70,4 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, screen off, a real log: phone, architecture page.
 
 ## Read more
-- `docs/architecture/design-and-tokens.md`; `public/sounds/SOURCES.md`
+- `docs/architecture/routes-on-the-phone.md`; `public/sounds/SOURCES.md`

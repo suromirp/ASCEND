@@ -12,6 +12,7 @@ import { TextButton } from '../core/TextButton';
 import type { WeekFloorPlan } from '../../engine/week/weekFloor';
 import { WeekFloorSheet } from '../week/WeekFloorRow';
 import { coachText } from '../../text/coach';
+import { notFitText } from '../../text/notFit';
 
 const KINDS: IllnessKind[] = ['above_neck', 'below_neck', 'stomach'];
 
@@ -97,7 +98,7 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
 }
 
 /**
- * "Niet fit?" with its three choices; hidden while already ill. `plain` and `outlined` are the two looks next to
+ * "Niet fit" with its three choices; hidden while already ill. `plain` and `outlined` are the two looks next to
  * Verplaatsen on the mission card.
  */
 export function NotFitLink({ plain = false, outlined = false }: { plain?: boolean; outlined?: boolean }) {
@@ -110,7 +111,7 @@ export function NotFitLink({ plain = false, outlined = false }: { plain?: boolea
   return (
     <>
       <button onClick={() => setOpen(true)} className={outlined ? 'flex-1 min-h-[44px] rounded-xl px-3 py-2 text-sm font-medium transition-all active:scale-[0.97] active:opacity-70' : plain ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-sm font-medium' : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center self-center text-xs font-medium'} style={outlined ? { border: '1.5px solid color-mix(in srgb, var(--color-action) 75%, transparent)', color: 'var(--color-action)' } : { color: 'var(--color-ink-dim)' }}>
-        Niet fit?
+        {notFitText.button}
       </button>
       {open && <IllnessSheet onPick={async (kind) => { setOpen(false); await request({ action: 'report', kind }); }} onClose={() => setOpen(false)} onBusy={program && weekFloor ? () => { setOpen(false); setFloor(weekFloor); } : undefined} />}
       {floor && <WeekFloorSheet plan={floor} templates={templates} onClose={() => setFloor(null)} />}
@@ -144,7 +145,7 @@ function IllnessSheet({ onPick, onClose, onBusy }: { onPick: (kind: IllnessKind)
         <div ref={sheetRef} className={`relative w-full max-w-md ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`} onClick={(e) => e.stopPropagation()}>
           <SheetGrip />
           <Card className="rounded-b-none border-b-0 pb-6">
-            <Eyebrow>Niet fit?</Eyebrow>
+            <Eyebrow>{notFitText.sheet}</Eyebrow>
             <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>
               {coachText.illness.choose}
             </p>
@@ -163,6 +164,11 @@ function IllnessSheet({ onPick, onClose, onBusy }: { onPick: (kind: IllnessKind)
       </div>
     </Portal>
   );
+}
+
+/** The three kinds of being ill as rows, for a sheet that asks first why you are not fit. */
+export function IllnessChoices({ onPick }: { onPick: (kind: IllnessKind) => void }) {
+  return <div className="flex flex-col gap-2">{KINDS.map((kind) => <Choice key={kind} title={ILLNESS_LABEL[kind]} hint={ILLNESS_HINT[kind]} onClick={() => onPick(kind)} />)}</div>;
 }
 
 function Choice({ title, hint, onClick }: { title: string; hint: string; onClick: () => void }) {

@@ -10,6 +10,8 @@ export interface SessionStyle {
   styleLabel: string;
   purpose: string;
   stopSignals: string[];
+  /** The Briefing shows these only behind "Wanneer stoppen?": they repeat the talk test and what you decide before you go. Never for a list with pain in it. */
+  stopBehindButton?: true;
   facts: FactKind;
   /**
    * Shows the `notes` of the template as "Zo doe je het" on the training screen, for a training without a structure
@@ -22,6 +24,9 @@ export interface SessionStyle {
    */
   weather?: false;
 }
+
+/** With every test, also the short one at the start of an easy run. */
+export const TEST_PAIN = 'je scherpe pijn voelt: stoppen, de test kan een andere keer';
 
 export const SESSION_STYLE: Record<string, SessionStyle> = {
   tpl_upper_a: {
@@ -58,6 +63,7 @@ export const SESSION_STYLE: Record<string, SessionStyle> = {
     styleLabel: 'rustig',
     purpose: 'Rustige kilometers voor je basisconditie, zonder je benen te vermoeien.',
     stopSignals: ['je geen hele zinnen meer kunt praten: ga langzamer of wandel even', 'je benen nog zwaar zijn van de beentraining: loop de korte versie'],
+    stopBehindButton: true,
     facts: 'steady',
   },
   tpl_intervals: {
@@ -140,7 +146,7 @@ export const SESSION_STYLE: Record<string, SessionStyle> = {
   tpl_test_run: {
     styleLabel: 'test',
     purpose: 'Een meetpunt: 5 km zo snel als je gelijkmatig volhoudt. Daarna is je echte tempo bekend.',
-    stopSignals: ['je scherpe pijn voelt: stoppen, de test kan een andere keer'],
+    stopSignals: [TEST_PAIN],
     facts: 'test',
   },
   tpl_race: {
@@ -165,6 +171,7 @@ export const SESSION_STYLE: Record<string, SessionStyle> = {
     styleLabel: 'lang',
     purpose: 'De langste loop van de week, rustig, voor uithouding en hoogtemeters.',
     stopSignals: ['het laatste kwartier voelt als een wedstrijd in plaats van rustig', 'je geen hele zinnen meer kunt praten: wandel een stuk'],
+    stopBehindButton: true,
     facts: 'long',
   },
   tpl_mountain_hike: {

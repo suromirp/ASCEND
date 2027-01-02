@@ -29,7 +29,7 @@ Wennen, rustig tempo
 [button: Weeg je even voor je begint]
 [button: Gedaan]
 [button: Verplaatsen]
-[button: Niet fit?]
+[button: Niet fit]
 
 --- card 4 ---
 Goedemorgen
@@ -58,7 +58,5 @@ Binnen 9 dagen is er geen dag met 72 uur rust na een zware dag.
 
 --- card 8 ---
 [button: 13 trainingen alleen hierBack-up]
-
---- card 9 ---
-Tip voor vandaag
-De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling; wandelen bergop mag.
+[button: “Blijf altijd op je weg.”“Never stray from the Way.”] (aria: “Blijf altijd op je weg.” Origineel tonen)
+[button: Miyamoto Musashi · Dokkōdō]

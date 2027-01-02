@@ -267,7 +267,7 @@ function ForgeWorkoutInner({
   // Once something is ticked the training stays as it is: ticked rows never go.
   const started = workout.some((e) => e.rows.some((r) => r.done));
 
-  const { replan, restartStop, gymOpen, setGymOpen, setupFor, setSetupFor, gymNote, gymInfo, gymMove, applyStrength, switchGym, saveGear, rampFull } = useReplan({ session, planned, hints, workout, setWorkout, forgeLog, setForgeLog, activeRef, setActiveRef, setFolded, markCause, baseRef, started, readOnly, date, strategyId, strength, settings, updateSettings });
+  const { replan, restartStop, gymOpen, setGymOpen, setupFor, setSetupFor, gymNote, gymInfo, gymMove, applyStrength, switchGym, saveGear, loadPlates, rampFull } = useReplan({ session, planned, hints, workout, setWorkout, forgeLog, setForgeLog, activeRef, setActiveRef, setFolded, markCause, baseRef, started, readOnly, date, strategyId, strength, settings, updateSettings });
   const gymShown = !strengthExternal && strength.profiles.length > 1;
   const gymLine = gymShown ? <GymLine name={strength.profile.name} {...(!readOnly ? { onSwitch: () => setGymOpen(true) } : {})} {...(gymNote ? { note: gymNote } : {})} {...(gymInfo ? { info: gymInfo } : {})} move={gymMove} /> : null;
   // A light week can be stopped too, as long as nothing was ticked and there is a block to write it on.
@@ -473,7 +473,7 @@ function ForgeWorkoutInner({
         onFinish={() => sh.setFinishing(true)}
       />
 
-      <ForgeDock api={dockApi} workout={workout} strength={strength} readOnly={readOnly} overLock={locked} />
+      <ForgeDock api={dockApi} workout={workout} strength={strength} readOnly={readOnly} overLock={locked} onLoading={loadPlates} />
 
       <ForgeSheets
         sh={sh}

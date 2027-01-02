@@ -17,7 +17,7 @@ import { NearbyPlaces, type NearbyAsk } from './NearbyPlaces';
 const dim = { color: 'var(--color-ink-dim)' };
 const fieldStyle = { background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' };
 
-export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, nearby }: {
+export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, nearby, heading }: {
   // A search hit; without this function there is no search field.
   onPick?: (found: FoundPlace) => void;
   onClose: () => void;
@@ -27,6 +27,8 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
   onPickSaved?: (chip: StartChip) => void;
   // Places nearby under your places; only when the training asks for a place.
   nearby?: NearbyAsk;
+  // For another question than where a training starts.
+  heading?: { eyebrow: string; title: string };
 }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
   const [text, setText] = useState('');
@@ -61,7 +63,7 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
         <div ref={sheetRef} className={`relative flex h-[80dvh] w-full max-w-md flex-col ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`} onClick={(e) => e.stopPropagation()}>
           <SheetGrip />
           <Card className="flex min-h-0 flex-1 flex-col gap-3 rounded-b-none border-b-0 pb-8">
-            <div className="-mt-2"><SheetHeader eyebrow={routeWayText.panel.startAt} title={routeWayText.panel.otherPlace} onClose={requestClose} /></div>
+            <div className="-mt-2"><SheetHeader eyebrow={heading?.eyebrow ?? routeWayText.panel.startAt} title={heading?.title ?? routeWayText.panel.otherPlace} onClose={requestClose} /></div>
             {onPick && <form
               onSubmit={(e) => {
                 e.preventDefault();

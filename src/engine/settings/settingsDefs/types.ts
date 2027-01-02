@@ -14,6 +14,8 @@ export interface RowContext {
   androidPhone: boolean;
   // The installed Android app can read a chest strap itself.
   strap?: boolean;
+  // It can keep routes and maps for without internet.
+  offline?: boolean;
   // The watch is linked through intervals.icu; the next ones say what is used from the watch.
   garmin: boolean;
   // Health Connect is on (only in the Android app).

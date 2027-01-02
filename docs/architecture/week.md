@@ -85,7 +85,7 @@ race, the calibration walk, a training open in Forge and everything of yours, an
 lapses was taken away by the plan (trigger `week_floor`), so it reads Vervallen and is not missed; what is past stays as it
 was. In such a week nothing asks to catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.
 `engine/week/floorWeeks.ts` knows such a week from the accepted proposal and the rows that still carry its lock; undo and an
-accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag "Druk of moe" under "Niet fit?" opens the same proposal. The row is absent when nothing
+accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag the reason "Geen tijd" under "Niet fit" offers the same proposal. The row is absent when nothing
 would lapse, while you are ill, in the week before a race and in the recovery after a goal. ASCEND never starts it itself.
 
 Week opnieuw plannen (`storage/week/weekReplan.ts`, `engine/week/replanWeek.ts`) lays the pattern of the week again. In the test week
@@ -150,8 +150,13 @@ not caught up.
 
 `engine/week/catchUp.ts#catchUpEligibility` allows a missed training of this week or last week to go to today or later.
 Tests, races, rest, fixed sports, trainings of a holiday and what was merged or topped up are refused. The old row stays
-on its day as skipped, and a new row with the same training and length stands on the chosen day. Week hides the old row,
-and the new one says "verplaatst van wo 28". The advice on Vandaag looks three days back, and not within seven days
+on its day as skipped, and a new row with the same training and length stands on the chosen day. The new
+row says "verplaatst van wo 28" and Week hides the old one. When the new day lies in another week, the old day keeps one
+line instead, "verplaatst naar zo 10 jan", and a tap opens that week (`components/week/MovedAwayRow.tsx`). Missed and
+moved more than once, every old row points at the last one (`engine/history/sessionMerge.ts#caughtUpRows`). Verplaatsen
+puts the days under "Deze week" and "Volgende week", and the question and the notice name the new week
+(`engine/week/weekName.ts`). An exercise that came back in the training goes along within its own week only, and
+Verplaatsen says so. The advice on Vandaag looks three days back, and not within seven days
 before a race.
 
 ### The question on Vandaag
@@ -257,3 +262,17 @@ touches such a row, the notice takes over the new state only if the row still wa
 
 The settings and goals behind the change go back as they were, without that check. The program goes back only when it is
 still what the change wrote.
+
+## "Niet fit" on the mission card
+
+- The mission card has two equal outlined buttons under the main button: Verplaatsen and Niet fit. Neither is ever a
+  filled button. Niet fit is absent while an illness is reported.
+- Niet fit asks one reason in one tap (`engine/today/notFit.ts`, `NOT_FIT_REASONS`) and the person starts it: no rule
+  speaks here by itself. The reason is not stored.
+- Tired and no time show the first move of Verplaatsen that needs no further question (`bestMove`: the same list
+  and order, so the same day rules; never for a test or a race, which the person moves himself) with every touched day and its date before and after (`movePreview`), and it happens only
+  after Akkoord. A day that asks a question stays with "Andere dag kiezen".
+- Pain leads to Lichaam and illness keeps its own choices and words: the safety paths are never replaced by a move.
+- The rule file holds no sentence: every text is in `src/text/notFit/`, Dutch and English in the same change.
+- The line above the mission (`coachLineForToday`) speaks only on a test day, a race day and after pain yesterday.
+  An ordinary day has no tip.

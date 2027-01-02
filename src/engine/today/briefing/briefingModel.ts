@@ -110,6 +110,8 @@ export interface BriefingView {
   hills: boolean;
   // Complete and without a card; empty means no block.
   stopSignals: string[];
+  // Not in the panel, only behind "Wanneer stoppen?" (data/sessionStyle.ts).
+  stopBehindButton: boolean;
   footer: BriefingFooter;
 }
 

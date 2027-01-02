@@ -45,8 +45,6 @@ export const en: FlatVersionText = {
   easyRunDetail: 'Easy on the flat, full sentences',
   longStep: 'Long run',
   longDetail: 'Easy and even, on the flat',
-  tipLong: 'The longest run of the week. Easy, on tired legs, is exactly the point.',
-  tipBlocks: 'Quality over number: hard by feel, easy in between. Stop when your technique gets messy.',
   stopTechnique: 'your technique gets messy or you start to sprint',
   stopRecovery: 'you have not recovered after 2 easy minutes',
   stopPain: 'you feel sharp pain',

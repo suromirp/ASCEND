@@ -25,6 +25,7 @@ import { useScrollRestoration } from './components/core/useScrollRestoration';
 import { useHapticsSetting, useMotionAttribute, useOpeningSoundSetting } from './components/core/motion';
 import { useLanguageSetting } from './components/core/useLanguageSetting';
 import { useExerciseArtPrefetch } from './components/forge/exercises/useExerciseArtPrefetch';
+import { useOfflineAtStart } from './state/offline';
 import { usePlaceTerrainPrefetch } from './components/route/usePlaceTerrainPrefetch';
 import { useKeyboardAttribute } from './components/core/useKeyboardAttribute';
 import { useSkyAttribute } from './components/core/sky';
@@ -189,6 +190,7 @@ function AppShell() {
   useOpeningSoundSetting(!loading);
   useExerciseArtPrefetch();
   usePlaceTerrainPrefetch();
+  useOfflineAtStart();
   useSkyAttribute();
   useStatusBarTone();
   useKeyboardAttribute();

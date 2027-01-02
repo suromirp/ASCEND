@@ -397,6 +397,21 @@ it('erases a run only after a question', async () => {
   expect(button('Start')).toBeDefined();
 });
 
+it('leaves no clock running behind the page of the cues', async () => {
+  await render();
+  await row('Seintje');
+  await row('Wat elk seintje betekent');
+  const set = vi.spyOn(globalThis, 'setTimeout');
+  const cleared = vi.spyOn(globalThis, 'clearTimeout');
+  for (const key of CUE_SOUNDS.slice(0, 2)) await tap(cueLabels()[key]);
+  await tap('Terug');
+  const clocks = set.mock.calls.flatMap(([, ms], i) => (ms === 900 ? [set.mock.results[i].value] : []));
+  expect(clocks).toHaveLength(2);
+  for (const clock of clocks) expect(cleared).toHaveBeenCalledWith(clock);
+  set.mockRestore();
+  cleared.mockRestore();
+});
+
 it('lets you hear what every cue means, and goes back where you came from', async () => {
   await render();
   await row('Seintje');

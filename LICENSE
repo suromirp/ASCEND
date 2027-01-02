@@ -16,7 +16,8 @@ Two things stand apart:
 2. Material of others keeps its own licence. The exercise drawings in
    public/exercise-art/ are under CC BY-SA 4.0 (see LICENSE.md in that folder),
    route data and the training places in src/data/openPlaces/ from
-   OpenStreetMap are under the ODbL (heights: AHN, CC0), and packages from npm keep
-   the licence of their makers.
+   OpenStreetMap are under the ODbL (heights: AHN, CC0), the route planner BRouter in
+   android/app/libs/ is under the MIT licence (inside that file), and packages from npm
+   keep the licence of their makers.
 
 The software is provided as is, without any warranty.

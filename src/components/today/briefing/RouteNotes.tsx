@@ -47,7 +47,7 @@ export function RouteNotes({ model, route, kept, date, covered, asks }: { model:
     <>
       {warning && <p className={LINE} style={amber}>{warning}</p>}
       {dark && <p className={LINE} style={amber}>{dark}</p>}
-      {asks && model.mapRetry && <Ask line={model.mapRetry.line} label={routeStartText.again} onTap={model.mapRetry.run} disabled={model.mapRetry.busy} tone={amber} />}
+      {asks && model.mapRetry && <Ask line={model.mapRetry.line} label={routeStartText.again} onTap={model.mapRetry.run} disabled={model.mapRetry.busy} tone={model.mapRetry.calm ? dim : amber} />}
       {asks && model.takeBetter && <Ask line={routeStartText.better} label={routeStartText.see} onTap={model.takeBetter} tone={{ color: 'var(--color-ink)' }} />}
       {quiet.map((line) => <p key={line} role="status" className={LINE} style={dim}>{line}</p>)}
     </>

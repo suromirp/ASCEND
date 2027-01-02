@@ -28,7 +28,7 @@ describe('Start bij in the direction and on the screen', () => {
     expect(search).toContain('ask: start.ask !== undefined,');
     expect(search).toContain('ask: start.ask,');
     expect(search).toMatch(/retryHere: \(\) => \{[^}]*setStartPicked\('here'\);[^}]*setAttempt\(\(n\) => n \+ 1\);/);
-    expect(search).toContain("searchFailLine(search.kind, running.step, !isOffline())");
+    expect(search).toContain("searchFailLine(search.kind, running.step, !isOffline() ||");
     expect(searchParts.length).toBeGreaterThanOrEqual(5);
     for (const [file, text] of searchParts) expect(text, file).not.toMatch(/navigator\.onLine/);
   });

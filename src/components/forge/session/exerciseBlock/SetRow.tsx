@@ -4,7 +4,7 @@ import { barNote } from '../../../../engine/forge/session/barCheck';
 import { canRemoveRow, isOwnRow } from '../../../../engine/forge/session/forgeRows';
 import { isCalibrationRow } from '../../../../engine/forge/session/calibration';
 import { SwipeRow } from '../SwipeRow';
-import { plateShortText, plateSideText, type FieldName } from '../../../../engine/forge/session/forgeInput';
+import { plateRowText, plateShortText, type FieldName } from '../../../../engine/forge/session/forgeInput';
 import { exerciseOf, type WorkoutRow } from '../../../../engine/forge/session/forgeWorkout/workoutRow';
 import type { PlateStep } from '../../../../engine/forge/session/forgeWorkout/plateLoad';
 import { previousFor, overFace, previousText, repsText, targetParts } from '../../../../engine/forge/session/forgeWorkout/rowText';
@@ -53,7 +53,7 @@ function PlateLine({ step }: { step?: PlateStep }) {
       {step && (
         <span data-testid="forge-schijven" className="flex h-5 items-center gap-1.5 font-sans text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
           <Icon name="schijf" size={14} />
-          {step.shortKg > 0 ? plateShortText(step) : step.perSide.length > 0 ? `per kant ${plateSideText(step)}` : 'alleen de stang'}
+          {step.shortKg > 0 ? plateShortText(step) : plateRowText(step)}
         </span>
       )}
     </div>

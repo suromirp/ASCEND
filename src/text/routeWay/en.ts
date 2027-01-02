@@ -72,6 +72,7 @@ export const en: RouteWayText = {
     pickHint: 'The chosen route is green, the other one blue grey. It shows what is different. Tap it to choose it.',
     mapMissing: `${noMapSearch} ${chooseFirst}`,
     mapMissingWhy: (reason) => `${noMapSearch} ${reason} ${chooseFirst}`,
+    mapOffline: 'You have no internet, so this route was found without hills, woods and water.',
     mapFetching: 'Getting the map.',
     mapFailed: `The map did not arrive. ${again}`,
     mapFailedWhy: (reason) => `The map did not arrive. ${reason} ${again}`,

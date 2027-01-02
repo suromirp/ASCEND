@@ -57,6 +57,14 @@
    "core": "How strength training works: comparing, the session, the prescription, the week per muscle, the strength block, swapping and the pictures.",
    "state": "holds"
   },
+  "docs/architecture/routes-on-the-phone.md": {
+   "topics": [
+    "integrations-and-data",
+    "running-and-tests"
+   ],
+   "core": "Routes and a map without internet on Android: how the routing data is made and kept, when the phone is asked instead of the network, and the kept map around a place.",
+   "state": "holds"
+  },
   "docs/architecture/guided-run.md": {
    "topics": [
     "running-and-tests",

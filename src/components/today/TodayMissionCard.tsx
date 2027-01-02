@@ -20,9 +20,9 @@ import { WATCH_SHEET_TEXT } from '../../engine/integrations/watchSheet';
 import { buildWorkoutPlan } from '../../engine/forge/session/workoutPlan';
 import { useAppData } from '../../state/AppDataContext';
 import { MoveSuggestions } from '../week/MoveSuggestions';
+import { useStaysBehind } from '../week/useStaysBehind';
 import type { MoveSuggestion } from '../../engine/week/moveSuggestions';
 import { PrimaryButton, SecondaryButton, Eyebrow, ZoneBar } from '../core/ui';
-import { TextButton } from '../core/TextButton';
 import { useSessionPill } from '../forge/session/useForgeSession';
 import { missionCardView, missionChipsShown } from '../../engine/today/missionCard';
 import { flatChoice } from '../../data/modalities';
@@ -32,12 +32,16 @@ import { sessionKindLabel } from '../../engine/history/sports';
 import { StrengthDoneElsewhere, type StrengthDoneExtra } from '../forge/session/StrengthDoneElsewhere';
 import { isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { WarmupRow } from '../forge/session/WarmupRow';
-import { NotFitLink } from '../body/IllnessCard';
+import { NotFitSheet } from './NotFitSheet';
+import { useIllnessProposal } from '../body/useIllnessProposal';
+import type { WeekFloorPlan } from '../../engine/week/weekFloor';
+import { WeekFloorSheet } from '../week/WeekFloorRow';
+import { notFitText } from '../../text/notFit';
 import { TodaySheet } from './yourDay/TodaySheet';
 import { CheckGlyph } from './yourDay/glyphs';
 import { ZONE_SENTENCE, type Zone } from './yourDay/zone';
 import { SportDisc } from '../history/SportDisc';
-import { Icon } from '../core/icons';
+import { Icon, type IconName } from '../core/icons';
 import type { MissionChip } from '../../engine/today/missionFacts';
 import { WeatherLine } from '../weather/WeatherLine';
 import { HillsNearbyLine } from '../route/HillsNearbyLine';
@@ -66,6 +70,21 @@ function splitChip(text: string, tempo: boolean): { value: string; unit: string 
 }
 
 // The only card on the screen with contour lines (`.topo-mission`).
+/** One of the two equal buttons under the main button: outlined, so the mint stays with the button above. */
+function MissionAction({ icon, onClick, children }: { icon: IconName; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-2 text-[15px] font-medium active:opacity-70"
+      style={{ borderColor: 'var(--color-card-border)', background: 'color-mix(in srgb, var(--color-surface) 70%, transparent)', color: 'var(--color-ink)' }}
+    >
+      <span style={{ color: 'var(--color-ink-dim)' }}><Icon name={icon} size={18} /></span>
+      {children}
+    </button>
+  );
+}
+
 export function TodayMissionCard({
   template,
   fullDuration,
@@ -82,6 +101,7 @@ export function TodayMissionCard({
   suggestions,
   onPickSuggestion,
   originalDate,
+  ill = false,
   weatherSlot,
   session,
   onShorter,
@@ -104,6 +124,8 @@ export function TodayMissionCard({
   suggestions: MoveSuggestion[];
   onPickSuggestion: (suggestion: MoveSuggestion) => void;
   originalDate?: string;
+  // While you are ill "Niet fit" stays away: the card about being ill is the place for it.
+  ill?: boolean;
   weatherSlot?: ReactNode;
   // The planned training itself, for the line about the watch.
   session?: PlannedSession;
@@ -116,13 +138,18 @@ export function TodayMissionCard({
   const [showGuide, setShowGuide] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showShorter, setShowShorter] = useState(false);
+  const [showNotFit, setShowNotFit] = useState(false);
+  // The plan of the moment of tapping: after Akkoord there is none any more.
+  const [floor, setFloor] = useState<WeekFloorPlan | null>(null);
+  const illness = useIllnessProposal();
   const afterShorter = useRef<(() => void) | null>(null);
   // What was chosen in the menu happens only after the sheet has closed: never two layers at once.
   const afterMenu = useRef<(() => void) | null>(null);
   const variants = availableVariants(template);
   const shortVariant = variants.find((v) => v === 'short');
   const guide = useTrainingGuide(template.id);
-  const { program, sessionLogs, plannedSessions } = useAppData();
+  const { program, sessionLogs, plannedSessions, templates, weekFloor } = useAppData();
+  const staysBehind = useStaysBehind(session);
   const forgeWords = useForgeWords();
   const [showWatch, setShowWatch] = useState(false);
   // As long as the link is being read the button is "Gedaan", the safe side. With the Briefing as button, filling in
@@ -310,10 +337,10 @@ export function TodayMissionCard({
         </PrimaryButton>
       )}
 
-      {/* One mint per screen, the button above. These two are quiet text buttons. */}
-      <div className="-my-2 flex items-center justify-center gap-6">
-        <TextButton tone="dim" onClick={() => setShowMove(true)}>Verplaatsen</TextButton>
-        <NotFitLink plain />
+      {/* One mint per screen, the button above. These two are outlined and equal. */}
+      <div className="grid gap-2" style={{ gridTemplateColumns: ill ? '1fr' : '1fr 1fr' }}>
+        <MissionAction icon="verplaatst" onClick={() => setShowMove(true)}>{notFitText.move}</MissionAction>
+        {!ill && <MissionAction icon="lichaam" onClick={() => setShowNotFit(true)}>{notFitText.button}</MissionAction>}
       </div>
 
       {/* Below the button, so that the button is above the fold. */}
@@ -419,6 +446,22 @@ export function TodayMissionCard({
         </TodaySheet>
       )}
 
+      {showNotFit && (
+        <NotFitSheet
+          title={template.name}
+          suggestions={suggestions}
+          onAccept={onPickSuggestion}
+          onOtherDay={() => setShowMove(true)}
+          onShorter={showShorterRow && !testDay ? () => setShowShorter(true) : undefined}
+          ownDay={testDay}
+          onFloor={program && weekFloor ? () => setFloor(weekFloor) : undefined}
+          onIll={(kind) => { void illness.request({ action: 'report', kind }); }}
+          onClose={() => setShowNotFit(false)}
+        />
+      )}
+      {floor && <WeekFloorSheet plan={floor} templates={templates} onClose={() => setFloor(null)} />}
+      {illness.sheet}
+
       {showMove && (
         <TodaySheet eyebrow="Verplaatsen" title={template.name} onClose={() => setShowMove(false)}>
           {(close) => (
@@ -429,6 +472,7 @@ export function TodayMissionCard({
               onPick={(sug) => { close(); onPickSuggestion(sug); }}
               onPickDate={(date) => { close(); onMove(date); }}
               onSkip={() => { close(); onSkip(); }}
+              staysBehind={staysBehind}
             />
           )}
         </TodaySheet>
