@@ -9,7 +9,7 @@ import { addDays, daysBetween } from '../../utils/dates';
 import { hasRole, isTestOrRace } from '../planning/templateRoles';
 import type { MoveSuggestion } from '../week/moveSuggestions';
 import { isTrekWalk } from '../week/leave';
-import { dayIsOpen } from '../week/openDays';
+import { dayTakes } from '../week/openDays';
 import { isHeavySession } from './illness';
 
 // Ill for a day or two and then the calm start of building back (`rampDays`). A choice of the app: nobody can say how
@@ -58,7 +58,7 @@ export function feverTraining({ kind, sessions, templateById, logs, today, sugge
   const besideTest = (date: string) => tests.some((s) => Math.abs(daysBetween(date, s.scheduledDate)) <= 1);
   const day = race ? undefined : [...suggest(session.id)]
     .sort((a, b) => a.date.localeCompare(b.date))
-    .find((s) => s.date >= first && s.date <= until && dayIsOpen(s.date) && !besideTest(s.date) && s.free && !s.twice && s.proposal.resolved && s.proposal.changes.length === 1);
+    .find((s) => s.date >= first && s.date <= until && dayTakes(s.date, template) && !besideTest(s.date) && s.free && !s.twice && s.proposal.resolved && s.proposal.changes.length === 1);
   if (day) return { ...about, sessionId: session.id, to: day.date, kind: 'move' };
   return again && again.scheduledDate >= first ? { ...about, to: again.scheduledDate, kind: 'again' } : undefined;
 }
