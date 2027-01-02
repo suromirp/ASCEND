@@ -5,26 +5,18 @@ import { buildGoalDraft } from '../../engine/goals/goalDraft';
 import { mainGoal } from '../../engine/goals/mainGoal';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
 import { afterMainText, planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
-import { plannedMinutesOf, resolveVariantDuration } from '../../engine/planning/substitutions';
+import { plannedMinutesOf } from '../../engine/planning/substitutions';
 import type { StartGoalKind } from '../../engine/week/weekShape';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { addDays, resolveProgramWeek } from '../../utils/dates';
 import { runBootMigrations } from '../core/bootMigrations';
-import { GoalEngineConfigRepo, GoalMilestonesRepo, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
-import { effectiveTimeBudget } from '../../engine/week/timeBudget';
-import type { RestWeekday } from '../../engine/week/restDay';
-import { planRestDayChange } from '../../engine/week/restDayProposal';
-import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
-import { patternDays } from '../../engine/planning/planPass';
-import { planEndDay } from '../../engine/planning/programLayout';
+import { GoalMilestonesRepo, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
+import { allBut, planOtherDays } from '../../test/trainingDaysTestKit';
 import { isHardRun, isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { routeTrek } from '../../engine/planning/trekRoute';
 import { trekEnd, trekRecoveryDays } from '../../engine/planning/trekPhases';
-import { afterGoalWindows } from '../../engine/running/afterGoalWindows';
-import { raceBlocks } from '../../engine/running/raceBlock';
 import { undoPlanChangeNow } from '../history/undoPlanChange';
 import { goalsText } from '../../text/goals';
-import type { PlannedSession } from '../../models/training';
 import { applyHorizonPlanNow, computeHorizonPlan } from './horizonPlan';
 
 // What stays behind in a plan when a goal is over, moves, changes or goes. Made-up profiles.
@@ -303,40 +295,17 @@ describe('what a goal leaves in the plan', () => {
     expect(after[0].row.plannedMinutes).toBeUndefined();
   }, 60000);
 
-  // The app only offers Monday to Friday; with the weekend the week check moves a training that the race made short.
-  for (const [weekday, restDay, km, week] of [[2, 3, 10, 8], [5, 4, 10, 8], [2, 6, 10, 8], [5, 7, 10, 8], [0, 2, 21.1, 10]] as const) {
-    it(`another rest day (${restDay}) with ${km} km on day ${weekday}: with a race in the plan is the same at the next opening`, async () => {
+  for (const [weekday, empty, km, week] of [[2, 3, 10, 8], [5, 4, 10, 8], [2, 6, 10, 8], [5, 7, 10, 8], [0, 2, 21.1, 10]] as const) {
+    it(`no training on weekday ${empty} any more with ${km} km on day ${weekday}: with a race in the plan is the same at the next opening`, async () => {
       await start('race', { race: '10k', goalDate: dayOf(30, 6) });
       await change([raceOn(dayOf(week, weekday), km)]);
-      const stored = await PlannedSessionsRepo.getAll();
-      const settings = await SettingsRepo.get();
-      const goals = await TrainingGoalsRepo.getAll();
-      const milestones = await GoalMilestonesRepo.getAll();
-      const templates = await SessionTemplatesRepo.getAll();
-      const program = (await ProgramsRepo.getAll())[0];
-      const config = await GoalEngineConfigRepo.get();
-      const anchor = planEndDay(goals, milestones, TODAY, settings.afterMainGoal, settings);
-      const main = mainGoal(goals, milestones)?.id;
-      const plan = planRestDayChange({
-        restDay, sessions: stored, logs: [], templates, today: TODAY, anchor,
-        context: {
-          today: TODAY, placeFrom: TODAY, logs: [], templates, program, restDay, goalDay: anchor, newId: () => 'new',
-          blocks: raceBlocks(goals, main, anchor, TODAY, settings), afterGoals: afterGoalWindows(goals, main, anchor, TODAY, settings),
-          dailyTimeBudget: effectiveTimeBudget(config.availability, settings.restDay), sameDayPairingPreference: config.strategy.sameDayPairingPreference,
-          slotDays: patternDays(templates, settings, restDay), minutesOf: (s, t) => resolveVariantDuration(t, 'full', s.scheduledDate, program),
-          leaveAround: 'wide', fixedSports: null, kindAmounts: null,
-        },
-      });
-      let n = 0;
-      const { sessions } = applyPlanChangeItems(plan.proposal.changes, stored, () => `rest-${n++}`);
-      const touched = new Map(sessions.map((s) => [s.id, s]));
-      for (const s of sessions) if (s.madeShort) expect(s.plannedMinutes).toBe(s.madeShort.minutes);
-      for (const s of sessions) await PlannedSessionsRepo.put(s);
-      await SettingsRepo.set({ restDay: restDay as RestWeekday });
+      const { plan } = await planOtherDays(allBut(empty), TODAY, 'race');
+      expect((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status).toBe('applied');
+      const seen = async () => (await PlannedSessionsRepo.getAll()).filter((s) => s.status !== 'skipped').map((s) => `${s.scheduledDate} ${s.templateId} ${s.plannedMinutes ?? ''}`).sort();
+      for (const s of await PlannedSessionsRepo.getAll()) if (s.madeShort) expect(s.plannedMinutes).toBe(s.madeShort.minutes);
+      const agreed = await seen();
       await open(1);
-      const now = await PlannedSessionsRepo.getAll();
-      const seen = (s?: PlannedSession) => s && s.status !== 'skipped' && `${s.scheduledDate} ${s.templateId} ${s.plannedMinutes ?? ''}`;
-      expect(now.filter((s) => (s.madeShort || touched.get(s.id)?.madeShort) && seen(s) !== seen(touched.get(s.id))).map(seen)).toEqual([]);
+      expect(await seen()).toEqual(agreed);
       await expectStill();
     }, 60000);
   }

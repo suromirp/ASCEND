@@ -493,8 +493,6 @@ export function pauseRestDayLine(input: {
   // Not on a day of holiday or trek and not while building back after illness: those days have a card of their own.
   leave?: LeavePeriod[];
   illness?: IllnessEpisode[];
-  // A rest day without movement (rest) or with light movement (active).
-  mode?: 'rest' | 'active';
   // The proposal for a calmer return is on screen and says how long it was: here only what today asks.
   told?: boolean;
 }): string | undefined {
@@ -505,8 +503,7 @@ export function pauseRestDayLine(input: {
   const n = daysBetween(last, input.today);
   if (n <= REENTRY_PAUSE_DAYS) return undefined;
   if (input.told) return 'Er staat vandaag geen training.';
-  const walk = input.mode === 'active' ? 'wandel een half uur, en ' : '';
-  return `Je trainde ${n} dagen niet. Vandaag rustig beginnen: ${walk}houd je eerste training korter dan gewoon.`;
+  return `Je trainde ${n} dagen niet. Vandaag rustig beginnen: houd je eerste training korter dan gewoon.`;
 }
 
 /**

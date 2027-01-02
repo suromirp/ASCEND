@@ -308,7 +308,7 @@ describe('after the review', () => {
     expect(keptDayReason({ leave: [PERIOD], illness: ILL }, t, '2026-11-23', TODAY)).toBe('ill_light');
     expect(keptDayReason({ leave: [PERIOD], illness: FEVER }, t, '2026-11-23', TODAY)).toBe('ill');
     expect(keptDayReason({ leave: [PERIOD], goalDay: '2026-11-24' }, t, '2026-11-24', TODAY)).toBe('goal');
-    expect(keptDayReason({ leave: [PERIOD], restDay: 3 }, t, '2026-11-25', TODAY)).toBe('rest');
+    expect(keptDayReason({ leave: [PERIOD], restDay: 3 }, t, '2026-11-25', TODAY)).toBe('nogym');
     const { plan } = examplePlan();
     const ctx = (move: DragContext['move']): DragContext => ({ ...drag(plan, []), move });
     expect(dayVerdicts(ctx({ leave: [PERIOD], illness: FEVER }), 'ub20', '2026-11-23').find((v) => v.date === '2026-11-23')).toMatchObject({ kind: 'blocked', droppable: false });
@@ -318,17 +318,15 @@ describe('after the review', () => {
     expect(swapIll.ok).toBe(false);
   });
 
-  it('must 2: on your rest day in the period both ask, the rest day and the gym', () => {
+  it('must 2: on the day the plan leaves empty only the gym asks', () => {
     const { plan } = examplePlan();
     const ctx: DragContext = { ...drag(plan, []), move: { leave: [PERIOD], restDay: 3 } };
     const v = dayVerdicts(ctx, 'ub20', '2026-11-23').find((x) => x.date === '2026-11-25')!;
-    expect(v).toMatchObject({ kind: 'rest', ask: true });
-    // Both, at most two sentences, with the strongest reason first.
-    expect(v.askReason).toBe(`${NO_GYM_ASK} Dit is je rustdag.`);
-    expect(v.skipRules).toEqual(['REST-DAY', 'NO-GYM']);
+    expect(v).toMatchObject({ kind: 'nogym', ask: true });
+    expect(v.askReason).toBe(NO_GYM_ASK);
+    expect(v.skipRules).toEqual(['NO-GYM']);
     const sessions = [...plan, ps('er18', 'tpl_easy_run', '2026-11-25')];
     const swap = checkSwap({ ...drag(sessions, []), move: { leave: [PERIOD], restDay: 3 } }, 'ub20', 'er18');
-    expect(swap.ok && swap.asks.join(' ')).toContain('is je rustdag');
     expect(swap.ok && swap.asks.join(' ')).toContain('sportschool nodig');
   });
 
@@ -415,18 +413,6 @@ describe('after Lookout', () => {
     expect(reason({ leave: RUN_LEAVE })).toBe('Deze training schoof opzij voor je periode zonder sportschool. Verplaats je hem, dan blijft hij op de nieuwe dag staan.');
     expect(reason({ plannedMinutes: t.durationVariants.full, leave: RUN_LEAVE })).toContain('schoof opzij');
     expect(reason({ leave: { periodId: 'p1', role: 'moved', from: '2026-11-24' } })).toContain('schoof opzij');
-  });
-
-  it('3: if another session moves to your rest day because of the move, the sheet says so', () => {
-    const proposal = { resolved: false, reason: 'Bovenlichaam A schuift op.', changes: [
-      { sessionId: 'ua17b', templateId: 'tpl_upper_a', templateName: 'Bovenlichaam A', fromDate: '2026-11-24', toDate: '2026-11-26' },
-      { sessionId: 'ua19', templateId: 'tpl_upper_a', templateName: 'Bovenlichaam A', fromDate: '2026-11-26', toDate: '2026-11-23' },
-    ] };
-    const d = decideMove(proposal, { extraAsk: NO_GYM_ASK, restDay: 1 });
-    expect(d.action).toBe('ask');
-    expect(d.proposal.reason).toContain('Bovenlichaam A gaat naar maandag 23, je rustdag.');
-    // No rest day was touched, so there is no line.
-    expect(decideMove(proposal, { extraAsk: NO_GYM_ASK, restDay: 3 }).proposal.reason).not.toContain('je rustdag');
   });
 
   it('e: letting it lapse is offered when bodyweight does not fit (48 hours) or when the period drops strength; otherwise bodyweight', () => {

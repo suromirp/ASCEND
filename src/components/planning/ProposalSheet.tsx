@@ -34,11 +34,6 @@ import { inDutch } from '../../text/language';
 import { hasTestOrRaceThatDay, movedTestOrRace } from '../../engine/running/testRaceUpcoming';
 import { REST_DAY_COPY } from '../../data/restDayCopy';
 
-// The word Week uses for the rest day, which depends on the setting "Op je rustdag".
-function useRestCopy() {
-  return REST_DAY_COPY[useAppData().settings.restDayMode ?? 'rest'];
-}
-
 // Shows what a proposal changes, the weeks as they become, and "Akkoord" or "Liever niet", so that you see and
 // decide in one place. Looking at it applies nothing.
 
@@ -126,7 +121,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   const listed = moves.filter((m) => isNear(m) && !(trainingsOnly && m.rest && !(restGoes && m.action === 'remove') && (m.action !== 'change' || m.newRest)));
   // The first plan only counts what it adds, in the sentence above.
   const rest = moves.filter((m) => !isNear(m));
-  const later = laterChanges(trainingsOnly && listed.length > 0 ? rest.filter((m) => m.action !== 'add') : rest, useRestCopy().title, extraLines !== undefined);
+  const later = laterChanges(trainingsOnly && listed.length > 0 ? rest.filter((m) => m.action !== 'add') : rest, REST_DAY_COPY.title, extraLines !== undefined);
   const today = todayISO();
   const fatigueInputs = useLegFatigueInputs();
   // Only for a test or race this proposal moves: how fresh the legs are on the new day.
@@ -320,11 +315,10 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
 }
 
 function MoveLine({ move, restGoes }: { move: PreviewMove; restGoes?: string }) {
-  const restCopy = useRestCopy();
   const removed = move.action === 'remove';
   const quiet = removed && move.rest ? restGoes : undefined;
-  const name = move.rest ? restCopy.title : move.name;
-  const becomes = move.newRest ? restCopy.title : move.newName;
+  const name = move.rest ? REST_DAY_COPY.title : move.name;
+  const becomes = move.newRest ? REST_DAY_COPY.title : move.newName;
   return (
     <div className="flex items-start gap-3 text-sm">
       <Glyph kind={move.action} />
@@ -358,7 +352,7 @@ function MoveLine({ move, restGoes }: { move: PreviewMove; restGoes?: string }) 
               {becomes && <><span style={{ color: 'var(--color-ink-dim)' }}> · wordt </span><span style={{ color: 'var(--color-ink)' }}>{becomes}</span></>}
               {move.usualLength && <span style={{ color: 'var(--color-ink-dim)' }}> · {inDutch(() => weekText.later.usualLength)}</span>}
               {(move.isNew || move.action === 'move') && move.minutes !== undefined && <span style={{ color: 'var(--color-ink-dim)' }}> · {move.minutes} min</span>}
-              {move.rest && move.action === 'add' && restCopy === REST_DAY_COPY.rest && <span style={{ color: 'var(--color-ink-dim)' }}> · wandelen mag</span>}
+              {move.rest && move.action === 'add' && <span style={{ color: 'var(--color-ink-dim)' }}> · wandelen mag</span>}
             </>
           )}
         </span>
@@ -396,7 +390,6 @@ function Glyph({ kind }: { kind: PreviewMove['action'] }) {
 }
 
 function EntryCard({ entry, minutes, afterTest }: { entry: PreviewEntry; minutes?: number; afterTest?: boolean }) {
-  const restCopy = useRestCopy();
   const rest = entry.type === 'recovery';
   const struck = entry.change === 'weg' || entry.change === 'vervalt';
   const highlighted = entry.change === 'hierheen' || entry.change === 'nieuw' || entry.change === 'anders';
@@ -404,7 +397,7 @@ function EntryCard({ entry, minutes, afterTest }: { entry: PreviewEntry; minutes
     : entry.change === 'anders' && entry.otherName ? `was ${entry.otherName}`
     : entry.change === 'weg' && entry.otherDate ? `naar ${short(entry.otherDate)}`
     : entry.change === 'vervalt' ? 'vervalt'
-    : rest ? restCopy.line
+    : rest ? REST_DAY_COPY.line
     : afterTest ? 'Na de test, liefst 6 uur later' : undefined;
   return (
     <div
@@ -418,7 +411,7 @@ function EntryCard({ entry, minutes, afterTest }: { entry: PreviewEntry; minutes
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: struck ? 'var(--color-ink-dim)' : TYPE_COLOR[entry.type] }} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm font-medium" style={{ color: struck ? 'var(--color-ink-dim)' : 'var(--color-ink)', textDecoration: struck ? 'line-through' : undefined }}>
-          {rest ? restCopy.title : entry.name}
+          {rest ? REST_DAY_COPY.title : entry.name}
         </p>
         {note && <p className="mt-0.5 break-words text-xs" style={{ color: highlighted ? 'var(--color-action)' : 'var(--color-ink-dim)' }}>{note}</p>}
       </div>

@@ -56,7 +56,7 @@ describe('a training that becomes a rest day', () => {
   it('keeps its own name before the change', () => {
     const items: PlanChangeItem[] = [{ plannedSessionId: 'b', action: 'move', toDate: '2026-10-28', templateId: 'tpl_herstel', reason: '', generatedBy: ['test'] }];
     const [move] = previewProposal(items, week, templates).moves;
-    expect(move).toMatchObject({ action: 'change', name: 'Benen A (zwaar)', newName: 'Rustdag', newRest: true });
+    expect(move).toMatchObject({ action: 'change', name: 'Benen A (zwaar)', newName: 'Rust', newRest: true });
     expect(move.rest).toBeUndefined();
   });
 });

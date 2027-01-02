@@ -64,7 +64,6 @@ const PLAIN_SETTINGS: Partial<Record<keyof AppSettings, Check>> = {
   legEaseHow: oneOf('standaard', 'alleen-gewicht', 'extra'),
   figure: oneOf('auto', 'man', 'vrouw'),
   ambition: oneOf('rustig', 'standaard', 'stevig'),
-  restDayMode: oneOf('rest', 'active'),
   // The app offers Monday to Friday, but a weekend day is a real day and no damage.
   restDay: oneOf(1, 2, 3, 4, 5, 6, 7),
   marathonRaceType: oneOf('half', 'full'),

@@ -97,22 +97,22 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
   // A day without a training, or with only recovery, is a free day, as in the week check.
   const freeDays = freeDaysOfWeek(monday, input.sessions, input.logs, new Map(input.templates.map((t) => [t.id, t])));
 
-  const concerns = findings.map((f): CheckConcern => {
+  // A training on the day the plan leaves empty is no concern while the week still has an empty day.
+  const concerns = findings.filter((f) => f.rule !== 'REST-DAY' || freeDays.length === 0).map((f): CheckConcern => {
     const base = { key: `${f.rule}:${[...f.sessionIds].sort().join(',')}`, rule: f.rule, finding: f };
     const [a, b] = f.sessionIds;
     switch (f.rule) {
       case 'REST-DAY': {
-        const noneFree = freeDays.length === 0;
         const level2 = f.level >= 2;
         return {
           ...base,
-          headline: noneFree ? 'Deze week heeft geen rustdag.' : 'Je rustdag heeft een training.',
-          fact: noneFree ? 'Op elke dag staat een training.' : `${nameOf(a)} staat op ${dayName(dateOf(a))}, je rustdag.`,
-          title: noneFree ? 'Je week heeft geen rustdag' : 'Een training van je rustdag halen',
+          headline: 'Deze week heeft geen lege dag.',
+          fact: 'Op elke dag staat een training.',
+          title: 'Je week heeft geen lege dag',
           why: level2
-            ? `Een rustdag is er om te herstellen. ${idHasRole(byId.get(a)?.templateId ?? '', 'race', input.templates) ? 'Je wedstrijd' : 'Je testloop'} schuift niet zonder jouw Akkoord, dus eerst komt de vraag.`
-            : 'Een rustdag is er om te herstellen. Je koos dit zelf of accepteerde het in een voorstel, dus eerst komt de vraag.',
-          notes: { [a]: 'op je rustdag' },
+            ? `Op een lege dag herstel je. ${idHasRole(byId.get(a)?.templateId ?? '', 'race', input.templates) ? 'Je wedstrijd' : 'Je testloop'} schuift niet zonder jouw Akkoord, dus eerst komt de vraag.`
+            : 'Op een lege dag herstel je. Je koos dit zelf of accepteerde het in een voorstel, dus eerst komt de vraag.',
+          notes: { [a]: 'geen lege dag deze week' },
         };
       }
       case 'LEAVE-OFF': {

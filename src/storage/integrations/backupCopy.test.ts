@@ -103,14 +103,14 @@ describe('restoring a copy from before an import: the newest pair stays', () => 
   });
 
   it('another setting from the copy does come back: only the pair follows the rule', async () => {
-    await SettingsRepo.set({ ...backupMadeSettings(NOV8, []), restDayMode: 'active' });
+    await SettingsRepo.set({ ...backupMadeSettings(NOV8, []), ambition: 'stevig' });
     const copy = await createPreImportSnapshot();
-    await SettingsRepo.set({ ...backupMadeSettings(NOV15, []), restDayMode: 'rest' });
+    await SettingsRepo.set({ ...backupMadeSettings(NOV15, []), ambition: 'rustig' });
 
     await restoreSnapshot(copy.id);
 
     const settings = await SettingsRepo.get();
-    expect(settings.restDayMode).toBe('active');
+    expect(settings.ambition).toBe('stevig');
     expect(settings.lastExportedAt).toBe(NOV15);
   });
 
@@ -135,7 +135,7 @@ describe('restoring a copy from before an import: the newest pair stays', () => 
     await SettingsRepo.set(backupMadeSettings(NOV15, ['a']));
     const copy = await createPreImportSnapshot();
     // The device lags behind the copy, so that an attempt that succeeded would change the pair.
-    await SettingsRepo.set({ ...backupMadeSettings(NOV8, []), restDayMode: 'active' });
+    await SettingsRepo.set({ ...backupMadeSettings(NOV8, []), ambition: 'stevig' });
     await SessionLogsRepo.put(log('b', '2026-11-10T10:00:00.000Z'));
     const before = { settings: await SettingsRepo.get(), logs: await SessionLogsRepo.getAll(), notes: await InjuryNotesRepo.getAll() };
 
@@ -163,13 +163,13 @@ describe('restoring a copy from before an import: the newest pair stays', () => 
     await SessionLogsRepo.put(log('a', '2026-11-01T10:00:00.000Z'));
     await SessionLogsRepo.put(log('b', '2026-11-10T10:00:00.000Z'));
     await SettingsRepo.set(backupMadeSettings(NOV15, ['a', 'b']));
-    const envelope = oldBackup('2026-11-08T18:00:00.000Z', [log('a', '2026-11-01T10:00:00.000Z')], { lastExportedAt: NOV8, restDayMode: 'active' }) as unknown as AscendBackupEnvelope;
+    const envelope = oldBackup('2026-11-08T18:00:00.000Z', [log('a', '2026-11-01T10:00:00.000Z')], { lastExportedAt: NOV8, ambition: 'stevig' }) as unknown as AscendBackupEnvelope;
     await BackupSnapshotsRepo.put({ id: 'snapshot_oud', createdAt: '2026-11-08T18:00:00.000Z', envelope, reason: 'pre_import' });
 
     await restoreSnapshot('snapshot_oud');
 
     expect(await pair()).toEqual({ lastExportedAt: NOV15, lastBackupLogs: { at: NOV15, ids: ['a', 'b'] } });
-    expect((await SettingsRepo.get()).restDayMode).toBe('active');
+    expect((await SettingsRepo.get()).ambition).toBe('stevig');
     expect(await logIds()).toEqual(['a', 'b']);
 
     // When the device lags behind, the time of that old copy comes back; without a list the app counts by time.
@@ -184,7 +184,7 @@ describe('Laatste back-up in the future on the device becomes now', () => {
   it('a future date: corrected with the list, and the automatic backup and the reminder run again', async () => {
     await SessionLogsRepo.put(log('a', '2026-11-01T10:00:00.000Z'));
     await SessionLogsRepo.put(log('nieuw', '2026-11-18T10:00:00.000Z'));
-    await SettingsRepo.set({ ...backupMadeSettings(FUTURE, ['a']), restDayMode: 'active' });
+    await SettingsRepo.set({ ...backupMadeSettings(FUTURE, ['a']), ambition: 'stevig' });
     const logs = await SessionLogsRepo.getAll();
     const start = Date.now();
 
@@ -193,7 +193,7 @@ describe('Laatste back-up in the future on the device becomes now', () => {
     const settings = await SettingsRepo.get();
     expectNow(settings.lastExportedAt, start);
     expect(settings.lastBackupLogs).toEqual({ at: settings.lastExportedAt, ids: ['a'] });
-    expect(settings.restDayMode).toBe('active');
+    expect(settings.ambition).toBe('stevig');
     // Counts by id, so nothing is counted too few; no log is touched.
     expect(await unsaved()).toEqual(['nieuw']);
     expect(await SessionLogsRepo.getAll()).toEqual(logs);

@@ -3,7 +3,7 @@
 import { watchText } from '../text/watch';
 import { useCallback } from 'react';
 import type { GoalEngineConfig } from '../models/goalEngineConfig';
-import { SessionTemplatesRepo, TrainingGoalsRepo, MetaRepo, SettingsRepo, type AppSettings } from '../storage/core/database';
+import { SessionTemplatesRepo, TrainingGoalsRepo, MetaRepo, type AppSettings } from '../storage/core/database';
 import { withPackWeight } from '../engine/goals/gr5Profile';
 import { undoSwap, SWAP_UNDO_STALE } from '../storage/week/weekSwap';
 import { undoKindChange, KIND_UNDO_STALE } from '../storage/history/kindChange';
@@ -105,13 +105,7 @@ export function usePlanChangeActions(deps: {
         await refresh().catch(() => undefined);
         throw new Error(PLAN_CHANGED_MEANWHILE);
       }
-      // A rest day from your rhythm goes with its layout. Undo reverts both.
-      const rhythm = item.restDayRhythm;
-      const restore: UndoRestore | undefined = rhythm ? { settings: { restDay: (await SettingsRepo.get()).restDay } } : undefined;
-      const outcome = await commitPlanChangeOutcome(item.proposal, item.title, restore, {
-        answer: { adviceId: item.id, response: answer },
-        ...(rhythm ? { settings: { restDay: rhythm.restDay as AppSettings['restDay'] } } : {}),
-      });
+      const outcome = await commitPlanChangeOutcome(item.proposal, item.title, undefined, { answer: { adviceId: item.id, response: answer } });
       if (outcome === 'stale') throw new Error(PLAN_CHANGED_MEANWHILE);
       answered = outcome === 'applied';
     }

@@ -220,7 +220,7 @@ The answers become what the planning already reads: goal, rest day, allowed days
 `AppSettings.weekShape`, the fixed sessions with their day (`engine/history/sports.ts#parseWeekShape`). The plan is always a
 proposal through `storage/planning/horizonPlan.ts#computeHorizonPlan`; Liever niet leaves the app empty. Its sentences come
 from the first full week of the preview (`engine/planning/firstPlan.ts#firstPlanLines`): the days, the number of strength
-sessions the plan really has, a walk as a walk, and the rest day Week shows: the recovery row, or else the fixed rest day
+sessions the plan really has, a walk as a walk, and the rest day Week shows: the recovery row, or else the weekday the plan leaves empty
 when nothing stands on it. When the direction asks for more, that stands beside it
 (`ascend-admin/docs/decisions/2026-10-25-ask-first-then-plan.md`,
 `ascend-admin/docs/decisions/2026-11-23-one-plan-first-proposal.md`).
@@ -402,9 +402,6 @@ test: calm first, then catching up (`ascend-admin/docs/decisions/2026-11-23-retu
 - Calibration hike (`engine/route/calibrationTrek.ts#calibrationAdvice`): with a mountain goal a fixed measurement every six or
   eight weeks, only on a free day, giving way to the descent clock. Only a log on `tpl_ijktocht` counts, linked on the day
   itself (`ascend-admin/docs/decisions/2026-11-28-calibration-trek-counts-only-when-designated.md`).
-- Rest day from your rhythm (`engine/week/restDayAdvice.ts`): eight weeks back, at least six that count. It opens the normal
-  rest day proposal, with one id per candidate day and block of eight weeks
-  (`ascend-admin/docs/decisions/2026-12-14-rest-day-from-behaviour-build-choices.md`).
 - Topping up missed sets and merging a missed strength session, both adjustable
   (`ascend-admin/docs/decisions/2026-12-12-top-up.md`, `ascend-admin/docs/decisions/2026-12-12-merging-basis.md`).
 - A new strength block within ten minutes after the last untouched one updates that block

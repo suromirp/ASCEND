@@ -57,7 +57,6 @@ describe('the layout in groups', () => {
     expect(placementOf('stangen')).toEqual({ page: 'forge', row: 'bundel-sportschool', sheet: true });
     expect(placementOf('forge-signaal')).toEqual({ page: 'forge', row: 'bundel-rusttimer', sheet: true });
     expect(placementOf('forge-bereik')).toEqual({ page: 'forge', row: 'bundel-rekenmodel', sheet: true });
-    expect(placementOf('rustdag')).toEqual({ page: 'planning', row: 'bundel-dagen', sheet: true });
     expect(placementOf('zware-dingen')).toEqual({ page: 'planning', row: 'meerdere', sheet: true });
     expect(placementOf('lucht-vanaf')).toEqual({ page: 'app', row: 'lucht', sheet: true });
     expect(placementOf('lichterbenen')).toEqual({ page: 'planning', row: 'lichterbenen' });
@@ -121,7 +120,7 @@ describe('the layout in groups', () => {
     const find = (q: string) => searchSettings(q, SETTINGS_INDEX).map((r) => r.item.id);
     expect(find('rekenmodel')).toContain('forge-vermoeidheid');
     expect(find('rusttimer')).toContain('forge-geluid');
-    expect(find('dagen en tijd')).toContain('rustdag');
+    expect(find('dagen en tijd')).toContain('trainingsdagen');
     expect(find('mijn sportschool')).toContain('kabels');
     expect(find('weer en kleding')).toContain('weerruil');
   });

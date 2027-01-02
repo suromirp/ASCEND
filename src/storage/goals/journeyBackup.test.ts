@@ -44,7 +44,7 @@ describe('journey and packing list in settings', () => {
     expect(stored.journey).toEqual(journey);
     expect(stored.packList).toEqual(packList);
     // A later change of another setting keeps them.
-    await SettingsRepo.set({ restDayMode: 'active' });
+    await SettingsRepo.set({ ambition: 'stevig' });
     expect((await SettingsRepo.get()).journey).toEqual(journey);
   });
 

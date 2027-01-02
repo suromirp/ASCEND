@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, SessionLogsRepo, PlanChangeProposalsRepo, SessionTemplatesRepo, MetaRepo } from '../core/database';
+import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, SessionLogsRepo, PlanChangeProposalsRepo, MetaRepo } from '../core/database';
 import { buildBackupEnvelope } from '../integrations/backupExport';
 import { normalizeBackupToCurrentModel } from '../integrations/backupNormalize';
 import { REPLACED_ROWS_ARCHIVE_KEY, readReplacedArchive } from '../../engine/forge/program/replacedRows';
-import { restBackAdvice } from '../../engine/week/restDayBack';
 import type { PlannedSession, SessionLog } from '../../models/training';
 import type { PlanChangeProposal } from '../../models/planChange';
 import { addDays, mondayOfWeek, todayISO } from '../../utils/dates';
@@ -81,7 +80,7 @@ describe('replaced trainings in the planning round', () => {
     expect(back.replacedRowsArchive?.[0].rows.map((r) => r.id)).toEqual(['weg']);
   });
 
-  it('after an Akkoord that let Herstel lapse and a planning round REST-BACK still gives the row', async () => {
+  it('after an Akkoord that let Herstel lapse and a planning round the row is still stored', async () => {
     // A Monday, the fixed rest day, two weeks ahead; the Sunday before it has a training.
     const monday = addDays(mondayOfWeek(todayISO()), 14);
     const recovery: PlannedSession = { id: 'herstel-x', templateId: 'tpl_herstel', scheduledDate: monday, weekStartDate: monday, status: 'skipped', order: 30, lock: { by: 'proposal', proposalId: 'p-rust', at: new Date().toISOString() } };
@@ -90,8 +89,5 @@ describe('replaced trainings in the planning round', () => {
     await syncProgramHorizon();
     const stored = (await PlannedSessionsRepo.getAll()).find((s) => s.id === 'herstel-x');
     expect(stored).toBeDefined();
-    const templates = await SessionTemplatesRepo.getAll();
-    const advice = restBackAdvice({ plannedSessions: [stored!], logs: [log('zondag', undefined, addDays(monday, -1), 'tpl_long_run')], templates, today: todayISO(), restDay: 1 });
-    expect(advice).toHaveLength(1);
   });
 });

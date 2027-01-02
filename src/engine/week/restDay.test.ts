@@ -1,4 +1,4 @@
-import { relayoutForRestDay } from './restDayProposal';
+import { relayoutForRestDay } from './restDayRelayout';
 import { describe, it, expect } from 'vitest';
 import { arrangeWeekForRestDay } from './restDay';
 import { openDaysWith, withOpenDays } from './openDays';

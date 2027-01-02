@@ -153,7 +153,7 @@ function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templa
     const t = byId.get(s.templateId);
     // A plain walk is shown as a walk, never as a rest day.
     const type = t && isPlainWalk(t) ? ('hiking' as SessionType) : t?.type ?? ('cardio' as SessionType);
-    return { name: type === 'recovery' ? REST_DAY_COPY.rest.title : byId.get(s.templateId)?.name ?? 'Training', type, templateId: s.templateId, plannedMinutes: s.plannedMinutes };
+    return { name: type === 'recovery' ? REST_DAY_COPY.title : byId.get(s.templateId)?.name ?? 'Training', type, templateId: s.templateId, plannedMinutes: s.plannedMinutes };
   };
   // Only when the length is certain. With a weekly progression it depends on the program, so without one nothing is said.
   const newMinutes = (s: PlannedSession): number | undefined => {

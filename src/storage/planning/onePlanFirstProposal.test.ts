@@ -1,7 +1,6 @@
 // What the first proposal names must stand in Week afterwards, for every direction and a goal, with 2 to 6 days.
 // Made-up data with a fixed date.
 import { isPlainWalk } from '../../engine/history/sports';
-import { emptyDayText } from '../../engine/week/restDayBack';
 import { joinNL } from '../../utils/joinNL';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { runBootMigrations } from '../core/bootMigrations';
@@ -56,20 +55,20 @@ describe('symptom A: the first proposal against Week (Fit blijven, three days, w
 
   const typeOf = (s: PlannedSession) => templates.find((t) => t.id === s.templateId)?.type;
 
-  it('the recovery walk does not disappear: after Akkoord and an opening it is on the rest day, and the text says "Rustdag"', () => {
+  it('the recovery walk does not disappear: after Akkoord and an opening it is on the rest day, and the text says "Rust"', () => {
     const rest = week.filter((s) => typeOf(s) === 'recovery');
     expect(rest.map((s) => s.templateId)).toEqual(['tpl_herstel']);
     expect(isoWeekday(rest[0].scheduledDate)).toBe(restDay);
-    expect(plan.notes).toContain('Rustdag: maandag.');
+    expect(plan.notes).toContain('Rust: maandag.');
     // Week names a recovery row with the word for the rest day.
-    expect(REST_DAY_COPY.rest.title).toBe('Rustdag');
+    expect(REST_DAY_COPY.title).toBe('Rust');
   });
 
   it('symptom A: the list of the proposal names the recovery walk with the same word as Week', () => {
     // The list of changes must use the same word as the day cards of the proposal and Week, and not the name of the
     // template.
     const moves = previewProposal(plan.proposal.changes, [], templates).moves.filter((m) => m.to?.startsWith('2026-11-09'));
-    expect(moves.map((m) => m.name)).toEqual([REST_DAY_COPY.rest.title]);
+    expect(moves.map((m) => m.name)).toEqual([REST_DAY_COPY.title]);
   });
 
   it('symptom A: the number of times strength in the text is the number of strength days in Week', () => {
@@ -131,15 +130,15 @@ function expectSameAsWeek(r: Awaited<ReturnType<typeof startWith>>, today: strin
   expect(named).toHaveLength(inWeek.filter((s) => type(s.templateId) !== 'recovery').length);
   const said = p.notes.map((n) => /(\d+) keer kracht/.exec(n)?.[1]).find(Boolean);
   if (said !== undefined) expect(inWeek.filter((s) => type(s.templateId) === 'strength')).toHaveLength(Number(said));
-  // The rest day in the text is the one Week shows: the recovery row, or else the fixed rest day when nothing stands
+  // The rest day in the text is the one Week shows: the recovery row, or else the weekday the plan leaves empty when nothing stands
   // on it. A walk is named as a walk.
   const days = (ids: PlannedSession[]) => ids.map((s) => WEEKDAY_NAMES[isoWeekday(s.scheduledDate) - 1]);
   const isWalk = (s: PlannedSession) => tpls.some((t) => t.id === s.templateId && isPlainWalk(t));
   const rest = inWeek.filter((s) => type(s.templateId) === 'recovery' && !isWalk(s));
-  const restLine = p.notes.find((n) => n.startsWith('Rustdag: '));
-  const fixedFree = emptyDayText(addDays(week, r.restDay - 1), r.restDay, inWeek, new Map(tpls.map((t) => [t.id, t]))).rest && !inWeek.some((s) => isoWeekday(s.scheduledDate) === r.restDay);
-  if (rest.length > 0) expect(restLine).toBe(`Rustdag: ${days(rest)[0]}.`);
-  else expect(restLine).toBe(fixedFree ? `Rustdag: ${WEEKDAY_NAMES[r.restDay - 1]}.` : undefined);
+  const restLine = p.notes.find((n) => n.startsWith('Rust: '));
+  const fixedFree = !inWeek.some((s) => isoWeekday(s.scheduledDate) === r.restDay);
+  if (rest.length > 0) expect(restLine).toBe(`Rust: ${days(rest)[0]}.`);
+  else expect(restLine).toBe(fixedFree ? `Rust: ${WEEKDAY_NAMES[r.restDay - 1]}.` : undefined);
   const walks = inWeek.filter(isWalk).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
   const walkLine = p.notes.find((n) => n.startsWith('Daarnaast wandel je op '));
   expect(walkLine).toBe(walks.length === 0 ? undefined : `Daarnaast wandel je op ${joinNL(days(walks))}.`);

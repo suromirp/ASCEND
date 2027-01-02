@@ -71,7 +71,7 @@ describe('every setting is checked when a backup is read', () => {
 
   it('good values come through as they are', () => {
     const good = {
-      ambition: 'stevig', restDay: 3, restDayMode: 'active', enabledSports: { running: true, hiking: false, cycling: true }, sportFrequency: { running: 3 }, reentry: 'half',
+      ambition: 'stevig', restDay: 3, enabledSports: { running: true, hiking: false, cycling: true }, sportFrequency: { running: 3 }, reentry: 'half',
       homeLocation: { name: 'Verzonnen plek', lat: 0, lon: 0 }, motion: 'calm', sky: 'night', skyNightFrom: '21:00', quoteLanguage: 'nl', figure: 'auto', weightReminderDays: 0,
       marathonRaceType: 'half', marathonTargetDate: '2027-04-11', marathonTargetTimeMinutes: 115, lastExportedAt: '2026-12-01T09:00:00.000Z', raceLeadInMode: 'plan',
       knowledge: { read: [], week: { weekStart: '2026-12-21', topicId: 't1' } }, sessionDurationEstimates: {}, programPhaseOverrides: {}, shelterAsked: [],

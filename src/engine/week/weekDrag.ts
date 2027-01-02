@@ -18,7 +18,7 @@ import { lockLevel } from './weekValidator';
 import { weekConcerns } from './weekConcerns';
 import type { CheckInput, CheckRule } from './weekValidator';
 import { hasRole } from '../planning/templateRoles';
-import { addDays, isoWeekday, mondayOfWeek, weekdayLongNL, weekdayOf, formatDateNL, weekDates } from '../../utils/dates';
+import { addDays, mondayOfWeek, weekdayLongNL, weekdayOf, formatDateNL, weekDates } from '../../utils/dates';
 import { capitalize } from '../../utils/capitalize';
 import { countedBudget } from './timeBudget';
 
@@ -45,7 +45,7 @@ export function dragEligibility(session: PlannedSession, template: SessionTempla
 
 // 'swap': the day holds exactly one training that may move, and letting go trades their days. 'ask': another reason
 // that asks first, such as a cold or building back up after an illness.
-type DayVerdictKind = 'origin' | 'free' | 'shared' | 'tight' | 'clash' | 'rest' | 'nogym' | 'ask' | 'blocked' | 'swap';
+type DayVerdictKind = 'origin' | 'free' | 'shared' | 'tight' | 'clash' | 'nogym' | 'ask' | 'blocked' | 'swap';
 
 export interface DayVerdict {
   date: string;
@@ -70,7 +70,6 @@ function skipFor(asks: readonly KeptReason[]): CheckRule[] {
   const out: CheckRule[] = [];
   if (asks.includes('off') || asks.includes('trek')) out.push('LEAVE-OFF');
   if (asks.includes('light')) out.push('LEAVE-LIGHT');
-  if (asks.includes('rest')) out.push('REST-DAY');
   if (asks.includes('nogym')) out.push('NO-GYM');
   if (asks.includes('ill_light') || asks.includes('ramp')) out.push('ILL');
   return out;
@@ -137,17 +136,10 @@ export function dayVerdicts(ctx: DragContext, sessionId: string, weekStart: stri
 
     // Without a gym, with a cold or while building back up you may, but the question comes first. Week says it in Let
     // op afterwards.
-    if (kept && kept.reason !== 'rest') {
+    if (kept) {
       const reason = keptAskLine(kept.asks);
       return { date, kind: kept.reason === 'nogym' ? 'nogym' : 'ask', droppable: true, tone: 'warn', chip: DAY_CAUSE_TEXT[kept.reason].chip, line: `${day}. ${reason} Als je loslaat, komt eerst de vraag of je dat echt wilt.`, ask: true, askReason: reason, skipRules: skipFor(kept.asks) };
     }
-    if (kept) {
-      // Your rest day in a period without a gym asks both, the strongest first.
-      const reason = keptAskLine(kept.asks);
-      const line = kept.asks.length === 1 ? 'Dit is je rustdag.' : reason;
-      return { date, kind: 'rest', droppable: true, tone: 'warn', chip: 'Je rustdag', line: `${day}. ${line} Als je loslaat, komt eerst de vraag of je dat echt wilt.`, ask: true, askReason: reason, skipRules: skipFor(kept.asks) };
-    }
-
     const simulated = ctx.sessions.map((s) => (s.id === sessionId ? { ...s, scheduledDate: date } : s));
     const conflicts = findHeavyConflicts(sessionId, template, date, simulated, templateById, ctx.logs);
     if (conflicts.length > 0) {
@@ -264,13 +256,12 @@ export function leaveAskReason(session: Pick<PlannedSession, 'leave' | 'plannedM
 
 /**
  * The one decision for dragging and for the action sheet. The same day does nothing. A clean proposal with one
- * change is applied at once, with Ongedaan maken. A cascade, a clash that cannot be solved, a rest day, a day
+ * change is applied at once, with Ongedaan maken. A cascade, a clash that cannot be solved, a day
  * without enough time and a test ask first. `legsClose` means that the new day gives two heavy leg days in a row
  * that the rules do not count as a clash, so a clean move asks with "Toch hier" and "Annuleren" when that is the
  * only reason. `extraAsk` is a question of the day itself without a verdict, for a date picked in the action sheet.
- * `restDay` runs from 1 (Monday) to 7, and a training pushed onto it is named in the sheet.
  */
-export interface DecideOptions { askAlways?: boolean | string; verdict?: DayVerdict; legsClose?: boolean; extraAsk?: string; twice?: string; restDay?: number }
+export interface DecideOptions { askAlways?: boolean | string; verdict?: DayVerdict; legsClose?: boolean; extraAsk?: string; twice?: string }
 
 export const LEGS_ASK = 'Twee beendagen achter elkaar. Toch hier?';
 const LEGS_CONFIRM = { yes: 'Toch hier', no: 'Annuleren' } as const;
@@ -298,10 +289,6 @@ export function decideMove(proposal: ScheduleProposal, opts: DecideOptions = {})
     reasons.push(opts.twice);
     resolved = false;
   }
-  // Another training that this move brings to your rest day is named in the sheet.
-  for (const c of proposal.changes.slice(1)) {
-    if (opts.restDay && c.toDate !== c.fromDate && isoWeekday(c.toDate) === opts.restDay) reasons.push(`${c.templateName} gaat naar ${weekdayLongNL(c.toDate)} ${Number(c.toDate.slice(8, 10))}, je rustdag.`);
-  }
   const legs = !!opts.legsClose && clean;
   if (legs) {
     reasons.unshift(LEGS_ASK);
@@ -309,8 +296,7 @@ export function decideMove(proposal: ScheduleProposal, opts: DecideOptions = {})
   }
   if (reasons.length === 0) return { action: clean ? 'apply' : 'ask', proposal };
   // A day that asks and is also too close to a heavy day shows the strongest reason and the short 48 hour sentence. The
-  // short sentence replaces only the clash, never another reason: a test, what a period placed or moved aside, or a
-  // training that lands on your rest day.
+  // short sentence replaces only the clash, never another reason: a test or what a period placed or moved aside.
   if (opts.verdict?.ask && opts.verdict.askReason && !clean && proposal.short && !legs) {
     const [day, ...others] = reasons;
     return { action: 'ask', proposal: { ...proposal, resolved, reason: [firstSentence(day), ...others, proposal.short].join(' ') } };

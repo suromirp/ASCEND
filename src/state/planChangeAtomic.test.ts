@@ -59,10 +59,10 @@ describe('Akkoord on a proposal: all or nothing', () => {
     expect(await everything()).toEqual(before);
   });
 
-  it('an advice that could not be applied is not answered, and its rest day stays', async () => {
+  it('an advice that could not be applied is not answered', async () => {
     const before = await everything();
     const { actions } = useFlow();
-    await expect(actions.respondToAdvice(advice(proposal(both, unstorable), { restDayRhythm: { restDay: 4 } as Advice['restDayRhythm'] }), 'accepted')).rejects.toThrow();
+    await expect(actions.respondToAdvice(advice(proposal(both, unstorable)), 'accepted')).rejects.toThrow();
     expect(await everything()).toEqual(before);
   });
 
@@ -102,20 +102,17 @@ describe('Akkoord on a proposal: all or nothing', () => {
     expect(await everything()).toEqual(before);
   });
 
-  it('writes the rows, the log, the rest day and the answer together, and undo takes it all back', async () => {
+  it('writes the rows, the log and the answer together, and undo takes it all back', async () => {
     const before = await everything();
     const { actions, change } = useFlow();
-    await actions.respondToAdvice(advice(proposal(both), { restDayRhythm: { restDay: 4 } as Advice['restDayRhythm'] }), 'accepted');
+    await actions.respondToAdvice(advice(proposal(both)), 'accepted');
     const after = await everything();
     expect(after.rows.map((s) => s.status)).toEqual(['skipped', 'skipped']);
     expect(after.log).toHaveLength(before.log.length + 1);
-    expect(after.settings.restDay).toBe(4);
-    expect(after.restDay).toBe(4);
     expect(after.answers).toMatchObject({ 'test-due:1': { response: 'accepted', ruleId: 'TEST-DUE' } });
     expect(change()).toMatchObject({ id: 'pc_test', adviceId: 'test-due:1' });
     await undoPlanChangeNow(change()!);
     expect((await everything()).rows).toEqual(before.rows);
-    expect((await everything()).settings.restDay).toBe(before.settings.restDay);
   });
 
   it('a screen that cannot be read again afterwards is not a failed Akkoord: the change stands, with undo', async () => {
@@ -128,7 +125,7 @@ describe('Akkoord on a proposal: all or nothing', () => {
   });
 });
 
-describe('ill, a holiday and the rest day: the setting goes with its layout', () => {
+describe('ill and a holiday: the setting goes with its layout', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(`${TODAY}T10:00:00`));
@@ -143,9 +140,8 @@ describe('ill, a holiday and the rest day: the setting goes with its layout', ()
   const accept = {
     ill: (f: ReturnType<typeof useAll>, p: PlanChangeProposal) => f.ill.applyIllness({ proposal: p, episodesAfter: [{ id: 'i1', startDate: TODAY }] } as unknown as Parameters<typeof f.ill.applyIllness>[0]),
     holiday: (f: ReturnType<typeof useAll>, p: PlanChangeProposal) => f.body.applyLeave({ mode: 'add', period, proposal: p } as unknown as Parameters<typeof f.body.applyLeave>[0]),
-    'rest day': (f: ReturnType<typeof useAll>, p: PlanChangeProposal) => f.body.applyRestDay({ restDay: 4, near: 0, remaining: [], proposal: p } as unknown as Parameters<typeof f.body.applyRestDay>[0]),
   };
-  const setting = async () => { const { illnessEpisodes, leavePeriods, restDay } = await SettingsRepo.get(); return { illnessEpisodes, leavePeriods, restDay, mark: await MetaRepo.get('appliedRestDay') }; };
+  const setting = async () => { const { illnessEpisodes, leavePeriods } = await SettingsRepo.get(); return { illnessEpisodes, leavePeriods }; };
 
   function useAll(refresh: () => Promise<void> = async () => undefined) {
     const { actions, change, setRecentChange } = useFlow(refresh);
@@ -158,13 +154,13 @@ describe('ill, a holiday and the rest day: the setting goes with its layout', ()
     };
   }
 
-  it.each(['ill', 'holiday', 'rest day'] as const)('%s: a write that fails leaves the setting too', async (kind) => {
+  it.each(['ill', 'holiday'] as const)('%s: a write that fails leaves the setting too', async (kind) => {
     const before = await everything();
     await expect(accept[kind](useAll(), proposal(both, unstorable))).rejects.toThrow();
     expect(await everything()).toEqual(before);
   });
 
-  it.each(['ill', 'holiday', 'rest day'] as const)('%s: a week that changed in the meantime is refused, not half stored', async (kind) => {
+  it.each(['ill', 'holiday'] as const)('%s: a week that changed in the meantime is refused, not half stored', async (kind) => {
     await PlannedSessionsRepo.delete('b');
     const before = await everything();
     const outcome = await accept[kind](useAll(), proposal(both)).catch((err: Error) => err.message);
@@ -172,12 +168,11 @@ describe('ill, a holiday and the rest day: the setting goes with its layout', ()
     expect(await everything()).toEqual(before);
   });
 
-  it.each(['ill', 'holiday', 'rest day'] as const)('%s with nothing to move: stored, and no failure when the screen cannot be read again', async (kind) => {
+  it.each(['ill', 'holiday'] as const)('%s with nothing to move: stored, and no failure when the screen cannot be read again', async (kind) => {
     const before = await setting();
     const flow = useAll(async () => { throw new Error('reading failed'); });
     await accept[kind](flow, proposal([]));
     expect(await setting()).not.toEqual(before);
     expect(flow.change()).toMatchObject({ id: 'pc_test' });
-    if (kind === 'rest day') expect(await setting()).toMatchObject({ restDay: 4, mark: 4 });
   });
 });

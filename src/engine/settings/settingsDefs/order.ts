@@ -2,7 +2,7 @@
 // change the result of many searches. Do not edit the lists by hand: an id that is not here comes last in its group.
 
 export const INDEX_ORDER: readonly string[] = [
-  'sporten', 'hoeveel-per-soort', 'sport-per-week', 'wijzigingen', 'trainingsdagen', 'trainingstijd', 'trainingstijd-telt', 'rustdag', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme',
+  'sporten', 'hoeveel-per-soort', 'sport-per-week', 'wijzigingen', 'trainingsdagen', 'trainingstijd', 'trainingstijd-telt',
   'meerdere', 'zware-dingen', 'forge-tijdsgrens', 'forge-grens-kracht', 'forge-grens-been',
   'trainingsduur', 'forge', 'forge-volgorde', 'forge-sets', 'forge-opwarmen', 'forge-opwarmset-later',
   'forge-opwarmbereik', 'forge-bereik', 'forge-schatting', 'forge-rust', 'forge-rusttijd', 'forge-rust-wissel', 'forge-geluid', 'forge-volume',
@@ -16,7 +16,7 @@ export const INDEX_ORDER: readonly string[] = [
   'richting', 'golven', 'golf-terugblik', 'beginnersstart', 'opbouw-start', 'weekbudget', 'zones-na-test', 'twijfeltest',
   'lange-loop-benen', 'weekendblok', 'slepen-week', 'week-na-keuze', 'loslaten-training', 'volgorde-stand', 'weekvoorstel',
   'nieuwe-test', 'test-oud', 'niet-doorgegaan', 'niet-doorgegaan-dagen', 'bundel-sporten-tellen', 'sport-vragen',
-  'sport-zwaarte', 'sport-rust', 'sport-voorstel', 'log-koppelen', 'rustiger-instap', 'rustdag-terug', 'week-vol', 'belangrijkste-kracht', 'belangrijkste-lang', 'test-rust',
+  'sport-zwaarte', 'sport-rust', 'sport-voorstel', 'log-koppelen', 'rustiger-instap', 'week-vol', 'belangrijkste-kracht', 'belangrijkste-lang', 'test-rust',
   'test-stilstaan', 'ambitie', 'hartslag', 'blessures', 'gewicht-kaart', 'eten-onderweg', 'tempo-stukken',
   'intensiteit', 'figuur', 'lichaamsgewicht', 'gewicht-eigen', 'gewicht-periode', 'gewichtstrend', 'vetpercentage',
   'wat-teken', 'wat-oorzaak', 'wat-overzicht', 'wat-test', 'wat-namen', 'wat-vastgelegd', 'slaap-patroon', 'slaap-voorstel', 'slaap-genoeg', 'herinnering-gewicht',
@@ -49,7 +49,7 @@ export const INDEX_ORDER: readonly string[] = [
 ];
 
 export const ADVICE_ORDER: readonly string[] = [
-  'wijzigingen', 'ambitie', 'lange-loop', 'aanloop-wedstrijd', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme', 'zware-dingen', 'lange-loop-benen', 'weekendblok', 'weekbudget', 'golven',
+  'wijzigingen', 'ambitie', 'lange-loop', 'aanloop-wedstrijd', 'zware-dingen', 'lange-loop-benen', 'weekendblok', 'weekbudget', 'golven',
   'beginnersstart', 'opbouw-start', 'lange-zondag', 'na-hoofddoel', 'doel-zonder-datum', 'seizoensstrook', 'vaardigheidsdoelen', 'volgende-tocht',
   'water-per-etappe', 'rust-na-tocht', 'afdaalklok', 'ijktocht', 'vakantie-opzij', 'vakantie-schuiven', 'zonder-sportschool', 'vakantie-achteraf', 'feestdagen', 'feestdagen-land',
   'bergschoenen', 'bergschoenen-herinnering', 'forge', 'forge-volgorde', 'forge-sets', 'forge-opwarmen',
@@ -63,7 +63,7 @@ export const ADVICE_ORDER: readonly string[] = [
   'vetpercentage', 'gewicht-kaart', 'gewicht-eigen', 'gewicht-periode', 'gewichtstrend', 'figuur',
   'wat-teken', 'wat-oorzaak', 'wat-overzicht', 'wat-test', 'wat-namen', 'intensiteit', 'zones-na-test', 'ochtendcheck',
   'ochtendkaart', 'benen-na-test', 'ochtend-vanaf', 'boven-missie', 'zweet-vragen', 'advies-blad', 'twijfeltest', 'nieuwe-test', 'test-oud',
-  'rustiger-instap', 'rustdag-terug', 'week-vol', 'belangrijkste-kracht', 'belangrijkste-lang', 'niet-doorgegaan', 'niet-doorgegaan-dagen', 'log-koppelen', 'instap-rustdag',
+  'rustiger-instap', 'week-vol', 'belangrijkste-kracht', 'belangrijkste-lang', 'niet-doorgegaan', 'niet-doorgegaan-dagen', 'log-koppelen', 'instap-rustdag',
   'trillen', 'rust-melding', 'training-op-slot', 'weekmelding', 'weekmelding-tijd', 'creatine', 'creatine-tijd', 'avond-ervoor', 'avond-ervoor-tijd', 'avond-melding',
   'auto-bijwerken', 'weekvoorstel', 'week-na-keuze', 'volgorde-stand', 'forge-oefeningen', 'forge-verloop',
   'forge-onderbreking', 'forge-concept', 'forge-grens-kracht', 'forge-grens-been', 'forge-vegen', 'slepen-week',

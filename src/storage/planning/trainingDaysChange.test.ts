@@ -1,27 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runBootMigrations } from '../core/bootMigrations';
-import { GoalEngineConfigRepo, PlannedSessionsRepo, seedIfEmpty, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
-import { applyHorizonPlanNow, computeHorizonPlan } from './horizonPlan';
-import { changeTrainingDays, trainingDayItems, WEEKDAY_KEYS, weekNow } from '../../engine/week/trainingDays';
+import { PlannedSessionsRepo, seedIfEmpty, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
+import { applyHorizonPlanNow } from './horizonPlan';
+import { planOtherDays } from '../../test/trainingDaysTestKit';
 import { addDays, isoWeekday } from '../../utils/dates';
 import type { TrainingGoal } from '../../models/goals';
-import type { AppSettings } from '../core/database';
 
 // Other training days through the whole planning run: proposal, Akkoord and the openings after it. Made-up data.
 
 const TODAY = '2026-10-21';
 
-async function change(days: number[]) {
-  const [settings, config, templates, sessions] = await Promise.all([SettingsRepo.get(), GoalEngineConfigRepo.get(), SessionTemplatesRepo.getAll(), PlannedSessionsRepo.getAll()]);
-  const next = changeTrainingDays({ templates, settings, allowedDays: config.availability.allowedDays, goal: 'trek', days })!;
-  const { items } = trainingDayItems({ templates, sessions, logs: [], today: TODAY, placeFrom: TODAY, was: weekNow(templates, settings), change: next, reason: { move: 'm', remove: 'r', added: 'a' } });
-  const plan = await computeHorizonPlan({
-    title: 't', why: 'w', explanation: 'e', trigger: 'availability_changed', settings: { weekShape: next.shape, restDay: next.restDay as AppSettings['restDay'] },
-    engineConfig: { availability: { ...config.availability, allowedDays: next.days.map((d) => WEEKDAY_KEYS[d - 1]) } }, ...(items.length ? { startItems: items } : {}),
-  });
-  plan.alwaysAsk = true;
-  return { next, items, plan };
-}
+const change = (days: number[]) => planOtherDays(days, TODAY);
 const training = async () => (await PlannedSessionsRepo.getAll()).filter((s) => s.scheduledDate >= TODAY && s.status !== 'skipped' && s.templateId !== 'tpl_herstel');
 const rows = async () => JSON.stringify([...(await PlannedSessionsRepo.getAll())].sort((a, b) => a.id.localeCompare(b.id)));
 

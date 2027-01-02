@@ -15,9 +15,6 @@ export const PLANNING_RULES: AdviceRule[] = [
   choice('ambitie', 'ambition', 'ambitie', true),
   choice('lange-loop', 'longRunGrowth', 'langeLoopGroei', true),
   choice('aanloop-wedstrijd', 'raceLeadInMode', 'aanloopWedstrijd', true),
-  choice('rustdag-doen', 'restDayMode', 'rustdagDoen', true),
-  flag('rustdag-schuift', 'restDayFollows'),
-  flag('rustdag-ritme', 'restDayRhythm'),
   plain('zware-dingen', 'hardSameDay', false as boolean, (v) => onOff(v === true), { plan: true }),
   // Strength may go off, with a warning. Back to on is a proposal that returns your strength trainings
   // (components/settings/useAdviceReset.tsx).

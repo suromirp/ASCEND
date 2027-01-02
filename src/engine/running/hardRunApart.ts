@@ -1,5 +1,5 @@
 // Never hard next to hard when the key session is caught up (2026-11-11-key-training.md).
-// Shared by catching up (engine/today/adviceWeek.ts) and REST-BACK (engine/week/restDayBack.ts). Pure.
+// Used by catching up (engine/today/adviceWeek.ts). Pure.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { addDays, mondayOfWeek } from '../../utils/dates';

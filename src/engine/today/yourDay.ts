@@ -52,7 +52,7 @@ export function tomorrowText(entry: TomorrowEntry): string {
     const names = entry.names ?? [];
     return names.length > 1 ? eveningText.both(joinNL(names), entry.minutes ?? 0) : `${names[0]}, ${entry.minutes} min`;
   }
-  if (entry.kind === 'rest') return 'Rustdag, wandelen mag';
+  if (entry.kind === 'rest') return 'Rust, wandelen mag';
   if (entry.kind === 'walk') return weekText.walkName;
   return 'Niets gepland';
 }

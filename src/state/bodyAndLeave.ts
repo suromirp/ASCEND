@@ -20,7 +20,6 @@ import type { LeavePeriod } from '../models/leave';
 import { sortPeriods } from '../engine/week/leave';
 import { leaveWordsChange, withNote } from '../engine/week/leaveEdit';
 import { planLeaveChange, type LeavePlan } from '../engine/week/leaveProposal';
-import { applyRestDayInOrder, planRestDayChange, type RestDayPlan } from '../engine/week/restDayProposal';
 import { staleItems } from '../engine/planning/proposalEngine';
 import { isSportEnabled } from '../engine/history/sports';
 import type { PlanChangeProposal, RecentPlanChange } from '../models/planChange';
@@ -35,7 +34,7 @@ import { afterGoalWindows } from '../engine/running/afterGoalWindows';
 import { mainGoal } from '../engine/goals/mainGoal';
 import type { CommitOutcome, UndoRestore } from './appDataTypes';
 import { planSettled } from './planningSync';
-import { PLAN_CHANGED_MEANWHILE, writePlanSettings, type PlanChangeExtra } from '../storage/week/planChangeWrite';
+import { writePlanSettings, type PlanChangeExtra } from '../storage/week/planChangeWrite';
 import type { Dispatch, SetStateAction } from 'react';
 import { mainGoalIsMountain } from '../engine/forge/muscles/mountainMuscles';
 import { legComplaintOpen } from '../engine/body/legSpots';
@@ -59,10 +58,9 @@ export function useBodyAndLeave(deps: {
   setRecentChange: Dispatch<SetStateAction<RecentPlanChange | null>>;
   refresh: (fromOtherWindow?: boolean) => Promise<void>;
   commitPlanChangeOutcome: (proposal: PlanChangeProposal, title: string, restore?: UndoRestore | undefined, extra?: PlanChangeExtra | undefined) => Promise<CommitOutcome>;
-  commitPlanChange: (proposal: PlanChangeProposal, title: string, restore?: UndoRestore | undefined, extra?: PlanChangeExtra | undefined) => Promise<boolean>;
   showStatusOnlyChange: (proposal: PlanChangeProposal, restore?: UndoRestore | undefined) => Promise<void>;
 }) {
-  const { program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, setSettings, templates, planChangeLog, stretchCompletion, setStretchCompletion, setRecentChange, refresh, commitPlanChangeOutcome, commitPlanChange, showStatusOnlyChange } = deps;
+  const { program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, setSettings, templates, planChangeLog, stretchCompletion, setStretchCompletion, setRecentChange, refresh, commitPlanChangeOutcome, showStatusOnlyChange } = deps;
   // Stores the date last checked off, not a boolean, so the box reads unchecked again the next day without a reset.
   const toggleStretchRoutine = useCallback(
     async (kind: keyof StretchCompletion) => {
@@ -210,39 +208,5 @@ export function useBodyAndLeave(deps: {
     });
   }, [setRecentChange, setSettings]);
 
-  // The proposal for another rest day, with the same planning run as the sync. Nothing is stored until Akkoord.
-  const planRestDay = useCallback((restDay: number): RestDayPlan => {
-    const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, settings);
-    const ladder = new Set(goalMilestones.map((m) => m.goalId));
-    const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
-    let n = 0;
-    return planRestDayChange({
-      restDay, sessions: plannedSessions, logs: sessionLogs, templates, today, anchor,
-      context: {
-        today, placeFrom: placementStartDate(today, new Date(), resolveEveningBefore(settings).time), planChangeLog, logs: sessionLogs, templates, program, blocks: raceBlocks(trainingGoals, mainGoalId, anchor, today, settings), afterGoals: afterGoalWindows(trainingGoals, mainGoalId, anchor, today, settings), restDay, goalDay: anchor,
-        dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
-        slotDays: patternDays(templates, settings, restDay),
-        minutesOf: (s, t) => resolveVariantDuration(t, 'full', s.scheduledDate, program),
-        newId: () => `restday-${n++}`,
-        leave: settings.leavePeriods, hikingEnabled: isSportEnabled('hiking', settings.enabledSports), trekRest: settings.trekLegRest, leaveCrowding: settings.leaveCrowding, leaveAround: settings.leaveAround ?? 'wide', fixedSports: settings.sportHandling ?? null, kindAmounts: parseKindAmounts(settings.kindAmount).value ?? null, sportChange: settings.sportDurationChange,
-      },
-    });
-  }, [trainingGoals, goalMilestones, settings, plannedSessions, sessionLogs, templates, program, goalEngineConfig, planChangeLog]);
-
-  const applyRestDay = useCallback(async (plan: RestDayPlan) => {
-    await planSettled();
-    const stored = await SettingsRepo.get();
-    const restore = { settings: { restDay: stored.restDay } };
-    const committed = await applyRestDayInOrder(plan, {
-      commit: () => commitPlanChange(plan.proposal, plan.proposal.issue, restore, { settings: { restDay: plan.restDay as AppSettings['restDay'] } }),
-      storeRestDay: async (day) => {
-        setSettings(await writePlanSettings({ restDay: day as AppSettings['restDay'] }));
-      },
-      showUnchanged: () => showStatusOnlyChange(plan.proposal, restore),
-    });
-    if (!committed) throw new Error(PLAN_CHANGED_MEANWHILE);
-  }, [commitPlanChange, showStatusOnlyChange, setSettings]);
-
-  return { toggleStretchRoutine, addInjury, resolveInjury, deleteInjury, addManualCapabilityEvidence, deleteCapabilityEvidence, planPreviewPass, leavePeriods, planLeave, applyLeave, saveLeaveNote, planRestDay, applyRestDay };
+  return { toggleStretchRoutine, addInjury, resolveInjury, deleteInjury, addManualCapabilityEvidence, deleteCapabilityEvidence, planPreviewPass, leavePeriods, planLeave, applyLeave, saveLeaveNote };
 }

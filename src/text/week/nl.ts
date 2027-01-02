@@ -119,7 +119,6 @@ export const nl = {
     empties: (day: string) => `${day} wordt dan leeg.`,
     stays: (day: string, names: string) => `Op ${day} houd je ${names}.`,
     and: ' en ',
-    restTo: (day: string) => `Je rustdag gaat naar ${day}.`,
     place: 'Zet op vandaag',
     other: 'Training loggen',
   },
@@ -129,7 +128,6 @@ export const nl = {
   // A run gets another kind because the week around it changed.
   otherKind: {
     period: (training: string, day: string, now: string) => `${training} op ${day} wordt ${now}: je week ziet er anders uit door je periode.`,
-    restDay: (training: string, now: string) => `${training} wordt ${now} in de week met je nieuwe rustdag.`,
   },
   // `room` only when nothing hard for the legs stands beside it.
   oneLegDay: (name: string, room: boolean) => `Eén zware beendag: ${name}.${room ? ' Je benen hebben ruimte.' : ''}`,

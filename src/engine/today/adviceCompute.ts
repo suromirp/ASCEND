@@ -20,7 +20,6 @@ import { planWeekFix } from '../week/weekFixProposal';
 import { ownTurnBeside } from '../week/twiceInWeek';
 import { applyPlanChangeItems } from '../planning/proposalEngine';
 import { weatherAdvice } from '../weather/weatherSwap';
-import { restBackAdvice } from '../week/restDayBack';
 import { type AdviceInputs, type Advice, MAX_OPTIONS, proposal, leavesNextHardFresh, catchUpMinutes, recoveryWeekGuard } from './adviceShared';
 import { raceDatesOf } from '../goals/raceWindow';
 import { testDueAdvice } from './adviceTestDue';
@@ -554,14 +553,9 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   const targetTime = targetTimeAdvice(inputs);
   const weather = weatherAdvice(inputs, templateById);
   const morning = morningAdvice(inputs, templateById);
-  const restBack = restBackAdvice({
-    plannedSessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, today: inputs.asOf,
-    restDay: inputs.restDay ?? inputs.extraSession?.restDay, anchor: inputs.extraSession?.anchor, leave: inputs.leave,
-    illnessEpisodes: inputs.illnessEpisodes, on: inputs.restDayBack, keyFocus: inputs.keyFocus,
-  });
   // TEST-RETRY touches no session that already stands in another proposal.
   const retryUsed = new Set(usedIds);
-  for (const a of fresh([...restSwap, ...restPull, ...tooHard, ...painSpot, ...injury, ...strength, ...spacing, ...extraSession, ...restWeekSkip, ...repeatWeek, ...tentPack, ...targetTime, ...weather, ...morning, ...restBack])) {
+  for (const a of fresh([...restSwap, ...restPull, ...tooHard, ...painSpot, ...injury, ...strength, ...spacing, ...extraSession, ...restWeekSkip, ...repeatWeek, ...tentPack, ...targetTime, ...weather, ...morning])) {
     for (const p of [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])]) for (const c of p?.changes ?? []) if (c.plannedSessionId) retryUsed.add(c.plannedSessionId);
   }
   // Another proposal about the extra training itself goes first.
@@ -571,10 +565,6 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   const retry = inputs.noRetry || holdCatchUp ? [] : testRetryAdvice(inputs, templateById, retryUsed, testRoom);
   // Two weeks of short sleep spoil a test as much as a hard day before it.
   const due = inputs.noRetry || holdCatchUp || shortSleep || testRoom.length > 0 || retry.length > 0 ? [] : testDueAdvice(inputs, templateById, retryUsed, (items) => !newConcernsOfItems(items, inputs));
-  // A catch-up wins from REST-BACK when both want the same day.
-  const catchUpDays = new Set(fresh([...missed, ...skippedKey, ...testRoom, ...retry, ...due]).flatMap((a) => [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])])
-    .flatMap((p) => p?.changes.filter((c) => c.action !== 'remove').map((c) => c.toDate ?? c.newSessionDraft?.scheduledDate) ?? []));
-  const restBackLeft = restBack.filter((a) => !a.proposal?.changes.some((c) => c.toDate && catchUpDays.has(c.toDate)));
   // Everything but the descent clock in one list, so that the descent clock sees the same proposals as the user.
   const rest = oneVoicePerLog([
     ...missed,
@@ -597,7 +587,6 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
     ...due,
     ...weather,
     ...morning,
-    ...restBackLeft,
     ...twice,
   ].filter((a) => !inputs.respondedIds.has(a.id)));
   // The descent clock comes last and gives way to everything: no stair session on or next to a day that another

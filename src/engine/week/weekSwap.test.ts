@@ -66,9 +66,9 @@ describe('checkSwap', () => {
     expect(day?.swapWithId).toBeUndefined();
   });
 
-  it('your rest day asks for Akkoord', () => {
+  it('the day the plan leaves empty asks nothing', () => {
     const c = checkSwap(ctx(week(), { move: { restDay: 6 } }), 'easy', 'upperA');
-    expect(c.ok && c.asks).toEqual(['Zaterdag 3 oktober is je rustdag.']);
+    expect(c.ok && c.asks).toEqual([]);
   });
 
   it('a day where the time does not fit asks for Akkoord', () => {
@@ -89,11 +89,10 @@ describe('checkSwap', () => {
     expect(d.proposal.resolved).toBe(true);
   });
 
-  it('a conflict, your rest day or too little time: Liever niet is the main button (resolved false)', () => {
+  it('a conflict or too little time: Liever niet is the main button (resolved false)', () => {
     const clash = checkSwap(ctx(week()), 'lowerA', 'upperA');
-    const rest = checkSwap(ctx(week(), { move: { restDay: 6 } }), 'easy', 'upperA');
     const time = checkSwap(ctx(week(), { dailyTimeBudget: { ...roomy, thu: day(20) } }), 'easy', 'upperA');
-    for (const c of [clash, rest, time]) {
+    for (const c of [clash, time]) {
       if (!c.ok) throw new Error('verwacht ok');
       expect(c.hard).toBe(true);
       expect(decideSwap(c).proposal.resolved).toBe(false);

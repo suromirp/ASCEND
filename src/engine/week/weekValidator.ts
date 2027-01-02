@@ -327,9 +327,10 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
       findings.push({ rule: 'LEAVE-LIGHT', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} ${lightDay.side === 'before' ? (lightDay.distance <= 1 ? 'de dag voor je tocht' : `${lightDay.distance} dagen voor je tocht`) : 'de dag na je tocht'} (${day(s.scheduledDate)}).` });
     }
 
-    // The rest day stays free. What you put there yourself is your choice.
+    // The day the plan leaves empty. What you put there yourself is your choice, and Week speaks only when the week has
+    // no empty day at all (weekConcerns.ts).
     if (input.restDay && t.type !== 'recovery' && !leave.inTrek(s) && isoWeekday(s.scheduledDate) === input.restDay && (level(s) >= 2 || (!!input.reportYours && level(s) === 1 && freeDaysOfWeek(s.scheduledDate, input.sessions, input.logs, byId).length === 0))) {
-      findings.push({ rule: 'REST-DAY', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} staat op je rustdag (${day(s.scheduledDate)}).` });
+      findings.push({ rule: 'REST-DAY', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} staat op de dag die leeg blijft (${day(s.scheduledDate)}).` });
     }
 
     const sameDay = (openByDate.get(s.scheduledDate) ?? []).filter((o) => o.id !== s.id);

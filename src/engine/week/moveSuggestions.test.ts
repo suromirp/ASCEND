@@ -136,9 +136,9 @@ describe('suggestMoveDates', () => {
       expect(dates({ leave: [trek] })).not.toContain(free[1]);
     });
 
-    it('never the rest day', () => {
+    it('the day the plan leaves empty is a suggestion like any other', () => {
       const restDay = new Date(`${free[0]}T12:00:00Z`).getUTCDay() || 7;
-      expect(dates({ restDay }).every((d) => (new Date(`${d}T12:00:00Z`).getUTCDay() || 7) !== restDay)).toBe(true);
+      expect(dates({ restDay })).toEqual(free);
     });
 
     it('never on or after the day of the main goal', () => {

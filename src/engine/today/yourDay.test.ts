@@ -52,7 +52,7 @@ describe('tomorrowEntry', () => {
     const e = tomorrowEntry('2026-11-04', [ps('a', 'tpl_easy_run', '2026-11-05', 'skipped'), ps('b', 'tpl_easy_run', '2026-11-06')], byId, program);
     expect(e.kind).toBe('none');
     expect(tomorrowText(e)).toBe('Niets gepland');
-    expect(tomorrowText({ kind: 'rest' })).toBe('Rustdag, wandelen mag');
+    expect(tomorrowText({ kind: 'rest' })).toBe('Rust, wandelen mag');
   });
 });
 

@@ -17,7 +17,7 @@ const STATUS: Record<DisplayStatus, { color: string; label: string }> = {
   // Skipping is a choice and not a mistake, so it is dimmed. Red is only for something that went wrong.
   skipped: { color: 'var(--color-ink-dim)', label: 'Overgeslagen' },
   missed: { color: 'var(--color-warning)', label: 'Gemist' },
-  rest: { color: 'var(--color-ink-dim)', label: 'Rustdag' },
+  rest: { color: 'var(--color-ink-dim)', label: 'Rust' },
   away: { color: 'var(--color-ink-dim)', label: 'Vervallen' },
   open: { color: 'var(--color-status)', label: 'Loopt nog' },
   before: { color: 'var(--color-ink-dim)', label: 'Voor de start' },

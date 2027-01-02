@@ -3,9 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { useEmptyDays } from '../../state/usePublicHolidays';
-import { REST_DAY_COPY } from '../../data/restDayCopy';
 import { afterProposal, trainAnywayOptions, type TrainAnywayOption } from '../../engine/today/trainAnyway';
-import { restDayFollowAfterMove } from '../../engine/week/restDayFollows';
 import { plannedRowMinutes } from '../../engine/week/weekRow';
 import { weekPlan } from '../../engine/week/dayPlan';
 import { weekText } from '../../text/week';
@@ -19,14 +17,13 @@ import { TodaySheet } from './yourDay/TodaySheet';
 import { WeekStrip } from './yourDay/WeekStrip';
 
 function useTrainAnyway(): TrainAnywayOption[] {
-  const { plannedSessions, sessionLogs, templateById, settings, program, moveContext, moveSession, legsCloseAt } = useAppData();
+  const { plannedSessions, sessionLogs, templateById, program, moveContext, moveSession, legsCloseAt } = useAppData();
   const today = todayISO();
   return useMemo(
     () => (program && program.startDate > today ? [] : trainAnywayOptions({
       today, sessions: plannedSessions, logs: sessionLogs, templateById, context: moveContext(), propose: moveSession, legsClose: legsCloseAt,
-      restFollow: (move) => (settings.restDayFollows === false ? undefined : restDayFollowAfterMove(move, { sessions: plannedSessions, templateById, logs: sessionLogs, today, leave: settings.leavePeriods, restTitle: REST_DAY_COPY[settings.restDayMode ?? 'rest'].title })),
     })),
-    [today, program, plannedSessions, sessionLogs, templateById, settings.leavePeriods, settings.restDayFollows, settings.restDayMode, moveContext, moveSession, legsCloseAt],
+    [today, program, plannedSessions, sessionLogs, templateById, moveContext, moveSession, legsCloseAt],
   );
 }
 

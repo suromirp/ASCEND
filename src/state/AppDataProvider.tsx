@@ -307,7 +307,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const { clearMilestoneManually, updateGoal, setGoalResult, archiveGoal, unarchiveGoal, strengthExternal, updateSettings, showStatusOnlyChange, undoReentry } = useGoalActions({ trainingGoals, goalMilestones, settings, setSettings, setCelebration, setRecentChange, refresh });
   const { saveInfluence, saveSweat, saveSweatPre, removeInfluence, clearInfluences, planIllness, applyIllness } = useNotesAndIllness({ plannedSessions, sessionLogs, setSettings, settings, templates, commitPlanChangeOutcome, showStatusOnlyChange, program, trainingGoals });
   const { planHorizonChangeImpl, applyHorizonPlanImpl, planWeekLoadChange, planGoalChange, planGoalRole, planGoalPriority, setGoalOrder, planMarathonGoal } = useHorizonActions({ setRecentChange, setStorageNotice, refresh });
-  const { toggleStretchRoutine, addInjury, resolveInjury, deleteInjury, addManualCapabilityEvidence, deleteCapabilityEvidence, planPreviewPass, leavePeriods, planLeave, applyLeave, saveLeaveNote, planRestDay, applyRestDay } = useBodyAndLeave({ program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, setSettings, templates, planChangeLog, stretchCompletion, setStretchCompletion, setRecentChange, refresh, commitPlanChangeOutcome, commitPlanChange, showStatusOnlyChange });
+  const { toggleStretchRoutine, addInjury, resolveInjury, deleteInjury, addManualCapabilityEvidence, deleteCapabilityEvidence, planPreviewPass, leavePeriods, planLeave, applyLeave, saveLeaveNote } = useBodyAndLeave({ program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, setSettings, templates, planChangeLog, stretchCompletion, setStretchCompletion, setRecentChange, refresh, commitPlanChangeOutcome, showStatusOnlyChange });
   // A training left open (a draft in Forge) counts for the planner as still running, not as missed.
   const sessionSnap = useSyncExternalStore(subscribeSession, sessionSnapshot);
   const { putBack, takeOff } = useLeftOutActions(refresh);
@@ -321,7 +321,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     if (plannerAdvice) plannerAsked.current = true;
     if (plannerAsked.current) void recheckPlannerAdvice().catch((err) => console.error('Rechecking the planning question failed', err));
   }, [plannerAdvice, plannedSessions, trainingGoals, settings, recheckPlannerAdvice]);
-  const { weather, answeredAdviceIds, answeredApartIds, declinedAdviceIds, advice, weekFloor, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, strengthProgramStrategies, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice: standingPlannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings, planRestDay });
+  const { weather, answeredAdviceIds, answeredApartIds, declinedAdviceIds, advice, weekFloor, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, strengthProgramStrategies, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice: standingPlannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings });
 
   // A proposal after a heavy sport: only adds rows, on top of what is there.
   const appendSportRest = useCallback(async (rows: SportRestOffer[]) => {
@@ -478,7 +478,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         await commitPlanChange(proposal, proposal.issue);
         const notes = [
           shortWeeks > 0 ? `past in ${shortWeeks} ${shortWeeks === 1 ? 'week' : 'weken'} niet` : '',
-          restKeptWeeks > 0 ? `in ${restKeptWeeks} ${restKeptWeeks === 1 ? 'week' : 'weken'} een keer minder, zodat je rustdag blijft` : '',
+          restKeptWeeks > 0 ? `in ${restKeptWeeks} ${restKeptWeeks === 1 ? 'week' : 'weken'} een keer minder, zodat er een lege dag blijft` : '',
         ].filter(Boolean);
         lines.push(`${SPORT_LABEL[sport]}: ${perWeek}x per week${notes.length > 0 ? `, ${notes.join(', ')}` : ''}.`);
       }
@@ -505,8 +505,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     planLeave,
     applyLeave,
     saveLeaveNote,
-    planRestDay,
-    applyRestDay,
     planGoalChange,
     planHorizonChange: planHorizonChangeImpl,
     applyHorizonPlan: applyHorizonPlanImpl,

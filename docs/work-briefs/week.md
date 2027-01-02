@@ -126,8 +126,7 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - A new kind of day that asks gets `skipRules`, or the headline of "Let op" stands behind the question. The date picker
   reads `keptRefusal` and `keptAsk`, dragging reads `keptDay`.
 - The short sentence of a clash replaces only the clash, never the reason of `askAlways`.
-- Dragging onto your rest day gives one sheet, with the rest day that follows in it
-  (`engine/week/restDayFollows.ts#withRestDayFollow`). A second Akkoord would take over the undo of the first.
+- `restDay` is the weekday the plan leaves empty, never a setting: it closes a day for the system, not for your hand.
 - A proposal that follows your move is worked out before `applyProposal`, on the plan with the changes in it: afterwards
   the list in the closure is still the old one. A follow-up gives no follow-up of its own.
 - A move or swap that cannot be written needs a visible outcome (`applyOrTell`); an outdated proposal says that the week
@@ -152,7 +151,7 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
   (`engine/today/adviceWeek.ts#missedAdvice`), never beside another hard run
   (`engine/running/hardRunApart.ts#weekAccepts`), with the 48 hours read across the edge of the week.
 - Leave the rest day of tomorrow while a training of today is open, as in Week (`adviceShared.ts#findRestDayToUse`).
-- A text about the long training, and `engine/week/restDayBack.ts`, read the focus from `keySession.ts`.
+- A text about the long training reads the focus from `keySession.ts`.
 - Moved to a week that has the training already: `twiceInWeek.ts`. `movedFromDate` does not say who chose.
   The drag reads `weekConcerns` too: hide a point only in `shownConcerns`.
 - The catch-up advice title names days, never its own number: it looks three days back, the row at the whole week.
@@ -171,8 +170,8 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 ### Cleaning up
 - A new reason to drop a training that is about your situation, such as illness or pain, goes into `OWN_SITUATION` of
   `engine/forge/program/replacedRows.ts`, or the planning run removes the row. Test with a logged row and a row of yours.
-- A step that removes skipped rows uses the same definition as `leftOutOfCount` and leaves every row a rule still reads:
-  REST-BACK reads the Herstel row with the lock of a proposal. Test with an Akkoord on REST-SWAP and then a planning run.
+- A step that removes skipped rows uses the same definition as `leftOutOfCount` and leaves every row a rule still reads.
+  Test with an Akkoord on REST-SWAP and then a planning run.
 - A catch-up chain that the plan replaced on both sides goes only as a whole, with the catch-up lock between both
   proposals. A later lock of yours is no reason: undoing the clean-up also sets one.
 - Before removing the source row of a catch-up, check that no other row points at it with `catchUp.fromId`; an orphan

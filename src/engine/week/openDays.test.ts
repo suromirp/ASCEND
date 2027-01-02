@@ -144,9 +144,6 @@ it('a mark that a training moved from its own day goes, and a move of yours stay
 // Whoever looks for a day and leaves out the rest day leaves out the days that are off too. These read no day to place on.
 const RAW = import.meta.glob<string>(['/src/engine/**/*.ts', '/src/storage/**/*.ts', '!/src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
 const NO_FINDER: Record<string, string> = {
-  'engine/week/restDayBack.ts': 'what already stands on the rest day',
-  'engine/week/restDayAdvice.ts': 'which weekday the rest day becomes',
-  'engine/week/restDayProposal.ts': 'the days follow the new week, and each training asks tooEarlyFor',
   'engine/week/weekValidator.ts': 'says that a training stands on the rest day',
   'engine/week/dayRules.ts': 'the reasons of one day',
   'engine/week/leaveBlock.ts': 'a walk or the long training on a free day you added on purpose',

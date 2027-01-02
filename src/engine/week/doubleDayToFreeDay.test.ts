@@ -68,11 +68,11 @@ describe('Ontdubbelen: a free day goes before the rest day', () => {
     expect(moveOf(r, 'upperB')?.toDate).toBe(FRI);
     expect(r.stuck).toEqual([]);
     // The sheet names the rest day and the reason, because the planning is never silent.
-    expect(r.proposal.consequences).toContain('Bovenlichaam B gaat naar je rustdag (vr 2 okt): donderdag ligt te dicht op Bovenlichaam A (woensdag) voor dezelfde spieren, de rustdag is de enige dag die past.');
+    expect(r.proposal.consequences).toContain('Bovenlichaam B gaat naar je lege dag (vr 2 okt): donderdag ligt te dicht op Bovenlichaam A (woensdag) voor dezelfde spieren, je lege dag is de enige dag die past.');
   });
 
   it('to a free day without a rest day: no sentence about the rest day', () => {
-    expect(fit(cleanThu, 5).proposal.consequences).not.toContain('rustdag');
+    expect(fit(cleanThu, 5).proposal.consequences).not.toContain('lege dag');
   });
 
   it('replay I-446: after Akkoord the week check moves nothing anymore (easy run Monday, Upper A Wednesday)', () => {

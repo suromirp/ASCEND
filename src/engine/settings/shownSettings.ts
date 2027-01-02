@@ -11,7 +11,7 @@ export const SHOWN_IDS = {
     'ochtend-voorstel', 'vroeg-ziek', 'weekterugblik', 'volgende-tocht', 'dagweer', 'horloge-stil',
   ],
   week: [
-    'weekvoorstel', 'week-vol', 'weekdag-patroon', 'rustdag-schuift', 'rustdag-terug', 'rustdag-ritme', 'log-koppelen',
+    'weekvoorstel', 'week-vol', 'weekdag-patroon', 'log-koppelen',
     'instap-rustdag', 'samenvoegen', 'bijvullen', 'weerruil', 'wat-test',
   ],
   training: [

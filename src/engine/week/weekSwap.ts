@@ -107,11 +107,9 @@ export function checkSwap(ctx: DragContext, aId: string, bId: string): SwapCheck
   }
   for (const leg of legs) {
     const kept = keptDay(ctx.move, leg.t, leg.to, ctx.asOf, rules);
-    if (kept?.asks.includes('rest')) asks.push(`${dayTitle(leg.to)} is je rustdag.`);
-    // Without a gym, with a cold or while building back up a swap is allowed, with the question first, also on your
-    // rest day.
+    // Without a gym, with a cold or while building back up a swap is allowed, with the question first.
     for (const c of kept?.asks ?? []) {
-      const ask = c === 'rest' ? undefined : DAY_CAUSE_TEXT[c].ask;
+      const { ask } = DAY_CAUSE_TEXT[c];
       if (ask) asks.push(`${leg.t.name} op ${dayLower(leg.to)}: ${ask.charAt(0).toLowerCase()}${ask.slice(1)}`);
     }
   }

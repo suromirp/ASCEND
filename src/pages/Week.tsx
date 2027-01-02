@@ -2,7 +2,7 @@ import { resolveIntensityCounting } from '../engine/settings/intensitySettings';
 import { canChangeKind, kindChoices, validKindFrom, type KindChoiceGroup } from '../engine/week/kindChoice';
 import { KIND_STALE } from '../storage/history/kindChange';
 import { useMergedGuests, useToppedUp } from '../components/history/useMergedGuests';
-import { hiddenFromDay, weekPlan } from '../engine/week/dayPlan';
+import { hiddenFromDay, isEmptyRest, weekPlan } from '../engine/week/dayPlan';
 import { useKeyFocus } from '../components/core/useKeyFocus';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -75,15 +75,12 @@ import type { ScheduleProposal } from '../engine/planning/scheduleProposals';
 import { catchUpEligibility, caughtUpMap, caughtUpNoteFor } from '../engine/week/catchUp';
 import { dragHandlesShown } from '../components/week/weekDragShown';
 import { askOfSuggestion, decideMove, dragEligibility, type DecideOptions, type MoveDecision } from '../engine/week/weekDrag';
-import { restDayFollowAfterMove, withRestDayFollow } from '../engine/week/restDayFollows';
-import { REST_DAY_COPY } from '../data/restDayCopy';
 import { keptAsk, keptRefusal } from '../engine/week/moveSuggestions';
 import { twiceAfterMove } from '../engine/week/twiceInWeek';
 import { applyOrTeller, proposeOrTell } from '../components/core/scheduleOrTell';
 import { weekText } from '../text/week';
 import { asPlannedLog, canTickOffAsPlanned } from '../engine/today/asPlanned';
 import { AdviceItem } from '../components/today/CoachCard';
-import { REST_BACK_RULE } from '../engine/week/restDayBack';
 import { descentRowNotes } from '../engine/route/descentClock';
 import { SkyBand } from '../components/core/SkyBand';
 import { Icon } from '../components/core/icons';
@@ -154,12 +151,10 @@ export function WeekPage() {
   // A rest day ASCEND gave up for a catch-up is simply gone, not "skipped". Rest-day proposals show where you just
   // moved a training.
   const restAdvice = advice.filter((a) => REST_RULES.includes(a.ruleId) && weekStart <= todayISO() && todayISO() <= addDays(weekStart, 6));
-  // A rest day that is free again sits with the week it falls in.
-  const restBackAdvice = advice.filter((a) => a.ruleId === REST_BACK_RULE && a.proposal?.changes.some((c) => c.newSessionDraft?.weekStartDate === weekStart));
-  const restCard = [...restAdvice, ...restBackAdvice];
   const extraAdvice = advice.filter((a) => a.ruleId === 'EXTRA-SESSION' && a.proposal?.changes.some((c) => c.newSessionDraft?.weekStartDate === weekStart));
+  const loggedIds = new Set(sessionLogs.map((l) => l.plannedSessionId));
   // What a holiday or trek dropped is explained by the band on those days: not listed or counted.
-  const sessions = sessionsForWeek(weekStart).filter((s) => !hiddenFromDay(s, templateById));
+  const sessions = sessionsForWeek(weekStart).filter((s) => !hiddenFromDay(s, templateById) && !isEmptyRest(s, templateById, loggedIds));
   const position = program ? resolveProgramWeek(program, weekStart) : null;
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
   const selectedLog = selected ? sessionLogs.find((l) => l.plannedSessionId === selected.id) : undefined;
@@ -197,14 +192,14 @@ export function WeekPage() {
   const selectedMerge = selected && selectedCatchUp ? mergeOfferFor(selected, true) : undefined;
   // Top-up: the same test, only in the sheet of the missed training.
   const selectedTopUp = selected && selectedCatchUp ? topUpOfferFor(selected, true) : undefined;
-  const progress = weekProgress(sessions, sessionLogs, templateById, leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program?.startDate, { periods: settings.leavePeriods, templates: templateById, loggedIds: new Set(sessionLogs.map((l) => l.plannedSessionId)), races, openDraft: openDraftId }));
+  const progress = weekProgress(sessions, sessionLogs, templateById, leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program?.startDate, { periods: settings.leavePeriods, templates: templateById, loggedIds, races, openDraft: openDraftId }));
   const review = weekStart <= today ? buildWeekReview({ weekStart, plannedById, plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: settings.heartRate, intensityCounting: resolveIntensityCounting(settings), keyFocus, injuries: injuryNotes }) : null;
   const heading = weekHeading(position);
   // A week without trainings says so in the sky; the rows about your week are absent.
   const trainings = sessions.filter((s) => templateById.get(s.templateId)?.type !== 'recovery').length;
   const current = weekStart === mondayOfWeek(today);
   // The one box above the days and what waits as row "Voorstel".
-  const { box, waiting } = weekBox({ notice: notice.concerns.length > 0, rest: restCard, extra: extraAdvice });
+  const { box, waiting } = weekBox({ notice: notice.concerns.length > 0, rest: restAdvice, extra: extraAdvice });
   // Missed in the running week (from the logs): "Week opnieuw plannen" sits under the days with how much. The old
   // row of a catch-up does not count, it is skipped.
   const missed = current ? missedInWeek(sessions, sessionLogs, templateById, { leave: leavePeriods, templates: templateById, illness: settings.illnessEpisodes, races, openDraft: openDraftId, programStart: program?.startDate, merged }) : 0;
@@ -265,24 +260,11 @@ export function WeekPage() {
     if (opts?.verdict?.kind === 'swap' && opts.verdict.swapWithId) return swapWith(sessionId, opts.verdict.swapWithId);
     const moved = proposeOrTell(() => moveSession(sessionId, date), showFailure);
     if (!moved) return 'none';
-    const decision = decideMove(moved, { ...opts, legsClose: legsCloseAt(sessionId, date), restDay: settings.restDay ?? 1, twice: twiceAfterMove(plannedSessions.find((s) => s.id === sessionId), date, { sessions: plannedSessions, logs: sessionLogs, templateById, today: todayISO(), leave: settings.leavePeriods, illness: settings.illnessEpisodes })?.ask });
+    const decision = decideMove(moved, { ...opts, legsClose: legsCloseAt(sessionId, date), twice: twiceAfterMove(plannedSessions.find((s) => s.id === sessionId), date, { sessions: plannedSessions, logs: sessionLogs, templateById, today: todayISO(), leave: settings.leavePeriods, illness: settings.illnessEpisodes })?.ask });
     if (decision.action === 'none') return decision.action;
-    // If your rest day moves along, it is one sheet with both and one undo.
-    const follow = restFollow(decision.proposal);
-    if (follow) {
-      setPendingProposal(withRestDayFollow(decision.proposal, follow));
-      return 'ask';
-    }
     if (decision.action === 'apply') return (await applyOrTell(decision.proposal)) ? 'apply' : 'none';
     else setPendingProposal(decision.proposal);
     return decision.action;
-  }
-
-  // The rest day follows: a training you put on your rest day leads to one proposal with Akkoord to move the rest
-  // day to the freed day. Your move stays. Computed on the plan before writing, with your move in it.
-  function restFollow(proposal: ScheduleProposal): ScheduleProposal | undefined {
-    if (settings.restDayFollows === false) return undefined;
-    return restDayFollowAfterMove(proposal, { sessions: plannedSessions, templateById, logs: sessionLogs, today: todayISO(), leave: settings.leavePeriods, restTitle: REST_DAY_COPY[settings.restDayMode ?? 'rest'].title });
   }
 
   // Swapping, from sheet and drag, goes like moving: clean goes at once, otherwise the sheet with Akkoord and what
@@ -335,7 +317,7 @@ export function WeekPage() {
   });
 
   // A card with one or more advices for the box (rest day or extra training), without contour lines.
-  const adviceCard = (eyebrow: string, list: typeof restCard) => (
+  const adviceCard = (eyebrow: string, list: typeof restAdvice) => (
     <Card className="flex flex-col gap-3">
       <Eyebrow>{eyebrow}</Eyebrow>
       {list.map((a) => (
@@ -502,7 +484,7 @@ export function WeekPage() {
           quickComplete={isQuickComplete(templateById.get(selected.templateId))}
           completedLog={selectedLog}
           onOpenLog={selectedLog ? () => setOpenLog(selectedLog) : undefined}
-          onDoneAsPlanned={!selectedLog && selected.scheduledDate <= todayISO() && canTickOffAsPlanned(templateById.get(selected.templateId)!, strengthExternal, settings.restDayMode)
+          onDoneAsPlanned={!selectedLog && selected.scheduledDate <= todayISO() && canTickOffAsPlanned(templateById.get(selected.templateId)!, strengthExternal)
             ? () => {
                 void tickOff(logSession, asPlannedLog(selected, templateById.get(selected.templateId)!, program, todayISO(), places?.[selected.id]), tickNotice);
                 setSelected(null);

@@ -30,8 +30,8 @@ export function cleanAppSettings(s: Record<string, unknown>, skipped: Counter): 
     delete s.showSkillGoals;
     skipped.n++;
   }
-  // An older file can hold this setting, which no longer exists. That is not a fault in the file, so it is not counted.
-  delete s.forgeQuickButtons;
+  // An older file can hold these settings, which no longer exist. That is not a fault in the file, so it is not counted.
+  for (const key of ['forgeQuickButtons', 'restDayMode', 'restDayBack', 'restDayFollows', 'restDayRhythm']) delete (s as Record<string, unknown>)[key];
   if ('cardsAboveMission' in s) {
     const above = migrateCardsAboveMission(s.cardsAboveMission);
     if (above === undefined) {

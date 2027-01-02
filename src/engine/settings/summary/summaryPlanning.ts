@@ -54,13 +54,6 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
       return { checked: f.timeBudgetOn !== false, sub: f.timeBudgetOn === false ? 'De minuten tellen niet' : 'De minuten per dag tellen mee' };
     case 'tijd-per-training':
       return { value: choiceShort('tijdPerTraining', parseSessionCap(s.sessionCap) ?? 0) };
-    case 'rustdag': {
-      // A week you chose at the first questions: say so, with its days.
-      const days = weekShapeDays(f) ?? [];
-      return { value: WEEKDAYS[restDayIndex(f)], ...(days.length > 0 ? { sub: `Eigen week: ${days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ')}` } : {}) };
-    }
-    case 'rustdag-doen':
-      return { value: s.restDayMode === 'active' ? 'Hersteldag' : 'Rust' };
     case 'meerdere':
       return { value: choiceShort('meerdere', f.pairing) };
     case 'sporten':
@@ -160,12 +153,6 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
       return { value: choiceShort('sportRust', resolveSportCounting(s.sportCounting).rest) };
     case 'sport-voorstel':
       return { value: choiceShort('sportVoorstel', resolveSportRestKeep(s.sportRestKeep)) };
-    case 'rustdag-terug':
-      return { checked: s.restDayBack !== false };
-    case 'rustdag-schuift':
-      return { checked: s.restDayFollows !== false };
-    case 'rustdag-ritme':
-      return { checked: s.restDayRhythm !== false };
     case 'week-vol':
       return { checked: s.fullWeekAsk !== false };
     case 'belangrijkste-kracht':

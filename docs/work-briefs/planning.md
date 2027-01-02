@@ -156,8 +156,8 @@ a pause and planning without a goal.
   number, so a renamed block template no longer matches and a second one appears.
 
 ### Free days, holidays and treks
-- A row that is put back gets no lock and no fixed length, or it stays stuck. This also holds for the rest day proposal:
-  its rows are `restore`, and a lock of yours on the new rest day drops the advice.
+- A row that is put back gets no lock and no fixed length, or it stays stuck. This also holds for other
+  training days: what comes back is `restore`.
 - A row that a period shortened and you then moved gets its length back when the period goes. Removing only the mark leaves
   it short (`planLeaveChange`, a `keep` with `restore`).
 - Changing a period first undoes the old one. What the new period still touches may not get its length back.
@@ -277,7 +277,7 @@ a pause and planning without a goal.
 - Made short stays (`madeShort.ts`); past goal: `planPassed`.
 - An addition is asked; Liever niet holds per kind (`plannerCard.ts`).
 - The time per training (`sessionCap.ts`) never stretches silently (`sessionCapLine`).
-- A swapped leg day keeps its quiet Saturday by its mark (`raceBlock`) and never takes your rest day.
+- A swapped leg day keeps its quiet Saturday by its mark (`raceBlock`) and never takes the day the plan leaves empty.
 - The preparation of a race (`racePrep.ts`) lies over the race block; its text comes from a simulation. A changed row
   keeps its old kind in `raceEase` after its day: open every day (`raceLeadInDaily.test.ts`).
 - `steadyRuns.ts` moves the run after the long one, by Akkoord; `steady` equal to `from` is a new preparation.

@@ -274,7 +274,7 @@ describe('the drag sheet: two sentences at most, and Let op not double', () => {
   it('the strongest reason and the 48 hours short, with "al gedaan" and not "al geweest"', () => {
     const ctx: DragContext = { sessions: plan, templates, logs, program, asOf: TODAY, sameDayPairingPreference: 'automatic', move: { illness: COLD, restDay: 2 } };
     const verdict = dayVerdicts(ctx, 'lb19', MONDAY).find((v) => v.date === addDays(TODAY, 1))!;
-    expect(verdict).toMatchObject({ kind: 'rest', askReason: 'Je bent verkouden, dus niets zwaars. Dit is je rustdag.', skipRules: ['REST-DAY', 'ILL'] });
+    expect(verdict).toMatchObject({ kind: 'ask', askReason: 'Je bent verkouden, dus niets zwaars.', skipRules: ['ILL'] });
     const proposal = proposeMove(plan, templates, 'lb19', addDays(TODAY, 1), logs, program, undefined, 'automatic', TODAY);
     expect(proposal.reason).not.toMatch(/al geweest/);
     const decision = decideMove(proposal, { verdict });

@@ -157,14 +157,4 @@ export const PLANNING_TESTS: SettingDef[] = [
     help: true,
     helpKey: 'korteTest',
   },
-  {
-    id: 'rustdag-terug',
-    page: 'laat-zien',
-    place: { row: true },
-    title: 'Rustdag terugzetten voorstellen',
-    note: 'Liet een voorstel je rustdag vervallen en is die dag weer leeg, dan komt er een voorstel om hem terug te zetten.',
-    keywords: ['rustdag', 'rust', 'herstel', 'terug', 'terugzetten', 'vrij', 'leeg', 'vervallen', 'voorstel'],
-    help: true,
-    helpKey: 'rustdagTerug',
-  },
 ];

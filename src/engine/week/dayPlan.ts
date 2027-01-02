@@ -2,7 +2,7 @@
 // keeps a filter of its own. `sessions` counts on the planned day and `strip` on the day of doing; both say the
 // difference in words. Nothing here rewrites a log or a planned training.
 
-import { isPlainWalk } from '../history/sports';
+import { isPlainWalk, isRestTemplate } from '../history/sports';
 import type { IllnessEpisode } from '../../models/illness';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { addDays, weekDates } from '../../utils/dates';
@@ -19,6 +19,14 @@ import { plannedOnOtherDay } from './weekRow';
  */
 export function hiddenFromDay(s: Pick<PlannedSession, 'status' | 'templateId' | 'leave'>, templateById: ReadonlyMap<string, SessionTemplate>): boolean {
   return s.status === 'skipped' && (templateById.get(s.templateId)?.type === 'recovery' || s.leave?.role === 'dropped');
+}
+
+/**
+ * A planned rest row that was not ticked off is an empty day, so Week and "Je dag" show no row for it. A plain walk is
+ * something to do and stays.
+ */
+export function isEmptyRest(s: Pick<PlannedSession, 'id' | 'templateId'>, templateById: ReadonlyMap<string, SessionTemplate>, logged: ReadonlySet<string | undefined>): boolean {
+  return isRestTemplate(templateById.get(s.templateId)) && !logged.has(s.id);
 }
 
 interface StripEntry {

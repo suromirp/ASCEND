@@ -47,20 +47,9 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
 }
 
 describe('rowSummary: planning', () => {
-  it('counts the days with time and names the rest day', () => {
+  it('counts the days with time', () => {
     expect(rowSummary('trainingstijd', facts()).value).toBe('6 dagen');
     expect(rowSummary('trainingstijd', facts({ dailyTimeBudget: {} }))).toEqual({ value: 'Niet ingesteld', dim: true });
-    expect(rowSummary('rustdag', facts()).value).toBe('Maandag');
-    expect(rowSummary('rustdag', facts({ settings: { ...facts().settings, restDay: 3 } })).value).toBe('Woensdag');
-  });
-
-  it('the row Rustdag says that you chose a week of your own, with the days', () => {
-    expect(rowSummary('rustdag', facts()).sub).toBeUndefined();
-    const shaped = facts({ settings: { ...facts().settings, restDay: 3, weekShape: { days: { tpl_long_run: 7, tpl_upper_a: 2, tpl_easy_run: 4, tpl_hill_intervals: 6 } } } });
-    expect(rowSummary('rustdag', shaped)).toEqual({ value: 'Woensdag', sub: 'Eigen week: di, do, za, zo' });
-    // A damaged shape does not count.
-    const damaged = facts({ settings: { ...facts().settings, weekShape: { days: { tpl_long_run: 9 } } } });
-    expect(rowSummary('rustdag', damaged).sub).toBeUndefined();
   });
 
   it('the row Sporten counts the roles (sports that count, step 5)', () => {

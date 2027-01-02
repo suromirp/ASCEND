@@ -7,7 +7,6 @@ import { applyPlanChangeItems } from '../../planning/proposalEngine';
 import { restoredRow, movedRow, backOnOwnDayRow } from '../../running/testMoveRestore';
 import { leftOutOfCount } from '../../week/weekLogs';
 import { weekProgress } from '../../week/weekProfile';
-import { restDaysToBringBack } from '../../week/restDayBack';
 import { buildDefaultProgramData } from '../../../data/defaultProgram';
 import type { PlannedSession, SessionLog } from '../../../models/training';
 import type { PlanChangeItem, PlanChangeProposal } from '../../../models/planChange';
@@ -153,14 +152,13 @@ describe('replacedByPlanRows', () => {
     expect(replaced(sessions, [block, back])).toEqual([]);
   });
 
-  it('a Herstel row that a proposal let lapse stays, so REST-BACK can put it back', () => {
+  it('a Herstel row that a proposal let lapse stays stored', () => {
     // Monday is the rest day and the Sunday before it had a training. A proposal took the recovery session
     // off Monday.
     const recovery = row('herstel', '2026-12-07', { templateId: 'tpl_herstel', weekStartDate: '2026-12-07', lock: { by: 'proposal', proposalId: 'p-rust', at: ACCEPTED } });
     const proposals = [proposal('p-rust', [remove('herstel', { reason: 'Rustdag niet nodig.' })], { trigger: 'new_training_data' })];
     const logs = [log('zondag', '2026-12-06', 'tpl_long_run')];
     expect(replaced([recovery], proposals, logs)).toEqual([]);
-    expect(restDaysToBringBack({ plannedSessions: [recovery], logs, templates, today: '2026-12-05', restDay: 1 }).map((s) => s.id)).toEqual(['herstel']);
   });
 
   it('removing does not change the count: every row that goes already did not count', () => {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { BEGINNER_LADDER_RULE, beginnerLadderAdvice, beginnerLadderLines, beginnerLadderOfferId } from './beginnerLadderOffer';
-import { REST_DAY_COPY } from '../../../data/restDayCopy';
 import { layoutWaves } from '../../planning/programLayout';
 import { WALK_JOG_LINE } from '../../planning/beginnerStart';
 import type { Program } from '../../../models/program';
@@ -64,7 +63,7 @@ describe('the proposal for who is already in a start', () => {
     expect(fromNormal).toContain(WALK_JOG_LINE);
     expect(fromLight).not.toContain(WALK_JOG_LINE);
     expect(fromLight.join(' ')).toMatch(/kracht 35 minuten/);
-    expect(fromLight.join(' ')).toMatch(/Wandelen op je rustdag: hoogstens 20 minuten/);
+    expect(fromLight.join(' ')).toMatch(/Wandelen op een rustdag: hoogstens 20 minuten/);
     expect(beginnerLadderLines({}, 4).join(' ')).not.toMatch(/Elke week iets meer/);
   });
 
@@ -75,12 +74,7 @@ describe('the proposal for who is already in a start', () => {
 });
 
 describe('beginnerLadderLines: the word for the rest day', () => {
-  it('follows Op je rustdag, in both positions', () => {
-    expect(beginnerLadderLines({}, 1).some((l) => l.startsWith('Wandelen op je rustdag: hoogstens'))).toBe(true);
-    expect(beginnerLadderLines({ restDayMode: 'rest' }, 1).some((l) => l.startsWith('Wandelen op je rustdag: hoogstens'))).toBe(true);
-    const active = beginnerLadderLines({ restDayMode: 'active' }, 1);
-    expect(active.some((l) => l.startsWith('Wandelen op je hersteldag: hoogstens'))).toBe(true);
-    expect(active.join(' ')).not.toMatch(/rustdag/);
-    expect(REST_DAY_COPY.active.title).toBe('Hersteldag');
+  it('is a day of rest, and no fixed day of yours', () => {
+    expect(beginnerLadderLines({}, 1).some((l) => l.startsWith('Wandelen op een rustdag: hoogstens'))).toBe(true);
   });
 });

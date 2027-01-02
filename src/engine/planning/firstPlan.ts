@@ -3,7 +3,7 @@
 // calculates the plan, and it comes as a proposal with "Akkoord". Without answers nothing is planned.
 
 import { isTemplatePlannable, templateSport, type EnabledSports, type WeekShape } from '../history/sports';
-import { REST_DAY_COPY, type RestDayMode } from '../../data/restDayCopy';
+import { REST_DAY_COPY } from '../../data/restDayCopy';
 import type { Program } from '../../models/program';
 import type { GoalMilestone, TrainingGoal } from '../../models/goals';
 import type { SessionLog, SessionTemplate } from '../../models/training';
@@ -515,7 +515,7 @@ export interface FirstPlanText {
   runs?: boolean;
   days?: number;
   fitsWith?: number;
-  // The fixed rest day: Week calls it "Rustdag" when it holds nothing and no other day has a recovery row.
+  // The weekday the plan leaves empty.
   restDay?: number;
   /** What hurts now, and the Monday you begin: the preview says what it does to the first week. */
   pain?: StartComplaint;
@@ -524,7 +524,7 @@ export interface FirstPlanText {
   tail: string[];
 }
 
-/** A row of the week as Week shows it. `rest` is a recovery row, which Week calls "Rustdag"; `walk` a plain walk. */
+/** A row of the week as Week shows it. `rest` is a recovery row, which Week shows as an empty day; `walk` a plain walk. */
 export interface FirstWeekRow {
   weekday: number;
   name: string;
@@ -538,7 +538,7 @@ export interface FirstWeekRow {
  * number of strength trainings Week has. `firstWeekOnly`: not every week is like this one, because the app already
  * had rows of its own, so it is called the first full week.
  */
-export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstWeekOnly = false, restMode: RestDayMode = 'rest'): string[] {
+export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstWeekOnly = false): string[] {
   const trainings = rows.filter((r) => !r.rest).sort((a, b) => a.weekday - b.weekday);
   const daysOf = (of: FirstWeekRow[]) => [...new Set(of.map((r) => r.weekday))].sort((a, b) => a - b).map((d) => WEEKDAY_NAMES[d - 1]);
   // A plain walk has the type of a recovery row, but Week shows it as a walk and not as the rest day.
@@ -546,8 +546,6 @@ export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstW
   const recovery = daysOf(rows.filter((r) => r.rest && !r.walk));
   const fixedRest = text.restDay !== undefined && !rows.some((r) => r.weekday === text.restDay) ? [WEEKDAY_NAMES[text.restDay - 1]] : [];
   const restDays = recovery.length > 0 ? recovery : fixedRest;
-  // An empty fixed rest day is "Rustdag" in Week, whatever you do on a recovery row.
-  const restTitle = recovery.length > 0 ? REST_DAY_COPY[restMode].title : REST_DAY_COPY.rest.title;
   const strength = trainings.filter((r) => r.strength).length;
   const dayLine = trainings.map((r) => `${WEEKDAY_NAMES[r.weekday - 1]}: ${r.name}`).join(', ');
   const count = trainings.length;
@@ -562,10 +560,8 @@ export function firstPlanLines(text: FirstPlanText, rows: FirstWeekRow[], firstW
       ? `Je eerste volle week: ${count} ${count === 1 ? 'training' : 'trainingen'}${count > 0 ? ` (${dayLine})` : ''}.`
       : `${count} ${count === 1 ? 'training' : 'trainingen'} per week${count > 0 ? ` (${dayLine})` : ''}.`,
     walkDays.length > 0 ? inDutch(() => weekText.alsoWalk(joinNL(walkDays))) : '',
-    // The recovery rows, or else the fixed rest day that Week shows on an empty day.
-    restDays.length === 0 ? ''
-      : restDays.length === 1 ? `${restTitle}: ${restDays[0]}.`
-      : `${restTitle}en: ${restDays.slice(0, -1).join(', ')} en ${restDays[restDays.length - 1]}.`,
+    // The recovery rows, or else the day the plan leaves empty.
+    restDays.length === 0 ? '' : `${REST_DAY_COPY.title}: ${joinNL(restDays)}.`,
     ...text.tail,
   ].filter(Boolean);
 }

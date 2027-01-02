@@ -52,9 +52,9 @@ export interface MoveContext {
  * 'nogym': the training needs the gym and the day has none. 'ill_light': a heavy training while you have a cold.
  * 'ramp': a heavy training while you build back up after an illness.
  */
-export type KeptReason = 'off' | 'trek' | 'light' | 'rest' | 'goal' | 'ill' | 'nogym' | 'ill_light' | 'ramp';
-export const ASK_REASONS: readonly KeptReason[] = ['off', 'trek', 'light', 'rest', 'nogym', 'ill_light', 'ramp'];
-const KEPT: readonly string[] = ['off', 'trek', 'light', 'rest', 'goal', 'ill', 'nogym', 'ill_light', 'ramp'];
+export type KeptReason = 'off' | 'trek' | 'light' | 'goal' | 'ill' | 'nogym' | 'ill_light' | 'ramp';
+export const ASK_REASONS: readonly KeptReason[] = ['off', 'trek', 'light', 'nogym', 'ill_light', 'ramp'];
+const KEPT: readonly string[] = ['off', 'trek', 'light', 'goal', 'ill', 'nogym', 'ill_light', 'ramp'];
 
 export function moveRules(context: MoveContext, asOf: string): DayRules {
   return dayRules({ today: asOf, leave: context.leave, illness: context.illness, goalDay: context.goalDay, restDay: context.restDay });
@@ -74,10 +74,8 @@ export function keptDay(context: MoveContext, template: SessionTemplate, date: s
   // The rule already gives the strongest reason first.
   const asks = all.filter((c) => c.outcome === 'warn').map((c) => c.cause);
   const block = all.find((c) => c.outcome !== 'warn');
-  // A closed day stays closed. Otherwise a holiday or trek decides the chip, then the rest day, while the sentences keep
-  // the order of strength.
-  const reason = block?.cause ?? (asks.includes('rest') && !asks.includes('off') && !asks.includes('trek') ? 'rest' : asks[0]);
-  return { reason, asks: block ? [] : asks };
+  // A closed day stays closed.
+  return { reason: block?.cause ?? asks[0], asks: block ? [] : asks };
 }
 
 export function keptDayReason(context: MoveContext, template: SessionTemplate, date: string, asOf: string, rules?: DayRules): KeptReason | undefined {
@@ -85,13 +83,10 @@ export function keptDayReason(context: MoveContext, template: SessionTemplate, d
 }
 
 /**
- * The question before Akkoord. At most two sentences, the two strongest reasons with one sentence each. The rest
- * day alone keeps its second sentence.
+ * The question before Akkoord. At most two sentences, the two strongest reasons with one sentence each.
  */
 export function keptAskLine(asks: readonly KeptReason[]): string {
-  const said = asks.filter((c) => DAY_CAUSE_TEXT[c].ask).slice(0, 2);
-  if (said.length === 1) return DAY_CAUSE_TEXT[said[0]].ask!;
-  return said.map((c) => firstSentence(DAY_CAUSE_TEXT[c].ask!)).join(' ');
+  return asks.flatMap((c) => DAY_CAUSE_TEXT[c].ask ?? []).slice(0, 2).join(' ');
 }
 
 export const firstSentence = (text: string) => { const i = text.indexOf('. '); return i < 0 ? text : text.slice(0, i + 1); };
@@ -108,12 +103,11 @@ export function keptRefusal(context: MoveContext, template: SessionTemplate | un
 }
 
 /**
- * The question when you pick a date, without the rest day, because the sheet names that one itself. Nothing when
- * the day is possible or closed.
+ * The question when you pick a date. Nothing when the day is possible or closed.
  */
 export function keptAsk(context: MoveContext, template: SessionTemplate | undefined, date: string, asOf: string): string | undefined {
   if (!template) return undefined;
-  const asks = keptDay(context, template, date, asOf)?.asks.filter((c) => c !== 'rest') ?? [];
+  const asks = keptDay(context, template, date, asOf)?.asks ?? [];
   return asks.length ? keptAskLine(asks) : undefined;
 }
 

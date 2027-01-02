@@ -89,7 +89,7 @@ export function MonthCalendar({
           const rest = !done && !planned && restDates.has(date);
           const isToday = date === today;
           const day = parseISODate(date).getDate();
-          const label = sports ? `${day}: ${sports.map((k) => SPORT_LOOK[k].label.toLowerCase()).join(', ')}` : planned ? `${day}: gepland` : rest ? `${day}: rustdag` : `${day}`;
+          const label = sports ? `${day}: ${sports.map((k) => SPORT_LOOK[k].label.toLowerCase()).join(', ')}` : planned ? `${day}: gepland` : rest ? `${day}: rust` : `${day}`;
           const tappable = !!onPickDay && date <= today;
           const noted = notedDates?.has(date) === true;
           const circle = (
