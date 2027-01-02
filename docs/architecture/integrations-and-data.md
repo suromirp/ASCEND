@@ -240,7 +240,8 @@ one at a time with a second between them, through one gate for the whole app.
 
 **Height.** The planner's height is replaced: in the Netherlands by AHN, the bare ground, from the coverage service of PDOK
 (`src/integrations/ahnHeights.ts`), elsewhere or when PDOK is silent by the Mapterhorn tiles
-(`src/integrations/elevationTiles.ts`), which count trees as ground and so are checked against PDOK. When both fail the
+(`src/integrations/elevationTiles.ts`). Those count trees as ground and are not checked here, because that would send
+points of the route: without AHN a route in the woods can show too much climb. When both fail the
 planner's height stays. To PDOK goes a box of whole hundreds of metres around the route, never the line or the start. ASCEND counts the ascent itself
 (`engine/route/elevation.ts`), with a threshold per source, not with the totals of a source.
 

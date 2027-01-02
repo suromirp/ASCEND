@@ -12,17 +12,20 @@ export function HillMarks({ hill, view, onMoveRef }: { hill: Pick<HillRoute, 'to
     const place = () => {
       const el = box.current;
       if (!el) return;
-      // Two numbers never lie over each other: zoomed out the first one stays.
-      const placed: { x: number; y: number }[] = [];
+      // Two marks never lie over each other: the later one moves aside, and hides only when there is no room around it.
+      const placed: { x: number; y: number; w: number; h: number }[] = [];
       [hill.top, ...hill.sides.map((s) => s.at)].forEach((point, i) => {
         const mark = el.children[i] as HTMLElement | undefined;
         const p = view.current?.project(point);
         if (!mark) return;
-        const shown = !!p && (i === 0 || !placed.some((q) => Math.abs(q.x - p.x) < mark.offsetWidth + 2 && Math.abs(q.y - p.y) < mark.offsetHeight + 2));
-        mark.style.visibility = shown ? 'visible' : 'hidden';
-        if (!shown || !p) return;
-        placed.push(p);
-        mark.style.transform = `translate(${Math.round(p.x - mark.offsetWidth / 2)}px, ${Math.round(p.y - mark.offsetHeight / 2)}px)`;
+        const { offsetWidth: w, offsetHeight: h } = mark;
+        const free = p && [[0, 0], [0, h], [0, -h], [w, 0], [-w, 0], [w, h], [-w, h], [w, -h], [-w, -h]]
+          .map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy, w, h }))
+          .find((a) => !placed.some((b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + 2));
+        mark.style.visibility = free ? 'visible' : 'hidden';
+        if (!free) return;
+        placed.push(free);
+        mark.style.transform = `translate(${Math.round(free.x - w / 2)}px, ${Math.round(free.y - h / 2)}px)`;
       });
     };
     onMoveRef.current = place;

@@ -231,7 +231,7 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
   const { tiles, short } = useClimbTiles(model, showKept ? undefined : proposal, places.hills);
   const why = failure1 && missingKindLine(failure1, ROUTE_STYLE_NAME, aimWord(model.target), !!tiles?.places.length);
   const climbShown = !!model.ascent || short;
-  const status = cardStatus({ failed: model.order.some((s) => model.okStyles.includes(s)) && !climbShown ? why : undefined, startLine: model.startLine, usual, found: climbShown ? [] : model.foundLines, mapLine: model.mapLine });
+  const status = cardStatus({ failed: model.order.some((s) => model.okStyles.includes(s)) && !climbShown ? why : undefined, startLine: model.startLine, usual, found: climbShown || proposal?.hill ? [] : model.foundLines, mapLine: model.mapLine });
   const message = cardMessage({ answer: !!said, climb: !!tiles, better: !!model.takeBetter, searching: !!model.more, status: !!status });
   const climbNode = tiles && <ClimbChoice tiles={tiles} open={size === 'open'} onAccept={() => model.ascent?.accept()} onUndo={() => model.ascent?.undo()} onLater={() => model.ascent?.later()} onPlace={pickCard} />;
   // A tap on the map while a loop of this search is on it: past that spot, or around that stretch. One search per tap.
