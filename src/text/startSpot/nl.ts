@@ -22,6 +22,8 @@ export const nl = {
   pointOut: 'Wijs aan op de kaart',
   clear: 'Wis wat je typte',
   info: 'Waar gaat je adres heen?',
+  // The sheet of the settings page, where a place is only kept.
+  add: { eyebrow: 'Je plekken', title: 'Nieuwe plek' },
 };
 
 export type StartSpotText = typeof nl;

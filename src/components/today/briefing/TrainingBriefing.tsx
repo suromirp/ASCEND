@@ -557,9 +557,8 @@ export function TrainingBriefing({
         </TodaySheet>
       )}
       {sheet === 'how' && (
-        <HowSheet eyebrow={template.name} title={text.without.title(date === today)} cards={startCards} current={{ searching: searchOn, ...(model.placeStart ? { name: model.placeStart.name } : {}) }} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setSheet((now) => (now === 'how' ? undefined : now))}
-          onPick={(card) => { search(); pickStart(card); }}
-          onFound={(found, how) => { search(); model.choosePlace?.(found, how); }}
+        <HowSheet eyebrow={template.name} title={text.without.title(date === today)} cards={startCards} model={model} searching={searchOn} onClose={() => setSheet((now) => (now === 'how' ? undefined : now))}
+          onPick={(card) => { search(); pickStart(card); }} onFound={(found, how) => { search(); model.choosePlace?.(found, how); }}
           onWithout={goWithout} />
       )}
       {sheet === 'info' && guide && (

@@ -9,6 +9,7 @@ import { SkyBand } from '../../components/core/SkyBand';
 import { Icon } from '../../components/core/icons';
 import { Card, SecondaryButton } from '../../components/core/ui';
 import { NewPlaceSheet } from '../../components/route/NewPlaceSheet';
+import { startSpotText } from '../../text/startSpot';
 import { TextButton } from '../../components/core/TextButton';
 import { readPlaceStore, removePlace, removeRoute, savePlace } from '../../storage/route/places';
 import { clearRouteStartPoint } from '../../storage/route/routeStart';
@@ -145,7 +146,7 @@ export function PlacesPage() {
       <TestRunsCard />
       {adding && read.kind === 'ok' && (
         <NewPlaceSheet
-          heading={{ eyebrow: 'Je plekken', title: 'Nieuwe plek' }}
+          heading={startSpotText.add}
           spot={{ places: read.places, ...(homeOf(read.places) ? { center: homeOf(read.places) } : {}) }}
           onKept={(place) => {
             setNote(newPlaceSaved(place.name));

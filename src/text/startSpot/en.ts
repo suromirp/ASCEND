@@ -22,4 +22,5 @@ export const en: StartSpotText = {
   pointOut: 'Point it out on the map',
   clear: 'Clear what you typed',
   info: 'Where does your address go?',
+  add: { eyebrow: 'Your places', title: 'New place' },
 };
