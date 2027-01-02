@@ -62,6 +62,9 @@ export default defineConfig({
   build: {
     // The page itself names what the start chunk needs (preloadStart), so the entry does not repeat that list.
     modulePreload: { resolveDependencies: (file, deps) => (/\/start-[^/]+\.js$/.test(file) ? [] : deps) },
+    // React apart: it only changes with a new version, so an update of the app does not download it again. It also keeps
+    // the start chunk under the 2 MiB above which the service worker refuses a file and the build fails.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'react', test: /node_modules\/(react|react-dom|scheduler)\// }] } } },
   },
   define: {
     __APP_VERSION__: JSON.stringify(buildVersion()),
