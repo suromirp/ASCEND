@@ -119,6 +119,7 @@ export const nl = {
     empties: (day: string) => `${day} wordt dan leeg.`,
     stays: (day: string, names: string) => `Op ${day} houd je ${names}.`,
     and: ' en ',
+    restTo: (day: string) => `Je rustdag gaat naar ${day}.`,
     place: 'Zet op vandaag',
     other: 'Training loggen',
   },

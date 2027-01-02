@@ -30,7 +30,7 @@ function useTrainAnyway(): TrainAnywayOption[] {
   );
 }
 
-function TrainAnywaySheet({ options, onOther, onClose }: { options: TrainAnywayOption[]; onOther: () => void; onClose: () => void }) {
+function TrainAnywaySheet({ options, live, onOther, onClose }: { options: TrainAnywayOption[]; live: TrainAnywayOption[]; onOther: () => void; onClose: () => void }) {
   const { plannedSessions, sessionLogs, templateById, settings, program, applyProposal, showFailure, refresh } = useAppData();
   const today = todayISO();
   const emptyKind = useEmptyDays(settings, today);
@@ -68,7 +68,12 @@ function TrainAnywaySheet({ options, onOther, onClose }: { options: TrainAnywayO
                   );
                 })}
               </div>
-            {choice && <PrimaryButton onClick={then(() => { onClose(); void applyOrTeller(applyProposal, showFailure, refresh)(choice.proposal); })}>{text.place}</PrimaryButton>}
+            {choice && <PrimaryButton onClick={then(() => {
+              onClose();
+              // Done or moved in the meantime, for example by the watch: then the old proposal no longer holds.
+              if (live.some((o) => o.session.id === choice.session.id)) void applyOrTeller(applyProposal, showFailure, refresh)(choice.proposal);
+              else showFailure(weekText.failed, weekText.changedMeanwhile);
+            })}>{text.place}</PrimaryButton>}
             <div className="-my-1 flex flex-wrap items-center justify-between gap-x-3">
               <TextButton tone="dim" onClick={then(onOther)}>{text.other}</TextButton>
               <TextButton tone="dim" onClick={close}>{text.notNow}</TextButton>
@@ -88,7 +93,7 @@ export function TrainAnywayFlow({ onClose }: { onClose: () => void }) {
   const [shown] = useState(options);
   const [other, setOther] = useState(shown.length === 0);
   if (other) return <AdHocLogFlow templates={templates} program={program} date={todayISO()} onClose={onClose} />;
-  return <TrainAnywaySheet options={shown} onOther={() => setOther(true)} onClose={onClose} />;
+  return <TrainAnywaySheet options={shown} live={options} onOther={() => setOther(true)} onClose={onClose} />;
 }
 
 /** Only when something fits today. */

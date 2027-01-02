@@ -53,7 +53,9 @@ describe('"Toch trainen" on an empty day', () => {
 
   it('takes the rest day along to the freed day', () => {
     const follow: ScheduleProposal = { changes: [{ sessionId: 'r', templateId: 'rest', templateName: 'Rust', fromDate: TODAY, toDate: '2026-11-21' }], reason: '', resolved: true };
-    expect(trainAnywayOptions(facts(week, { restFollow: () => follow }))[0].proposal.changes.map((c) => c.sessionId)).toEqual(['a', 'r']);
+    const options = trainAnywayOptions(facts(week, { restFollow: () => follow }));
+    expect(options[0].proposal.changes.map((c) => c.sessionId)).toEqual(['a', 'r']);
+    expect(options.map((o) => o.line)).toEqual(['Je rustdag gaat naar zaterdag.', 'Zondag wordt dan leeg. Je rustdag gaat naar zaterdag.']);
   });
 
   it('offers nothing with a fever, nothing heavy with a cold, and does train on a holiday', () => {

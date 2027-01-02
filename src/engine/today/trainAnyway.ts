@@ -63,16 +63,21 @@ export function trainAnywayOptions({ today, sessions, logs, templateById, contex
       if (!move.resolved || move.changes.length !== 1 || legsClose(session.id, today)) return [];
       const follow = restFollow(move);
       const proposal = follow ? withRestDayFollow(move, follow) : move;
-      return [{ session, template, proposal, line: dayAfter(session, proposal, sessions, templateById) }];
+      return [{ session, template, proposal, line: dayAfter(session, move, follow, sessions, templateById) }];
     })
     .slice(0, MAX_OPTIONS);
 }
 
-function dayAfter(session: PlannedSession, proposal: ScheduleProposal, sessions: readonly PlannedSession[], templateById: ReadonlyMap<string, SessionTemplate>): string {
+function dayAfter(session: PlannedSession, move: ScheduleProposal, follow: ScheduleProposal | undefined, sessions: readonly PlannedSession[], templateById: ReadonlyMap<string, SessionTemplate>): string {
+  const text = weekText.trainAnyway;
   const day = weekdayLongNL(session.scheduledDate);
-  const left = afterProposal(sessions, proposal).flatMap((s) => {
+  const left = afterProposal(sessions, move).flatMap((s) => {
     const t = templateById.get(s.templateId);
     return s.scheduledDate === session.scheduledDate && s.status !== 'skipped' && t && t.type !== 'recovery' ? [t.name] : [];
   });
-  return left.length > 0 ? weekText.trainAnyway.stays(day, left.join(weekText.trainAnyway.and)) : weekText.trainAnyway.empties(capitalize(day));
+  // The picture shows the same hammock for your rest day and for an empty day, so the words name where it goes.
+  const restTo = follow?.changes[0]?.toDate;
+  if (restTo === session.scheduledDate) return text.restTo(day);
+  const own = left.length > 0 ? text.stays(day, left.join(text.and)) : text.empties(capitalize(day));
+  return restTo ? `${own} ${text.restTo(weekdayLongNL(restTo))}` : own;
 }

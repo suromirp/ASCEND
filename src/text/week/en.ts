@@ -110,6 +110,7 @@ export const en: WeekText = {
     empties: (day) => `${day} is empty then.`,
     stays: (day, names) => `On ${day} you keep ${names}.`,
     and: ' and ',
+    restTo: (day) => `Your rest day goes to ${day}.`,
     place: 'Put it on today',
     other: 'Log a training',
   },
