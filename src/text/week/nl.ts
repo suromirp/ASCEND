@@ -100,6 +100,7 @@ export const nl = {
     open: (name: string, from: string, to: string) => `${name} van ${from} staat nu op ${to}. Open die week.`,
   },
   // The question before you put a training on such a day yourself.
+  emptyDay: 'Lege dag',
   empty: { rest: 'Rust', free: 'Vrije dag', ill: 'Ziek', recover: 'je herstelt van je training', nothing: 'niets gepland', illLine: 'eerst beter worden' },
   // The card of today without a training.
   emptyToday: {

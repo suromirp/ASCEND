@@ -51,7 +51,7 @@ export function repairAuditItems(input: RepairAuditInput): PlanChangeItem[] {
   return items;
 }
 
-export const PLAN_CHECK_WHY = 'Na elke wijziging gaan je weken langs vaste regels: je rustdag vrij, niet te veel op een dag, genoeg ruimte tussen zware dagen, frisse benen voor een test. Wat vanzelf gepland was, wordt dan rechtgezet. Wat jij zelf zette en je test of wedstrijd schuiven nooit; daarvoor krijg je een voorstel.';
+export const PLAN_CHECK_WHY = 'Na elke wijziging gaan je weken langs vaste regels: elke week een lege dag, niet te veel op een dag, genoeg ruimte tussen zware dagen, frisse benen voor een test. Wat vanzelf gepland was, wordt dan rechtgezet. Wat jij zelf zette en je test of wedstrijd schuiven nooit; daarvoor krijg je een voorstel.';
 
 /**
  * The record of one round of the weekly check, already decided (accepted). A new id per round; an earlier record

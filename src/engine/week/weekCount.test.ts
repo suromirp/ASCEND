@@ -118,7 +118,7 @@ describe('the example week (Sunday 22 November, in the morning)', () => {
     const advice = catchUp(adviceInputs({ plannedSessions: plan, logs, leave, asOf: today }));
     const text = advice.map((a) => `${a.title} ${a.effect}`).join(' ');
     expect(text).not.toMatch(/vandaag deed je geen training/);
-    expect(text).not.toMatch(/in plaats van je rustdag/);
+    expect(text).not.toMatch(/op een lege dag/);
     expect(advice.flatMap((a) => a.proposal?.changes ?? []).some((c) => c.toDate === '2026-11-23')).toBe(false);
   });
 
@@ -248,14 +248,14 @@ describe('randgevallen', () => {
     const rest = ps('rest', 'tpl_herstel', '2026-11-23');
     const next = ps('next', 'tpl_long_run', '2026-11-29');
     const withToday = catchUp(adviceInputs({ plannedSessions: [long, easy, rest, next], asOf: '2026-11-22' }));
-    expect(withToday.map((a) => a.effect).join(' ')).not.toMatch(/in plaats van je rustdag/);
+    expect(withToday.map((a) => a.effect).join(' ')).not.toMatch(/op een lege dag/);
     // When nothing is left today, today itself is the free day in the same week.
     const emptyToday = catchUp(adviceInputs({ plannedSessions: [long, { ...easy, status: 'skipped' }, rest, next], asOf: '2026-11-22' }));
     expect(emptyToday[0].effect).toBe('Lange duurloop haal je in op zo 22 november.');
     // Monday, after a Sunday without training: the rest day of today, shorter, and the week has a name.
     at('2026-11-23');
     const monday = catchUp(adviceInputs({ plannedSessions: [long, { ...easy, status: 'skipped' }, rest, next], asOf: '2026-11-23' }));
-    expect(monday[0].effect).toBe('Lange duurloop doe je vandaag in plaats van je rustdag, want gisteren deed je geen training. Korter, 45 minuten: deze week heeft al een lange duurloop, en twee volle in één week is te veel ineens.');
+    expect(monday[0].effect).toBe('Lange duurloop doe je vandaag, op een lege dag, want gisteren deed je geen training. Korter, 45 minuten: deze week heeft al een lange duurloop, en twee volle in één week is te veel ineens.');
   });
 
   for (const mon of ['2026-11-16', '2027-01-25']) {
@@ -289,7 +289,7 @@ describe('randgevallen', () => {
     expect(missedInWeek(swapped.filter((s) => s.weekStartDate === '2026-11-16'), logs, byId, pauseOf(leave))).toBe(1);
     expect(rowNotes(weekConcerns({ sessions: swapped, logs, templates, today, restDay: 1, program, leave }, '2026-11-16')).get('hi6')).toBeUndefined();
     const text = catchUp(adviceInputs({ plannedSessions: swapped, logs, leave, asOf: today })).map((a) => a.effect).join(' ');
-    expect(text).not.toMatch(/vandaag deed je geen training|in plaats van je rustdag/);
+    expect(text).not.toMatch(/vandaag deed je geen training|op een lege dag/);
   });
 
   it('full week (2): a gym training that you moved away from a day without a gym is no loss, a run is', () => {

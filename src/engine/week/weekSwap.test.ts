@@ -171,7 +171,7 @@ describe('swapOptions', () => {
   });
 
   it('nothing for a session that may not move itself', () => {
-    expect(swapOptions(ctx([...week(), s('walk', 'tpl_herstel', '2026-10-02')]), 'walk')).toEqual([]);
+    expect(swapOptions(ctx([...week(), s('walk', 'tpl_walk', '2026-10-02')]), 'walk')).toEqual([]);
   });
 });
 
@@ -204,7 +204,7 @@ describe('withSwapVerdicts', () => {
   });
 
   it('a session that may not move on the day: just move', () => {
-    const sessions = [...week(), s('walk', 'tpl_herstel', '2026-10-02')];
+    const sessions = [...week(), s('walk', 'tpl_walk', '2026-10-02')];
     const c = ctx(sessions);
     const fri = withSwapVerdicts(c, 'easy', dayVerdicts(c, 'easy', MON)).find((x) => x.date === '2026-10-02')!;
     expect(fri.kind).toBe('shared');

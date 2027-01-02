@@ -2,6 +2,7 @@
 // may be dragged (`dragEligibility`), and clashes come from the same functions as a move. A clean swap is applied at
 // once, with Ongedaan maken. Otherwise the sheet asks for Akkoord and says plainly what clashes.
 
+import { withoutEmptyRest } from './dayPlan';
 import { backOnOwnDayRow, movedRow } from '../running/testMoveRestore';
 import type { PlanLock, PlannedSession, SessionTemplate } from '../../models/training';
 import { findHeavyConflicts, isHeavyBeforeTest, isLegHeavyTemplate, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
@@ -66,7 +67,7 @@ export function checkSwap(ctx: DragContext, aId: string, bId: string): SwapCheck
     { s: a, t: ta, to: b.scheduledDate, ask: ea.askAlways },
     { s: b, t: tb, to: a.scheduledDate, ask: eb.askAlways },
   ];
-  const rest = ctx.sessions.filter((s) => s.id !== a.id && s.id !== b.id && s.status !== 'skipped');
+  const rest = withoutEmptyRest(ctx.sessions, templateById, ctx.logs).filter((s) => s.id !== a.id && s.id !== b.id && s.status !== 'skipped');
   // A closed day gives its reason from the same table as dragging.
   const rules = moveRules(ctx.move, ctx.asOf);
   for (const leg of legs) {

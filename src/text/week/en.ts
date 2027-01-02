@@ -92,6 +92,7 @@ export const en: WeekText = {
     staysBehind: (exercises, one) => `${exercises} ${one ? 'does' : 'do'} not come along to another week.`,
     open: (name, from, to) => `${name} from ${from} is now on ${to}. Open that week.`,
   },
+  emptyDay: 'Empty day',
   empty: { rest: 'Rest', free: 'Day off', ill: 'Ill', recover: 'you recover from your training', nothing: 'nothing planned', illLine: 'get better first' },
   emptyToday: {
     underway: 'The trek is your training. Nothing else is planned until it ends.',

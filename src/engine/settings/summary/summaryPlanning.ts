@@ -1,6 +1,5 @@
 // What the rows of Planning say.
 
-import { trainingDaysText } from '../../../text/trainingDays';
 import { isOutOfSight } from '../fixedSettings';
 import { holidayCountryLabel, resolveHolidayCountry, resolveHolidayOffers } from '../../week/publicHolidays';
 import { resolveSportRestKeep } from '../../history/sportRestOffer';
@@ -24,9 +23,7 @@ import { resolveDropOnTraining } from '../../week/dropOnTraining';
 import { resolveWeekAfterChoice } from '../../week/weekKept';
 import { resolveWeekFloor } from '../../week/weekFloor';
 import type { RowSummary, SettingsFacts } from './summaryTypes';
-import { WEEKDAYS_SHORT, lower, plural, restDayIndex, trainingDays, weekShapeDays, weekWithoutStrength } from './summaryFormat';
-
-const WEEKDAYS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
+import { plural, trainingDays, trainingDaysWords, weekWithoutStrength } from './summaryFormat';
 
 export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undefined {
   const s = f.settings;
@@ -34,18 +31,10 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
   switch (rowId) {
     // Rows with a sheet: the summary of what is in it.
     case 'bundel-dagen': {
-      // The same number as on the overview: the days of your own week go before the days with minutes.
-      const n = weekShapeDays(f)?.length ?? trainingDays(f);
-      if (n > 0) return { value: plural(n, 'dag', 'dagen'), dim: false, sub: `Rust op ${lower(WEEKDAYS[restDayIndex(f)])}` };
-      // No times per day, but a rest day: say what there is.
-      return { value: `Rust ${lower(WEEKDAYS_SHORT[restDayIndex(f)])}`, dim: false };
+      const n = f.trainingDays?.length ?? 0;
+      return n === 0 ? {} : { value: plural(n, 'dag', 'dagen'), sub: trainingDaysWords(f.trainingDays) };
     }
-    case 'trainingsdagen': {
-      const days = f.trainingDays ?? [];
-      const off = WEEKDAYS_SHORT.filter((_, i) => !days.includes(i + 1));
-      const text = trainingDaysText.summary;
-      return { value: off.length === 0 ? text.every : off.length === 1 ? text.butOne(off[0]) : days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ') };
-    }
+    case 'trainingsdagen': return { value: trainingDaysWords(f.trainingDays) ?? '' };
     case 'trainingstijd': {
       const n = trainingDays(f);
       return n > 0 ? { value: plural(n, 'dag', 'dagen') } : { value: 'Niet ingesteld', dim: true };

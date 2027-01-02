@@ -172,7 +172,7 @@ describe('E: the week before a race and race day', () => {
 
   it('without a race the catch-up advice on the rest day, within seven days before the race not', () => {
     const without = computeAdvice(adviceInputs({ plannedSessions: [longRun, restDay], asOf: '2027-01-04' }));
-    expect(without.find((a) => a.ruleId === 'MISSED-CATCH-UP')?.effect).toContain('in plaats van je rustdag');
+    expect(without.find((a) => a.ruleId === 'MISSED-CATCH-UP')?.effect).toContain('op een lege dag');
     const withRace = computeAdvice(adviceInputs({ plannedSessions: [longRun, restDay, race], asOf: '2027-01-04' }));
     expect(withRace.some((a) => ['MISSED-CATCH-UP', 'SKIPPED-KEY-TO-REST', 'REST-SWAP'].includes(a.ruleId))).toBe(false);
   });

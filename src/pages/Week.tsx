@@ -44,6 +44,7 @@ import { raceDatesOf } from '../engine/goals/raceWindow';
 import { rowNotes } from '../engine/week/weekConcerns';
 import { allowedPairs } from '../engine/week/allowedPair';
 import { WeekAdjustmentsRow } from '../components/week/WeekAdjustments';
+import { TrainingDaysRow } from '../components/week/TrainingDaysRow';
 import { LeavePeriodsRow } from '../components/week/LeavePeriods';
 import { useEasyPace } from '../state/useEasyPace';
 import { usePublicHolidays } from '../state/usePublicHolidays';
@@ -387,7 +388,7 @@ export function WeekPage() {
 
       {/* The one box above the days: "Let op", else a rest-day proposal, else an extra training. */}
       {!monthView && box?.kind === 'notice' && <WeekNotice notice={notice} weekStart={weekStart} />}
-      {!monthView && box?.kind === 'rest' && adviceCard('Rustdag', box.advice)}
+      {!monthView && box?.kind === 'rest' && adviceCard('Rust', box.advice)}
       {!monthView && box?.kind === 'extra' && adviceCard('Extra training', box.advice)}
 
       {monthView ? (
@@ -449,6 +450,7 @@ export function WeekPage() {
             {/* "Week opnieuw plannen": only for the shown week, today and later. */}
             {!urgent && floorRow}
             {!urgent && replanRow}
+            {program && <TrainingDaysRow />}
             <LeavePeriodsRow openId={openPeriodId} onOpenHandled={() => setOpenPeriodId(null)} holidays={holidays} />
             {!road && program && <SheetRow {...seasonRow(trainingGoals.some((g) => g.status === 'active' && !!g.targetDate && g.targetDate >= today))} onClick={openYear} />}
           </SheetRows>

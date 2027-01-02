@@ -32,7 +32,6 @@ import { isPlanChangedMeanwhile, proposalFailureLine } from '../core/scheduleOrT
 import { weekText } from '../../text/week';
 import { inDutch } from '../../text/language';
 import { hasTestOrRaceThatDay, movedTestOrRace } from '../../engine/running/testRaceUpcoming';
-import { REST_DAY_COPY } from '../../data/restDayCopy';
 
 // Shows what a proposal changes, the weeks as they become, and "Akkoord" or "Liever niet", so that you see and
 // decide in one place. Looking at it applies nothing.
@@ -68,11 +67,9 @@ export interface ProposalSheetProps {
   emptyText?: string;
   // For a change over many weeks: the lines up to this date are listed one by one, the rest by kind (laterChanges.ts).
   listUntil?: string;
-  // For the first plan: the list of trainings alone. No rest rows, no days below it and no count of what comes after,
+  // For the first plan: the list of trainings alone. No days below it and no count of what comes after,
   // because the sentence above already counts.
   trainingsOnly?: boolean;
-  // A rest row that leaves the plan is no training that lapses: it is named with these words instead, not struck out.
-  restGoes?: string;
   // Changes that are not a row of the plan, one plain line each, such as a training that only gets another length.
   extraLines?: string[];
   extraTitle?: string;
@@ -98,7 +95,7 @@ export interface ProposalSheetProps {
   above?: boolean;
 }
 
-export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte', summary, points, picture, alternative, answerless, preview, scope, programAfter, settingsAfter, trainingsOnly, restGoes, above = false }: ProposalSheetProps) {
+export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte', summary, points, picture, alternative, answerless, preview, scope, programAfter, settingsAfter, trainingsOnly, above = false }: ProposalSheetProps) {
   const { plannedSessions, templates: ctxTemplates, program: programNow, respondToAdvice, planPreviewPass: contextPass, sessionLogs, settings, showFailure } = useAppData();
   // A fixed appointment of a sport that does not count yet is new in this proposal, so it needs its name here.
   const templates = useMemo(() => withSportNames(templatesAfter(ctxTemplates, settingsAfter, sessionLogs, settings.strengthModel)), [ctxTemplates, settingsAfter, sessionLogs, settings.strengthModel]);
@@ -118,10 +115,10 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   // When nothing else is left, a length that stays the same is still named: the list is never empty beside "Akkoord".
   const seen = withOldLengths(data.moves, plannedSessions, ctxTemplates, programNow);
   const moves = seen.length > 0 || extraLines?.length ? seen : data.moves;
-  const listed = moves.filter((m) => isNear(m) && !(trainingsOnly && m.rest && !(restGoes && m.action === 'remove') && (m.action !== 'change' || m.newRest)));
+  const listed = moves.filter(isNear);
   // The first plan only counts what it adds, in the sentence above.
   const rest = moves.filter((m) => !isNear(m));
-  const later = laterChanges(trainingsOnly && listed.length > 0 ? rest.filter((m) => m.action !== 'add') : rest, REST_DAY_COPY.title, extraLines !== undefined);
+  const later = laterChanges(trainingsOnly && listed.length > 0 ? rest.filter((m) => m.action !== 'add') : rest, extraLines !== undefined);
   const today = todayISO();
   const fatigueInputs = useLegFatigueInputs();
   // Only for a test or race this proposal moves: how fresh the legs are on the new day.
@@ -214,7 +211,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
 
               {listed.length + later.named.length + later.counts.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2.5 rounded-xl border p-3.5" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}>
-                  {listed.map((m, i) => <MoveLine key={i} move={m} restGoes={restGoes} />)}
+                  {listed.map((m, i) => <MoveLine key={i} move={m} />)}
                   {(later.named.length > 0 || later.counts) && <div className="mt-1"><Eyebrow>{inDutch(() => weekText.later.title)}</Eyebrow></div>}
                   {later.named.map((c) => <LaterLine key={c.name} change={c} />)}
                   {later.counts && <p className="text-xs leading-snug tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{later.counts}</p>}
@@ -314,19 +311,17 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   );
 }
 
-function MoveLine({ move, restGoes }: { move: PreviewMove; restGoes?: string }) {
+function MoveLine({ move }: { move: PreviewMove }) {
   const removed = move.action === 'remove';
-  const quiet = removed && move.rest ? restGoes : undefined;
-  const name = move.rest ? REST_DAY_COPY.title : move.name;
-  const becomes = move.newRest ? REST_DAY_COPY.title : move.newName;
+  const becomes = move.newName;
   return (
     <div className="flex items-start gap-3 text-sm">
       <Glyph kind={move.action} />
       <span className="min-w-0 flex-1 leading-snug">
-        <span className="font-medium" style={{ color: removed ? 'var(--color-ink-dim)' : 'var(--color-ink)', textDecoration: removed && !quiet ? 'line-through' : undefined }}>{name}</span>
+        <span className="font-medium" style={{ color: removed ? 'var(--color-ink-dim)' : 'var(--color-ink)', textDecoration: removed ? 'line-through' : undefined }}>{move.name}</span>
         <span className="mt-0.5 block text-xs tabular-nums">
           {removed ? (
-            <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.from!)} · {quiet ?? 'vervalt'}</span>
+            <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.from!)} · vervalt</span>
           ) : move.action === 'reset' ? (
             <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · weer zoals het plan</span>
           ) : move.action === 'length' ? (
@@ -352,7 +347,6 @@ function MoveLine({ move, restGoes }: { move: PreviewMove; restGoes?: string }) 
               {becomes && <><span style={{ color: 'var(--color-ink-dim)' }}> · wordt </span><span style={{ color: 'var(--color-ink)' }}>{becomes}</span></>}
               {move.usualLength && <span style={{ color: 'var(--color-ink-dim)' }}> · {inDutch(() => weekText.later.usualLength)}</span>}
               {(move.isNew || move.action === 'move') && move.minutes !== undefined && <span style={{ color: 'var(--color-ink-dim)' }}> · {move.minutes} min</span>}
-              {move.rest && move.action === 'add' && <span style={{ color: 'var(--color-ink-dim)' }}> · wandelen mag</span>}
             </>
           )}
         </span>
@@ -390,14 +384,12 @@ function Glyph({ kind }: { kind: PreviewMove['action'] }) {
 }
 
 function EntryCard({ entry, minutes, afterTest }: { entry: PreviewEntry; minutes?: number; afterTest?: boolean }) {
-  const rest = entry.type === 'recovery';
   const struck = entry.change === 'weg' || entry.change === 'vervalt';
   const highlighted = entry.change === 'hierheen' || entry.change === 'nieuw' || entry.change === 'anders';
   const note = entry.change === 'hierheen' && entry.otherDate ? `van ${short(entry.otherDate)}${entry.otherName ? `, was ${entry.otherName}` : ''}`
     : entry.change === 'anders' && entry.otherName ? `was ${entry.otherName}`
     : entry.change === 'weg' && entry.otherDate ? `naar ${short(entry.otherDate)}`
     : entry.change === 'vervalt' ? 'vervalt'
-    : rest ? REST_DAY_COPY.line
     : afterTest ? 'Na de test, liefst 6 uur later' : undefined;
   return (
     <div
@@ -411,7 +403,7 @@ function EntryCard({ entry, minutes, afterTest }: { entry: PreviewEntry; minutes
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: struck ? 'var(--color-ink-dim)' : TYPE_COLOR[entry.type] }} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm font-medium" style={{ color: struck ? 'var(--color-ink-dim)' : 'var(--color-ink)', textDecoration: struck ? 'line-through' : undefined }}>
-          {rest ? REST_DAY_COPY.title : entry.name}
+          {entry.name}
         </p>
         {note && <p className="mt-0.5 break-words text-xs" style={{ color: highlighted ? 'var(--color-action)' : 'var(--color-ink-dim)' }}>{note}</p>}
       </div>

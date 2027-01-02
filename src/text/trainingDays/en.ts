@@ -37,5 +37,6 @@ export const en: TrainingDaysText = {
   days: (days) => `You train on ${days}.`,
   stays: (n) => (n === 1 ? 'One training that you chose yourself or that is a test or race stays on another day.' : `${n} trainings that you chose yourself or that are tests or races stay on another day.`),
   noRoom: (n) => (n === 1 ? 'In 1 week there is no room for a training more.' : `In ${n} weeks there is no room for a training more.`),
+  noDay: (n) => (n === 1 ? 'There is no good day left for 1 training, so it goes.' : `There is no good day left for ${n} trainings, so they go.`),
   declined: 'Your training days and your plan stay as they were.',
 };

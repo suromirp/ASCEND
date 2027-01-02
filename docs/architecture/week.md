@@ -214,12 +214,14 @@ it is backed or a choice, comes from `data/scheduleRules.ts`.
 
 There is no fixed rest day to choose. A day without a training is an empty day, and Week and Vandaag say "Rust" on it.
 `AppSettings.restDay` stays as the one weekday the plan itself leaves empty: it follows from your training days
-(`trainingDays.ts#changeTrainingDays`), has no row in Instellingen and asks nothing. The planning run and a suggestion of
-ASCEND keep that day empty; your own hand puts a training there without a question. Let op speaks only when a week has no
+(`trainingDays.ts#changeTrainingDays`), has no row in Instellingen and asks nothing. The planning run and a proposal of
+ASCEND keep that day empty. Your own hand puts a training there without a question, and the days under Verplaatsen are
+your own hand too. Let op speaks only when a week has no
 empty day at all.
 
-A rest row (`recovery`) without a log is an empty day and gets no row of its own in Week or under "Je dag"
-(`engine/week/dayPlan.ts#isEmptyRest`). A walk leaves the day empty too, but keeps its row.
+A rest row (`recovery`) without a log is an empty day (`engine/week/dayPlan.ts#isEmptyRest`): no screen and no proposal
+shows it, and for your own hand it takes no place or minutes (`withoutEmptyRest`). A walk leaves the day empty too, but
+keeps its row.
 A rest row with a log says nothing about resting on purpose beside a training that is done or still open that day
 (`engine/forge/session/restRow.ts#restRowText`).
 

@@ -1,6 +1,7 @@
 // A few days to move a session to with one tap. Each is checked against the same rules as a manual move, and the
 // nearest good day comes first. A suggestion is never a day that the planning keeps free (`MoveContext`).
 
+import { withoutEmptyRest } from './dayPlan';
 import { dayIsOpen } from './openDays';
 import { weekText } from '../../text/week';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
@@ -136,7 +137,7 @@ export function suggestMoveDates(
   const firstDay = asOf > ownWeek ? asOf : ownWeek;
   // Up to the end of next week.
   const lastDay = addDays(ownWeek, 13);
-  const others = sessions.filter((s) => s.id !== sessionId && s.status !== 'skipped');
+  const others = withoutEmptyRest(sessions, templateById, recentLogs).filter((s) => s.id !== sessionId && s.status !== 'skipped');
 
   const minutesOn = (date: string) => others
     .filter((s) => s.scheduledDate === date)
@@ -184,7 +185,7 @@ export function suggestMoveDates(
       return {
         date,
         free: sameDay.length === 0,
-        note: [...(dayIsOpen(date) ? (sameDay.length === 0 ? ['Vrije dag'] : []) : [weekText.closedDay]), ...(sameDay.length > 0 ? [`Met ${sameDay.join(' en ')}, samen ${minutesOn(date) + then} min`] : []), ...(shorter ? [weekText.shorterThen(then, now)] : []), ...(twice ? [twice.short] : [])].join('. '),
+        note: [...(dayIsOpen(date) ? (sameDay.length === 0 ? [weekText.emptyDay] : []) : [weekText.closedDay]), ...(sameDay.length > 0 ? [`Met ${sameDay.join(' en ')}, samen ${minutesOn(date) + then} min`] : []), ...(shorter ? [weekText.shorterThen(then, now)] : []), ...(twice ? [twice.short] : [])].join('. '),
         ...(twice ? { twice: twice.ask } : {}),
         proposal: proposeMove(sessions, templates, sessionId, date, recentLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf),
       };

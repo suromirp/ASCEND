@@ -289,7 +289,6 @@ export interface AppData {
   weekFixesFor: (weekStart: string) => WeekNotice;
   // What stays and lapses when the running week goes back to what matters most; absent when nothing would lapse.
   weekFloor: WeekFloorPlan | undefined;
-  // Changing the rest day is a proposal; applyRestDay stores rest day and planning together, only on Akkoord.
   // Days off, vacations and treks. Adding or removing one is a proposal: planLeave computes it, applyLeave stores
   // the period and applies the proposal, only after Akkoord.
   leavePeriods: LeavePeriod[];

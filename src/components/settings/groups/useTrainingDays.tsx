@@ -55,21 +55,27 @@ export function useTrainingDays(): {
     const strengthChanges = [...change.added, ...change.removed].some(isStrengthTemplateId) && strengthCount > 0 && !!activeStrengthStrategy(strengthProgramStrategies);
     const names = (ids: string[]) => joinNL(ids.map((id) => templateById.get(id)?.name ?? id));
     await horizon.propose(
-      () => planHorizonChange({
-        title: inDutch(() => text.proposal), why: inDutch(() => text.why), explanation: inDutch(() => text.explanation), trigger: 'availability_changed',
-        settings: { weekShape: change.shape, restDay: change.restDay as AppSettings['restDay'] },
-        engineConfig: { availability: { ...availability, allowedDays: change.days.map((d) => WEEKDAY_KEYS[d - 1]) } },
-        ...(startItems.length > 0 ? { startItems } : {}),
-        ...(strengthChanges ? { strengthBlock: { sessionsPerWeek: strengthCount, keepFirst: Object.keys(change.shape.days).filter(isStrengthTemplateId) } } : {}),
-        notes: inDutch(() => [
-          text.days(joinNL(change.days.map(dayName))),
-          ...(change.removed.length > 0 ? [text.goes(names(change.removed))] : []),
-          ...(change.added.length > 0 ? [text.comes(names(change.added))] : []),
-          ...(noRoomWeeks > 0 ? [text.noRoom(noRoomWeeks)] : []),
-          ...(stays.length > 0 ? [text.stays(stays.length)] : []),
-          ...(change.tight ? [text.tight] : []),
-        ]),
-      }),
+      async () => {
+        const plan = await planHorizonChange({
+          title: inDutch(() => text.proposal), why: inDutch(() => text.why), explanation: inDutch(() => text.explanation), trigger: 'availability_changed',
+          settings: { weekShape: change.shape, restDay: change.restDay as AppSettings['restDay'] },
+          engineConfig: { availability: { ...availability, allowedDays: change.days.map((d) => WEEKDAY_KEYS[d - 1]) } },
+          ...(startItems.length > 0 ? { startItems } : {}),
+          ...(strengthChanges ? { strengthBlock: { sessionsPerWeek: strengthCount, keepFirst: Object.keys(change.shape.days).filter(isStrengthTemplateId) } } : {}),
+          notes: inDutch(() => [
+            text.days(joinNL(change.days.map(dayName))),
+            ...(change.removed.length > 0 ? [text.goes(names(change.removed))] : []),
+            ...(change.added.length > 0 ? [text.comes(names(change.added))] : []),
+            ...(noRoomWeeks > 0 ? [text.noRoom(noRoomWeeks)] : []),
+            ...(stays.length > 0 ? [text.stays(stays.length)] : []),
+            ...(change.tight ? [text.tight] : []),
+          ]),
+        });
+        // What the planning run lets go on top of the change itself, such as an extra run without a good day left.
+        const own = new Set(startItems.map((i) => i.plannedSessionId));
+        const gone = plan.proposal.changes.filter((c) => c.action === 'remove' && !own.has(c.plannedSessionId) && templateById.get(plannedSessions.find((x) => x.id === c.plannedSessionId)?.templateId ?? '')?.type !== 'recovery').length;
+        return gone > 0 ? { ...plan, notes: [...plan.notes, inDutch(() => text.noDay(gone))] } : plan;
+      },
       { eyebrow: inDutch(() => text.eyebrow), ask: 'always', alwaysAsk: true, notesTitle: inDutch(() => text.eyebrow), declined: text.declined, onStored },
     );
   }

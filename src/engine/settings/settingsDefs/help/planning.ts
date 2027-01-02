@@ -48,7 +48,7 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
     points: [
       { head: 'De soorten', text: 'Kracht, Lange duur (je lange loop van de week), Harde training (de loop waarbij je hijgt, zoals intervallen of tempo) en Rustige duur.' },
       { head: 'Eerst de duur', text: '15 procent korter of langer, afgerond op 5 minuten. Nooit meer dan 110 procent van je langste training van die soort in de laatste 30 dagen.' },
-      { head: 'Dan het aantal', text: 'Meer zet er een training bij op een vrije dag, als de regels het toelaten. Minder laat er een weg als er meer dan één staat. De 48 uur tussen zware beendagen, de rust na een tocht of wedstrijd, je lege dag en het aantal harde dagen schuiven nooit.' },
+      { head: 'Dan het aantal', text: 'Meer zet er een training bij op een lege dag, als de regels het toelaten. Minder laat er een weg als er meer dan één staat. De 48 uur tussen zware beendagen, de rust na een tocht of wedstrijd en het aantal harde dagen schuiven nooit.' },
     ],
   },
   'bundel-sporten-tellen': {
@@ -199,7 +199,7 @@ export const PLANNING_HELP: Record<string, SettingsHelp> = {
     title: 'Voorstel bij een probleem in de week',
     lead: 'Klopt er iets niet in je week en is het niet vanzelf te herstellen, omdat jij of een eerder voorstel de training vastzette, dan krijg je een voorstel.',
     points: [
-      { head: 'Wat telt als probleem', text: 'geen rustdag, zware beendagen te dicht op elkaar, twee harde lopen op een dag, een zware training na een test, twee volle lange trainingen, benen niet fris voor een test, een gemiste training die je haalt naar een week waarin hij al staat.' },
+      { head: 'Wat telt als probleem', text: 'geen lege dag, zware beendagen te dicht op elkaar, twee harde lopen op een dag, een zware training na een test, twee volle lange trainingen, benen niet fris voor een test, een gemiste training die je haalt naar een week waarin hij al staat.' },
       { head: 'Nooit stil', text: 'eerst een voorstel, pas na Akkoord verandert er iets. In een volle week kan de lichtste training vervallen, nooit een lange duurloop, harde loop, test, wedstrijd of tocht. Alleen wat je zelf uit een eerdere week haalde, kan er wel weer uit.' },
       { head: 'Liever niet of uit', text: 'je week blijft zoals hij is en de melding blijft staan. Uit haalt alleen de knop met het voorstel weg.' },
     ],

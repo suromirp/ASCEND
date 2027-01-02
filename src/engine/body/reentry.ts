@@ -296,7 +296,7 @@ export function reentryCatchUpItems(c: ReentryCatchUp): PlanChangeItem[] {
   return [{
     plannedSessionId: c.sessionId, action: 'move', fromDate: c.fromDate, toDate: c.toDate,
     ...(c.plannedMinutes !== undefined ? { plannedMinutes: c.plannedMinutes } : {}),
-    reason: 'Na een pauze zonder ziekte haal je een lichte training in op je eerste rustdag.', generatedBy: ['engine/reentry.ts', 'REENTRY'],
+    reason: 'Na een pauze zonder ziekte haal je een lichte training in op je eerste lege dag.', generatedBy: ['engine/reentry.ts', 'REENTRY'],
   }];
 }
 
@@ -445,11 +445,11 @@ function reentryFirstDayLine(f: ReentryFirstDay, today?: string): string {
   return `${isToday ? 'Vandaag' : `Op ${formatWeekdayDateNL(f.date)}`} geen herstel maar je eerste training: ${f.trainingName} komt naar ${isToday ? 'vandaag' : 'die dag'}, de ${f.restName} naar ${formatWeekdayDateNL(f.trainingDate)}.`;
 }
 
-// "Bovenlichaam A van di 16 februari deed je niet: die komt op vr 19 februari, je eerste rustdag in die dagen, net zo
+// "Bovenlichaam A van di 16 februari deed je niet: die komt op vr 19 februari, je eerste lege dag in die dagen, net zo
 // kort als de rest."
 function reentryCatchUpLine(c: ReentryCatchUp, today?: string): string {
   const to = today && c.toDate === today ? 'vandaag' : `op ${formatWeekdayDateNL(c.toDate)}`;
-  return `${c.name} van ${formatWeekdayDateNL(c.fromDate)} deed je niet: die komt ${to}, je eerste rustdag in die dagen, net zo kort als de rest.`;
+  return `${c.name} van ${formatWeekdayDateNL(c.fromDate)} deed je niet: die komt ${to}, je eerste lege dag in die dagen, net zo kort als de rest.`;
 }
 
 /**

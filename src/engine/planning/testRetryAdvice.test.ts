@@ -259,7 +259,7 @@ describe('TEST-RETRY: fixes after the review', () => {
   it('names the leg day in the standard week that is dropped with Akkoord', () => {
     const a = retryOf()!;
     expect(a.effect).toContain('Benen A (zwaar) van do 5 november, die je zelf vastzette, laat je deze week gaan, zodat je benen zaterdag fris zijn.');
-    expect(a.effect).toContain('De herstelwandeling van die dag vervalt.');
+    expect(a.effect).toContain(', op een lege dag');
   });
 
   it('is no candidate when the legs do not get fresh even without the leg day', () => {

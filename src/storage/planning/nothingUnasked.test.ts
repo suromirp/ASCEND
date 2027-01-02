@@ -12,6 +12,7 @@ import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../en
 import { walkBeforeLines } from '../../engine/planning/walkBeforeMain';
 import { planEndDay } from '../../engine/planning/programLayout';
 import { previewProposal } from '../../engine/planning/proposalPreview';
+import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
 import { plannedMinutesOf, resolveVariantDuration } from '../../engine/planning/substitutions';
 import { trekRecoveryDays } from '../../engine/planning/trekPhases';
 import { isHike } from '../../engine/running/ladderHikes';
@@ -31,6 +32,7 @@ import { clearTrainingPlace, resetTrainingPlaceCache, saveTrainingPlace } from '
 import { writePlanChange } from '../week/planChangeWrite';
 import { planWeekReplan } from '../week/weekReplan';
 import { applyHorizonPlanNow, computeHorizonPlan } from './horizonPlan';
+import type { HorizonPlan } from './horizonTypes';
 
 // The plan never changes without a proposal, and a proposal says exactly what is stored. Made-up profiles.
 
@@ -100,6 +102,16 @@ async function expectQuiet(from: string, days = 3): Promise<void> {
   }
 }
 
+/** What the sheet told is what is stored: every row on the day, in the kind and the length the proposal gave it. */
+async function expectTold(plan: HorizonPlan): Promise<void> {
+  const before = await PlannedSessionsRepo.getAll();
+  const told = new Map(applyPlanChangeItems(plan.proposal.changes, before, () => 'new', { by: 'proposal', at: 'then' }).sessions.map((r) => [r.id, r]));
+  expect((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status).toBe('applied');
+  const now = new Map((await PlannedSessionsRepo.getAll()).map((r) => [r.id, r]));
+  const say = (r?: PlannedSession) => (!r || r.status === 'skipped' ? 'gone' : `${r.scheduledDate} ${r.templateId} ${r.plannedMinutes ?? ''}`);
+  expect(before.map((r) => `${r.id} ${say(now.get(r.id))}`)).toEqual(before.map((r) => `${r.id} ${say(told.get(r.id))}`));
+}
+
 async function context(): Promise<{ stored: PlannedSession[]; periods: LeavePeriod[]; restDay: number; anchor?: string; base: (restDay: number, leave: LeavePeriod[]) => PlanPassContext }> {
   const today = new Date().toLocaleDateString('sv');
   const [stored, settings, goals, milestones, templates, programs, config] = await Promise.all([PlannedSessionsRepo.getAll(), SettingsRepo.get(), TrainingGoalsRepo.getAll(), GoalMilestonesRepo.getAll(), SessionTemplatesRepo.getAll(), ProgramsRepo.getAll(), GoalEngineConfigRepo.get()]);
@@ -152,7 +164,7 @@ describe('Akkoord on another week', () => {
       await start('race', { race: '10k', goalDate: goal });
       await change([raceOn(dayOf(7, weekday))]);
       const { plan } = await planOtherDays(allBut(empty), TODAY, 'race');
-      expect((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status).toBe('applied');
+      await expectTold(plan);
       await expectQuiet(TODAY);
     }, 60000);
   }
@@ -204,7 +216,7 @@ describe('hill trainings on the flat in the weeks around a race', () => {
     await expectQuiet(TODAY, 1);
     const { plan } = await planOtherDays(allBut(4), TODAY, 'race');
     expect(plan.proposal.changes.length).toBeGreaterThan(0);
-    expect((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status).toBe('applied');
+    await expectTold(plan);
     await expectQuiet(TODAY);
   }, 60000);
 

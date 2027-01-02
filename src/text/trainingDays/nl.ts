@@ -37,6 +37,7 @@ export const nl = {
   days: (days: string) => `Je traint op ${days}.`,
   stays: (n: number) => (n === 1 ? 'Eén training die je zelf koos of die een test of wedstrijd is, blijft op een andere dag staan.' : `${n} trainingen die je zelf koos of die een test of wedstrijd zijn, blijven op een andere dag staan.`),
   noRoom: (n: number) => (n === 1 ? 'In 1 week past er geen training bij.' : `In ${n} weken past er geen training bij.`),
+  noDay: (n: number) => (n === 1 ? 'Voor 1 training is er geen goede dag meer, dus die vervalt.' : `Voor ${n} trainingen is er geen goede dag meer, dus die vervallen.`),
   declined: 'Je trainingsdagen en je plan blijven zoals ze waren.',
 };
 

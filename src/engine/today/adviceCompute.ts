@@ -122,13 +122,13 @@ function testRetryAdvice(inputs: AdviceInputs, templateById: Map<string, Session
     const short = (m: { minutes?: number }) => (m.minutes ? `, korter (${m.minutes} minuten)` : '');
     const lines = [
       ...plan.moves.map((m) => m.rest
-        ? `${nameOf(m.session)} van ${formatWeekdayDateNL(m.session.scheduledDate)} doe je op ${formatWeekdayDateNL(m.to)} in plaats van je rustdag${short(m)}. De ${lower(nameOf(m.rest))} van die dag vervalt.`
+        ? `${nameOf(m.session)} van ${formatWeekdayDateNL(m.session.scheduledDate)} doe je op ${formatWeekdayDateNL(m.to)}, op een lege dag${short(m)}.`
         : `${nameOf(m.session)} van ${formatWeekdayDateNL(m.session.scheduledDate)}${whose(m.session)} gaat naar ${formatWeekdayDateNL(m.to)}${isStrength(m.session) ? ', na de test' : ''}${short(m)}.`),
-      ...plan.moves.filter((m) => m.lightDrop).map((m) => `${nameOf(m.lightDrop!)} van ${formatWeekdayDateNL(m.lightDrop!.scheduledDate)} vervalt: dat wordt je rustdag.`),
+      ...plan.moves.filter((m) => m.lightDrop).map((m) => `${nameOf(m.lightDrop!)} van ${formatWeekdayDateNL(m.lightDrop!.scheduledDate)} vervalt: die dag blijft leeg.`),
       ...plan.dropped.map((l) => plan.longKept.has(l.id)
         ? `${nameOf(l)} van ${formatWeekdayDateNL(l.scheduledDate)} vervalt. Je houdt de ${lower(nameOf(plan.longKept.get(l.id)!))} van ${formatWeekdayDateNL(plan.longKept.get(l.id)!.scheduledDate)} in die week.`
         : plan.restLoss.includes(l.id)
-        ? `${nameOf(l)} van ${formatWeekdayDateNL(l.scheduledDate)} vervalt deze keer: zo houd je die week een rustdag.`
+        ? `${nameOf(l)} van ${formatWeekdayDateNL(l.scheduledDate)} vervalt deze keer: zo houd je die week een lege dag.`
         : `${nameOf(l)} van ${formatWeekdayDateNL(l.scheduledDate)}${whose(l)} laat je ${mondayOfWeek(l.scheduledDate) === mondayOfWeek(today) ? 'deze' : 'die'} week gaan, zodat je benen ${weekdayLongNL(plan.found.scheduledDate).toLowerCase()} fris zijn.`),
     ];
     const extra = lines.length > 0 ? ` ${lines.join(' ')}` : '';

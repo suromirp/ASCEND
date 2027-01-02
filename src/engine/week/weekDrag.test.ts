@@ -71,7 +71,7 @@ describe('dayVerdicts', () => {
     expect(k).toEqual({ '2026-09-28': 'blocked', '2026-09-29': 'free', '2026-09-30': 'shared', '2026-10-01': 'origin', '2026-10-02': 'free', '2026-10-03': 'free', '2026-10-04': 'shared' });
     const v = dayVerdicts(ctx(base), 'easy', MON);
     expect(v[0]).toMatchObject({ droppable: false, tone: 'none', chip: 'Dag is voorbij', line: 'Maandag 28 september is al voorbij.' });
-    expect(v[1]).toMatchObject({ droppable: true, tone: 'ok', ask: false, chip: 'Vrije dag', line: 'Dinsdag 29 september. Vrije dag.' });
+    expect(v[1]).toMatchObject({ droppable: true, tone: 'ok', ask: false, chip: 'Lege dag', line: 'Dinsdag 29 september. Lege dag.' });
     expect(v[2].line).toMatch(/^Woensdag 30 september\. Samen met .*, samen \d+ min\./);
     expect(v[3]).toMatchObject({ droppable: true, chip: 'Hier staat hij nu' });
   });
@@ -97,6 +97,11 @@ describe('dayVerdicts', () => {
     const v = dayVerdicts(ctx(base, { move: { restDay: 5 } }), 'easy', MON).find((x) => x.date === '2026-10-02')!;
     expect(v).toEqual(dayVerdicts(ctx(base), 'easy', MON).find((x) => x.date === '2026-10-02'));
     expect(v.ask).toBeFalsy();
+    // Also with the stored rest row on it, which takes no place and no minutes.
+    const withRow = [...base, s('rust', 'tpl_herstel', '2026-10-02')];
+    for (const more of [{}, { dailyTimeBudget: { fri: day(60) } }, { sameDayPairingPreference: 'never' as const }]) {
+      expect(dayVerdicts(ctx(withRow, more), 'easy', MON).find((x) => x.date === '2026-10-02')).toMatchObject({ kind: 'free', chip: 'Lege dag', ask: false });
+    }
   });
 
   it('a day where the time does not fit is amber', () => {

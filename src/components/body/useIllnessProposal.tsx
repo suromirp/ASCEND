@@ -62,7 +62,6 @@ export function useIllnessProposal() {
       picture={fever ? <FeverWhy training={training} plan={plan} /> : undefined}
       alternative={training?.kind === 'move' ? { label: coachText.illness.fever.letGo, onClick: letGo } : undefined}
       trainingsOnly={fever}
-      restGoes={fever ? coachText.illness.fever.restGoes : undefined}
       emptyText={coachText.illness.nothingGoes}
       extraLines={plan.lengths}
       scope={plan.scope}

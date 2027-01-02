@@ -127,6 +127,7 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
   reads `keptRefusal` and `keptAsk`, dragging reads `keptDay`.
 - The short sentence of a clash replaces only the clash, never the reason of `askAlways`.
 - `restDay` is the weekday the plan leaves empty, never a setting: it closes a day for the system, not for your hand.
+- A rest row is hidden but still stored. What counts a day for your hand uses `withoutEmptyRest`; test with such a row.
 - A proposal that follows your move is worked out before `applyProposal`, on the plan with the changes in it: afterwards
   the list in the closure is still the old one. A follow-up gives no follow-up of its own.
 - A move or swap that cannot be written needs a visible outcome (`applyOrTell`); an outdated proposal says that the week

@@ -2,6 +2,7 @@
 // what letting go does all come from the rules that exist (the lock, the 48 hours between heavy leg days, the rest day,
 // the free days).
 
+import { withoutEmptyRest } from './dayPlan';
 import { dayIsOpen } from './openDays';
 import { weekText } from '../../text/week';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
@@ -103,7 +104,7 @@ export function dayVerdicts(ctx: DragContext, sessionId: string, weekStart: stri
   const session = ctx.sessions.find((s) => s.id === sessionId);
   const template = session ? templateById.get(session.templateId) : undefined;
   if (!session || !template) return [];
-  const others = ctx.sessions.filter((s) => s.id !== sessionId && s.status !== 'skipped');
+  const others = withoutEmptyRest(ctx.sessions, templateById, ctx.logs).filter((s) => s.id !== sessionId && s.status !== 'skipped');
   const minutesOn = (date: string) => others
     .filter((s) => s.scheduledDate === date)
     .reduce((sum, s) => { const t = templateById.get(s.templateId); return t ? sum + resolveEffectiveFullDuration(t, date, ctx.program) : sum; }, 0);
@@ -189,7 +190,7 @@ export function dayVerdicts(ctx: DragContext, sessionId: string, weekStart: stri
         line: `${day}. Samen met ${joinNames(names)}, samen ${total} min.${avoid}`,
       };
     }
-    const free = dayIsOpen(date) ? 'Vrije dag' : weekText.closedDay;
+    const free = dayIsOpen(date) ? weekText.emptyDay : weekText.closedDay;
     return { date, kind: 'free', droppable: true, tone: 'ok', chip: free, line: `${day}. ${free}.`, ask: false };
   });
 }

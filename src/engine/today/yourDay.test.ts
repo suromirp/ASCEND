@@ -48,10 +48,10 @@ describe('tomorrowEntry', () => {
     expect(both.kind).toBe('training');
   });
 
-  it('what is skipped does not count; nothing planned says so', () => {
+  it('what is skipped does not count; an empty day says Rust', () => {
     const e = tomorrowEntry('2026-11-04', [ps('a', 'tpl_easy_run', '2026-11-05', 'skipped'), ps('b', 'tpl_easy_run', '2026-11-06')], byId, program);
-    expect(e.kind).toBe('none');
-    expect(tomorrowText(e)).toBe('Niets gepland');
+    expect(e.kind).toBe('rest');
+    expect(tomorrowText(e)).toBe('Rust, wandelen mag');
     expect(tomorrowText({ kind: 'rest' })).toBe('Rust, wandelen mag');
   });
 });
@@ -63,11 +63,11 @@ const logOn = (s: PlannedSession, completedDate: string): SessionLog => ({
 } as SessionLog);
 
 describe('tomorrowEntry from the day view', () => {
-  it('the training of tomorrow that is logged today is not named by the Morgen line; a free day says Niets gepland', () => {
+  it('the training of tomorrow that is logged today is not named by the Morgen line; an empty day says Rust', () => {
     const upper = ps('a', 'tpl_upper_a', '2026-11-05');
     const e = tomorrowEntry('2026-11-04', [upper], byId, program, [logOn(upper, '2026-11-04')]);
-    expect(e.kind).toBe('none');
-    expect(tomorrowText(e)).toBe('Niets gepland');
+    expect(e.kind).toBe('rest');
+    expect(tomorrowText(e)).toBe('Rust, wandelen mag');
     // Without a log it simply stays tomorrow.
     expect(tomorrowEntry('2026-11-04', [upper], byId, program, []).names).toEqual(['Bovenlichaam A']);
   });
@@ -83,7 +83,7 @@ describe('tomorrowEntry from the day view', () => {
   it('across the week boundary: Sunday looks at Monday, also what you already did on Sunday', () => {
     const monday = ps('m', 'tpl_upper_a', '2026-11-09');
     expect(tomorrowEntry('2026-11-08', [monday], byId, program, []).names).toEqual(['Bovenlichaam A']);
-    expect(tomorrowEntry('2026-11-08', [monday], byId, program, [logOn(monday, '2026-11-08')]).kind).toBe('none');
+    expect(tomorrowEntry('2026-11-08', [monday], byId, program, [logOn(monday, '2026-11-08')]).kind).toBe('rest');
   });
 });
 

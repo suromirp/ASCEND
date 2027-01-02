@@ -64,11 +64,9 @@ describe('symptom A: the first proposal against Week (Fit blijven, three days, w
     expect(REST_DAY_COPY.title).toBe('Rust');
   });
 
-  it('symptom A: the list of the proposal names the recovery walk with the same word as Week', () => {
-    // The list of changes must use the same word as the day cards of the proposal and Week, and not the name of the
-    // template.
+  it('symptom A: the list of the proposal has no line for a day that stays empty, as in Week', () => {
     const moves = previewProposal(plan.proposal.changes, [], templates).moves.filter((m) => m.to?.startsWith('2026-11-09'));
-    expect(moves.map((m) => m.name)).toEqual([REST_DAY_COPY.title]);
+    expect(moves).toEqual([]);
   });
 
   it('symptom A: the number of times strength in the text is the number of strength days in Week', () => {

@@ -202,7 +202,7 @@ describe('R: the taper does not count as missed', () => {
     expect(weekPage).toMatch(/illness: settings\.illnessEpisodes, races(, openDraft: openDraftId)?(, programStart: program\?\.startDate)?(, merged)? \}/);
     expect(weekPlanner).toMatch(/illness: illnessEpisodes, races(, openDraft: openDraftId)?(, programStart: program\?\.startDate)?(, merged)? \}/);
     expect(weekPlanner).toMatch(/illness: settings\.illnessEpisodes, races(, openDraft: openDraftId)?(, programStart: program\?\.startDate)?(, merged)? \}/);
-    expect(weekPage).toMatch(/loggedIds: new Set\(sessionLogs\.map\(\(l\) => l\.plannedSessionId\)\), races(, openDraft: openDraftId)? \}\)\);/);
+    expect(weekPage).toMatch(/loggedIds, races(, openDraft: openDraftId)? \}\)\);/);
     expect(weekPlanner).toMatch(/races=\{races\}/);
     expect(standingData).toMatch(/races: raceDatesOf\(/);
     expect(season).toMatch(/races: raceDatesOf\(/);

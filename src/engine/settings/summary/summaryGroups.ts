@@ -12,7 +12,7 @@ import { settingsText } from '../../../text/settings';
 import { shownOff } from './summaryShown';
 import { isRowPending, isRowUnknown } from '../settingsPending';
 import type { SettingsFacts } from './summaryTypes';
-import { SPORTS, WEEKDAYS_SHORT, listNL, lower, plural, restDayIndex, trainingDays, weekShapeDays, weekWithoutStrength } from './summaryFormat';
+import { SPORTS, listNL, lower, plural, weekWithoutStrength } from './summaryFormat';
 
 const LONG_MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
@@ -38,7 +38,6 @@ function groupSummaryNow(page: SettingsPageId, f: SettingsFacts): GroupSummary {
   const s = f.settings;
   switch (page) {
     case 'planning': {
-      const n = weekShapeDays(f)?.length ?? (trainingDays(f) || 6);
       const fixed = SPORTS.flatMap((sp) => {
         const st = sportState(f, sp);
         return st.on && st.perWeek ? [`${SPORT_LABEL[sp]} ${st.perWeek}× per week`] : [];
@@ -49,7 +48,7 @@ function groupSummaryNow(page: SettingsPageId, f: SettingsFacts): GroupSummary {
         : enabled.length > 0
           ? `${listNL(enabled.map((sp, i) => (i === 0 ? SPORT_LABEL[sp] : lower(SPORT_LABEL[sp]))))}, weekschema`
           : 'Geen sport ingepland';
-      return { value: `Rust ${WEEKDAYS_SHORT[restDayIndex(f)]}, ${plural(n, 'dag', 'dagen')}`, sub };
+      return { value: f.trainingDays?.length ? plural(f.trainingDays.length, 'dag', 'dagen') : undefined, sub };
     }
     case 'doel': {
       const treks = f.treks;

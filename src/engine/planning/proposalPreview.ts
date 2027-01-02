@@ -1,6 +1,6 @@
 // Shows what a proposal does by applying it to a copy of the plan. Nothing is saved.
 
-import { isPlainWalk } from '../history/sports';
+import { isPlainWalk, isRestTemplate } from '../history/sports';
 import type { PlanChangeItem } from '../../models/planChange';
 import type { LeavePeriod } from '../../models/leave';
 import type { PlannedSession, SessionTemplate, SessionType } from '../../models/training';
@@ -11,7 +11,6 @@ import type { Program } from '../../models/program';
 import { mondayOfWeek, weekDates } from '../../utils/dates';
 import { leaveLabelOn, type LeaveLabel } from '../week/leave';
 import { raceDatesOf } from '../goals/raceWindow';
-import { REST_DAY_COPY } from '../../data/restDayCopy';
 
 // 'anders' is the same day with another training.
 type PreviewChange = 'nieuw' | 'hierheen' | 'weg' | 'vervalt' | 'anders';
@@ -57,10 +56,6 @@ export interface PreviewMove {
   // A fixed length that goes, where the usual one is not known here.
   usualLength?: true;
   leaveOn?: boolean;
-  // A rest day. The sheet picks the word by the setting, and a new one shows no minutes.
-  rest?: true;
-  // Only with `newName`: the new training is a rest day. `rest` then speaks of the old one.
-  newRest?: true;
 }
 
 export interface ProposalPreviewData {
@@ -144,16 +139,19 @@ export function previewBetween(...args: Parameters<typeof betweenRows>): Proposa
   return withFixedMinutesOf(args[1], () => betweenRows(...args));
 }
 
-function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templates: SessionTemplate[], leave?: LeavePeriod[], alsoWeeks: string[] = [], program?: Program | null): ProposalPreviewData {
+function betweenRows(rowsNow: PlannedSession[], rowsAfter: PlannedSession[], templates: SessionTemplate[], leave?: LeavePeriod[], alsoWeeks: string[] = [], program?: Program | null): ProposalPreviewData {
   const byId = new Map(templates.map((t) => [t.id, t]));
+  // A rest row is an empty day, and an empty day that comes, goes or moves is no change to read. A training that gives
+  // way to it goes, and one that takes its place comes.
+  const seen = (rows: PlannedSession[]) => rows.map((s) => (isRestTemplate(byId.get(s.templateId)) ? { ...s, status: 'skipped' as const } : s));
+  const [sessions, after] = [seen(rowsNow), seen(rowsAfter)];
   const races = raceDatesOf(after, byId);
-  const isRestRow = (templateId: string) => { const t = byId.get(templateId); return t?.type === 'recovery' && !isPlainWalk(t); };
   // Named as Week names it.
   const info = (s: PlannedSession) => {
     const t = byId.get(s.templateId);
     // A plain walk is shown as a walk, never as a rest day.
     const type = t && isPlainWalk(t) ? ('hiking' as SessionType) : t?.type ?? ('cardio' as SessionType);
-    return { name: type === 'recovery' ? REST_DAY_COPY.title : byId.get(s.templateId)?.name ?? 'Training', type, templateId: s.templateId, plannedMinutes: s.plannedMinutes };
+    return { name: t?.name ?? 'Training', type, templateId: s.templateId, plannedMinutes: s.plannedMinutes };
   };
   // Only when the length is certain. With a weekly progression it depends on the program, so without one nothing is said.
   const newMinutes = (s: PlannedSession): number | undefined => {
@@ -187,7 +185,7 @@ function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templa
     if (!was) {
       if (s.status === 'skipped') continue;
       added.add(s.id);
-      moves.push({ name: info(s).name, action: 'add', to: s.scheduledDate, sessionId: s.id, isNew: true, ...(isRestRow(s.templateId) ? {} : { minutes: newMinutes(s) }) });
+      moves.push({ name: info(s).name, action: 'add', to: s.scheduledDate, sessionId: s.id, isNew: true, minutes: newMinutes(s) });
     } else if (was.status === 'skipped' && s.status !== 'skipped') {
       added.add(s.id);
       moves.push({ name: info(s).name, action: 'add', to: s.scheduledDate, sessionId: s.id });
@@ -212,14 +210,6 @@ function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templa
       moves.push({ name: info(s).name, action: 'mark', to: s.scheduledDate, sessionId: s.id, leaveOn: !!s.leave });
     }
   }
-  const rowOf = new Map([...sessions, ...after].map((s) => [s.id, s]));
-  for (const m of moves) {
-    const row = m.sessionId ? rowOf.get(m.sessionId) : undefined;
-    // A change names both: `rest` says it of the old training, `newRest` of the new one.
-    const named = m.newName !== undefined ? before.get(m.sessionId ?? '') : row;
-    if (named && isRestRow(named.templateId)) m.rest = true;
-    if (m.newName !== undefined && row && isRestRow(row.templateId)) m.newRest = true;
-  }
   moves.sort((a, b) => MOVE_ORDER[a.action] - MOVE_ORDER[b.action] || (a.from ?? a.to ?? '').localeCompare(b.from ?? b.to ?? ''));
 
   const weeks = new Set<string>(alsoWeeks);
@@ -233,7 +223,7 @@ function betweenRows(sessions: PlannedSession[], after: PlannedSession[], templa
   const changedIds = [...new Set([...sessions.map((s) => s.id), ...after.map((s) => s.id)])].filter((id) => visiblyChanged(before.get(id), afterById.get(id)));
   return {
     moves,
-    after,
+    after: rowsAfter,
     changedIds,
     weeks: [...weeks].sort().slice(0, MAX_WEEKS).map((weekStart) => ({
       weekStart,

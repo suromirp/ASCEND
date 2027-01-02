@@ -6,7 +6,7 @@ import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { PlannedSession, SessionLog } from '../../models/training';
 import type { IllnessEpisode } from '../../models/illness';
 import { addDays } from '../../utils/dates';
-import { hiddenFromDay, weekPlan } from './dayPlan';
+import { isEmptyRest, hiddenFromDay, weekPlan } from './dayPlan';
 import { dayOrder, orderDay } from './dayOrder';
 import { doneOnOtherDay } from './weekRow';
 import { isDraftOpen } from '../history/sessionStatus';
@@ -99,12 +99,12 @@ describe('weekPlan', () => {
     expect(plan.day(addDays(WEDNESDAY, 1)).rest).toBeUndefined();
   });
 
-  it('names a rest day when no training is open', () => {
+  it('a rest row that was not ticked off is an empty day, one you ticked off stays', () => {
     const rest = row('rest', 'tpl_herstel', WEDNESDAY);
     const day = weekPlan({ weekStart: MONDAY, sessions: [rest], logs: [], templateById, today: WEDNESDAY }).day(WEDNESDAY);
-    expect(day.rest?.id).toBe('rest');
-    expect(day.stripRest).toBe(true);
-    expect(day.strip).toEqual([]);
+    expect([day.sessions, day.rest, day.strip]).toEqual([[], undefined, []]);
+    const log = { id: 'l', plannedSessionId: 'rest', templateId: 'tpl_herstel', completedDate: WEDNESDAY } as SessionLog;
+    expect(weekPlan({ weekStart: MONDAY, sessions: [rest], logs: [log], templateById, today: WEDNESDAY }).day(WEDNESDAY).sessions.map((s) => s.id)).toEqual(['rest']);
   });
 });
 
@@ -153,7 +153,8 @@ describe('invariant 3: one day, one answer', () => {
       // An open draft stays in Week on its day, is in the strip when it is a training, and is never the mission of
       // today.
       const draft = sessions.find((s) => s.id === openDraft);
-      if (draft && isDraftOpen(draft, openDraft, today) && draft.scheduledDate >= MONDAY) {
+      // A rest row has nothing to open, so it is no draft either.
+      if (draft && !isEmptyRest(draft, templateById, new Set()) && isDraftOpen(draft, openDraft, today) && draft.scheduledDate >= MONDAY) {
         expect(plan.day(draft.scheduledDate).sessions).toContain(draft);
         if (shown(draft)) expect(plan.day(draft.scheduledDate).strip.map((e) => e.session)).toContain(draft);
         expect(plan.day(today).primary?.id).not.toBe(draft.id);
