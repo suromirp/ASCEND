@@ -16,16 +16,16 @@ Hier staat al een voorstel voor op Vandaag.
 
 --- card 2 ---
 [button: Rustige duurloopMa 26·56 min·zonder planGedaan]
-Vrij
+Rust
 Di 27 · niets gepland
 [button: Benen A (zwaar)Wo 28·45 min· gemist]
 [button: Verplaats of ruil Benen A (zwaar), nu op woensdag, gemist. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]
 [button: Testloop 5 kmDo 29· gemistGemist]
-Vrij
+Rust
 Vr 30 · niets gepland
-Vrij
+Rust
 Za 31 · niets gepland
-[button: Training loggen]
+[button: Toch trainen]
 [button: Testloop 5 kmZo 1·45 min]
 [button: Verplaats of ruil Testloop 5 km, nu op zondag. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]
 [button: Lange duurloopZo 1·Zone 250 min· zelfde dag als je testloop]
