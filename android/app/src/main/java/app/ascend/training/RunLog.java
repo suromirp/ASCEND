@@ -88,6 +88,10 @@ final class RunLog {
     /** One message of the chest strap, as it came. 0 is a message without a heart rate; `worn` false is a strap that feels no skin. */
     void heart(long ms, int bpm, boolean worn) { write("{\"ms\":" + ms + ",\"heart\":" + bpm + (worn ? "" : ",\"loose\":1") + "}"); }
 
+    /** A replay needs these two: from here on going back over the same piece is no mistake, and until here. */
+    static final String HILL = "hill";
+    static final String HILL_DONE = "hill done";
+
     void event(long ms, String what) { write("{\"ms\":" + ms + ",\"event\":" + text(what) + "}"); }
 
     /** A log without this last line was cut off: the phone closed the app. */

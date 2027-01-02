@@ -34,8 +34,6 @@ export const nl = {
   longer: '30 seconden langer',
   skip: 'Overslaan',
   ask: 'Hoeveel had je over?',
-  askAssumed: 'Dit is het plan. Tik alleen als het anders was.',
-  askYours: 'Dit heb je zelf ingevuld.',
   chip: (n: string, how: 'plan' | 'yours' | undefined) => `${n} over${how === 'plan' ? ', volgens het plan' : how === 'yours' ? ', zelf ingevuld' : ''}`,
   training: 'Je training',
   openTraining: 'Je hele training tonen',

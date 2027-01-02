@@ -168,7 +168,8 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
   `tickActions.ts`), or the steps add up.
 - After "Set gedaan" the middle of the screen ignores a second tap for a moment: undoing a set asks for the code.
 - The screen is not held on while locked, so it goes dark in your pocket.
-- What was left is filled in with the plan (`rirAssumed`) and shown with an outline; what you choose yourself is solid.
+- What was left is filled in with the plan (`rirAssumed`) and shown with an outline; what you choose yourself is solid. No line of
+  text explains it (the owner, 2 January 2027); a screen reader hears it on the button.
 - The screen going dark covers Forge at once, because many phones lock some seconds later.
 - The notification is only to look at: whether a tap on a button in it wakes the page of a sleeping phone is not proven. The
   phone itself counts the rest down. It comes once you train and goes when you leave, pause or finish Forge, or after three hours.

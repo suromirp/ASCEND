@@ -146,7 +146,6 @@ export function LeftAsk({ row, onPick }: { row: WorkoutRow; onPick: (left: numbe
           );
         })}
       </div>
-      {at !== undefined && <p className="mt-1 text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{how === 'plan' ? forgeLockText.askAssumed : forgeLockText.askYours}</p>}
     </div>
   );
 }

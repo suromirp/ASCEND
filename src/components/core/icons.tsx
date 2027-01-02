@@ -219,6 +219,7 @@ const PATHS = {
   omhoog: <path d="M12 18.5V6.5M7 11.5l5-5 5 5" />,
   // A result that went down; `omlaag` is the chevron that opens something.
   gedaald: <path d="M12 5.5v12M7 12.5l5 5 5-5" />,
+  heuvel: <path d="M3 18.500h18M4.500 18.500c4 0 4.500-10.500 8-10.500s4 10.500 7 10.500M9.500 5.500l3-2.500 3 2.500" />,
   // "Ongedaan maken".
   ongedaan: <path d="M8.5 5.5L4 10l4.5 4.5M4 10h10a5 5 0 0 1 0 10h-3" />,
   // For a stepper and an own value.

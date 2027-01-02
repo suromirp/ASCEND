@@ -98,6 +98,7 @@ public class RouteCuesPlugin extends Plugin {
         out.put("newRoute", true);
         out.put("steps", true);
         out.put("saysLonger", true);
+        out.put("hills", true);
         call.resolve(out);
     }
 
@@ -378,6 +379,9 @@ public class RouteCuesPlugin extends Plugin {
         if (steps.length() > MAX_STEPS) throw new IllegalArgumentException("steps");
         guide.steps = new double[steps.length()];
         for (int i = 0; i < guide.steps.length; i++) guide.steps[i] = Math.max(0, steps.getDouble(i));
+        JSArray hills = call.getArray("hills", new JSArray());
+        guide.hills = new boolean[Math.min(hills.length(), guide.steps.length)];
+        for (int i = 0; i < guide.hills.length; i++) guide.hills[i] = hills.getBoolean(i);
         guide.sounds = sounds(call.getObject("sounds", new JSObject()));
         guide.vibrate = Boolean.TRUE.equals(call.getBoolean("vibrate", false));
         guide.language = call.getString("language", "nl-NL");
@@ -441,6 +445,7 @@ public class RouteCuesPlugin extends Plugin {
             long now = SystemClock.elapsedRealtime();
             if (state.stepEndsMs > 0) out.put("stepLeftSec", Math.max(0, state.stepEndsMs - now) / 1000.0);
             out.put("stepSec", Math.max(0, now - state.stepSinceMs) / 1000.0);
+            out.put("stepM", state.stepM);
         }
         if (state.nextKey != null) {
             out.put("nextKey", state.nextKey);
