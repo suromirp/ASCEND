@@ -16,6 +16,10 @@ python scripts/training-places/build.py --work /tmp/training-places
 - `relief.py --work ...` makes `relief.json`, apart from the rest: how much the ground differs around a point, for
   "In de buurt". About twenty seconds once `heights.py` has its files.
 
+- `hills.py --work ...` makes `hills.json`, apart from the rest: the top of every climb and up to three ways up from the
+  ground around it, for a route over the hill you start at. About three minutes once `osm.py` and `heights.py` have
+  their files.
+
 Limits: a climb from 10 m, at most one per kilometre. Stairs from 8 m between foot and top. A track of at least
 0.8 hectares. An area with a name, at least 50 hectares (a park 30) and 8 km of paths. Not on military ground, and not
 where the map says private.
@@ -23,4 +27,4 @@ where the map says private.
 Use AHN and not the elevation tiles of Mapterhorn: those count trees as ground in the wooded east and north.
 
 Licence: OpenStreetMap is under the ODbL, so the places and the towns are too, and the app shows "© OpenStreetMap" with a link.
-AHN is CC0. After a run: `npx vitest run src/engine/route/openPlaces.test.ts src/engine/route/groundRelief.test.ts`.
+AHN is CC0. After a run: `npx vitest run src/engine/route/openPlaces.test.ts src/engine/route/hills.test.ts src/engine/route/groundRelief.test.ts`.

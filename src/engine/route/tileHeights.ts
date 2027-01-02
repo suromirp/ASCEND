@@ -144,7 +144,7 @@ export function heightAt(lat: number, lon: number, lookup: GridLookup, z = TILE_
 
 // Running mean over `windowM` metres along the line, centred (like elevation.ts#smoothOverTime
 // in metres).
-function smoothAlong(points: readonly RoutePoint[], windowM = SMOOTH_M): RoutePoint[] {
+export function smoothAlong(points: readonly RoutePoint[], windowM = SMOOTH_M): RoutePoint[] {
   const cum = cumulative([...points]);
   const smooth = smoothOverTime(points.map((p) => p.ele), cum, windowM);
   return points.map((p, i) => {

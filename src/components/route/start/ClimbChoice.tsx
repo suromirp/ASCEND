@@ -18,7 +18,8 @@ const ink = { color: 'var(--color-ink)' };
 const dim = { color: 'var(--color-ink-dim)' };
 const metres = (m: number) => formatNumberNL(Math.round(m / 10) * 10, 0);
 
-function Tile({ title, chosen = false, wide = false, onClick, children }: { title: string; chosen?: boolean; wide?: boolean; onClick: () => void; children: ReactNode }) {
+// One option: a title and what it gives.
+export function Tile({ title, chosen = false, wide = false, onClick, children }: { title: string; chosen?: boolean; wide?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-pressed={chosen} onClick={onClick} data-climb-tile="" className={`${wide ? 'col-span-2 ' : ''}flex min-h-[64px] min-w-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left [@media(max-height:700px)]:min-h-[52px] [@media(max-height:700px)]:py-1`} style={{ borderColor: chosen ? 'var(--color-ink)' : 'var(--color-card-border)' }}>
       <span className="flex items-start justify-between gap-1">
@@ -53,7 +54,7 @@ export function ClimbChoice({ tiles, open, onAccept, onUndo, onLater, onPlace }:
         {places.map((c) => (
           <Tile key={c.key} title={c.name} onClick={() => onPlace(c)}>
             {c.travel && <span className="flex items-center gap-1"><Icon name={TRAVEL_ICON[c.travel.mode]} size={14} />{text.climbWay(c.travel.minutes, c.travel.mode)}</span>}
-            <span className="block">{text.climbTimes(c.times)}</span>
+            <span className="block">{c.fit ? text.climbTimes(c.fit.times, metres(c.fit.ascentM)) : text.climbHill(metres(c.climbM ?? 0))}</span>
           </Tile>
         ))}
       </div>

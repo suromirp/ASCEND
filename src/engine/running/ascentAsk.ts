@@ -86,6 +86,8 @@ export interface AscentAskInput {
   ask?: AscentAsk;
   // Setting "Hoogtemeters verlagen voorstellen"; absent is on.
   enabled: boolean;
+  // A route over the hill gives the climb that fits in the time: nothing to lower.
+  overHill?: boolean;
 }
 
 export type AscentAskView =
@@ -113,7 +115,7 @@ export function ascentAsk(i: AscentAskInput): AscentAskView | undefined {
   const lowered = i.ask?.lowered;
   if (lowered) return { kind: 'lowered', from: lowered.from, to: lowered.to, line: `De training vraagt voor nu ${hm(lowered.to)} in plaats van ${hm(lowered.from)}.` };
   const asked = askedAscent(i.target);
-  if (asked < MIN_ASCENT_TARGET_M || i.bestAscentM === undefined || i.bestAscentM >= asked * SHORT_ASCENT) return undefined;
+  if (i.overHill || asked < MIN_ASCENT_TARGET_M || i.bestAscentM === undefined || i.bestAscentM >= asked * SHORT_ASCENT) return undefined;
   if (ascentDeclined(i.ask, asked)) return undefined;
   const to = round10(i.bestAscentM);
   if (to < MIN_ASCENT_TARGET_M || to >= asked) return undefined;

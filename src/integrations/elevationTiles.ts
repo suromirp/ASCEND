@@ -217,10 +217,6 @@ export function withTileHeights(route: RouteFn, heights: HeightFn, budgetMs: () 
   };
 }
 
-// One source for the whole app, so that the memory for tiles is shared.
-let shared: HeightFn | undefined;
-export const sharedTileHeights = (): HeightFn => (shared ??= mapterhornHeights());
-
 // For the calibration after a run (engine/route/heightCalibration.ts): the same tiles without the check at PDOK,
 // because that would send two precise points of the user's real track.
 let sharedTrack: HeightFn | undefined;

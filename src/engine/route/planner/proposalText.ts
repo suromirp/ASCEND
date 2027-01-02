@@ -23,6 +23,7 @@ const countWord = (n: number) => routeWayText.proposal.counts[n] ?? String(n);
 // there and back is already shown, so the title does not repeat it.
 export function proposalTitle(p: RouteProposal, spurWarned = false): string {
   const ends = p.deadEnds ?? 0;
+  if (p.hill && p.repeats) return routeWayText.proposal.overHill(p.repeats);
   if (p.style === 'simple') {
     const branches = ends > 1 ? routeWayText.proposal.branches(countWord(ends)) : '';
     return p.repeats ? routeWayText.proposal.repeats(p.repeats, branches) : routeWayText.proposal.thereAndBack(branches);
@@ -162,7 +163,7 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
     const repeats = (p.repeats ?? 0) > 1 ? routeWayText.proposal.timesHere(p.repeats as number) : '';
     notes.push(climbMarked && climbStretch(p) ? routeWayText.proposal.markedClimb(repeats, climb) : routeWayText.proposal.theClimb(repeats, climb));
   }
-  if (p.style === 'simple' && (p.repeats ?? 0) > 1) notes.push(routeWayText.proposal.sameHill);
+  if (p.style === 'simple' && !p.hill && (p.repeats ?? 0) > 1) notes.push(routeWayText.proposal.sameHill);
   if (p.startGapM !== undefined) notes.push(routeWayText.proposal.startGap(formatNumberNL(round10(p.startGapM), 0)));
   const d = target.distanceKm * 1000;
   // Compare on the numbers shown (100 m): equal figures are not shorter.

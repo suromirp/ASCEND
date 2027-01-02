@@ -178,6 +178,8 @@ The route holds the hill once, or as often as the climb asks; the training says 
 - Starting the climb more than 200 m up the hill and then walking down to the foot does sound as the wrong way: the phone knows where the step began, not where the hill does.
 - A route that ends within 200 m of the foot does not end while you still go up. The log of the test mode holds `hill` and `hill done`, and the replay follows them.
 
+A long run over a hill (`planner/hillRoute.ts`) is another thing: there the line itself holds every time up, so it is followed as it is drawn and nothing is skipped (`HillRouteTest`).
+
 Tried with made-up hills only (`HillRepeatsTest`, and once 400 random ones), never on a real one.
 
 ## The steps of your training

@@ -100,6 +100,10 @@ export function cleanRouteSettings(s: Record<string, unknown>, skipped: Counter)
     delete s.routeMapPhoto;
     skipped.n++;
   }
+  if ('routeHillKind' in s && s.routeHillKind !== 'varied' && s.routeHillKind !== 'steepest') {
+    delete s.routeHillKind;
+    skipped.n++;
+  }
   // The old key `routeStartPoint` is never taken from a file; "Thuis" travels as a place. The choice for a fixed point
   // stays, and without a point on this device the panel asks for one.
   if ('routeStartPoint' in s) {

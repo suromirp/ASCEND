@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { climbTiles, placesShown } from './climbTiles';
 import type { ClimbPlace } from './startPlaces';
 
-const hill = { key: 'h', name: 'Heuvel', times: 3 } as ClimbPlace;
+const hill = { key: 'h', name: 'Heuvel', fit: { times: 3, ascentM: 130 } } as ClimbPlace;
 const offer = { kind: 'offer' as const, from: 300, to: 120, question: '', ways: [] };
 const lowered = { kind: 'lowered' as const, from: 300, to: 120, line: '' };
 const tiles = (over: Partial<Parameters<typeof climbTiles>[0]> = {}) => climbTiles({ view: offer, short: true, got: 120, asked: 300, places: [hill], pain: false, ...over });

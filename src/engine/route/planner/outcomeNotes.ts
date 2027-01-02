@@ -23,7 +23,8 @@ export const NO_PATH_AT_START = routeWayText.outcome.noPathAtStart;
 // A loop with its ascent notice and the number the training asks.
 export function notedOutcome(o: PlanOutcome, target: RouteTarget, found?: TerrainFound): PlanOutcome {
   if (!o.ok) return o;
-  const notice = ascentNotice(o.proposal, target, found);
+  // Over a hill the route gives the climb that fits in the time, which is no fault of it.
+  const notice = o.proposal.hill ? undefined : ascentNotice(o.proposal, target, found);
   // When the training asks ascent, the loop always carries the number.
   const asked = askedAscent(target);
   const asks = asked >= MIN_ASCENT_TARGET_M ? { targetAscentM: asked } : {};
@@ -120,6 +121,6 @@ export function searchLines(plans: RoutePlans, target: RouteTarget): string[] {
   }
   // What the training asks, without repeating a substitute. No stairs or treadmill advice for a
   // walk you plan yourself.
-  if (!target.plannedWalk && !made.some((p) => p.ascentM >= asked * SHORT_ASCENT) && !made.some((p) => p.notice?.includes(SUBSTITUTE_LINE))) lines.push(SUBSTITUTE_LINE);
+  if (!target.plannedWalk && !made.some((p) => p.hill) && !made.some((p) => p.ascentM >= asked * SHORT_ASCENT) && !made.some((p) => p.notice?.includes(SUBSTITUTE_LINE))) lines.push(SUBSTITUTE_LINE);
   return lines;
 }

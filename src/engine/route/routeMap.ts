@@ -3,7 +3,7 @@
 // as `MapColors` from src/index.css.
 
 import { routeWayText } from '../../text/routeWay';
-import type { RoutePoint, RouteStyle } from '../../models/route';
+import type { HillRoute, RoutePoint, RouteStyle } from '../../models/route';
 import type { AerialSource } from '../../integrations/aerialImagery';
 import { metersBetween } from './routeGeometry';
 
@@ -143,6 +143,8 @@ export interface MapRoute {
   // For the label of another loop, rounded as the line below the map shows them (routeAlternatives.ts#routeFigures).
   km?: number;
   ascentM?: number;
+  // A route over a hill: its marks on the map, and its name.
+  hill?: Pick<HillRoute, 'top' | 'sides'>;
   // The route that was on the map before the search that runs now: drawn quietly until the answer is there.
   ghost?: true;
 }

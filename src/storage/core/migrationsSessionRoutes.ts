@@ -11,6 +11,17 @@ import { fin, isObj, ISO_DAY } from './migrationsShared';
 
 const isId = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 200;
 
+// Only the marks on the map hang on it, so a damaged one costs the marks and not the route.
+function readHill(raw: unknown): SessionRoute['hill'] {
+  if (!isObj(raw) || (raw.kind !== 'varied' && raw.kind !== 'steepest') || !Array.isArray(raw.sides) || raw.sides.length > 3) return undefined;
+  const top = readPoint(raw.top);
+  const sides = raw.sides.flatMap((s: unknown) => {
+    const at = isObj(s) ? readPoint(s.at) : undefined;
+    return at && isObj(s) && fin(s.times) && s.times >= 1 && s.times <= 100 ? [{ at, times: Math.round(s.times) }] : [];
+  });
+  return top && sides.length === raw.sides.length ? { kind: raw.kind, top, sides } : undefined;
+}
+
 export function readSessionRoute(raw: unknown): SessionRoute | undefined {
   if (!isObj(raw)) return undefined;
   if (!isId(raw.plannedSessionId) || typeof raw.chosenAt !== 'string' || !ISO_DAY.test(raw.chosenAt)) return undefined;
@@ -26,6 +37,7 @@ export function readSessionRoute(raw: unknown): SessionRoute | undefined {
   }
   const repeats = fin(raw.repeats) && raw.repeats > 1 && raw.repeats <= 100 ? Math.round(raw.repeats) : undefined;
   const footStartM = fin(raw.footStartM) && raw.footStartM > 0 && raw.footStartM <= 200000 ? Math.round(raw.footStartM) : undefined;
+  const hill = readHill(raw.hill);
   return {
     plannedSessionId: raw.plannedSessionId,
     style: raw.style,
@@ -33,6 +45,7 @@ export function readSessionRoute(raw: unknown): SessionRoute | undefined {
     distanceM: Math.round(raw.distanceM),
     ascentM: Math.round(raw.ascentM),
     ...(repeats !== undefined ? { repeats } : {}),
+    ...(hill ? { hill } : {}),
     ...(footStartM !== undefined ? { footStartM } : {}),
     points,
     chosenAt: raw.chosenAt,

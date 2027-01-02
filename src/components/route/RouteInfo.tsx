@@ -23,7 +23,8 @@ export function RouteInfo({ proposal, target, date, compact = false, noBack = fa
 
   return (
     <div className="flex flex-col gap-1">
-      {profile?.kind === 'profile' && (
+      {/* Over a hill the same line already stands in the card above. */}
+      {profile?.kind === 'profile' && !proposal.hill && (
         <svg
           viewBox={`0 0 ${profile.width} ${profile.height}`}
           preserveAspectRatio="none"

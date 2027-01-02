@@ -7,7 +7,7 @@ const chooseFirst = 'Search again before you choose a route.';
 const stretches = (n: number, word: string) => (n === 1 ? 'one stretch' : `${word} stretches`);
 
 export const en: RouteWayText = {
-  style: { simple: 'Out and back', adventure: 'Loop' },
+  style: { simple: 'Out and back', adventure: 'Loop', hill: 'Over the hill' },
   saved: {
     other: 'Another route',
     remove: 'Remove route',
@@ -18,6 +18,7 @@ export const en: RouteWayText = {
     saveFailed: 'Keeping did not work. Your route is still on the screen.',
   },
   backLine: (backAt: string, past: boolean, sunset: string) => `You are back around ${backAt}; the sun ${past ? 'set' : 'sets'} at ${sunset}.`,
+  upTimes: (times) => `up ${times} times`,
   upAndDown: (times) => `up and down ${times} times`,
   flat: 'nearly flat',
   ascentFact: (m) => `${m} m of climb`,
@@ -97,6 +98,7 @@ export const en: RouteWayText = {
     counts: { 2: 'two', 3: 'three', 4: 'four' },
     branches: (word) => `over ${word} branches`,
     repeats: (times, branches) => `${times} × up and down the hill${branches ? `, ${branches}` : ''}`,
+    overHill: (times) => `Up and over the hill ${times} times`,
     thereAndBack: (branches) => (branches ? `Out and back ${branches}` : 'Out and back along the same path'),
     loop: 'Loop',
     loopOneHill: 'Loop past one hill',
@@ -360,7 +362,7 @@ export const en: RouteWayText = {
     firstWalk: 'Look for a route for this walk? Choose where it starts. No name or address is sent.',
     firstTraining: 'Look for a route for this session? Choose where it starts. No name or address is sent.',
     here: 'From here',
-    hereNote: (sources) => `Your position is asked once for every search. It goes exactly to the route planner (BRouter, else Valhalla by FOSSGIS); OpenStreetMap looks for hills, paths, water and woods around your position to about 100 m, and the height of hills comes from Open-Meteo, around the same point. The height along the route comes from height tiles by Mapterhorn (a square of about 3 km); in the Netherlands two points of the route are checked with PDOK. After a run with a track ASCEND also gets the tiles of that area, without your track. Your position is not saved as a start. The map gets tiles around you from OpenFreeMap, else from OpenStreetMap. ${sources}`,
+    hereNote: (sources) => `Your position is asked once for every search. It goes exactly to the route planner (BRouter, else Valhalla by FOSSGIS); OpenStreetMap looks for hills, paths, water and woods around your position to about 100 m, and the height of hills comes from Open-Meteo, around the same point. The height along the route comes from PDOK in the Netherlands, for a box of a few kilometres around the route, and elsewhere from height tiles by Mapterhorn (a square of about 3 km). After a run with a track ASCEND also gets the tiles of that area, without your track. Your position is not saved as a start. The map gets tiles around you from OpenFreeMap, else from OpenStreetMap. ${sources}`,
     home: 'Home',
     homeNote: 'A point you save, such as your door: tap it on the map and choose Save as place. It goes exactly to the route planner, to OpenStreetMap and to Open-Meteo, as above, and is saved on this device; it goes into your backup. Until there is a Home, your route starts where you are.',
     approx: 'Roughly',
