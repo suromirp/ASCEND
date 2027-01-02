@@ -109,6 +109,9 @@ Without a program the first work set gets the reps the prescription works out, a
 range. It never asks more than the first set promises at its weight: the same weight asks no more reps, a heavier one fewer
 (`engine/forge/session/forgeWorkout/laterSets.ts#laterReps`).
 
+A sentence above the sets names reps or a step only when the row asks it: else "Zelfde gewicht als vorige keer", a break
+that did not make the weight lighter says "wat minder kracht", and a step that "Terugzetten" cannot take back is not offered.
+
 Warm-up steps follow from the jump: a full ladder when cold, one or two steps when other work warmed the muscles, and after the
 same pattern only the steps above what you already did (`engine/forge/program/strengthModel/warmupSets.ts#topSetWarmups`).
 
@@ -232,7 +235,11 @@ in the sheet behind the three dots.
 - For the history "Totaal" is a total like the two sides together: nothing is converted and no measuring set is asked. Only
   between one side and a total an older number is read twice or half, by the entry of its day; the log itself stays.
 - A way of loading holds for a whole day. Where one side is written down, the switch is off once a set of that exercise is
-  ticked (`loadingHeld`), or those sets would read half or double; the pad says what the number means.
+  ticked, today or in an earlier training of the day (`loadingHeld`, `writtenThatDay`), or those sets would read half or
+  double. The sheet then does not save a change of that factor; the pad says what the number means.
+- An exercise done on another machine (`HOST_MACHINE` in `data/exercises.ts`) takes over its own weight until it has a rule of
+  its own (`machineSetupOf`); a logged training never reads that. Its plate picture goes on from the plates the exercise just
+  before left there (`leftOnMachine`).
 - There is one entry per day. Above twelve only an entry goes that reads like the one before it (`withinLimit`), so switching
   often never changes how an older training is read. Switching back on the same day leaves nothing behind.
 - A new reader of the list asks `loadFactor` or `platesInNumber`, never `loading === 'per_side'`.

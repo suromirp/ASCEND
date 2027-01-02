@@ -22,6 +22,11 @@ export const nl = {
     nearest: 'Dit gewicht ligt het dichtst bij dat van vorige keer.',
   },
   // How a machine with plates is loaded: the switch in the number pad and the sheet behind the three dots.
+  // Sentences of the prescription that must not name what the row does not ask.
+  sentence: {
+    same: (assisted: boolean) => `${assisted ? 'Zelfde hulp' : 'Zelfde gewicht'} als vorige keer.`,
+    longBreakSame: 'Je deed dit meer dan vier weken niet, dus het voorstel rekent met wat minder kracht. Na deze training volgt een nieuw voorstel.',
+  },
   loading: {
     label: 'Laden',
     twoSides: '2 kanten',
@@ -30,7 +35,7 @@ export const nl = {
     // Only for who writes one side: the switch changes what the number means.
     nowTogether: 'Schrijf nu alles bij elkaar, niet één kant.',
     nowPerSide: 'Je schrijft het gewicht van één kant.',
-    held: 'Na een vinkje wissel je dit pas bij je volgende training.',
+    held: 'Na een vinkje wissel je dit pas morgen.',
     // One total: never a word about sides.
     total: (kg: string) => `${kg} in totaal`,
     totalWithMachine: (plates: string, machine: string, total: string) => `${plates} schijven + toestel ${machine} = ${total} in totaal`,

@@ -4,6 +4,10 @@
 // Own weight and way of loading count only forward: a log reads the rule of its own day.
 
 import type { Exercise } from '../../../models/exercise';
+import type { SessionLog } from '../../../models/training';
+import { exerciseKey } from '../program/strengthHistory';
+import { effectiveStrengthData } from './exerciseCorrection';
+import { effectiveGymProfileId } from './gymCorrection';
 import { gymWeightsText } from '../../../text/gymWeights';
 import { kgLabel } from '../../../utils/kg';
 import { r2 } from '../../../utils/round';
@@ -11,7 +15,7 @@ import { countsForProfile } from './machineWeights';
 import { scaledSession } from '../program/strengthModel/scaledSession';
 import type { SessionInput } from '../program/strengthModel/sessionAnalysis';
 import { strengthPoints, strengthRatio } from '../program/strengthRatio';
-import { isOneTotal, loadFactor, MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../program/strengthSettings/gymProfile';
+import { isOneTotal, loadFactor, machineSetupOf, MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../program/strengthSettings/gymProfile';
 import { normalizeStrengthSettings, resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import type { ResolvedStrengthSettings, StrengthSettings } from '../program/strengthSettings/strengthSettingsShape';
 
@@ -155,6 +159,14 @@ export function writesPerSide(profile: GymProfile | undefined, exerciseId: strin
  */
 export const loadingHeld = (profile: GymProfile | undefined, exerciseId: string, ticked: boolean): boolean => ticked && writesPerSide(profile, exerciseId);
 
+/** Whether a saved training of that day in this gym (or without a gym) already has a work set of the exercise. */
+export function writtenThatDay(logs: SessionLog[], exerciseId: string, date: string, gymId: string): boolean {
+  return logs.some((log) =>
+    log.completedDate === date
+    && (effectiveGymProfileId(log) ?? gymId) === gymId
+    && (effectiveStrengthData(log) ?? []).some((e) => exerciseKey(e.exerciseId, e.exerciseName).key === exerciseId && e.sets.some((x) => (x.kind ?? 'work') === 'work' && (x.weightKg ?? 0) > 0)));
+}
+
 /** Empty is allowed. The own weight of both sides together may be twice that of one side. */
 export const baseKgMax = (bothSides: boolean): number => MACHINE_SETUP_LIMITS.maxBaseKg * (bothSides ? 2 : 1);
 export const baseKgBad = (kg: number | undefined, max = baseKgMax(false)): boolean => kg !== undefined && (Number.isNaN(kg) || kg <= 0 || kg > max);
@@ -188,7 +200,7 @@ export function withPlateLoading(model: StrengthSettings | undefined, gymId: str
   const { profiles } = resolveStrengthSettings(model);
   const profile = profiles.find((p) => p.id === gymId);
   if (!profile) return undefined;
-  const now = currentSetup(profile, exerciseId);
+  const now = machineSetupOf(profile, exerciseId);
   if (isOneTotal(now) === input.oneTotal) return model ?? {};
   const twoSides = input.oneTotal ? (now?.loading === 'per_side' ? 'per_side' : undefined) : now?.twoSides;
   const baseKg = baseAfterSwitch(now?.baseKg, twoSides, input.oneTotal);

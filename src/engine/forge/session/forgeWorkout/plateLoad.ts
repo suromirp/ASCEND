@@ -1,5 +1,6 @@
+import { HOST_MACHINE } from '../../../../data/exercises';
 import type { Exercise } from '../../../../models/exercise';
-import { isOneTotal, platesInNumber, type GymProfile, type MachineSetup } from '../../program/strengthSettings/gymProfile';
+import { isOneTotal, machineSetupOf, platesInNumber, type GymProfile, type MachineSetup } from '../../program/strengthSettings/gymProfile';
 import { barFor } from '../../program/strengthWeights';
 import { exerciseOf, type WorkoutExercise } from './workoutRow';
 import { kgText } from './rowText';
@@ -80,7 +81,7 @@ export function usesPlates(exercise: Exercise | undefined): boolean {
 }
 
 const setupOf = (exercise: Exercise | undefined, profile: GymProfile): MachineSetup | undefined =>
-  exercise?.resistance === 'machine_plates' ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
+  exercise?.resistance === 'machine_plates' ? machineSetupOf(profile, exercise.id) : undefined;
 
 // The weight on one side: without the bar, without the own weight of a plate machine, and not halved when the number
 // already is for one side or when the plates hang anywhere.
@@ -152,12 +153,13 @@ export function exerciseBar(ex: WorkoutExercise, profile: GymProfile): number | 
 
 /**
  * The loading of every row in order, each from the one before, with the bar of the first work set for all of them.
+ * `left`: the plates that are still on the machine.
  */
-export function plateSteps(ex: WorkoutExercise, profile: GymProfile): (PlateStep | undefined)[] {
+export function plateSteps(ex: WorkoutExercise, profile: GymProfile, left?: PlateLoad): (PlateStep | undefined)[] {
   const exercise = exerciseOf(ex);
   if (!usesPlates(exercise)) return ex.rows.map(() => undefined);
   const bar = exerciseBar(ex, profile) ?? 0;
-  let previous: PlateLoad | undefined = { barKg: bar, perSide: [], shortKg: 0 };
+  let previous: PlateLoad | undefined = left ?? { barKg: bar, perSide: [], shortKg: 0 };
   return ex.rows.map((r) => {
     if (r.weightKg === undefined || r.weightKg <= 0) return undefined;
     // As you would load a bar: the fewest plates, heaviest inside. Fewer moves only when that gives no more plates.
@@ -168,6 +170,18 @@ export function plateSteps(ex: WorkoutExercise, profile: GymProfile): (PlateStep
     previous = step;
     return step;
   });
+}
+
+/**
+ * What the exercise just before left on the same machine: the loading of its last ticked set. Only when the plates
+ * count the same way for both.
+ */
+export function leftOnMachine(workout: WorkoutExercise[], ex: WorkoutExercise, profile: GymProfile): PlateLoad | undefined {
+  const before = workout[workout.findIndex((e) => e.slot === ex.slot) - 1];
+  if (!before || (HOST_MACHINE[ex.exerciseId] !== before.exerciseId && HOST_MACHINE[before.exerciseId] !== ex.exerciseId)) return undefined;
+  if (isOneTotal(setupOf(exerciseOf(ex), profile)) !== isOneTotal(setupOf(exerciseOf(before), profile))) return undefined;
+  const done = before.rows.reduce((at, r, i) => (r.done && (r.weightKg ?? 0) > 0 ? i : at), -1);
+  return done < 0 ? undefined : plateSteps(before, profile)[done];
 }
 
 /** Whether the plates make the weight. Below the bar `plateLoad` gives no plates and nothing short, which is not a load. */

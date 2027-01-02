@@ -235,14 +235,15 @@ function askedAtOwnKg(old: WorkoutRow): number | undefined {
   return old.weightKg === undefined || sameKg(old.weightKg, forgeOwnKg(old)) ? old.forgeReps : undefined;
 }
 
-// Heavier means more load, not a higher number.
-function heavierThanOwn(ex: WorkoutExercise, r: WorkoutRow, ctx: ReckonContext): boolean {
+// Whether the typed weight is more (1) or less (-1) load than Forge's own. Heavier means more load, not a higher number.
+function loadAgainstOwn(ex: WorkoutExercise, r: WorkoutRow, ctx: ReckonContext): -1 | 0 | 1 {
   const own = forgeOwnKg(r);
-  if (own === undefined || r.weightKg === undefined) return false;
+  if (own === undefined || r.weightKg === undefined) return 0;
   const exercise = exerciseOf(ex);
   const typed = loadFromExternal(exercise, r.weightKg, ctx.bodyKg, ex.dumbbellTotal);
   const mine = loadFromExternal(exercise, own, ctx.bodyKg, ex.dumbbellTotal);
-  return typed !== undefined && mine !== undefined && typed > mine + 1e-9;
+  if (typed === undefined || mine === undefined) return 0;
+  return typed > mine + 1e-9 ? 1 : typed < mine - 1e-9 ? -1 : 0;
 }
 
 /**
@@ -250,7 +251,8 @@ function heavierThanOwn(ex: WorkoutExercise, r: WorkoutRow, ctx: ReckonContext):
  * on. Every open work set whose weight changed and whose reps are still Forge's gets the reps that go with the
  * weight. The set you changed gets the mark `repsEstimated`, so that a next weight may estimate them again.
  * Heavier than Forge's own weight never asks more reps than Forge asked there: the prescription fills in the middle of
- * the range and the estimate can lie above it. Back at Forge's own weight the reps Forge asked there come back.
+ * the range and the estimate can lie above it. Lighter never asks fewer reps than there, which would make a set with
+ * less weight ask less than the one it replaces. Back at Forge's own weight the reps Forge asked there come back.
  */
 export function reckonWeight(before: WorkoutExercise, after: WorkoutExercise, rowId: string, ctx: ReckonContext): WorkoutExercise {
   if (!ctx.on || after.timed) return after;
@@ -277,7 +279,8 @@ export function reckonWeight(before: WorkoutExercise, after: WorkoutExercise, ro
     // heavy. The weight itself also stays here; the lighter one comes after the tick of the set before it
     // (`reckonAfterTick`) or as a proposal (`lighterForEstimate`).
     const fitting = cappedReps(r, estimated);
-    const reps = plan !== undefined && heavierThanOwn(after, r, ctx) ? Math.min(fitting, plan) : fitting;
+    const side = plan === undefined ? 0 : loadAgainstOwn(after, r, ctx);
+    const reps = side > 0 ? Math.min(fitting, plan ?? fitting) : side < 0 ? Math.max(fitting, plan ?? fitting) : fitting;
     changed = true;
     if (yours) return { ...r, forgeReps: reps, ...(plan !== undefined ? { planReps: plan } : {}) };
     return { ...r, reps, forgeReps: reps, ...(plan !== undefined ? { planReps: plan } : {}), ...(r.edited ? { repsEstimated: true } : {}) };

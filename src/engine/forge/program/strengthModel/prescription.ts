@@ -23,6 +23,8 @@ export interface Prescription {
   kind: PrescriptionKind;
   /** One short sentence, plain words. */
   reason: string;
+  // The reason names the reps of the first set (`targetReps`).
+  repsNamed?: boolean;
   widened: boolean;
   /**
    * The share of strength each earlier working set costs the next: learned from this exercise, or the fixed 3%

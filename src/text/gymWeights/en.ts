@@ -20,6 +20,10 @@ export const en: GymWeightsText = {
     lighterSet: (kg) => `A lighter set from last time (${kg}) doesn't fit your gym. Forge only asks for weights you have. Is that wrong? Change your gym in the menu of the exercise or in settings.`,
     nearest: 'This weight is the closest to last time.',
   },
+  sentence: {
+    same: (assisted) => (assisted ? 'The same help as last time.' : 'The same weight as last time.'),
+    longBreakSame: 'You have not done this for more than four weeks, so the suggestion counts on a little less strength. A new suggestion follows after this training.',
+  },
   loading: {
     label: 'Loading',
     twoSides: '2 sides',
@@ -27,7 +31,7 @@ export const en: GymWeightsText = {
     failed: 'Saving failed. Try again.',
     nowTogether: 'Now write down everything together, not one side.',
     nowPerSide: 'You write down the weight of one side.',
-    held: 'After a ticked set you switch this at your next training.',
+    held: 'After a ticked set you switch this tomorrow.',
     total: (kg) => `${kg} in total`,
     totalWithMachine: (plates, machine, total) => `${plates} of plates + machine ${machine} = ${total} in total`,
     plates: 'Plates',

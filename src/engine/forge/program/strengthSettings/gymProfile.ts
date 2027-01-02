@@ -1,3 +1,4 @@
+import { HOST_MACHINE } from '../../../../data/exercises';
 import { isRecord, isNum } from '../../../../utils/guards';
 import { WARMUP_GEAR, type WarmupGear } from '../../../../data/strengthWarmup';
 import { cleanRackLists, RACK_LIMITS } from '../../exercises/gymProfileEdit';
@@ -91,6 +92,17 @@ export const isOneTotal = (setup: Pick<MachineSetup, 'loading'> | undefined): bo
 
 /** How much load one number in the row is: twice when you write one side. */
 export const loadFactor = (setup: Pick<MachineSetup, 'loading'> | undefined): number => (setup?.loading === 'per_side' ? 2 : 1);
+
+/**
+ * The newest rule of this machine, for what comes next. Without one of its own it takes the own weight of the machine
+ * it stands on, of both sides together. A logged training never reads this: it keeps what its own rule said.
+ */
+export function machineSetupOf(profile: GymProfile | undefined, exerciseId: string): MachineSetup | undefined {
+  const own = profile?.exerciseMachine?.[exerciseId]?.at(-1);
+  const host = own ? undefined : profile?.exerciseMachine?.[HOST_MACHINE[exerciseId] ?? '']?.at(-1);
+  if (!host?.baseKg) return own;
+  return { since: host.since, baseKg: host.loading === 'per_side' ? host.baseKg * 2 : host.baseKg };
+}
 
 /** How often one plate of the list counts in the number: a pair, unless you write one side or hang them anywhere. */
 export const platesInNumber = (setup: Pick<MachineSetup, 'loading'> | undefined): 1 | 2 => (setup?.loading === 'per_side' || isOneTotal(setup) ? 1 : 2);
