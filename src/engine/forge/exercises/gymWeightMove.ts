@@ -68,7 +68,7 @@ export function weightsOfLog(log: SessionLog): TrainingWeights {
   return { logId: log.id, machines };
 }
 
-/** Of a running training: the ticked sets, warm-up sets included, because Forge remembers those too. */
+/** Of a running training: the ticked sets, warm-up sets included, because a gym can hold those weights too. */
 export function weightsOfWorkout(workout: readonly WorkoutExercise[]): TrainingWeights {
   const byId = new Map<string, number[]>();
   for (const ex of workout) {

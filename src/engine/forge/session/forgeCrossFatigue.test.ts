@@ -236,6 +236,18 @@ describe('in the prescription of Forge', () => {
     expect(on.raise!.line).not.toMatch(/erbij/);
   });
 
+  it('no later set asks more reps than the first at the same weight, also with a program and after Terugzetten', () => {
+    const program = { setTargets: Array.from({ length: 3 }, () => ({ repsLow: 6, repsHigh: 10, rir: 2 })) };
+    const cases = [today[1], slot('b', 'Barbell Bench Press', 3, '6-10', program), slot('b', 'Barbell Bench Press', 3, '7-8')];
+    for (const s of cases) {
+      const on = planWorkout([today[0], s], ctxOf(benchFirst))[1];
+      for (const ex of on.raise ? [on, undoRaise(on)] : [on]) {
+        const [first, ...later] = work(ex);
+        for (const r of later) if (r.weightKg! >= first.weightKg!) expect(r.reps!).toBeLessThanOrEqual(first.reps!);
+      }
+    }
+  });
+
   it('the same order as always: difference zero, nothing adjusted', () => {
     const off = planWorkout(today, ctxOf(flyThenBench, {}, { crossFatigue: false }));
     const on = planWorkout(today, ctxOf(flyThenBench));

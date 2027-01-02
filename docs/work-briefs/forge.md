@@ -175,12 +175,12 @@ Strength training: the session, the prescription per exercise, adjusting, the co
   loading count only from their day on: a log reads the rule of its day.
 - A key in `exerciseStandsKg`, also an empty one, means "read in": a weight you removed does not come back. Without a key
   the old list and the range count as a closed list. Give `usedBefore` the exercise, or it misses the weights.
-- A machine weight does not say if you typed it, so `exercises/gymWeightMove.ts#gymWeightMove` only proposes a move,
+- A machine weight can also come from the first reading of your logs, so `exercises/gymWeightMove.ts#gymWeightMove` only proposes a move,
   only of weights the other gym really gets.
 - Write machine weights through `exercises/useLearnedWeights.ts#useLearnedWeightsIo`, never straight to
   `SettingsRepo`, or the app runs behind. Every turn has a time limit, reading too.
-- A machine weight comes only from one you typed or confirmed, never from one ticked through "Alle
-  sets afvinken" (`exercises/learnedWeights.ts#ownWeightsTickedAll`). `learnStands` off means read nothing and remember nothing.
+- A ticked set teaches a machine weight only when you typed it
+  (`exercises/learnedWeights.ts#typedWeightKg`), never one Forge filled in. `learnStands` off: read and remember nothing.
 - `MachineWeights.tsx` has no `key`, or late data wipes input. Undoing "wissen" restores "no key" too.
 - Body weight comes from `engine/body/weightTrend.ts#loadBodyKg`, never `currentBodyKg`, or Forge differs from the leg index.
 - A `bodyweightFraction` needs a source in `data/bodyweightShares.ts`; holds and balance get none.
