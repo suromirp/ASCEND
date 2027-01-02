@@ -137,23 +137,18 @@ Android shell and updating it, and what ASCEND learns from that data.
 - A remembered place is read together with the list of places (`storage/route/startPlaceChoice.ts`,
   `engine/route/startPlaceChoice.ts#restoredStart`): a removed place gives nothing, a renamed one its new name. Who
   removes a place removes what points to it, routes in the same transaction.
-- The search for an address sends the whole text, to PDOK and for a name also to Photon; the i in the sheet says so, and
-  the screen carries no other line about it. A tap on the map asks PDOK only for the street, never with "Ongeveer" or abroad (a rough outline).
-- A screen that shows a start and the code that takes it over use the same distance for "this is already your place"
-  (`placeSearch.ts#sameWithin`). A yes to the map services never changes `routeStart` when it was already set (`agree`).
-- `Place.address` is a line for the eye. Moving a place without a new one drops it, and nothing reads a position from it.
+- "Already your place" is `placeSearch.ts#sameWithin` everywhere.
 - A choice per training holds on the day of the phone and lapses on moving: test midnight and a second time zone.
-- A failed place never silently falls back to Thuis, which can be far away: `planStart` gives `ask`. The middle of the
-  map without a loop is no start point; only a tap with "Start hier" searches.
+- A failed place never silently falls back to Thuis, which can be far: `planStart` gives `ask`. The middle of the map is no
+  start point; only a tap with "Start hier" searches.
 - What `useRouteSearch.ts` takes from the plan stands in `engine/route/routeStart.ts#startView` and `maySearch`: do not
   put it back inline. `retryHere` (ask the place again) and `retry` (search again) are two actions on purpose.
 - The first fix is often rough: do not reject it, `storage/route/routeStart.ts#locateStartHere` follows until 50 m or
   better. An access question that throws or answers prompt is no refusal.
 - Only `location` granted is exact; only `coarseLocation` granted is approximate.
-- Your dot on the map is the exact place the search already found, without a second question. Only "Naar mijn plek", a
-  tap, may use a rough place.
+- Your dot on the map is the exact place the search already found. Only "Naar mijn plek" may use a rough one.
 - An answer to a location question counts only for the attempt that asked it (`locateAnswerCounts`).
-- With "Ongeveer" the exact place never leaves the device, also not after a tap on "Waar je nu bent".
+- With "Ongeveer" the exact place never leaves the device, not after a tap either.
 - Thuis changes only on purpose, through `saveRouteStartPoint`, and not when Thuis could not be read. A tapped point
   goes through `startFromMap`, which stores nothing.
 - A plugin watch can begin after you stopped it. A fix for a stopped handle stops the plugin once more

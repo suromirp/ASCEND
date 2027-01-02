@@ -301,7 +301,11 @@ For the name of that spot its point goes to PDOK, only inside the
 Netherlands (a rough outline, drawn inside the border) and never with "Ongeveer"; without an answer
 in three seconds it is called a point on the map. What the panel says and what is kept is `engine/route/startSpot.ts`. A
 kept place may carry an `address`, a line for the eye: nothing reads a position from it. "Thuis" moves through
-`saveRouteStartPoint`, so the routes kept for the old one go with it.
+`saveRouteStartPoint`, which also forgets the hills and loops found around the old point; routes you kept stay.
+
+The screen that shows a start and the code that takes it over ask the same question for "this is already your place"
+(`placeSearch.ts#sameWithin`: 20 m for an address, a street or a tap, 100 m for a town or a summit). A yes to the map
+services alone keeps the setting `routeStart` as it was.
 
 Advice on a place looks within 75 km (setting), and within 25 km for a training under 90 minutes.
 
