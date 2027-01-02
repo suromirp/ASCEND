@@ -1,18 +1,31 @@
 import { useState } from 'react';
-import { formatDateNL, weekdayLongNL } from '../../utils/dates';
-import type { FeverTraining } from '../../engine/body/feverMove';
+import { formatDateNL, todayISO, weekdayLongNL } from '../../utils/dates';
+import { afterReport, type FeverTraining } from '../../engine/body/feverMove';
+import type { IllnessPlan } from '../../engine/body/illness';
+import { weekPlan } from '../../engine/week/dayPlan';
+import { useAppData } from '../../state/AppDataContext';
+import { useEmptyDays } from '../../state/usePublicHolidays';
 import { coachText } from '../../text/coach';
 import { Icon, type IconName } from '../core/icons';
 import { TextButton } from '../core/TextButton';
 import { TodaySheet } from '../today/yourDay/TodaySheet';
+import { WeekStrip } from '../today/yourDay/WeekStrip';
 
 const SOURCE_URL = 'https://pubmed.ncbi.nlm.nih.gov/35863871/';
 const REASONS: { icon: IconName; key: 'heart' | 'worse' }[] = [{ icon: 'hartslag', key: 'heart' }, { icon: 'gedaald', key: 'worse' }];
 
 const dayOf = (iso: string) => `${weekdayLongNL(iso)} ${formatDateNL(iso)}`;
 
+/** The seven days from today as they are after Akkoord. */
+function DaysAfter({ plan }: { plan: IllnessPlan }) {
+  const { plannedSessions, sessionLogs, templateById, settings } = useAppData();
+  const today = todayISO();
+  const emptyKind = useEmptyDays({ ...settings, illnessEpisodes: plan.episodesAfter }, today);
+  return <WeekStrip plain plan={weekPlan({ weekStart: today, sessions: afterReport(plannedSessions, plan.proposal.changes), logs: sessionLogs, templateById, today, illness: plan.episodesAfter })} today={today} emptyKind={emptyKind} />;
+}
+
 /** Why you do not train with a fever, and where your training goes. */
-export function FeverWhy({ training }: { training?: FeverTraining }) {
+export function FeverWhy({ training, plan }: { training?: FeverTraining; plan?: IllnessPlan }) {
   const text = coachText.illness.fever;
   return (
     <div className="mt-4 flex flex-col gap-4">
@@ -27,9 +40,10 @@ export function FeverWhy({ training }: { training?: FeverTraining }) {
           </span>
         </div>
       ))}
-      {training && (
+      {plan && <DaysAfter plan={plan} />}
+      {plan && (
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
-          {training.kind === 'move' ? text.moves(training.name, dayOf(training.to)) : text.again(training.name, dayOf(training.to))}
+          {!training ? text.lapses : training.kind === 'move' ? text.moves : text.again(training.name, dayOf(training.to))}
         </p>
       )}
       <div>

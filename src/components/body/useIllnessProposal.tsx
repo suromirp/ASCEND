@@ -59,10 +59,10 @@ export function useIllnessProposal() {
       advice={illnessAdvice(plan, fever)}
       eyebrow={plan.change.action === 'recover' ? 'Weer beter' : 'Ziek melden'}
       summary={plan.change.action === 'recover' ? coachText.illness.recover : fever ? undefined : coachText.illness.report}
-      picture={fever ? <FeverWhy training={training} /> : undefined}
+      picture={fever ? <FeverWhy training={training} plan={plan} /> : undefined}
       alternative={training?.kind === 'move' ? { label: coachText.illness.fever.letGo, onClick: letGo } : undefined}
-      // A rest day stays as it is for you: nothing to strike.
       trainingsOnly={fever}
+      restGoes={fever ? coachText.illness.fever.restGoes : undefined}
       emptyText={coachText.illness.nothingGoes}
       extraLines={plan.lengths}
       scope={plan.scope}

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { PlannedSession } from '../../models/training';
-import type { MoveSuggestion } from '../week/moveSuggestions';
+import { suggestMoveDates, type MoveSuggestion } from '../week/moveSuggestions';
 import { feverTraining, type FeverFacts } from './feverMove';
+import { setOpenDays } from '../week/openDays';
 import { planIllnessChange } from './illness';
 
 const { templates } = buildDefaultProgramData();
@@ -24,6 +25,18 @@ describe('your training when you report a fever', () => {
   });
   it('takes only a free day without another question', () => {
     expect(feverTraining(facts([row('e', 'tpl_easy_run', TODAY)], { suggest: () => [day('2026-10-09', { free: false }), day('2026-10-10', { twice: 'al een' })] }))).toBeUndefined();
+  });
+  it('names no day before you can have built back up, because that one may leave the plan too', () => {
+    expect(feverTraining(facts([row('l', 'tpl_lower_a', TODAY), row('l2', 'tpl_lower_a', '2026-10-09')]))).toBeUndefined();
+  });
+  it('with the real days: never beside a test, on a day you do not train, or in the week before a race', () => {
+    const real = (sessions: PlannedSession[]) => feverTraining(facts(sessions, { suggest: (id) => suggestMoveDates(sessions, templates, id, [], undefined, undefined, 'never', TODAY, 14, {}) }));
+    const easy = row('e', 'tpl_easy_run', TODAY);
+    expect(real([easy])).toMatchObject({ kind: 'move', to: '2026-10-09' });
+    expect(real([easy, row('t', 'tpl_test_run', '2026-10-10')])).toMatchObject({ to: '2026-10-12' });
+    expect(real([easy, row('r', 'tpl_race', '2026-10-12')])).toBeUndefined();
+    setOpenDays({ allowedDays: ['tue', 'sat'], temporaryExceptions: [] });
+    try { expect(real([easy])).toMatchObject({ to: '2026-10-10' }); } finally { setOpenDays(undefined); }
   });
   it('says nothing for a cold, a test, a race, a fixed appointment or a rest day', () => {
     expect(feverTraining(facts([row('e', 'tpl_easy_run', TODAY)], { kind: 'above_neck' }))).toBeUndefined();
