@@ -497,7 +497,7 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
         )}
       </div>
       {offline && <OfflineSheet place={offline} onClose={() => setOffline(undefined)} />}
-      {searchPlace && <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setSearchPlace(false)} />}
+      {searchPlace && <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setSearchPlace(false)} />}
       {/* While it closes nothing acts: not the screen (inert) and not the page below, or a double tap would hit the
           main button or "Terug" of the Briefing. A tap meant for that page in this short moment is lost, which is the
           lesser evil. A layer of its own, because the clip of the screen also clips where it catches taps. */}

@@ -291,6 +291,8 @@ const PATHS = {
   // The start screen of a route: where you are, what the app advises, and how you get to a place.
   huis: <path d="M4.5 11.5 12 5l7.5 6.5M6.5 10v8.5h11V10" />,
   ster: <path d="M12 4.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 10l5.2-.7Z" />,
+  // A briefcase, for the place where you work.
+  werk: <path d="M4.5 8.5h15v10h-15ZM9 8.5V6h6v2.5M4.5 13h15" />,
   // Keep for later: a bookmark.
   bewaar: <path d="M7 4.5h10v15l-5-3.5-5 3.5Z" />,
   auto: (

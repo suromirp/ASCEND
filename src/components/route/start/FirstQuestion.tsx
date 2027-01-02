@@ -18,7 +18,9 @@ const dim = { color: 'var(--color-ink-dim)' };
 export function FirstQuestion({ model, onDecline, onWithout }: { model: RouteSearchModel; onDecline: () => void; onWithout?: () => void }) {
   const [info, setInfo] = useState(false);
   const say = routeWayText.panel;
-  const choices = [['here', say.here], ['exact', say.home], ['approx', say.approx]] as const;
+  // Who already chose a place is not asked again where to start: only the yes to the map services is left.
+  const chosen = !!model.chosenStart;
+  const choices = chosen ? [['here', routeWayText.briefing.search]] as const : [['here', say.here], ['exact', say.home], ['approx', say.approx]] as const;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
@@ -28,7 +30,7 @@ export function FirstQuestion({ model, onDecline, onWithout }: { model: RouteSea
       {/* At large letters the third goes to a line of its own; no label spills over its edge. */}
       <div className="flex flex-wrap gap-2">
         {choices.map(([mode, label]) => (
-          <SecondaryButton key={mode} tone="ink" className="flex-1 whitespace-nowrap" onClick={() => void model.choose(mode)}>{label}</SecondaryButton>
+          <SecondaryButton key={mode} tone="ink" className="flex-1 whitespace-nowrap" onClick={() => void (chosen ? model.agree() : model.choose(mode))}>{label}</SecondaryButton>
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3">

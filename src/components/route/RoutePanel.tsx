@@ -115,7 +115,7 @@ export function RouteFailure({ kind, onRetry, height, line, model }: { kind: 'of
         {kind === 'timeout' && model && <TextButton tone="dim" onClick={() => setOpen(true)}>{routeWayText.panel.otherPlace}</TextButton>}
       </div>
       {open && model && (
-        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setOpen(false)} />
+        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setOpen(false)} />
       )}
     </div>
   );
@@ -273,6 +273,7 @@ export function StartChips({ model }: { model: RouteSearchModel }) {
           onPickSaved={(c) => model.pickStart(c)}
           onPick={model.choosePlace}
           nearby={model.nearby}
+          spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }}
           onClose={() => setOpen(false)}
         />
       )}
@@ -292,7 +293,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
   const motion = useMotionMode();
   const holdTap = useHoldTap('', !!model.swapped);
   const dim = { color: 'var(--color-ink-dim)' };
-  const { stage, lat, lon, target, plans, order, okStyles, picked, pickedOutcome, sender, noMap } = model;
+  const { stage, target, plans, order, okStyles, picked, pickedOutcome, sender, noMap } = model;
   // The map at full height, with the same model.
   const [bigger, setBigger] = useState(false);
   // The piece chosen in "Per stuk" belongs to this loop; another loop or adjustment clears it.
@@ -302,7 +303,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
   // Without a chosen piece, repeats highlight the slope itself.
   const piecePoints = selected === undefined ? (pickedOutcome?.ok ? climbStretch(pickedOutcome.proposal) : undefined) : model.pieces[selected]?.points;
 
-  if (stage === 'no-place' || lat === undefined || lon === undefined) {
+  if (stage === 'no-place') {
     return <p className="text-sm leading-snug" style={dim}>{NO_PLACE_LINE}</p>;
   }
   if (stage === 'reading') return <p role="status" className="min-h-[20px] text-sm" style={dim} />;

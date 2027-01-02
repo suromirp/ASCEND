@@ -115,7 +115,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-export function InfoButton({ onClick, label = 'Meer informatie', compact = false }: { onClick: () => void; label?: string; compact?: boolean }) {
+export function InfoButton({ onClick, label = 'Meer informatie', compact = false, expanded }: { onClick: () => void; label?: string; compact?: boolean; expanded?: boolean }) {
   // `compact`: the small circle of the settings, 20 px with an invisible edge up to 44 px.
   if (compact) {
     return (
@@ -129,6 +129,7 @@ export function InfoButton({ onClick, label = 'Meer informatie', compact = false
       type="button"
       onClick={onClick}
       aria-label={label}
+      aria-expanded={expanded}
       // A real box of 44 by 44 px around the circle of 24 px; the negative margin keeps the height of the title line.
       className="-m-2.5 flex h-11 w-11 shrink-0 items-center justify-center"
       style={{ color: 'var(--color-ink-dim)' }}

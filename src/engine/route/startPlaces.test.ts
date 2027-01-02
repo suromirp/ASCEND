@@ -9,6 +9,36 @@ const spot = (id: string, km: number, over: Partial<TrainingSpot> = {}): Trainin
 });
 const cards = (spots: TrainingSpot[], over: Partial<Parameters<typeof startPlaceCards>[0]> = {}) => startPlaceCards({ spots, origin: home, templateId: 'tpl_hill_intervals', start: undefined, ...over });
 
+describe('two places of your own close together', () => {
+  const near = { lat: 52.4, lon: 6.9 + 0.15 / 68 };
+  const own = [{ id: 'w', name: 'Werk', ...near }];
+  const away = { name: 'Elders', label: 'Vanaf hier', lat: 52.6, lon: 6.9 };
+  const chosen = (start: { lat: number; lon: number }, spots: TrainingSpot[] = []) => startPlaceCards({ spots, origin: away, templateId: 'tpl_hill_intervals', start, home: { ...home, label: 'Thuis' }, own }).filter((c) => c.chosen).map((c) => c.name);
+  it('lights the one the route starts at, home or work', () => {
+    expect(chosen(home)).toEqual(['Thuis']);
+    expect(chosen(near)).toEqual(['Werk']);
+  });
+  it('an address near home and work is neither: the screen never names another place than where you start', () => {
+    const address = { lat: 52.4, lon: 6.9 + 0.07 / 68 };
+    const lit = (origin: typeof away | undefined) => startPlaceCards({ spots: [spot('heuvel', 0.2)], origin, hereLabel: 'Vanaf hier', templateId: 'tpl_hill_intervals', start: address, pointed: true, home: { ...home, label: 'Thuis' }, own }).filter((c) => c.chosen);
+    expect([lit(away), lit({ ...away, lat: 52.4 }), lit(undefined)]).toEqual([[], [], []]);
+  });
+  it('a training place beside home does not take its light', () => {
+    expect(chosen(home, [spot('heuvel', 0.1)])).toEqual(['Thuis']);
+  });
+});
+
+describe('without a Thuis, a town or a position', () => {
+  const own = [{ id: 'w', name: 'Werk', lat: 52.1, lon: 5.1, address: 'Dorpsstraat 1, Voorbeeld' }];
+  it('offers where you are, to ask for, and your own places without a travel time', () => {
+    const cards = startPlaceCards({ spots: [], origin: undefined, hereLabel: 'Vanaf hier', templateId: 'run-easy', start: { lat: 52.1, lon: 5.1 }, own });
+    expect(cards.map((c) => [c.name, c.locate ?? false, c.chosen, c.travel])).toEqual([['Vanaf hier', true, false, undefined], ['Werk', false, true, undefined]]);
+  });
+  it('still offers where you are when you kept nothing', () => {
+    expect(startPlaceCards({ spots: [], origin: undefined, hereLabel: 'Vanaf hier', templateId: 'run-easy', start: undefined, atHere: true }).map((c) => c.name)).toEqual(['Vanaf hier']);
+  });
+});
+
 describe('the places beside the route', () => {
   it('shows no place to drive to when you never drive, except the one the route already starts at', () => {
     const spots = [spot('walk', 1), spot('drive', 12), spot('far', 30)];

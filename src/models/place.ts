@@ -21,6 +21,8 @@ export interface Place {
   /** Five decimals, about a metre. */
   lat: number;
   lon: number;
+  /** "Grote Markt 1, Groningen", when the search knew it. At most PLACE_ADDRESS_MAX characters. */
+  address?: string;
   features?: PlaceFeature[];
   /** At most one place is home. It stays home for "Startpunt van je route" when you rename it. */
   home?: true;
@@ -68,5 +70,6 @@ export interface SavedRoute {
 }
 
 export const PLACE_NAME_MAX = 40;
+export const PLACE_ADDRESS_MAX = 80;
 export const ROUTE_NAME_MAX = 60;
 export const ROUTE_MAX_POINTS = 800;
