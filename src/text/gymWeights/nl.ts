@@ -36,6 +36,7 @@ export const nl = {
     nowTogether: 'Schrijf nu alles bij elkaar, niet één kant.',
     nowPerSide: 'Je schrijft het gewicht van één kant.',
     held: 'Na een vinkje wissel je dit pas morgen.',
+    heldToday: 'Je hebt vandaag al met dit toestel getraind, dus je wisselt dit pas morgen.',
     // One total: never a word about sides.
     total: (kg: string) => `${kg} in totaal`,
     totalWithMachine: (plates: string, machine: string, total: string) => `${plates} schijven + toestel ${machine} = ${total} in totaal`,

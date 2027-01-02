@@ -32,6 +32,7 @@ export const en: GymWeightsText = {
     nowTogether: 'Now write down everything together, not one side.',
     nowPerSide: 'You write down the weight of one side.',
     held: 'After a ticked set you switch this tomorrow.',
+    heldToday: 'You have already trained on this machine today, so you switch this tomorrow.',
     total: (kg) => `${kg} in total`,
     totalWithMachine: (plates, machine, total) => `${plates} of plates + machine ${machine} = ${total} in total`,
     plates: 'Plates',

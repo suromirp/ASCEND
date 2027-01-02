@@ -146,7 +146,7 @@ function MachineSetupForm({ exerciseId, ticked, onSave, onDone }: { exerciseId: 
       <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
         {text.note[loading]}
       </p>
-      {held && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="status">{text.held}</p>}
+      {held && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="status">{ticked ? text.held : text.heldToday}</p>}
       <div className="flex gap-3">
         <SecondaryButton onClick={onDone}>Annuleren</SecondaryButton>
         <PrimaryButton fullWidth={false} disabled={bad || held} onClick={save}>Opslaan</PrimaryButton>

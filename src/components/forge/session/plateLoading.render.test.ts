@@ -144,7 +144,7 @@ describe('the switch in the number pad', () => {
     render(createElement(MemoryRouter, null, createElement(MachineSetupSheet, { exerciseId: 'hack-squat', onSave: () => undefined, onClose: () => undefined })));
     fireEvent.click(screen.getByRole('button', { name: 'Totaal' }));
     expect(screen.getByRole('button', { name: 'Opslaan' })).toHaveProperty('disabled', true);
-    expect(screen.getByText('Na een vinkje wissel je dit pas morgen.')).toBeTruthy();
+    expect(screen.getByText('Je hebt vandaag al met dit toestel getraind, dus je wisselt dit pas morgen.')).toBeTruthy();
   });
 
   it('is not there for a barbell, and there is no pad when you only look', async () => {
@@ -159,6 +159,16 @@ describe('the switch in the number pad', () => {
 });
 
 describe('the sheet behind the three dots', () => {
+  it('fills in the own weight of the machine a calf raise stands on, and only saving stores it', async () => {
+    start([{ since: '2026-09-01', baseKg: 20 }]);
+    render(createElement(MemoryRouter, null, createElement(MachineSetupSheet, { exerciseId: 'calf-raise-plates', onSave: (next) => { settings.strengthModel = next; }, onClose: () => undefined })));
+    const own = () => resolveStrengthSettings(settings.strengthModel).profile.exerciseMachine?.['calf-raise-plates'];
+    expect(screen.getByRole('textbox')).toHaveProperty('value', '20');
+    expect(own()).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+    await wait(300);
+    expect(own()).toEqual([{ since: '2026-10-13', baseKg: 20 }]);
+  });
   const sheet = () => {
     render(createElement(MemoryRouter, null, createElement(MachineSetupSheet, { exerciseId: 'hack-squat', onSave: (next) => { settings.strengthModel = next; }, onClose: () => undefined })));
     return document.body;
