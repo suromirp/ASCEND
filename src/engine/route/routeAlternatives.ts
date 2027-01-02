@@ -2,6 +2,7 @@
 // stands where that loop is farthest from the chosen line. No DOM; components/route/RouteLabels.tsx draws them.
 
 import type { RoutePoint, RouteProposal, RouteStyle } from '../../models/route';
+import { routeStartText } from '../../text/routeStart';
 import { runRouteText as text } from '../../text/runRoute';
 import { formatNumberNL } from '../../utils/number';
 import { isNearlyFlat } from './elevation';
@@ -38,12 +39,14 @@ export function routeFigures(p: Pick<RouteProposal, 'distanceM' | 'ascentM' | 'p
   return { km, ascentM: p.targetAscentM === undefined && isNearlyFlat(p.ascentM) ? 0 : round10(p.ascentM) };
 }
 
-/** Only what differs from the chosen loop. Climb counts only when both loops have measured heights. */
-export function differenceLines(chosen: Pick<MapRoute, 'km' | 'ascentM'>, other: Pick<MapRoute, 'km' | 'ascentM'>): string[] {
+/** Only what differs from the chosen loop: minutes for a run on time, else the length. Climb counts only when both loops have measured heights. */
+export function differenceLines(chosen: Pick<MapRoute, 'km' | 'ascentM' | 'minutes'>, other: Pick<MapRoute, 'km' | 'ascentM' | 'minutes'>): string[] {
+  const minutes = chosen.minutes !== undefined && other.minutes !== undefined ? other.minutes - chosen.minutes : undefined;
   const km = chosen.km !== undefined && other.km !== undefined ? Math.round((other.km - chosen.km) * 10) / 10 : 0;
   const climb = chosen.ascentM !== undefined && other.ascentM !== undefined ? other.ascentM - chosen.ascentM : 0;
   const lines = [
-    ...(km !== 0 ? [`${signed(km, 1)} km`] : []),
+    ...(minutes ? [`${signed(minutes, 0)} ${routeStartText.minutes}`] : []),
+    ...(minutes === undefined && km !== 0 ? [`${signed(km, 1)} km`] : []),
     ...(climb !== 0 ? [text.climbDifference(signed(climb, 0))] : []),
   ];
   return lines.length > 0 ? lines : [text.sameSize];

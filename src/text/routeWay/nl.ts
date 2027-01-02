@@ -168,6 +168,7 @@ export const nl = {
 
   adjust: {
     tooShort: (km: string) => `Korter kan niet: een route is minstens ${km} km.`,
+    fewestTimes: 'Korter kan niet: één keer minder omhoog is te kort voor een route.',
     tooLongWalk: (km: string) => `Langer kan niet: bij deze wandeling is ${km} het meeste.`,
     tooLong: (km: string) => `Langer kan niet: bij deze training is ${km} het meeste.`,
     unknownHeight: 'hoogte onbekend',
@@ -285,6 +286,7 @@ export const nl = {
     stays: 'De route blijft zoals hij was.',
     offline: 'Zonder netwerk kan er geen andere route komen.',
     slow: 'De routeplanner antwoordde niet op tijd.',
+    noAnswer: 'De routeplanner gaf geen bruikbaar antwoord.',
     notFound: 'Er is geen andere route gevonden.',
     avoided: 'Dat punt ligt in een stuk dat je vermijdt.',
     noPath: 'Bij dat punt ligt geen pad dat de routeplanner kent.',

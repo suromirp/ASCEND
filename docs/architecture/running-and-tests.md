@@ -348,9 +348,13 @@ repeats are cut out of that line, so the map always draws real paths.
 - Two kinds come out of one search: `varied` takes another side where it can, `steepest` the side with the most climb.
   The choice you made last is kept (`routeHillKind`). Two routes that are nearly the same become one without a choice.
 - No amber when the route gives what fits: a bar shows what fits in the time and what the training asks. After Korter or
-  Langer the time is your own, so the bar goes. A step is then wide enough for one time up more (`hill.lapM`).
+  Langer the time is your own, so the bar goes. A step is then wide enough for one time up more (`hill.lapM`). With few
+  times up one lap is a large part of the route, so a shorter route counts even when it is less than asked
+  (`loopStep.ts`); when one lap fewer is no route at all, the line says so.
 - On the map a route over a hill stays alone, with a triangle on the top and per way up how often you take it
-  (`HillMarks.tsx`). A kept route holds those marks too.
+  (`HillMarks.tsx`). A mark that moved aside for another one keeps a short line to its own way up. A kept route holds
+  those marks too.
+- A stretch you avoid takes away every way up whose foot lies on it; the next one becomes the first.
 - A hill training, a walk and a hill abroad keep their own way.
 - The times up on a place tile (`startPlaces.ts#climbFit`) are what fits in the time, by the same sum of distance and
   climb.

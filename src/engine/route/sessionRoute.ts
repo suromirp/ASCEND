@@ -9,6 +9,7 @@ import { decimalSign } from '../../text/language';
 import { simplifyTrack } from './places';
 import { roundExact } from './routeStart';
 import { climbFact } from './elevation';
+import { round10 } from './planner/proposalText';
 import { askedAscent, MIN_ASCENT_TARGET_M } from './planner/planInput';
 import { ROUTE_MAX_POINTS } from '../../models/place';
 
@@ -109,9 +110,9 @@ export function mergeSessionRoutes(device: readonly SessionRoute[], incoming: re
 
 const km = (m: number): string => (Math.round(m / 100) / 10).toFixed(1).replace('.', decimalSign());
 
-// The quiet line in Week and on Vandaag.
+// The quiet line in Week and on Vandaag, with the climb in tens as on the route screen.
 export function sessionRouteLine(route: Pick<SessionRoute, 'style' | 'hill' | 'distanceM' | 'ascentM'>): string {
-  return `Route: ${routeKindName(route)}, ${km(route.distanceM)} km, ${Math.round(route.ascentM)} m`;
+  return `Route: ${routeKindName(route)}, ${km(route.distanceM)} km, ${round10(route.ascentM)} m`;
 }
 
 // The numbers in the Route block of the Briefing. `target` is what the training asks now.

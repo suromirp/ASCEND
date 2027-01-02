@@ -220,7 +220,7 @@ export function createMapShare(): MapShare {
       },
       fitAll: (animate) => view()?.fitAll(animate),
       resize: (turned) => view()?.resize(turned),
-      goTo: (point) => view()?.goTo(point),
+      goTo: (point, zoom) => view()?.goTo(point, zoom),
       tapAt: (x, y) => view()?.tapAt(x, y),
       project: (point) => view()?.project(point),
       otherAt: (x, y) => view()?.otherAt(x, y),

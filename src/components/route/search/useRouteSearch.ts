@@ -31,7 +31,7 @@ import { useAscentAsks } from '../../running/useAscentAsks';
 import { ascentAsk, askFor, declineAscent, loweredAscent } from '../../../engine/running/ascentAsk';
 import { hillChoiceRows } from '../../../engine/route/hillChoice';
 import { useHillKind } from './useHillKind';
-import { choiceFor, restoredStart } from '../../../engine/route/startPlaceChoice';
+import { choiceFor, startAgain } from '../../../engine/route/startPlaceChoice';
 import type { Place } from '../../../models/place';
 import { makeId } from '../../../utils/id';
 import { todayISO } from '../../../utils/dates';
@@ -100,6 +100,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const [viaChoosingKey, setViaChoosingKey] = useState<string | undefined>();
   const [otherBusy, setOtherBusy] = useState<string | undefined>();
   const [otherFail, setOtherFail] = useState<{ key: string; line: string; choice: OtherLoopChoice; final?: true } | undefined>();
+  const seen = useRef<{ key: string; lines: RoutePoint[][] }>({ key: '', lines: [] }); // so "Andere route" goes on to a new side
   const otherStop = useRef<AbortController | undefined>(undefined);
   const mounted = useRef(true);
   const locateStop = useRef(new AbortController());
@@ -164,15 +165,14 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     const home = withTimeout(getRouteStartPoint(), CONSENT_LIMIT_MS).then((p) => p ?? null, () => 'unread' as const);
     const back = rememberOn
       ? withTimeout(Promise.all([readStartPlaceChoices(), readPlaceStore()]), CONSENT_LIMIT_MS).then(
-        ([map, read]) => restoredStart(choiceFor(map, sessionId, date, todayISO()), read.ok ? read.places : undefined),
+        ([map, read]) => startAgain(choiceFor(map, sessionId, date, todayISO()), read.ok ? read.places : undefined),
         () => undefined,
       )
       : Promise.resolve(undefined);
     void Promise.all([home, back]).then(([p, again]) => {
       if (!alive) return;
-      if (again && !touched.current) setStartPlace({ key: again.placeId ?? 'other', name: again.name, point: again.point, ...(again.found ? { found: again.found, saveId: makeId('place') } : {}) });
-      // Slow or broken storage means "Thuis" is unknown, not absent. The line says so and "Maak
-      // dit Thuis" is hidden.
+      if (again === 'home') { if (!touched.current) setStartPicked('home'); } else if (again && !touched.current) setStartPlace({ key: again.placeId ?? 'other', name: again.name, point: again.point, ...(again.found ? { found: again.found, saveId: makeId('place') } : {}) });
+      // Slow or broken storage means "Thuis" is unknown, not absent: the line says so, "Maak dit Thuis" is hidden.
       setSaved(p);
     });
     return () => {
@@ -417,9 +417,11 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     const stop = new AbortController();
     otherStop.current = stop;
     const forKey = key;
+    const had = seen.current.key === key ? seen.current.lines : [];
+    seen.current = { key, lines: [...had, previous.points] };
     setOtherBusy(forKey);
     const terrainPoint = terrainLat !== undefined && terrainLon !== undefined ? { lat: terrainLat, lon: terrainLon } : undefined;
-    void findOtherLoop({ lat, lon }, target, choice, previous, { signal: stop.signal, terrainAt: terrainPoint, avoidBigRoads, ...(via ? { via } : {}), ...(avoid.length > 0 ? { avoid } : {}) }, exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined).then((result) => {
+    void findOtherLoop({ lat, lon }, target, choice, previous, { signal: stop.signal, terrainAt: terrainPoint, avoidBigRoads, seen: had, ...(via ? { via } : {}), ...(avoid.length > 0 ? { avoid } : {}) }, exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined).then((result) => {
       if (stop.signal.aborted || !mounted.current) return;
       setOtherBusy(undefined);
       // A loop from an older search (longer, another place) does not count.

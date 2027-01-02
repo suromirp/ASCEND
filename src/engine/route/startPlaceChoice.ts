@@ -5,6 +5,7 @@
 import type { FoundPlace } from './placeSearch';
 import type { WeatherPlace } from '../../models/weather';
 import { placeWeatherTarget } from '../weather/placeWeather';
+import { HOME_PLACE_ID } from './places';
 import { validStartPoint } from './routeStart';
 import { addDays } from '../../utils/dates';
 
@@ -103,6 +104,14 @@ export function restoredStart(choice: StartPlaceChoice | undefined, places: read
   }
   return { name: choice.name, point: { lat: choice.lat, lon: choice.lon }, ...(choice.found ? { found: choice.found } : {}) };
 }
+
+/** You chose Thuis for this training. Where that lies is read from the places, so a moved Thuis moves along. */
+const choseHome = (choice: StartPlaceChoice | undefined, places: readonly { id: string; home?: boolean }[] | undefined): boolean =>
+  !!choice?.placeId && !!places?.some((p) => p.home && (p.id === choice.placeId || choice.placeId === HOME_PLACE_ID));
+
+/** The start to begin with again: Thuis, the place you chose, or nothing. */
+export const startAgain = (choice: StartPlaceChoice | undefined, places: Parameters<typeof restoredStart>[1]): 'home' | ReturnType<typeof restoredStart> =>
+  choseHome(choice, places) ? 'home' : restoredStart(choice, places);
 
 // For the evening before: tomorrow's training with a remembered place far from home. Same rules
 // as the Briefing's weather row (engine/weather/placeWeather.ts). With two trainings the first.

@@ -6,7 +6,7 @@ import { CLEAN_REPEAT_MAX, bearing, loopRepeatedShare, metersBetween, offsetPoin
 import { MAX_ROUTE_CALLS } from './planner/planInput';
 import { loopDirections, loopRing } from './planner/loopCircle';
 import { proposeAdventure } from './planner/roundLoop';
-import { DIRECTION_HALF_WIDTH, OTHER_LOOP_CHOICES, SKIP_HALF_WIDTH, loopHeading, otherLoopSourcesLine, proposeOtherLoop, reverseLoop } from './routeOtherLoop';
+import { DIRECTION_HALF_WIDTH, OTHER_LOOP_CHOICES, SKIP_HALF_WIDTH, loopHeading, nextHeading, otherLoopFailLine, otherLoopSourcesLine, proposeOtherLoop, reverseLoop } from './routeOtherLoop';
 
 // Everything here is made up.
 const START: RoutePoint = { lat: 52.1, lon: 5.9 };
@@ -304,5 +304,41 @@ describe('a direction without a good loop', () => {
     expect(out).toEqual({ ok: false, line: 'Naar het zuiden ligt geen goede route. De route blijft zoals hij was.', final: true });
     const other = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fakeRoute(undefined, true), 'otherSide', loopOf({ points: [START, offsetPoint(START, 90, 2400), START] }));
     expect(other).toEqual({ ok: false, line: 'Aan een andere kant ligt geen goede route. De route blijft zoals hij was.', final: true });
+  });
+});
+
+describe('Andere route, again and again', () => {
+  it('goes to a side you did not see yet, and starts over when there is none left', () => {
+    const seen: number[] = [];
+    let now = 10;
+    const went: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const next = nextHeading(now, seen);
+      seen.push(now);
+      now = Math.round(next.deg);
+      went.push(now);
+    }
+    expect(went[0]).toBe(190);
+    expect(went.slice(1, 3).sort((a, b) => a - b)).toEqual([100, 280]);
+    const first = [10, ...went.slice(0, 3)];
+    for (const a of first) for (const b of first) if (a !== b) expect(away(a, b)).toBeGreaterThanOrEqual(90);
+  });
+  it('passes the loops you had to the search', async () => {
+    const east = loopOf({ points: [START, offsetPoint(START, 90, 2000), START] });
+    const west = loopOf({ points: [START, offsetPoint(START, 270, 2000), START] });
+    const route = fakeRoute();
+    const back = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, 'otherSide', west, undefined, [east.points]);
+    expect(back.ok).toBe(true);
+    const heading = loopHeading(back.ok ? back.proposal.points : [], START)!;
+    expect(away(heading, 90)).toBeGreaterThan(45);
+    expect(away(heading, 270)).toBeGreaterThan(45);
+  });
+  it('without an answer the area is not blamed', async () => {
+    const silent: RouteFn = async () => ({ ok: false, reason: 'error' });
+    for (const choice of ['otherSide', 'north'] as const) {
+      const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: undefined }, silent, choice, loopOf());
+      expect(out).toEqual({ ok: false, line: otherLoopFailLine('error') });
+    }
+    expect(otherLoopFailLine('error')).toContain('routeplanner');
   });
 });

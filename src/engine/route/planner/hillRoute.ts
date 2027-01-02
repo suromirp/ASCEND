@@ -199,10 +199,10 @@ function hillRoutes(line: RoutedLine, start: RoutePoint, hill: HillSpot, target:
 /** One call for the routes over the hill of `input.hill`; undefined when there is none or it does not work out. */
 export async function proposeHillRoutes(input: PlanInput, route: RouteFn): Promise<Record<HillKind, RouteProposal> | undefined> {
   const { start, target } = input;
-  if (!input.hill || input.hill.feet.length === 0 || !goesOverHill(target)) return undefined;
-  // A foot in a stretch you avoid: the other ways up remain.
-  const [first, ...others] = input.hill.feet;
-  const hill: HillSpot = { top: input.hill.top, feet: [first, ...others.filter((f) => !input.avoid?.some((a) => metersBetween(a, f) <= a.radiusM))] };
+  if (!input.hill || !goesOverHill(target)) return undefined;
+  // A foot in a stretch you avoid, also the nearest one: the other ways up remain.
+  const hill: HillSpot = { top: input.hill.top, feet: input.hill.feet.filter((f) => !input.avoid?.some((a) => metersBetween(a, f) <= a.radiusM)) };
+  if (hill.feet.length === 0) return undefined;
   const answer = await route(wayPoints(start, hill).points, routeOptions(input));
   if (failed(answer)) return undefined;
   const anchored = input.anchor ? anchorLine(answer.line.points, start, false) : { points: answer.line.points, gapM: 0 };

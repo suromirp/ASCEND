@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HillSpot, RouteFn, RoutePoint, RouteTarget } from '../../../models/route';
+import type { HillSpot, RouteFn, RoutePoint, RouteProposal, RouteTarget } from '../../../models/route';
 import { hillChoiceRows, hillLimit, resolveHillKind } from '../hillChoice';
 import { densify } from '../tileHeights';
 import { trayFacts } from '../startTray';
@@ -88,6 +88,14 @@ describe('a route over the hill you start at', () => {
     const both = (await proposeHillRoutes({ start: FEET[0], target: target(), anchor: true, hill, avoid: [{ ...FEET[1], radiusM: 120 }] }, route))!;
     expect(both.varied.hill!.sides).toHaveLength(2);
   });
+  it('also when it is the nearest foot: the route goes up from the next one; without any foot there is none', async () => {
+    const start = at(-900, 0);
+    const avoiding = (feet: RoutePoint[]) => proposeHillRoutes({ start, target: target(), anchor: true, hill, avoid: feet.map((f) => ({ ...f, radiusM: 60 })) }, route);
+    const both = (await avoiding([FEET[0]]))!;
+    expect(both.varied.hill!.sides.length).toBeGreaterThan(0);
+    for (const p of [both.varied, both.steepest]) expect(p.points.every((q) => metersBetween(q, FEET[0]) > 60)).toBe(true);
+    expect(await avoiding(FEET)).toBeUndefined();
+  });
   it('says no most when the number of times up is the limit and not the time', async () => {
     const small: HillSpot = { top: hill.top, feet: [at(-150, 0)] };
     const near: RouteFn = async (points) => ({ ok: true, line: { source: 'brouter', points: densify(points).map((p) => ({ lat: p.lat, lon: p.lon, ele: 20 * (1 - metersBetween(p, hill.top) / 150) })), height: { source: 'ahn', kind: 'lidar' } } });
@@ -118,6 +126,33 @@ describe('a route over the hill you start at', () => {
     }
     expect(tried).toBeGreaterThan(40);
     expect(missed).toEqual([]);
+  });
+  it('Korter goes on, tap after tap, until two times up are left', async () => {
+    const stuck: string[] = [];
+    // Twice up a shorter side is no kilometre, and that is no route.
+    for (const sideM of [300, 400, 600, 900, 1_300]) for (const flatKm of [7, 9, 13]) {
+      const feet = [at(-sideM, 0), at(0, sideM * 0.7)];
+      const spot: HillSpot = { top: hill.top, feet };
+      const up = (p: RoutePoint) => Math.max(0, ...feet.map((f) => { const [a, b, c] = [metersBetween(f, p), metersBetween(p, hill.top), metersBetween(f, hill.top)]; return a + b < c + 2 ? 33 * (1 - b / c) : 0; }));
+      const planner: RouteFn = async (points) => ({ ok: true, line: { source: 'brouter', points: densify(points).map((p) => ({ lat: p.lat, lon: p.lon, ele: 10 + up(p) })), height: { source: 'ahn', kind: 'lidar' } } });
+      const training = target({ run: { paceSecKm: 467, flatKm, minutes: Math.round((flatKm * 467) / 60) } });
+      const first = (await routes(training, { start: feet[0], hill: spot, route: planner }))?.varied;
+      if (!first) continue;
+      let shown: RouteProposal = first;
+      let deltaKm = 0;
+      while (shown.repeats! > 2) {
+        const step = stepFromShown(training, deltaKm, 'shorter', shown);
+        if (!step.ok) break;
+        const t = searchTarget(training, step.deltaKm);
+        const found = await routes(t, { start: feet[0], hill: spot, route: planner });
+        const from = { sizeM: loopSize(shown, training), trainingM: askedSize(training), target: t, named: 'simple' as const, lean: 'exact' as const, priority: 'ascent' as const };
+        const next = found && [found.varied, found.steepest].find((p) => stepFits('shorter', from, p));
+        if (!next) { stuck.push(`${sideM} m, ${flatKm} km, at ${shown.repeats} times`); break; }
+        shown = next;
+        deltaKm = step.deltaKm;
+      }
+    }
+    expect(stuck).toEqual([]);
   });
   it('one way up gives one route and nothing to choose', async () => {
     const both = (await routes(target(), { hill: { top: hill.top, feet: [FEET[0]] } }))!;

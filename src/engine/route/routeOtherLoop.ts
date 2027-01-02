@@ -103,14 +103,31 @@ const STAYS = words.stays;
 export function otherLoopFailLine(reason: string): string {
   if (reason === 'offline') return `${words.offline} ${STAYS}`;
   if (reason === 'timeout') return `${words.slow} ${STAYS}`;
+  // No answer says nothing about the paths here.
+  if (reason === 'error') return `${words.noAnswer} ${STAYS}`;
   return `${words.notFound} ${STAYS}`;
+}
+
+// Closer than this to a loop you had, another side looks the same: then it starts over.
+const NEW_SIDE_MIN = 40;
+
+/** Where the next loop goes: into the middle of the widest gap between the ones you saw, and opposite this one after that. */
+export function nextHeading(now: number, seen: readonly number[]): { deg: number; turn: number } {
+  const all = [...new Set([now, ...seen].map((d) => Math.round((d + 360) % 360)))].sort((a, b) => a - b);
+  const gaps = all.map((from, i) => ({ from, size: ((all[(i + 1) % all.length] - from + 359) % 360) + 1 }));
+  const widest = Math.max(...gaps.map((g) => g.size));
+  // The widest gap nearest to the opposite side.
+  const off = (g: { from: number; size: number }) => Math.abs(((g.from + g.size / 2 - now + 360) % 360) - 180);
+  const gap = gaps.filter((g) => g.size > widest - 1).reduce((a, b) => (off(b) < off(a) ? b : a));
+  if (all.length === 1 || gap.size / 2 < NEW_SIDE_MIN) return { deg: (now + 180) % 360, turn: OTHER_SIDE_TURN };
+  return { deg: (gap.from + gap.size / 2) % 360, turn: Math.min(OTHER_SIDE_TURN, gap.size / 6) };
 }
 
 const around = (deg: number, turn: number): number[] => [deg, deg + turn, deg - turn].map((d) => (d + 360) % 360);
 
-// A new loop with one planner search (at most MAX_ROUTE_CALLS calls, MAX_TIMED_LOOP_CALLS for a run on time). `previous` is read by "Een
+// `seen`: the loops you had before in this search. A new loop with one planner search (at most MAX_ROUTE_CALLS calls, MAX_TIMED_LOOP_CALLS for a run on time). `previous` is read by "Een
 // andere kant op". "Andersom" uses reverseLoop and does not come here.
-export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice: Exclude<OtherLoopChoice, 'reverse'>, previous: RouteProposal, via?: RoutePoint): Promise<OtherLoopResult> {
+export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice: Exclude<OtherLoopChoice, 'reverse'>, previous: RouteProposal, via?: RoutePoint, seen: readonly (readonly RoutePoint[])[] = []): Promise<OtherLoopResult> {
   const found = terrainFound(input.terrain);
   const finish = (o: Awaited<ReturnType<typeof proposeAdventure>>, note?: string): OtherLoopResult => {
     const noted = notedOutcome(o, input.target, found);
@@ -147,13 +164,15 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
 
   if (choice === 'otherSide') {
     const heading = loopHeading(previous.points, input.start);
-    return round(await proposeAdventure(input, route, heading === undefined ? {} : { headings: around(heading + 180, OTHER_SIDE_TURN) }));
+    const next = heading === undefined ? undefined : nextHeading(heading, seen.flatMap((p) => loopHeading(p, input.start) ?? []));
+    return round(await proposeAdventure(input, route, next ? { headings: around(next.deg, next.turn) } : {}));
   }
 
   const { deg, where } = DIRECTION[choice];
   const arc: Arc = { from: (deg - DIRECTION_HALF_WIDTH + 360) % 360, span: 2 * DIRECTION_HALF_WIDTH };
   const real = adventureVias(input, FIRST_REACH, arc).filter((v) => !v.pad);
-  if (real.length === 0) {
+  // Without the map of the area nothing is known about it, so the route planner is asked.
+  if (input.terrain && real.length === 0) {
     // Nothing to walk around in that direction: state the fact with the current loop. A search
     // without a direction would give the same loop, so nothing leaves the phone.
     const radius = km(input.target.distanceKm * 1000 * FIRST_REACH);

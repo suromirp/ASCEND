@@ -3,6 +3,7 @@
 // the finished search. A walk and a fixed distance keep the steps of routeAdjust.ts and are not judged here.
 
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
+import { routeWayText } from '../../text/routeWay';
 import { adjustFailLine, adjustStepKm, searchTarget, stepDistance, withinLengths } from './routeAdjust';
 import { firstLoop } from './planner/firstLoop';
 import { TIME_CLOSE, isTimedRun, quietSizeM } from './planner/loopBand';
@@ -51,14 +52,16 @@ export function stepFromShown(training: RouteTarget, deltaKm: number, dir: StepD
     // As many as it takes to make a difference you notice.
     const next = round(shownKm + sign * (Math.floor(quietKm / oneKm) + 1) * oneKm - trainingKm);
     // Zero is the search of the training itself, which fills the climb and not the time.
-    return withinLengths(training.distanceKm, next === 0 ? sign * TENTH : next, dir);
+    const step = withinLengths(training.distanceKm, next === 0 ? sign * TENTH : next, dir);
+    return step.ok || dir === 'longer' ? step : { ok: false, line: routeWayText.adjust.fewestTimes };
   }
   const askedKm = trainingKm + deltaKm;
   // Over a hill only whole times up exist: wide enough that one more or less is always found, and noticed.
   const lapKm = (shown.hill?.lapM ?? 0) / 1000;
   // A loop that already takes the time asked: steps count from that time, so they stay even.
   const fromKm = Math.abs(shownKm - askedKm) <= askedKm * TIME_CLOSE ? askedKm : shownKm;
-  const step = stepDistance(training.distanceKm, round(fromKm - trainingKm), dir, false, lapKm > 0 ? Math.max(stepKm(training, shown), Math.ceil((quietKm + (dir === 'longer' ? lapKm : askedKm * TIME_CLOSE)) * 10) / 10) : stepKm(training, shown));
+  const usual = stepDistance(training.distanceKm, round(fromKm - trainingKm), dir, false, lapKm > 0 ? Math.max(stepKm(training, shown), Math.ceil((quietKm + (dir === 'longer' ? lapKm : askedKm * TIME_CLOSE)) * 10) / 10) : stepKm(training, shown));
+  const step = lapKm > 0 && dir === 'shorter' ? shorterOverHill(training, shown, usual) : usual;
   if (!step.ok || training.hillRepeats) return step;
   // The time of the training lies on the way: stop there first.
   const nextKm = trainingKm + step.deltaKm;
@@ -66,6 +69,16 @@ export function stepFromShown(training: RouteTarget, deltaKm: number, dir: StepD
   // Over a hill only when one time up more fits before it, or the training gives this same route again.
   const reaches = dir === 'shorter' || trainingKm - fromKm >= lapKm;
   return passes && reaches && Math.abs(fromKm - trainingKm) > quietKm ? { ok: true, deltaKm: 0 } : step;
+}
+
+// Over a hill the route fills the time asked with whole times up. So that time lies a difference you notice under the
+// route on the screen, and with a few times up left no further, or nothing fits in it any more.
+const FEW_TIMES = 3;
+function shorterOverHill(training: RouteTarget, shown: RouteProposal, usual: Step): Step {
+  const shownM = loopSize(shown, training);
+  const mostKm = Math.floor((shownM - quietSizeM(shownM, training.run?.paceSecKm ?? 0)) / (1 + TIME_CLOSE) / 100) / 10;
+  const most = round(mostKm - (training.run?.flatKm ?? 0));
+  return usual.ok && usual.deltaKm <= most && (shown.repeats ?? 0) > FEW_TIMES ? usual : withinLengths(training.distanceKm, most, 'shorter');
 }
 
 // The step of a run on time: at least the usual one, and wide enough to be noticed on this loop.

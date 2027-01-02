@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choiceFor, cleanChoices, eveningPlaceTarget, restoredStart, withChoice, type StartPlaceChoice } from './startPlaceChoice';
+import { choiceFor, cleanChoices, eveningPlaceTarget, restoredStart, startAgain, withChoice, type StartPlaceChoice } from './startPlaceChoice';
 
 // Made-up places.
 const TODAY = '2026-11-15';
@@ -49,6 +49,16 @@ describe('restoredStart', () => {
     const found = { name: 'Verwegdal', lat: 50.72, lon: 4.1 };
     expect(restoredStart({ ...FAR, placeId: undefined, found }, undefined)).toEqual({ name: 'Verwegdal', point: { lat: 50.72, lon: 4.1 }, found });
   });
+});
+
+it('Thuis chosen for one training comes back as Thuis, wherever that lies now', () => {
+  const choice = { ...FAR, placeId: 'place_home' };
+  expect(startAgain(choice, [{ id: 'place_home', name: 'Thuis', lat: 50, lon: 4, home: true }])).toBe('home');
+  // A place you kept first and made Thuis later has an id of its own.
+  expect(startAgain(choice, [{ id: 'pl-9', name: 'Thuis', lat: 50, lon: 4, home: true }])).toBe('home');
+  expect(startAgain(FAR, [{ id: 'pl-1', name: 'Verwegdal', lat: 50.72, lon: 4.1 }, { id: 'place_home', name: 'Thuis', lat: 50, lon: 4, home: true }])).toMatchObject({ placeId: 'pl-1' });
+  expect(startAgain(choice, [])).toBeUndefined();
+  expect(startAgain(choice, undefined)).toBeUndefined();
 });
 
 describe('eveningPlaceTarget', () => {

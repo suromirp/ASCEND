@@ -70,19 +70,19 @@ export function WeatherChips({ row, outside, onOpen }: { row: BriefingRow; outsi
   );
 }
 
-/** Above the panel: where you start or how you go back to a route, and the way to the stop rules. `wrap`: with
- * large letters under each other, so no word falls off; on the map the way to stop takes two lines before the start gives in. */
-export function Chips({ start, icon = 'locatie', wrap = false, onStart, onStop }: { start?: string; icon?: IconName; wrap?: boolean; onStart: () => void; onStop?: () => void }) {
+/** Above the panel: where you start or how you go back to a route, and the way to the stop rules, which is never cut nor on
+ * two lines: on a narrow screen the name of the place is, and with large letters they stand under each other. */
+export function Chips({ start, icon = 'locatie', onStart, onStop }: { start?: string; icon?: IconName; onStart: () => void; onStop?: () => void }) {
   return (
-    <div className={`flex items-center justify-between gap-2 px-4 ${wrap ? 'flex-wrap' : ''}`}>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4">
       {start ? (
-        <button type="button" data-sheet-from="" onClick={onStart} className={`${CHIP} pointer-events-auto min-h-[44px] min-w-0`} style={chipLook}>
+        <button type="button" data-sheet-from="" onClick={onStart} className={`${CHIP} pointer-events-auto min-h-[44px] max-w-fit flex-1 basis-[7rem]`} style={chipLook}>
           <span className="shrink-0" style={dim}><Icon name={icon} size={16} /></span><span className="truncate">{start}</span><span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>
         </button>
       ) : <span />}
       {onStop && (
-        <button type="button" data-sheet-from="" onClick={onStop} className={`${CHIP} pointer-events-auto min-h-[44px] ${wrap ? 'shrink-0' : 'min-w-min shrink-[9999] text-left leading-[1.15]'}`} style={chipLook}>
-          <span className={wrap ? '' : 'whitespace-normal'}>{text.stopRules}</span><span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>
+        <button type="button" data-sheet-from="" onClick={onStop} className={`${CHIP} pointer-events-auto min-h-[44px] shrink-0`} style={chipLook}>
+          {text.stopRules}<span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>
         </button>
       )}
     </div>
