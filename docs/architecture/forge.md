@@ -237,8 +237,8 @@ in the sheet behind the three dots.
 - A way of loading holds for a whole day. Where one side is written down, the switch is off once a set of that exercise is
   ticked, today or in an earlier training of the day (`loadingHeld`, `writtenThatDay`), or those sets would read half or
   double. The sheet then does not save a change of that factor; the pad says what the number means.
-- An exercise done on another machine (`HOST_MACHINE` in `data/exercises.ts`) takes over its own weight until it has a rule of
-  its own (`machineSetupOf`); a logged training never reads that. Its plate picture goes on from the plates the exercise just
+- An exercise done on another machine (`HOST_MACHINE` in `data/exercises.ts`) gets that own weight filled in its sheet while it has no
+  rule of its own (`hostBaseKg`); only saving stores it, so no training changes by itself. Its plate picture goes on from the plates the exercise just
   before left there (`leftOnMachine`).
 - There is one entry per day. Above twelve only an entry goes that reads like the one before it (`withinLimit`), so switching
   often never changes how an older training is read. Switching back on the same day leaves nothing behind.

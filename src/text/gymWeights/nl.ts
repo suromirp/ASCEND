@@ -21,12 +21,12 @@ export const nl = {
     lighterSet: (kg: string) => `Een lichtere set van vorige keer (${kg}) past niet bij je sportschool. Forge vraagt alleen gewichten die je wel hebt. Klopt dat niet? Pas je sportschool aan, in het menu van de oefening of in de instellingen.`,
     nearest: 'Dit gewicht ligt het dichtst bij dat van vorige keer.',
   },
-  // How a machine with plates is loaded: the switch in the number pad and the sheet behind the three dots.
   // Sentences of the prescription that must not name what the row does not ask.
   sentence: {
     same: (assisted: boolean) => `${assisted ? 'Zelfde hulp' : 'Zelfde gewicht'} als vorige keer.`,
     longBreakSame: 'Je deed dit meer dan vier weken niet, dus het voorstel rekent met wat minder kracht. Na deze training volgt een nieuw voorstel.',
   },
+  // How a machine with plates is loaded: the switch in the number pad and the sheet behind the three dots.
   loading: {
     label: 'Laden',
     twoSides: '2 kanten',

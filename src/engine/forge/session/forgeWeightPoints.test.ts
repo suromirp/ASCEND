@@ -3,7 +3,7 @@ import { exerciseById } from '../../../data/exercises';
 import type { ExercisePrescription, SessionLog } from '../../../models/training';
 import type { SetLog } from '../../../models/sessionMeasures';
 import { writtenThatDay } from '../exercises/gymDevice';
-import { DEFAULT_PROFILE, machineSetupOf, type GymProfile } from '../program/strengthSettings/gymProfile';
+import { DEFAULT_PROFILE, hostBaseKg, type GymProfile } from '../program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import { applyWeight, carryChange } from './forgeInput';
 import { reckonWeight, type ReckonContext } from './forgeReckon';
@@ -29,6 +29,16 @@ describe('a lighter weight typed over what Forge asks', () => {
     const after = reckonWeight(ex, carryChange(ex, applyWeight(ex, 'r0', 55, false), 'r0', 'weightKg'), 'r0', ctx);
     expect(after.rows[0].reps).toBe(13);
     expect(after.rows[1].reps!).toBeGreaterThanOrEqual(13);
+  });
+});
+
+describe('a lighter weight after a set that went worse', () => {
+  it('follows the estimate of today and not the plan of before', () => {
+    const row = (i: number, over: Partial<WorkoutRow> = {}): WorkoutRow => ({ id: `r${i}`, kind: 'work', target: { weightKg: 60, repsLow: 8, repsHigh: 12, rir: 2 }, weightKg: 60, reps: 10, forgeReps: 10, done: false, ...over });
+    const ex: WorkoutExercise = { slot: 's', exerciseId: 'bench-press', name: 'Bench', known: true, rows: [row(0, { done: true, reps: 5, rir: 0 }), row(1)], restSec: 120, timed: false, strengthKg: 72, fatiguePerSet: 0.03 };
+    const ctx: ReckonContext = { profile: DEFAULT_PROFILE, workSets: 'descending', bodyKg: 80, maxToFailure: 20, on: true };
+    const after = reckonWeight(ex, applyWeight(ex, 'r1', 57.5, false), 'r1', ctx);
+    expect(after.rows[1].reps!).toBeLessThan(10);
   });
 });
 
@@ -58,16 +68,16 @@ describe('a calf raise on the hack squat', () => {
   const profile: GymProfile = { ...DEFAULT_PROFILE, exerciseMachine: { 'hack-squat': [{ since: '2026-09-01', baseKg: 20 }] } };
   const calf = exerciseById('calf-raise-plates')!;
 
-  it('takes over the own weight of the machine, until it has a rule of its own', () => {
-    expect(machineSetupOf(profile, 'calf-raise-plates')?.baseKg).toBe(20);
-    expect(plateLoad(60, calf, profile)?.perSide).toEqual([20]);
+  it('offers the own weight of the machine, without changing a training by itself', () => {
+    expect(hostBaseKg(profile, 'calf-raise-plates')).toBe(20);
+    expect(plateLoad(60, calf, profile)?.perSide).toEqual([25, 5]);
     const own: GymProfile = { ...profile, exerciseMachine: { ...profile.exerciseMachine, 'calf-raise-plates': [{ since: '2026-09-02' }] } };
-    expect(plateLoad(60, calf, own)?.perSide).toEqual([25, 5]);
+    expect(hostBaseKg(own, 'calf-raise-plates')).toBeUndefined();
   });
 
   it('counts the own weight of both sides when the machine has it per side', () => {
     const perSide: GymProfile = { ...profile, exerciseMachine: { 'hack-squat': [{ since: '2026-09-01', baseKg: 10, loading: 'per_side' }] } };
-    expect(machineSetupOf(perSide, 'calf-raise-plates')).toEqual({ since: '2026-09-01', baseKg: 20 });
+    expect(hostBaseKg(perSide, 'calf-raise-plates')).toBe(20);
   });
 
   it('goes on from the plates the hack squat left', () => {
@@ -76,7 +86,7 @@ describe('a calf raise on the hack squat', () => {
     const workout = [ex('a', 'hack-squat', [row('a0', 100, true)]), ex('b', 'calf-raise-plates', [row('b0', 60, false)])];
     const left = leftOnMachine(workout, workout[1], profile);
     expect(left?.perSide).toEqual([25, 15]);
-    expect(plateSteps(workout[1], profile, left)[0]).toMatchObject({ add: [20], remove: [15, 25] });
+    expect(plateSteps(workout[1], profile, left)[0]).toMatchObject({ add: [5], remove: [15] });
     // Nothing ticked before: nothing is on the machine yet.
     const fresh = [ex('a', 'hack-squat', [row('a0', 100, false)]), workout[1]];
     expect(leftOnMachine(fresh, fresh[1], profile)).toBeUndefined();

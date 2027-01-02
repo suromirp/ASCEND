@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { exerciseById } from '../../../data/exercises';
 import { gymSwitchLine } from '../../../engine/forge/exercises/gymSwitch';
-import { baseAfterSwitch, baseKgBad, baseKgMax, readKg, withSavedMachineSetup, writtenThatDay } from '../../../engine/forge/exercises/gymDevice';
-import { isOneTotal, loadFactor, machineSetupOf, type GymProfile, type MachineLoading, type MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
+import { baseAfterSwitch, baseKgBad, baseKgMax, currentSetup, readKg, withSavedMachineSetup, writtenThatDay } from '../../../engine/forge/exercises/gymDevice';
+import { hostBaseKg, isOneTotal, loadFactor, type GymProfile, type MachineLoading, type MachineSetup } from '../../../engine/forge/program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import type { StrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import { gymWeightsText } from '../../../text/gymWeights';
@@ -70,9 +70,12 @@ const text = gymWeightsText.loading;
 function MachineSetupForm({ exerciseId, ticked, onSave, onDone }: { exerciseId: string; ticked: boolean; onSave: (next: StrengthSettings) => void; onDone: () => void }) {
   const { settings, sessionLogs } = useAppData();
   const profile = resolveStrengthSettings(settings.strengthModel).profile;
-  const now = machineSetupOf(profile, exerciseId);
+  const now = currentSetup(profile, exerciseId);
   const id = useId();
-  const [base, setBase] = useState(now?.baseKg !== undefined ? formatNumberNL(now.baseKg, 2) : '');
+  const [base, setBase] = useState(() => {
+    const own = now?.baseKg ?? hostBaseKg(profile, exerciseId);
+    return own !== undefined ? formatNumberNL(own, 2) : '';
+  });
   const [oneTotal, setOneTotal] = useState(isOneTotal(now));
   const [twoSides, setTwoSides] = useState<MachineSetup['twoSides']>(now?.loading === 'per_side' ? 'per_side' : now?.twoSides);
   const loading: MachineLoading = oneTotal ? 'one_total' : (twoSides ?? 'total');

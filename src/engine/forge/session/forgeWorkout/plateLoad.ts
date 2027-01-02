@@ -1,6 +1,6 @@
 import { HOST_MACHINE } from '../../../../data/exercises';
 import type { Exercise } from '../../../../models/exercise';
-import { isOneTotal, machineSetupOf, platesInNumber, type GymProfile, type MachineSetup } from '../../program/strengthSettings/gymProfile';
+import { isOneTotal, platesInNumber, type GymProfile, type MachineSetup } from '../../program/strengthSettings/gymProfile';
 import { barFor } from '../../program/strengthWeights';
 import { exerciseOf, type WorkoutExercise } from './workoutRow';
 import { kgText } from './rowText';
@@ -81,7 +81,7 @@ export function usesPlates(exercise: Exercise | undefined): boolean {
 }
 
 const setupOf = (exercise: Exercise | undefined, profile: GymProfile): MachineSetup | undefined =>
-  exercise?.resistance === 'machine_plates' ? machineSetupOf(profile, exercise.id) : undefined;
+  exercise?.resistance === 'machine_plates' ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
 
 // The weight on one side: without the bar, without the own weight of a plate machine, and not halved when the number
 // already is for one side or when the plates hang anywhere.

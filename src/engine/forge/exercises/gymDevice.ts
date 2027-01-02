@@ -15,7 +15,7 @@ import { countsForProfile } from './machineWeights';
 import { scaledSession } from '../program/strengthModel/scaledSession';
 import type { SessionInput } from '../program/strengthModel/sessionAnalysis';
 import { strengthPoints, strengthRatio } from '../program/strengthRatio';
-import { isOneTotal, loadFactor, machineSetupOf, MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../program/strengthSettings/gymProfile';
+import { isOneTotal, loadFactor, MACHINE_SETUP_LIMITS, type GymProfile, type MachineLoading, type MachineSetup } from '../program/strengthSettings/gymProfile';
 import { normalizeStrengthSettings, resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import type { ResolvedStrengthSettings, StrengthSettings } from '../program/strengthSettings/strengthSettingsShape';
 
@@ -200,7 +200,7 @@ export function withPlateLoading(model: StrengthSettings | undefined, gymId: str
   const { profiles } = resolveStrengthSettings(model);
   const profile = profiles.find((p) => p.id === gymId);
   if (!profile) return undefined;
-  const now = machineSetupOf(profile, exerciseId);
+  const now = currentSetup(profile, exerciseId);
   if (isOneTotal(now) === input.oneTotal) return model ?? {};
   const twoSides = input.oneTotal ? (now?.loading === 'per_side' ? 'per_side' : undefined) : now?.twoSides;
   const baseKg = baseAfterSwitch(now?.baseKg, twoSides, input.oneTotal);

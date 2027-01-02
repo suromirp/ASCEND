@@ -331,7 +331,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       const backRows = lightBack ? backSets.filter((b) => keptIds.has(b.rowId)).map((b) => ({ ...b, reps: Math.max(1, b.reps - lightBack.rirExtra) })) : backSets;
       const backReason = backProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : reasonBeside(back, backLighter, backRows[0]?.reps, exercise);
       // A program can give the first set its own weight, which is not the step of the prescription. Then the line
-      // names what "Terugzetten" takes off, and there is nothing to offer when it takes off nothing.
+      // names the difference with last time, and there is nothing to offer when "Terugzetten" takes off nothing.
       const own = targets && !fromProgram?.raised;
       const load = (kg: number | undefined) => (kg === undefined ? undefined : loadFromExternal(exercise, kg, ctx.bodyKg, dumbbellTotal));
       const noStep = own && !((load(backSets[0]?.weightKg) ?? Infinity) < (load(firstKg) ?? -Infinity) - 1e-9);

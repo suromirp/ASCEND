@@ -8,7 +8,7 @@ import { dumbbellWeights } from '../exercises/gymProfileEdit';
 import { addOnsFor, blockPredicate, hasStack, ownWeightsFor, splitAddOn, withAddOnWeights } from '../exercises/machineWeights';
 import { cleanLearnedWeights } from './strengthSettings/weightLists';
 import type { DumbbellLog, StackWeights } from './strengthSettings/strengthChoices';
-import { isOneTotal, machineSetupOf, platesInNumber, type DumbbellRack, type GymProfile } from './strengthSettings/gymProfile';
+import { isOneTotal, platesInNumber, type DumbbellRack, type GymProfile } from './strengthSettings/gymProfile';
 import { r2, r1 } from '../../../utils/round';
 
 export interface Candidate {
@@ -265,7 +265,7 @@ function blockWeights(exercise: Exercise | undefined, profile: GymProfile, ctx: 
     }
     case 'machine_plates': {
       // With an own weight and way of loading: the own weight plus the plates, a pair at a time or one by one.
-      const setup = exercise ? machineSetupOf(profile, exercise.id) : undefined;
+      const setup = exercise ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
       const base = setup?.baseKg ?? 0;
       const count = platesInNumber(setup);
       // All plates in one sum, so the list has to reach as far as two sides do.
