@@ -41,7 +41,7 @@ export function useStartPlaces(model: RouteSearchModel, templateId: string, advi
     const chip = card.home ? homeChip : model.startChips.find((c) => c.kind === 'here');
     if (chip) model.pickStart(chip);
   };
-  const hills = (askedM: number) => placesWithClimb({ cards, askedM, driveLimitMin: driveLimitMinutes(resolveDriveLimit(settings.routeDriveMinutes)) });
+  const hills = (askedM: number, gotM: number) => placesWithClimb({ cards, askedM, gotM, target: model.target, driveLimitMin: driveLimitMinutes(resolveDriveLimit(settings.routeDriveMinutes)) });
   const listed = isListedPlace(guide.spots, model.placeStart?.point);
   return { cards, pick, hills, listed, failed, away: wayThere(cards, model.mePoint) };
 }

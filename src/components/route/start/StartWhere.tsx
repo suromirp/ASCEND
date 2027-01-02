@@ -47,7 +47,8 @@ export function WaySwitch({ ways, onWay }: { ways: StartWay[]; onWay: (key: stri
 // Where you start, in one row: where you are and a few places that give the training something (a tap moves the start
 // of the route there). The search stands before the row and does not scroll away. The star is the advice; the border is
 // what is chosen.
-export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void;
+// `hillTimes`: how often the route on the map goes up the hill of the chosen card.
+export function WhereRow({ cards, hillTimes, onPick, onSearch }: { cards: StartPlaceCard[]; hillTimes?: number; onPick: (card: StartPlaceCard) => void;
   // Look for an address or a place. Absent where no start is chosen.
   onSearch?: () => void }) {
   const motion = useMotionMode();
@@ -89,10 +90,12 @@ export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[];
             {c.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
           </span>
           <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums" style={dim}>
-            {(c.origin || c.home) && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
+            {/* The times up take the place of the pin: both do not fit on one line of the smallest card. */}
+            {(c.origin || c.home) && !(c.chosen && hillTimes !== undefined) && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
             {c.placeId && <Icon name={ownPlaceIcon(c.name)} size={16} />}
             {c.travel && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name={TRAVEL_ICON[c.travel.mode]} size={16} />{text.minutesShort(c.travel.minutes)}</span>}
             {c.climbM !== undefined && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name="omhoog" size={14} />{`${formatNumberNL(c.climbM, 0)} m`}</span>}
+            {c.chosen && hillTimes !== undefined && <span className="whitespace-nowrap">{text.timesShort(hillTimes)}</span>}
           </span>
         </button>
       ))}

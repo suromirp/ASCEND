@@ -66,7 +66,7 @@ export function tappedSize(size: TraySize): TraySize {
 }
 
 /** What the numbers read of a route: a proposal, or a route that is kept with a training. */
-export type RouteLike = Pick<RouteProposal, 'distanceM' | 'ascentM' | 'points' | 'targetAscentM'>;
+export type RouteLike = Pick<RouteProposal, 'distanceM' | 'ascentM' | 'points' | 'targetAscentM'> & { hill?: unknown };
 
 export interface TrayFacts {
   /** The expected minutes of this route for a run; absent for a walk or a fixed distance. */
@@ -85,7 +85,8 @@ export function trayFacts(proposal: RouteLike, target: RouteTarget): TrayFacts {
   const figures = routeFigures(proposal);
   const minutes = runMinutes(proposal, target);
   const asked = isTimedRun(target) ? askedRunMinutes(target) : undefined;
-  const short = target.ascentM >= MIN_ASCENT_TARGET_M && proposal.ascentM < target.ascentM * SHORT_ASCENT;
+  // Over a hill the route gives what fits in the time: the bar under the numbers says so, and nothing is amber.
+  const short = !proposal.hill && target.ascentM >= MIN_ASCENT_TARGET_M && proposal.ascentM < target.ascentM * SHORT_ASCENT;
   return {
     km: figures.km ?? Math.round(proposal.distanceM / 100) / 10,
     ...(minutes !== undefined ? { minutes: Math.round(minutes) } : {}),

@@ -9,11 +9,12 @@ import { haptics } from '../../../utils/haptics';
 import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import { cardScroll, keptFacts, steerToTime, trayFacts, type CardMessage, type RouteLike } from '../../../engine/route/startTray';
-import { elevationProfile } from '../../../engine/route/routeInfo';
+import { elevationProfile, type ElevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
-import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
+import { routeKindName } from '../../../engine/route/sessionRoute';
 import { formatNumberNL } from '../../../utils/number';
+import { HillBar, HillChoiceTiles } from './HillChoice';
 import { useBackLine } from '../useBackLine';
 import { routeStartText as text } from '../../../text/routeStart';
 
@@ -54,19 +55,36 @@ export function Facts({ proposal, target, short = false, calm = false }: { propo
   );
 }
 
+function HeightLine({ profile, className }: { profile: Extract<ElevationProfile, { kind: 'profile' }>; className: string }) {
+  return (
+    <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" aria-hidden className={`block ${className}`}>
+      {profile.segments.map((s, i) => (
+        <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-ink)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  );
+}
+
+// Over a hill the height line is the route itself, every time up a top: it takes the width of the card.
+export function HillProfile({ proposal }: { proposal: Pick<RouteProposal, 'points' | 'ascentM'> }) {
+  const profile = elevationProfile(proposal);
+  if (profile?.kind !== 'profile') return null;
+  return (
+    <div role="img" aria-label={`${text.profile}. ${profile.line}`} className="py-1" data-hill-profile="">
+      <HeightLine profile={profile} className="h-9 w-full" />
+    </div>
+  );
+}
+
 // The small height line of the route with its words under it, so it reads as a button: steep in ink, the rest dimmed.
 // No mint, which is the route on the map, and no amber, which asks for attention. A tap opens the details under the
 // card. Without a drawing (a flat loop or no heights) the words stand alone.
 function ProfileButton({ proposal, open, onClick }: { proposal: RouteProposal; open: boolean; onClick: () => void }) {
-  const profile = elevationProfile(proposal);
+  const profile = proposal.hill ? undefined : elevationProfile(proposal);
   if (profile?.kind !== 'profile') return <TextButton tone="dim" icon="omlaag" className="whitespace-nowrap" flipped={open} aria-expanded={open} onClick={onClick}>{text.about}</TextButton>;
   return (
     <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${text.about}. ${text.profile}. ${profile.line}`} className="flex min-h-[44px] min-w-[44px] flex-col items-end justify-center rounded-lg" style={{ color: 'var(--color-ink-dim)' }}>
-      <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" aria-hidden className="block h-4 w-24">
-        {profile.segments.map((s, i) => (
-          <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-ink)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        ))}
-      </svg>
+      <HeightLine profile={profile} className="h-4 w-24" />
       <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium">
         {text.about}
         <span className="transition-transform" style={{ transform: open ? 'rotate(180deg)' : undefined }}><Icon name="omlaag" size={14} /></span>
@@ -123,6 +141,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
   // Safety in the card itself: back after dark, a main road, and no map of the area.
   const dark = useBackLine(proposal, target, date);
   const noMap = model.mapRetry;
+  const nameOf = (s: RouteStyle) => { const o = model.plans?.[s]; return routeKindName(s === style ? proposal : o?.ok ? o.proposal : { style: s }); };
   const styles = order.filter((s) => okStyles.includes(s));
   // Off the time: the one that brings the route closer to the training stands out.
   const lead = steerToTime(facts);
@@ -132,8 +151,8 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
       <div className="flex min-h-[44px] items-center justify-between gap-2">
         {styles.length > 1
           // Quiet, as the ways switch: the mint is the main button.
-          ? <div className="quiet-form min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
-          : <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>}
+          ? <div className="quiet-form min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: nameOf(s) }))} /></div>
+          : <Eyebrow tone="var(--color-ink-dim)">{nameOf(style)}</Eyebrow>}
         {/* Another route, not this one turned round: that is "Andersom" among the wishes. */}
         {other.available && (
           <button type="button" disabled={other.busy} onClick={() => other.pick('otherSide')} className="flex min-h-[44px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 text-xs leading-tight disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>
@@ -143,6 +162,14 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
         )}
       </div>
       <Facts proposal={proposal} target={target} />
+      {proposal.hill && (
+        <>
+          {/* The choice first: half open, the panel shows it whole above the main button. */}
+          {model.hillChoice && <HillChoiceTiles rows={model.hillChoice.rows} onPick={model.hillChoice.pick} />}
+          <HillProfile proposal={proposal} />
+          <HillBar proposal={proposal} target={target} />
+        </>
+      )}
       {(dark || warnings.length > 0 || noMap) && (
         <div className="flex flex-col gap-1" data-safety="">
           {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}

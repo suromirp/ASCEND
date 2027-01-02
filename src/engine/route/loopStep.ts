@@ -25,12 +25,12 @@ const gainOf = (dir: StepDirection, fromM: number, toM: number): number => (dir 
  * length, and never a difference within the quiet band. Whole hill repeats miss the aim by half a repeat, so there the
  * quiet band alone decides.
  */
-export function isClearStep(dir: StepDirection, fromM: number, toM: number, target: RouteTarget): boolean {
+export function isClearStep(dir: StepDirection, fromM: number, toM: number, target: RouteTarget, whole = target.hillRepeats === true): boolean {
   const gain = gainOf(dir, fromM, toM);
   if (!target.run) return false;
   const asked = askedSize(target);
   const aimed = gainOf(dir, fromM, asked) - asked * TIME_CLOSE;
-  return gain > quietSizeM(fromM, target.run.paceSecKm) && (target.hillRepeats === true || gain >= aimed);
+  return gain > quietSizeM(fromM, target.run.paceSecKm) && (whole || gain >= aimed);
 }
 
 // Back on the time of the training from clearly above or below it is always a step worth taking.
@@ -54,14 +54,18 @@ export function stepFromShown(training: RouteTarget, deltaKm: number, dir: StepD
     return withinLengths(training.distanceKm, next === 0 ? sign * TENTH : next, dir);
   }
   const askedKm = trainingKm + deltaKm;
+  // Over a hill only whole times up exist: wide enough that one more or less is always found, and noticed.
+  const lapKm = (shown.hill?.lapM ?? 0) / 1000;
   // A loop that already takes the time asked: steps count from that time, so they stay even.
   const fromKm = Math.abs(shownKm - askedKm) <= askedKm * TIME_CLOSE ? askedKm : shownKm;
-  const step = stepDistance(training.distanceKm, round(fromKm - trainingKm), dir, false, stepKm(training, shown));
+  const step = stepDistance(training.distanceKm, round(fromKm - trainingKm), dir, false, lapKm > 0 ? Math.max(stepKm(training, shown), Math.ceil((quietKm + (dir === 'longer' ? lapKm : askedKm * TIME_CLOSE)) * 10) / 10) : stepKm(training, shown));
   if (!step.ok || training.hillRepeats) return step;
   // The time of the training lies on the way: stop there first.
   const nextKm = trainingKm + step.deltaKm;
   const passes = dir === 'longer' ? fromKm < trainingKm && trainingKm < nextKm : fromKm > trainingKm && trainingKm > nextKm;
-  return passes && Math.abs(fromKm - trainingKm) > quietKm ? { ok: true, deltaKm: 0 } : step;
+  // Over a hill only when one time up more fits before it, or the training gives this same route again.
+  const reaches = dir === 'shorter' || trainingKm - fromKm >= lapKm;
+  return passes && reaches && Math.abs(fromKm - trainingKm) > quietKm ? { ok: true, deltaKm: 0 } : step;
 }
 
 // The step of a run on time: at least the usual one, and wide enough to be noticed on this loop.
@@ -108,8 +112,9 @@ export function stepFits(dir: StepDirection, from: AdjustedFrom, proposal: Route
   const asked = askedSize(from.target);
   const size = loopSize(proposal, from.target);
   if (from.trainingM !== undefined && landsOnTraining(dir, from.sizeM, size, from.trainingM)) return true;
-  const reach = from.target.hillRepeats ? HILL_REACH : STEP_REACH;
-  return isClearStep(dir, from.sizeM, size, from.target) && Math.abs(size - asked) <= asked * reach;
+  const whole = from.target.hillRepeats === true || !!proposal.hill;
+  const reach = whole ? HILL_REACH : STEP_REACH;
+  return isClearStep(dir, from.sizeM, size, from.target, whole) && Math.abs(size - asked) <= asked * reach;
 }
 
 const UNSTEPPED: PlanOutcome = { ok: false, reason: 'nothing', unstepped: true };
@@ -117,9 +122,13 @@ const UNSTEPPED: PlanOutcome = { ok: false, reason: 'nothing', unstepped: true }
 // Every loop of the search that does not make the step goes out, so no row, tap or offer brings it back.
 function onlySteps(plans: RoutePlans, fits: (p: RouteProposal) => boolean): RoutePlans {
   const keep = (o: PlanOutcome): PlanOutcome => (o.ok && !fits(o.proposal) ? UNSTEPPED : o);
-  const { better, choices, ...rest } = plans;
+  const { better, choices, hill, ...rest } = plans;
   const next: RoutePlans = { ...rest, simple: keep(plans.simple), adventure: keep(plans.adventure) };
   if (choices) next.choices = { simple: { ascent: keep(choices.simple.ascent), distance: keep(choices.simple.distance) }, adventure: keep(choices.adventure) };
+  // One route over the hill left is that one, with nothing to choose.
+  const over = hill && [hill.varied, hill.steepest].filter(fits);
+  if (over && over.length > 0) next.hill = { varied: over[0], steepest: over[over.length - 1] };
+  if (over?.length && !next.simple.ok) next.simple = { ok: true, proposal: over[0] };
   if (better) {
     const offered = better.proposal ?? (next[better.style].ok ? (next[better.style] as Extract<PlanOutcome, { ok: true }>).proposal : undefined);
     if (offered && fits(offered)) next.better = better;
@@ -131,7 +140,7 @@ function onlySteps(plans: RoutePlans, fits: (p: RouteProposal) => boolean): Rout
 export function settleStep(dir: StepDirection, from: AdjustedFrom, searched: RoutePlans): { keep: true; plans: RoutePlans; lead?: RouteStyle } | { keep: false; line: string } {
   const plans = plansWithPriority(searched, from.priority, from.target);
   const fits = (p: RouteProposal) => stepFits(dir, from, p);
-  const good = (style: RouteStyle) => { const o = plans[style]; return o.ok && fits(o.proposal); };
+  const good = (style: RouteStyle) => { const o = plans[style]; return (o.ok && fits(o.proposal)) || (style === 'simple' && !!plans.hill && (fits(plans.hill.varied) || fits(plans.hill.steepest))); };
   const first = firstLoop(searched, from.named, from.target, from.lean);
   const other = first === 'simple' ? 'adventure' : 'simple';
   const kept = () => onlySteps(searched, fits);

@@ -132,8 +132,8 @@ function travelText(from: RoutePoint, spot: TrainingSpot): string {
   return routeWayText.plus.travel(minutes, walks);
 }
 
-/** How often you go up a hill for all the climb asked: the number on a place tile and in the words about it. */
-export const timesUp = (askedM: number, climbM: number): number => Math.max(1, Math.ceil(askedM / climbM));
+/** How often you go up a hill for all the climb asked, whatever the time. */
+const timesUp = (askedM: number, climbM: number): number => Math.max(1, Math.ceil(askedM / climbM));
 
 // `brief` says the plan in at most two sentences, for inside another card.
 export type OutdoorPlus =
@@ -153,7 +153,7 @@ export interface OutdoorPlusInput {
   preferId?: string;
 }
 
-// Where you go up and what that gives; short of the climb asked, also how often all of it takes, as on the tile.
+// Where you go up and what that gives; short of the climb asked, also how often all of it takes.
 function briefSpot(i: { outsideKm: string | undefined; reps: number; full: number; name: string; got: string; short: boolean; asked: string; time: string | undefined }): string {
   const say = routeWayText.plus;
   const plan = say.briefPlan(i.outsideKm, i.reps, i.name);

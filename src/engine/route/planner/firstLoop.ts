@@ -34,6 +34,8 @@ export function beats(rival: RouteProposal, mine: RouteProposal, target: RouteTa
   }
   const mineOff = lengthOff(mine, target);
   const rivalOff = lengthOff(rival, target);
+  // A route over the hill goes up a whole number of times, so it may be a little further off the time.
+  if (mine.hill && withinLoopBand(mine, target)) return rivalOff <= TIME_CLOSE && moreClimb;
   // Two loops that both take the time: only clearly more climb decides, and a loop that repeats itself is no loop.
   if (mineOff <= TIME_CLOSE && !mostlyDouble(mine)) return rivalOff <= TIME_CLOSE && moreClimb;
   return mineOff <= TIME_CLOSE ? rivalOff <= TIME_CLOSE : mineOff - rivalOff > CLEARLY_CLOSER;

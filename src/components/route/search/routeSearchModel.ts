@@ -1,7 +1,8 @@
 // What useRouteSearch gives the sheet and the Briefing.
 
 import type { SessionTemplate } from '../../../models/training';
-import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
+import type { HillChoiceRow } from '../../../engine/route/hillChoice';
+import type { HillKind, RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
 import type { LoopPriority, PlanOutcome } from '../../../engine/route/planner/planInput';
 import type { LoopChoiceRow, OutdoorPlus } from '../../../engine/route/routeClimbPlan';
 import type { RouteSheetPart, RouteSheetStage } from '../../../engine/route/routeSheet';
@@ -174,6 +175,9 @@ export interface RouteSearchModel {
     viaActive: boolean;
     clearVia: () => void;
   };
+  // The two routes over the hill at the start (empty when there is nothing to choose); a tap switches without a new
+  // search and is remembered for next time.
+  hillChoice?: { rows: HillChoiceRow[]; pick: (kind: HillKind) => void };
   // Height or distance (empty when there is nothing to choose); a tap switches "Simpel" without
   // a new search and does not change the training.
   loopChoice?: { rows: LoopChoiceRow[]; pick: (p: LoopPriority) => void };

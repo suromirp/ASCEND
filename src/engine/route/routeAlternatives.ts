@@ -18,6 +18,7 @@ const SAMPLES = 120;
 
 export interface RouteLabel {
   style: RouteStyle;
+  hill?: true;
   // One or two short lines, such as "+0,8 km" and "−40 m klimmen".
   lines: string[];
   at: RoutePoint;
@@ -70,9 +71,14 @@ function farthestApart(other: readonly RoutePoint[], chosen: readonly RoutePoint
   return best;
 }
 
-/** The chosen loop and at most two others. Without a choice every loop is equal, so nothing drops out. */
+/**
+ * The chosen loop and at most two others. Without a choice every loop is equal, so nothing drops out. A route over a
+ * hill stays alone: beside a round loop of kilometres its ways up would be too small to tell apart.
+ */
 export function shownRoutes(routes: MapRoute[], chosen: RouteStyle | undefined): MapRoute[] {
   if (!routes.some((r) => r.style === chosen)) return routes;
+  const hill = routes.find((r) => r.style === chosen && r.hill);
+  if (hill) return [hill];
   const others = routes.filter((r) => r.style !== chosen).slice(0, MAX_ALTERNATIVES);
   return routes.filter((r) => r.style === chosen || others.includes(r));
 }
@@ -83,7 +89,7 @@ export function routeLabels(routes: readonly MapRoute[], chosen: RouteStyle | un
   if (!mine || mine.points.length < 2) return [];
   return routes.filter((r) => r !== mine && r.points.length >= 2).slice(0, MAX_ALTERNATIVES).flatMap((r) => {
     const spot = farthestApart(r.points, mine.points);
-    return spot && spot.meters >= MIN_APART_M ? [{ style: r.style, lines: differenceLines(mine, r), at: spot.at, middle: middleOf(sample(r.points)), points: sample(r.points) }] : [];
+    return spot && spot.meters >= MIN_APART_M ? [{ style: r.style, ...(r.hill ? { hill: true as const } : {}), lines: differenceLines(mine, r), at: spot.at, middle: middleOf(sample(r.points)), points: sample(r.points) }] : [];
   });
 }
 

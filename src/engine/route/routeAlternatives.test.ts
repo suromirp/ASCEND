@@ -16,6 +16,16 @@ const loop = (side: number, turn: number) => {
 const chosen: MapRoute = { style: 'adventure', points: loop(1500, 0), km: 6, ascentM: 120 };
 const other: MapRoute = { style: 'simple', points: loop(1700, 180), km: 6.8, ascentM: 80 };
 
+describe('a route over a hill on the map', () => {
+  const p = [{ lat: 54, lon: 4 }, { lat: 54.01, lon: 4 }];
+  const over: MapRoute = { style: 'simple', points: p, hill: { top: p[1], sides: [] } };
+  const round: MapRoute = { style: 'adventure', points: p };
+  it('stays alone when it is the choice, and is the other loop beside a round one', () => {
+    expect(shownRoutes([round, over], 'simple')).toEqual([over]);
+    expect(shownRoutes([round, over], 'adventure')).toHaveLength(2);
+  });
+});
+
 describe('the label of another loop', () => {
   it('says only what differs, with a real minus sign', () => {
     expect(differenceLines(chosen, other)).toEqual(['+0,8 km', '\u221240 m klimmen']);

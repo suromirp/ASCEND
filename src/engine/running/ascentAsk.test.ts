@@ -20,6 +20,7 @@ describe('ascentAsk', () => {
     expect(ascentAsk({ ...base, bestAscentM: 230 })).toBeUndefined();
     expect(ascentAsk({ ...base, bestAscentM: undefined })).toBeUndefined();
     expect(ascentAsk({ ...base, enabled: false })).toBeUndefined();
+    expect(ascentAsk({ ...base, overHill: true })).toBeUndefined();
     expect(ascentAsk({ ...base, target: { ...run, minutes: 120 } })).toBeUndefined();
     expect(ascentAsk({ ...base, target: { ...run, plannedWalk: true } })).toBeUndefined();
     expect(ascentAsk({ ...base, target: { ...run, ascentM: 10 } })).toBeUndefined();

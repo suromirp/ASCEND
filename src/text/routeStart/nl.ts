@@ -16,8 +16,8 @@ export const nl = {
       'BRouter, anders Valhalla van FOSSGIS, plant de route.',
       'OpenStreetMap zoekt heuvels, paden, water en bos.',
       'Open-Meteo geeft de hoogte van heuvels.',
-      'Mapterhorn geeft de hoogte langs de route, in tegels van ongeveer 3 km. Na een loop met spoor komen ook de tegels van dat gebied, zonder je spoor.',
-      'PDOK meet in Nederland twee punten van de route na.',
+      'PDOK geeft in Nederland de hoogte langs de route, voor een vak van een paar kilometer eromheen.',
+      'Mapterhorn geeft die hoogte elders of als PDOK zwijgt, in tegels van ongeveer 3 km. Na een loop met spoor komen ook de tegels van dat gebied, zonder je spoor.',
       'OpenFreeMap, anders OpenStreetMap, levert de kaarttegels rond je plek.',
     ],
   },
@@ -128,9 +128,17 @@ export const nl = {
   later: 'Niet nu',
   undo: 'Terugzetten',
   climbOrDistance: 'Hoogtemeters of afstand',
-  // Under the name of a place: the way there, and how often you go up for the climb asked.
+  // Under the name of a place: the way there, and how often you go up in your time.
   climbWay: (min: number, mode: 'walk' | 'drive') => `${min}\u00a0min ${mode === 'drive' ? 'rijden' : 'lopen'}`,
-  climbTimes: (times: number) => (times === 1 ? 'in één klim' : `${times}\u00a0keer omhoog`),
+  // How often you go up in the time of the training, and how much climb that is.
+  climbTimes: (times: number, metres: string) => `${times}\u00a0keer omhoog, ${metres}\u00a0m`,
+  climbHill: (metres: string) => `Heuvel van ${metres}\u00a0m`,
+  // A route over the hill you start at.
+  hillKind: 'Hoe je over de heuvel gaat',
+  hillKinds: { varied: 'Afwisselend', steepest: 'Meeste hoogte' },
+  hillMost: (minutes: string, most: string) => `In ${minutes}\u00a0min past hier hooguit ${most}\u00a0m`,
+  hillAsked: (asked: string) => `Training ${asked}\u00a0m`,
+  timesShort: (times: number) => `${times}\u00a0keer omhoog`,
   // Two more buttons for a tapped spot on the map.
   via: 'Hierlangs',
   avoid: 'Vermijd dit stuk',

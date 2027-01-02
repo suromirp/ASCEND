@@ -19,6 +19,7 @@ import { OSM_COPYRIGHT } from '../../integrations/overpass';
 import { MAPTERHORN_ATTRIBUTION } from '../../integrations/elevationTiles';
 import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewData, type MapViewEvents, type MapViewState, type Padding, type RouteMapView } from './routeMapView';
 import type { MapShare } from './mapShare';
+import { HillMarks } from './HillMarks';
 import { RouteLabels } from './RouteLabels';
 import { AddressPin } from './spot/AddressPin';
 import { KeepPlaceForm } from './KeepPlaceForm';
@@ -195,6 +196,12 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const routes = useMemo(() => shownRoutes(allRoutes, chosen), [allRoutes, chosen]);
   const labels = useMemo(() => routeLabels(routes, chosen), [routes, chosen]);
   const onMoveRef = useRef<(() => void) | undefined>(undefined);
+  const hillMove = useRef<(() => void) | undefined>(undefined);
+  const hill = routes.find((r) => r.style === chosen)?.hill;
+  const moved = () => {
+    hillMove.current?.();
+    onMoveRef.current?.();
+  };
   // Where your loop starts and ends: the rings no label of another loop may cover.
   const ends = useMemo(() => {
     const last = routes.find((r) => r.style === chosen)?.points.at(-1);
@@ -241,7 +248,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
         setPick(undefined);
         latest.current.onChoose(style);
       },
-      onMove: () => onMoveRef.current?.(),
+      onMove: moved,
       onMapTap: (point) => {
         if (onPinRef.current) return onPinRef.current(point);
         setPick(point);
@@ -549,6 +556,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           if (other) onChoose(other);
           else onOpen?.();
         }} className="absolute inset-0 h-full w-full rounded-xl active:bg-ink/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
+        {hill && ready && <HillMarks hill={hill} view={view} onMoveRef={hillMove} />}
         {!viaPick && !pinPick && labels.length > 0 && <RouteLabels ends={ends} labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : edge?.padding.bottom ?? 0} top={quiet ? edge?.padding.top ?? 0 : CONTROLS_ROOM_PX} />}
         {pinPick?.address && ready && <AddressPin at={pinPick.address} {...(pick ? { tap: pick } : {})} view={view} onMoveRef={onMoveRef} />}
         {!quiet && photoOffered(base) && onPhoto && (

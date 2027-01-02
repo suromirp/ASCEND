@@ -2,10 +2,11 @@
 // route planner (RouteFn), so the same input and answers give the same loop. A proposal only:
 // plans and stores nothing.
 
-import type { RouteFn, RouteProposal, RouteTarget, RoutedLine } from '../../../models/route';
+import type { HillKind, RouteFn, RouteProposal, RouteTarget, RoutedLine } from '../../../models/route';
 import { type PlanInput, type RoutePlans, type PlanOutcome, type LoopPriority, FAR_OFF } from './planInput';
 import { terrainFound, notedOutcome, mapAge, NO_PATH_AT_START } from './outcomeNotes';
 import { proposeAdventure } from './roundLoop';
+import { proposeHillRoutes } from './hillRoute';
 import { proposeSimpleChoices, proposeSimple } from './outAndBack';
 import { askedSize, loopSize } from './runTime';
 import { LOOP_HALF, isTimedRun } from './loopBand';
@@ -20,6 +21,14 @@ export async function proposeRoutes(input: PlanInput, route: RouteFn): Promise<R
   const noted = (o: PlanOutcome): PlanOutcome => notedOutcome(o, input.target, found);
   // Every early loop carries the same notes as at the end.
   const heard: PlanInput = input.onLoop ? { ...input, onLoop: (style, p, fits) => { const o = noted({ ok: true, proposal: p }); if (o.ok) input.onLoop?.(style, o.proposal, fits); } } : input;
+  // The hill you start at goes first: it is what you chose the place for, and it takes the place of out and back.
+  const over = await proposeHillRoutes(input, route).catch(() => undefined);
+  const hill = over && { varied: notedHill(over.varied, noted), steepest: notedHill(over.steepest, noted) };
+  const kind = input.hillKind ?? 'varied';
+  if (hill) {
+    input.onHill?.(hill);
+    input.onLoop?.('simple', hill[kind], true);
+  }
   const adventure = await safe(proposeAdventure(heard, route));
   // What is on the screen first stays there, so never one with a dead end in it.
   if (adventure.ok && !mostlyBack(adventure.proposal)) heard.onLoop?.('adventure', adventure.proposal, true);
@@ -28,9 +37,10 @@ export async function proposeRoutes(input: PlanInput, route: RouteFn): Promise<R
   const spare: RoutedLine | undefined = adventure.ok ? { source: adventure.proposal.source, points: adventure.proposal.points, ...(adventure.proposal.height ? { height: adventure.proposal.height } : {}) } : undefined;
   const { loop } = input;
   const errorBoth = (): Record<LoopPriority, PlanOutcome> => ({ ascent: { ok: false, reason: 'error' }, distance: { ok: false, reason: 'error' } });
-  const choices = loop && !noStart ? await proposeSimpleChoices({ ...heard, loop }, route, spare).catch(errorBoth) : undefined;
-  const simple = noStart ? adventure : choices && loop ? choices[loop.priority] : await safe(proposeSimple(heard, route, spare));
+  const choices = loop && !noStart && !hill ? await proposeSimpleChoices({ ...heard, loop }, route, spare).catch(errorBoth) : undefined;
+  const simple: PlanOutcome = hill ? { ok: true, proposal: hill[kind] } : noStart ? adventure : choices && loop ? choices[loop.priority] : await safe(proposeSimple(heard, route, spare));
   const plans: RoutePlans = { simple: noted(simple), adventure: noted(adventure) };
+  if (hill) plans.hill = hill;
   if (choices && loop) {
     plans.choices = { simple: { ascent: noted(choices.ascent), distance: noted(choices.distance) }, adventure: plans.adventure };
     plans.simple = plans.choices.simple[loop.priority];
@@ -39,8 +49,18 @@ export async function proposeRoutes(input: PlanInput, route: RouteFn): Promise<R
   if (found) plans.found = found;
   const age = mapAge(input.terrain, input.now ?? new Date());
   if (age) plans.map = age;
-  if (noStart || (!simple.ok && simple.at === 'start' && !adventure.ok)) plans.notice = NO_PATH_AT_START;
+  if ((noStart && !hill) || (!simple.ok && simple.at === 'start' && !adventure.ok)) plans.notice = NO_PATH_AT_START;
   return plans;
+}
+
+const notedHill = (p: RouteProposal, noted: (o: PlanOutcome) => PlanOutcome): RouteProposal => {
+  const o = noted({ ok: true, proposal: p });
+  return o.ok ? o.proposal : p;
+};
+
+/** The same search with the other route over the hill, without a call. */
+export function plansWithHill(plans: RoutePlans, kind: HillKind): RoutePlans {
+  return plans.hill ? { ...plans, simple: { ok: true, proposal: plans.hill[kind] } } : plans;
 }
 
 // A round loop that turns back in a dead end, or mostly comes back over its own way, is no loop. Cutting the dead ends
