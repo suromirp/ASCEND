@@ -4,7 +4,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
-import { lighterWeekDays, lighterWeekLead, lighterWeekLeave, type LighterWeekPlan } from '../../engine/week/lighterWeek';
+import { lighterWeekDays, lighterWeekLead, lighterWeekLeave, sameLighterWeek, type LighterWeekPlan } from '../../engine/week/lighterWeek';
 import type { TiredReason } from '../../engine/body/tiredReason';
 import { weekdayLongNL } from '../../utils/dates';
 import { coachText } from '../../text/coach';
@@ -23,7 +23,7 @@ const text = coachText.floor;
  * never changes while the sheet is open. `onOwn` opens the place where you pick a day yourself.
  */
 export function LighterWeekSheet({ plan, reason, onOwn, onClose }: { plan: LighterWeekPlan; reason?: TiredReason; onOwn?: () => void; onClose: () => void }) {
-  const { plannedSessions, templates, templateById, applyProposal, commitPlanChange, showFailure } = useAppData();
+  const { plannedSessions, templates, templateById, applyProposal, commitPlanChange, showFailure, lighterWeekNow, refresh } = useAppData();
   const [busy, setBusy] = useState(false);
   const after = useRef<(() => void) | null>(null);
   const name = templateById.get(plan.session.templateId)?.name ?? '';
@@ -35,11 +35,14 @@ export function LighterWeekSheet({ plan, reason, onOwn, onClose }: { plan: Light
     if (busy) return;
     setBusy(true);
     try {
-      if (plan.move) await applyProposal(plan.move.proposal);
+      // The proposal is the one of the tap. A log, a move or a skip since then makes it another: write nothing.
+      if (!sameLighterWeek(plan, lighterWeekNow())) showFailure(text.failed, weekText.changedMeanwhile);
+      else if (plan.move) await applyProposal(plan.move.proposal);
       else if (leave?.proposal && !(await commitPlanChange(leave.proposal, leave.title))) showFailure(text.failed, weekText.changedMeanwhile);
     } catch (err) {
       console.error(text.logSave, err);
       showFailure(text.failed, weekText.tryAgain);
+      await refresh().catch(() => undefined);
     }
     close();
   }

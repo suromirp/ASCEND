@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planPass, type PlanPassContext } from '../planning/planPass';
-import { lighterWeekDays, lighterWeekLead, lighterWeekLeave, planLighterWeek, type LighterWeekInput, type LighterWeekPlan } from './lighterWeek';
+import { ALL_MOVE_DAYS, lighterWeekDays, lighterWeekLead, lighterWeekLeave, planLighterWeek, sameLighterWeek, type LighterWeekInput, type LighterWeekPlan } from './lighterWeek';
 import { isFloorWeek } from './floorWeeks';
 import { weekKeySession } from '../planning/keySession';
 import { suggestMoveDates, type MoveSuggestion } from './moveSuggestions';
@@ -85,7 +85,7 @@ describe('LIGHTER-WEEK: later in the week comes first', () => {
     const next = week().map((s) => ({ ...s, id: `${s.id}/7`, scheduledDate: addDays(s.scheduledDate, 7), weekStartDate: day(7) }));
     const sessions = [row('tpl_upper_b', 4), ...next];
     const real = (max: number) => withOpenDays(open, () => planLighterWeek(input(day(0), sessions, [], { suggest: (id) => suggestMoveDates(sessions, templates, id, [], program, undefined, 'automatic', day(0), max) })));
-    const found = real(28)!;
+    const found = real(ALL_MOVE_DAYS)!;
     expect(found.session.id).toBe('tpl_upper_b@4');
     expect(found.move && found.move.date > day(4) && found.move.date <= day(6)).toBe(true);
     expect(found.leave).toBeUndefined();
@@ -100,6 +100,10 @@ describe('LIGHTER-WEEK: only without a later day the training is left', () => {
     expect(plan(day(2), week())!.leave).toEqual({ why: 'only', kind: 'legs' });
     const doneUpper = week()[1];
     expect(plan(day(4), week(), [], { logs: [logOf(doneUpper)] })!.leave).toEqual({ why: 'covered', kind: 'upper' });
+    // The same training missed earlier this week is gone, not "once more"; done earlier it reads as covered.
+    const again = [row('tpl_upper_b', 0), row('tpl_lower_a', 1), row('tpl_upper_b', 3), row('tpl_long_run', 6)];
+    expect(plan(day(3), again)!.leave).toEqual({ why: 'only', kind: 'upper' });
+    expect(plan(day(3), again, [], { logs: [logOf(again[0])] })!.leave).toEqual({ why: 'covered', kind: 'upper' });
     // A logged walk or a rest row is no training: it covers nothing.
     const walk = row('tpl_walk', 0);
     expect(plan(day(3), [walk, ...week()], [], { logs: [logOf(walk), logOf(week()[0])] })!.leave).toEqual({ why: 'again', kind: 'endurance' });
@@ -262,6 +266,21 @@ describe('LIGHTER-WEEK: what the screen shows', () => {
   it('one sentence: the later day, or that no later day fits', () => {
     expect(lighterWeekLead(plan(day(2), week(), [4])!, lower, weekdayLongNL)).toBe(`${lower} past ook vrijdag.`);
     expect(lighterWeekLead(plan(day(2), week())!, lower, weekdayLongNL)).toBe(`${lower} past later deze week niet meer, dus je kunt hem overslaan.`);
+  });
+
+  it('a proposal of a moment ago is the same only for the same training with the same move or still a skip', () => {
+    const move = plan(day(2), week(), [4])!;
+    expect(sameLighterWeek(move, plan(day(2), week(), [4]))).toBe(true);
+    expect(sameLighterWeek(move, plan(day(2), week(), [5]))).toBe(false);
+    expect(sameLighterWeek(move, plan(day(2), week()))).toBe(false);
+    expect(sameLighterWeek(move, undefined)).toBe(false);
+    // Logged in the meantime: the next training is the subject now.
+    expect(sameLighterWeek(move, plan(day(2), week(), [4], { logs: [logOf(week()[2])] }))).toBe(false);
+    // Moved by hand in the meantime.
+    expect(sameLighterWeek(move, plan(day(2), week().map((s) => (s.templateId === 'tpl_lower_a' ? { ...s, scheduledDate: day(5) } : s)), [6]))).toBe(false);
+    const skip = plan(day(2), week())!;
+    expect(sameLighterWeek(skip, plan(day(2), week()))).toBe(true);
+    expect(sameLighterWeek(skip, plan(day(2), week(), [4]))).toBe(false);
   });
 
   it('the days now and after: the move, or the one day without the training', () => {

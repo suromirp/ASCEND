@@ -66,7 +66,7 @@ import { ignoredNightDates, judgmentsInUse } from '../engine/body/shortNight';
 import { resolveSleepNeed, sleepPattern, sleepPatternOn, sleepProposalsOn } from '../engine/body/sleepPattern';
 import { sleepAdviceQuiet } from '../engine/today/adviceSleep';
 import { placementStartDate, resolveEveningBefore } from '../engine/today/eveningBefore';
-import { planLighterWeek } from '../engine/week/lighterWeek';
+import { ALL_MOVE_DAYS, planLighterWeek } from '../engine/week/lighterWeek';
 import { coachText } from '../text/coach';
 import type { MoveSuggestion } from '../engine/week/moveSuggestions';
 import { useRecoveryMetrics } from './useRecoveryMetrics';
@@ -294,12 +294,11 @@ export function useAdviceAndWeek(deps: {
   );
 
   // The proposal for your week, busy or tired: the first open training from today, later in the week or left.
-  // Worked out when a screen asks, because it runs the suggestions of "Verplaatsen". All of them: the list puts
-  // the days you do not train behind next week, so a short list would hide a day of this week that fits.
+  // Worked out when a screen asks, because it runs the suggestions of "Verplaatsen".
   const lighterWeekNow = useCallback(() => {
     try {
       return planLighterWeek({
-        today: todayISO(), sessions: plannedSessions, logs: sessionLogs, templates, suggest: (id) => suggestMoves(id, 28), leave: settings.leavePeriods, illness: settings.illnessEpisodes,
+        today: todayISO(), sessions: plannedSessions, logs: sessionLogs, templates, suggest: (id) => suggestMoves(id, ALL_MOVE_DAYS), leave: settings.leavePeriods, illness: settings.illnessEpisodes,
         raceGoals: extraSessionContext.races, closingRecoveries: closingRecoveries(trainingGoals), openDraft: openDraftId,
         keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }), program,
       });

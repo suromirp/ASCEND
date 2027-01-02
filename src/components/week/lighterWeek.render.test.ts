@@ -19,10 +19,10 @@ const proposal = { changes: [{ sessionId: 'legs', templateName: name('tpl_lower_
 const move: LighterWeekPlan = { weekStart: '2026-11-02', session: legs, today: true, move: { date: '2026-11-06', free: true, note: 'Lege dag', proposal } };
 const skip: LighterWeekPlan = { weekStart: '2026-11-02', session: legs, today: true, leave: { why: 'only', kind: 'legs' } };
 
-const app = vi.hoisted(() => ({ applyProposal: vi.fn(), commitPlanChange: vi.fn(), showFailure: vi.fn(), respondToAdvice: vi.fn(), now: { plan: undefined as unknown, sessions: [] as unknown[] } }));
+const app = vi.hoisted(() => ({ refresh: vi.fn(async () => undefined), applyProposal: vi.fn(), commitPlanChange: vi.fn(), showFailure: vi.fn(), respondToAdvice: vi.fn(), now: { plan: undefined as unknown, sessions: [] as unknown[] } }));
 vi.mock('../../state/AppDataContext', () => ({
   useAppData: () => ({
-    applyProposal: app.applyProposal, commitPlanChange: app.commitPlanChange, showFailure: app.showFailure, respondToAdvice: app.respondToAdvice,
+    applyProposal: app.applyProposal, commitPlanChange: app.commitPlanChange, showFailure: app.showFailure, respondToAdvice: app.respondToAdvice, refresh: app.refresh,
     plannedSessions: app.now.sessions, templates, templateById: new Map(templates.map((t) => [t.id, t])), program: {}, settings: {}, lighterWeekNow: () => app.now.plan,
   }),
 }));
@@ -32,7 +32,7 @@ vi.mock('../integrations/useWellness', () => ({ useTodayWatch: () => ({ rule: un
 const { LighterWeekSheet, LighterWeekRow } = await import('./LighterWeek');
 
 beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => undefined); app.now.plan = move; app.now.sessions = [legs, easy]; });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); app.applyProposal.mockReset(); app.commitPlanChange.mockReset(); app.showFailure.mockReset(); app.respondToAdvice.mockReset(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); app.applyProposal.mockReset(); app.commitPlanChange.mockReset(); app.showFailure.mockReset(); app.respondToAdvice.mockReset(); app.refresh.mockClear(); });
 
 describe('Voorstel voor je week', () => {
   it('shows the reason only for a training of today, the later day and both rows of days', () => {
@@ -58,9 +58,10 @@ describe('Voorstel voor je week', () => {
 
   it('Akkoord on skipping writes one removal, with a title that says what happened', async () => {
     app.commitPlanChange.mockResolvedValueOnce(true);
+    app.now.plan = skip;
     const { getByText } = render(createElement(LighterWeekSheet, { plan: skip, onClose: () => undefined }));
     expect(getByText(`${name('tpl_lower_a')} past later deze week niet meer, dus je kunt hem overslaan.`)).toBeTruthy();
-    expect(getByText('Het is deze week je enige krachttraining voor je benen. Overslaan telt hier niet als gemist.')).toBeTruthy();
+    expect(getByText('Het is deze week je enige krachttraining voor je benen. Sla je hem over, dan telt hij niet als gemist.')).toBeTruthy();
     fireEvent.click(getByText('Akkoord'));
     await waitFor(() => expect(app.commitPlanChange).toHaveBeenCalledTimes(1));
     const [written, title] = app.commitPlanChange.mock.calls[0];
@@ -75,6 +76,7 @@ describe('Voorstel voor je week', () => {
     ['the write failed', () => app.commitPlanChange.mockRejectedValueOnce(new Error('QuotaExceededError')), 'Er ging iets mis bij het opslaan. Probeer het zo nog eens.'],
   ])('says that nothing changed when %s', async (_name, arrange, line) => {
     arrange();
+    app.now.plan = skip;
     const { getByText } = render(createElement(LighterWeekSheet, { plan: skip, onClose: () => undefined }));
     fireEvent.click(getByText('Akkoord'));
     await waitFor(() => expect(app.showFailure).toHaveBeenCalledWith('Niets veranderd.', line));
@@ -86,6 +88,21 @@ describe('Voorstel voor je week', () => {
     const { getByText } = render(createElement(LighterWeekSheet, { plan: move, onClose: () => undefined }));
     fireEvent.click(getByText('Akkoord'));
     await waitFor(() => expect(app.showFailure).toHaveBeenCalledWith('Niets veranderd.', 'Er ging iets mis bij het opslaan. Probeer het zo nog eens.'));
+    // The plan is read again, so a training that is gone does not stay on the screen.
+    await waitFor(() => expect(app.refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ['the training got its log or another became the subject', { weekStart: '2026-11-02', session: easy, today: false, leave: { why: 'only', kind: 'endurance' } }],
+    ['the later day is another one now', { ...move, move: { ...move.move!, date: '2026-11-07' } }],
+    ['nothing is open any more', undefined],
+  ])('Akkoord writes nothing when %s, and says the week changed', async (_name, now) => {
+    app.now.plan = now;
+    const { getByText } = render(createElement(LighterWeekSheet, { plan: move, onClose: () => undefined }));
+    fireEvent.click(getByText('Akkoord'));
+    await waitFor(() => expect(app.showFailure).toHaveBeenCalledWith('Niets veranderd.', 'Je week is intussen veranderd. Kijk wat er nu staat.'));
+    expect(app.applyProposal).not.toHaveBeenCalled();
+    expect(app.commitPlanChange).not.toHaveBeenCalled();
   });
 
   it('Liever niet writes nothing', () => {
@@ -105,12 +122,12 @@ describe('Voorstel voor je week', () => {
     app.now.sessions = [{ ...legs, scheduledDate: '2026-11-06' }, easy];
     view.rerender(createElement(LighterWeekRow, {}));
     expect(view.getByText(`${name('tpl_lower_a')} past ook vrijdag.`)).toBeTruthy();
-    app.applyProposal.mockResolvedValueOnce(undefined);
-    fireEvent.click(view.getByText('Akkoord'));
-    await waitFor(() => expect(app.applyProposal).toHaveBeenCalledWith(proposal));
-    // No plan at all any more: the sheet still stands until it closes itself.
+    // No plan at all any more: the sheet still stands until it closes itself, and Akkoord writes nothing stale.
     app.now.plan = undefined;
     view.rerender(createElement(LighterWeekRow, {}));
     expect(view.queryByText('Voorstel voor je week')).toBeTruthy();
+    fireEvent.click(view.getByText('Akkoord'));
+    await waitFor(() => expect(app.showFailure).toHaveBeenCalledWith('Niets veranderd.', 'Je week is intussen veranderd. Kijk wat er nu staat.'));
+    expect(app.applyProposal).not.toHaveBeenCalled();
   });
 });

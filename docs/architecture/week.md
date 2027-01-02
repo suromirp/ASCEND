@@ -103,8 +103,10 @@ The sheet (`components/week/LighterWeek.tsx`) shows the reason and the proposal 
 days now and after (`components/week/MoveDays.tsx`, shared with "Niet fit"), Akkoord, Liever niet and "Zelf aanpassen",
 which opens the move sheet of the training. The row keeps the proposal of the moment of tapping, so the training under
 Akkoord never changes while the sheet is open. "Niet fit" on Vandaag keeps its own move; it links to this sheet only
-when no later day fits. The illness sheet offers it under "Druk of moe". The row is absent when nothing is open, while you are ill, in the week before a race and in the recovery
-after a goal.
+when no later day fits. The illness sheet offers it under "Druk of moe". At Akkoord the sheet asks whether its
+proposal is still the one of now (`sameLighterWeek`) and writes nothing otherwise. The row is absent when the first
+open training is one that is never proposed, when nothing is open, while you are ill, in the week before a race and in
+the recovery after a goal.
 
 A skipped training was taken away by the plan, so it reads Vervallen and is not missed. In such a week nothing asks to
 catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.

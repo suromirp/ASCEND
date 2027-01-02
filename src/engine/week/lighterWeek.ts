@@ -26,6 +26,12 @@ import { inDutch } from '../../text/language';
 
 const LIGHTER_WEEK_RULE = 'LIGHTER-WEEK' as const;
 
+/**
+ * How many days to ask Verplaatsen for: all of them. Its list puts a day you do not train behind next week, so a
+ * short list hides a day of this week that fits.
+ */
+export const ALL_MOVE_DAYS = 28;
+
 /** What the week loses when the training is left: it stands there twice, a done training covers it, one like it is still to come, or it is the only one. */
 type LeaveWhy = 'twice' | 'covered' | 'again' | 'only';
 type TrainingKind = 'legs' | 'upper' | 'endurance';
@@ -125,13 +131,14 @@ export function planLighterWeek(input: LighterWeekInput): LighterWeekPlan | unde
   if (key?.id === session.id || hasRole(template, 'long')) return undefined;
   const kind = kindOf(template);
   const doneThisWeek = logs.filter((l) => l.completedDate >= weekStart && l.completedDate <= sunday).map((l) => byId.get(l.templateId)).filter((t): t is SessionTemplate => !!t && isTraining(t));
-  const twice = inWeek.some((s) => s.id !== session.id && s.templateId === session.templateId) || doneThisWeek.some((t) => t.id === session.templateId);
+  // Only a copy that is still to come: a missed one is gone, and a done one reads as covered.
+  const twice = open.some((s) => s.id !== session.id && s.templateId === session.templateId);
   const covered = doneThisWeek.some((t) => kindOf(t) === kind);
   const again = open.some((s) => { const t = tpl(s); return s.id !== session.id && !!t && kindOf(t) === kind; });
   return { ...base, leave: { why: twice ? 'twice' : covered ? 'covered' : again ? 'again' : 'only', kind } };
 }
 
-/** The line below the row and on the card: what the proposal does, in one sentence. */
+/** What the proposal does, in one sentence. */
 export function lighterWeekLead(plan: LighterWeekPlan, name: string, weekday: (date: string) => string): string {
   return plan.move ? coachText.floor.moveLead(name, weekday(plan.move.date)) : coachText.floor.leaveLead(name);
 }
@@ -155,6 +162,15 @@ export function lighterWeekLeave(plan: LighterWeekPlan, templates: readonly Sess
     const proposal: PlanChangeProposal = { id: makeId('planchange'), trigger: 'week_floor', issue: text.leaveLead(name), changes: items, alternatives: [], consequences: why, explanation: text.choice, createdAt: now.toISOString() };
     return { id: `lighter:${plan.weekStart}:${session.id}`, trigger: 'plan_update', ruleId: LIGHTER_WEEK_RULE, title, lead: text.leaveLead(name), effect: why, why: text.choice, priority: 2, proposal };
   });
+}
+
+/**
+ * Whether a proposal that was made earlier is still the proposal of now: the same training, and the same move or
+ * still a skip. A sheet keeps its proposal from the tap, so it asks this at Akkoord and writes nothing otherwise.
+ */
+export function sameLighterWeek(then: LighterWeekPlan, now: LighterWeekPlan | undefined): boolean {
+  if (!now || now.session.id !== then.session.id || now.session.scheduledDate !== then.session.scheduledDate) return false;
+  return then.move ? now.move?.date === then.move.date : !!now.leave && !now.move;
 }
 
 /** The days the proposal touches, as they are now and after Akkoord. Leaving shows the one day without the training. */

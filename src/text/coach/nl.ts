@@ -47,7 +47,7 @@ export const nl = {
     moveLead: (name: string, day: string) => `${name} past ook ${day}.`,
     leaveLead: (name: string) => `${name} past later deze week niet meer, dus je kunt hem overslaan.`,
     left: (name: string) => `${name} overgeslagen`,
-    notMissed: 'Overslaan telt hier niet als gemist.',
+    notMissed: 'Sla je hem over, dan telt hij niet als gemist.',
     kinds: { legs: 'krachttraining voor je benen', upper: 'krachttraining voor je bovenlichaam', endurance: 'duurtraining' },
     leaveWhy: {
       twice: (_kind: string) => 'Deze training staat deze week nog een keer.',

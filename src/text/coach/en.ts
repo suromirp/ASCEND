@@ -43,7 +43,7 @@ export const en: CoachText = {
     moveLead: (name, day) => `${name} also fits on ${day}.`,
     leaveLead: (name) => `${name} no longer fits later this week, so you can skip it.`,
     left: (name) => `${name} skipped`,
-    notMissed: 'Skipping it here does not count as missed.',
+    notMissed: 'If you skip it, it does not count as missed.',
     kinds: { legs: 'strength session for your legs', upper: 'strength session for your upper body', endurance: 'endurance session' },
     leaveWhy: {
       twice: () => 'This session is on your week once more.',
