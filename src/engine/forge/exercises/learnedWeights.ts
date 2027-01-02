@@ -15,6 +15,7 @@ import { LEARNED_WEIGHT_LIMITS, cleanLearnedWeights, type LearnedWeightList } fr
 import { resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import type { GymProfile } from '../program/strengthSettings/gymProfile';
 import type { StrengthSettings } from '../program/strengthSettings/strengthSettingsShape';
+import type { StackWeights } from '../program/strengthSettings/strengthChoices';
 import { r2 } from '../../../utils/round';
 import { effectiveStrengthData } from './exerciseCorrection';
 import { effectiveGymProfileId } from './gymCorrection';
@@ -110,7 +111,7 @@ export type LearnResult = { ok: true; profile: GymProfile; kg: number } | { ok: 
 
 /**
  * An old list or range of the machine turns into machine weights at once; when that does not fit within the maximum,
- * everything stays as it was. Warm-up sets count too: the caller passes every ticked weight.
+ * everything stays as it was. Warm-up sets count too: the caller passes what `weightLearnedAtTick` gives.
  */
 export function learnMachineWeight(profile: GymProfile, exercise: Exercise | undefined, weightKg: number): LearnResult {
   if (!exercise || !hasStack(exercise)) return { ok: false, reason: 'no_stack' };
@@ -276,11 +277,19 @@ export function learnedWeightsSummary(kg: number[], only: boolean): string {
 export const learnedWeightCount = (profile: GymProfile, exercise: Exercise | undefined): number => learnedWeightsFor(profile, exercise)?.kg.length ?? 0;
 
 /**
- * The weight of a row that you gave yourself, by typing or stepping. A weight Forge put there and you only ticked says
- * nothing about what the machine has, so it never becomes a machine weight.
+ * The weight of a row that you gave yourself, by typing or stepping. A weight Forge put there, also one that moved
+ * along with an earlier set, says nothing about what the machine has.
  */
 export function typedWeightKg(row: WorkoutRow | undefined): number | undefined {
-  return row && row.weightKg !== forgeOwnKg(row) ? row.weightKg : undefined;
+  return row?.edited && row.weightKg !== forgeOwnKg(row) ? row.weightKg : undefined;
+}
+
+/**
+ * The weight a ticked set teaches. With "Alleen wat je gebruikte" Forge offers nothing you did not use, and the stored
+ * weights stand in for your logs, so there every ticked weight counts. Else only a typed one.
+ */
+export function weightLearnedAtTick(row: WorkoutRow | undefined, stackWeights: StackWeights): number | undefined {
+  return stackWeights === 'used_only' ? row?.weightKg : typedWeightKg(row);
 }
 
 /** The typed weights of the sets that ticking everything at once just ticked. */

@@ -104,7 +104,7 @@ export function useLearnedWeights({ remember, readOnly, profile, logs }: { remem
     if (readOnly) return undefined;
     if (note && note.slot === ex.slot) return note.failed ? { kind: 'failed', text: LEARN_FAILED_TEXT } : { kind: 'learned', text: learnedNoteText(note.kg, note.name) };
     const exercise = exerciseOf(ex);
-    if (remember && !complete && exercise && hasStack(exercise) && learnedWeightCount(profile, exercise) === 0) return { kind: 'first', text: LEARN_FIRST_TEXT };
+    if (remember && !complete && exercise && hasStack(exercise) && learnedWeightCount(profile, exercise) === 0 && used(ex.exerciseId).length === 0) return { kind: 'first', text: LEARN_FIRST_TEXT };
     return undefined;
   };
 

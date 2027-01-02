@@ -195,7 +195,7 @@ a solved message. The same sheet (`components/forge/session/ForgeLogSheet.tsx`) 
 Which weights exist follows from the gym profile. Per machine you can give a list, a range with a step, or both, and a loose
 add-on weight of at most three pieces that lies over every weight (`engine/forge/exercises/machineWeights.ts`). Besides that
 Forge learns a machine weight when you tick a set with a weight you typed (`engine/forge/exercises/learnedWeights.ts`);
-a weight it filled in itself teaches nothing. The first time, the weights in your logs are read in. The setting "Gewichten
+a weight it filled in itself teaches nothing, except with "Alleen wat je gebruikte", where nothing unused is offered. The first time, the weights in your logs are read in. The setting "Gewichten
 van toestellen" chooses between learned, only what you used, and the steps of the profile. A stack typed in converted pounds
 gets a proposal to store it as a pound range (`engine/forge/exercises/poundStack.ts`).
 

@@ -3,9 +3,8 @@ import { exerciseById } from '../../../data/exercises';
 import { DEFAULT_PROFILE, normalizeProfile, type GymProfile } from '../program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import type { StrengthSettings } from '../program/strengthSettings/strengthSettingsShape';
-import { forgetMachineWeight, learnMachineWeight, mergeLearnedWeights, seedOnOpen, seedLearnedWeights, ownWeightsTickedAll, typedWeightKg, learnedAfterTick, learnedWeightsFor, learnedWeightsSummary, learnedNoteText, learnedWeightsBefore, usedKgFromLogs, withMachineWeightForgotten, withLearnedWeightsCleared, withLearnedWeightsRestored, withLearnedWeightsSet } from './learnedWeights';
-import { gymCandidates } from '../program/strengthWeights';
-import { candidatesFor, learnedStack } from '../program/strengthWeights';
+import { forgetMachineWeight, learnMachineWeight, mergeLearnedWeights, seedOnOpen, seedLearnedWeights, ownWeightsTickedAll, typedWeightKg, weightLearnedAtTick, learnedAfterTick, learnedWeightsFor, learnedWeightsSummary, learnedNoteText, learnedWeightsBefore, usedKgFromLogs, withMachineWeightForgotten, withLearnedWeightsCleared, withLearnedWeightsRestored, withLearnedWeightsSet } from './learnedWeights';
+import { candidatesFor, learnedStack, gymCandidates } from '../program/strengthWeights';
 import { machineListCount, ownWeightsFor, withMachineSetup, withNewProfile } from './machineWeights';
 import type { SessionLog } from '../../../models/training';
 import { usedBefore } from '../program/strengthModel/readBasis';
@@ -339,7 +338,14 @@ describe('a position only comes from a weight you typed yourself', () => {
     // Reps you typed do not make the weight yours.
     expect(typedWeightKg(row('a', { weightKg: 50, reps: 12, edited: true }))).toBeUndefined();
     // Without a proposal the weight can only come from you.
-    expect(typedWeightKg(row('a', { target: { repsLow: 8, repsHigh: 10 }, weightKg: 23 }))).toBe(23);
+    expect(typedWeightKg(row('a', { target: { repsLow: 8, repsHigh: 10 }, weightKg: 23, edited: true }))).toBe(23);
+    // A set that moved along with a weight you typed elsewhere holds a number of Forge.
+    expect(typedWeightKg(row('a', { weightKg: 59 }))).toBeUndefined();
+  });
+  it('with "Alleen wat je gebruikte" a ticked weight counts as used', () => {
+    const ticked = row('a', { weightKg: 50 });
+    expect(weightLearnedAtTick(ticked, 'used_only')).toBe(50);
+    expect(weightLearnedAtTick(ticked, 'learned')).toBeUndefined();
   });
   it('a machine you never type on keeps the same weights to choose from', () => {
     const stored = withLearned([20], false, { stackStepKg: 7 });

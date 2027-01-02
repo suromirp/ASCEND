@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseById } from '../../../data/exercises';
 import { laterReps } from './forgeWorkout/laterSets';
+import { addRow } from './forgeWorkout/tickRow';
+import type { WorkoutExercise } from './forgeWorkout/workoutRow';
 
 // Made-up numbers.
 const press = exerciseById('leg-press')!;
@@ -32,5 +34,12 @@ describe('the reps of a later set beside the first', () => {
 
   it('leaves a set to failure alone', () => {
     expect(ask(set(60, 10), set(60, 12, { failure: true }))).toBe(12);
+  });
+});
+
+describe('a set added after Forge changed the weight', () => {
+  it('keeps that the weight is from Forge, so ticking it teaches nothing', () => {
+    const ex = { slot: 's', rows: [{ id: 'a', kind: 'work', target: { weightKg: 50, repsLow: 8, repsHigh: 10 }, weightKg: 45, forgeKg: 45, done: true }] } as unknown as WorkoutExercise;
+    expect(addRow(ex, 'work').rows[1]).toMatchObject({ weightKg: 45, forgeKg: 45 });
   });
 });

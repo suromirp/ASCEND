@@ -259,6 +259,15 @@ describe('switching gym in a training', () => {
       return kg;
     }
 
+    it('a weight Forge filled in and you only tick is not remembered, so there is nothing to move', async () => {
+      const profiles = (settings.strengthModel as unknown as { profiles: { exerciseStandsKg: Record<string, { kg: number[] }> }[] }).profiles;
+      profiles[0].exerciseStandsKg['seated-cable-row'] = { kg: [55, 65] };
+      show();
+      await tickAndSwitch();
+      expect(stands('a')).toEqual([55, 65]);
+      expect(offer()).toBeNull();
+    });
+
     it('Akkoord gives them to the other gym, a weight from an older training stays in the first too, and Terugzetten undoes it', async () => {
       const kg = await tickAndSwitch();
       expect(stands('a')).toContain(kg);
