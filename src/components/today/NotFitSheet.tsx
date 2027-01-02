@@ -81,7 +81,7 @@ export function NotFitSheet({
                 </div>
               </>
             ) : (
-              <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{notFitText.noDay}</p>
+              <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{onWeek ? notFitText.noLater : notFitText.noDay}</p>
             ))}
             {(reason === 'tired' || reason === 'noTime') && (
               <div className="-mt-2 flex flex-col items-start">

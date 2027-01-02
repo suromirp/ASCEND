@@ -237,7 +237,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
         <ChoiceFromDef def={CHOICES.zonderSportschool} value={settings.noGymStrength ?? 'bodyweight'} onPick={(v) => void updateSettings({ noGymStrength: v })} onClose={closeInner} />
       )}
       {sheet === 'bundel-weekmelding' && (
-        <BundleSheet eyebrow="Mijn week" title="Meldingen in Week" line="Wat Week zegt als er iets niet klopt, en wat voorgaat in een volle week." onClose={close}>
+        <BundleSheet eyebrow="Mijn week" title="Meldingen in Week" line="Wat Week zegt als er iets niet klopt." onClose={close}>
           <SummaryRow id="week-na-keuze" title="Melding na jouw keuze" facts={facts} onClick={() => setInner('week-na-keuze')} />
           <SummaryRow id="sport-duur" title="Duur aanpassen na een sport" facts={facts} onClick={() => setInner('sport-duur')} />
         </BundleSheet>

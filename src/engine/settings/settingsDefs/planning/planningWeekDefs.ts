@@ -36,7 +36,7 @@ export const PLANNING_WEEK: SettingDef[] = [
     place: { row: true },
     title: 'Meldingen in Week',
     search: false,
-    sheet: { eyebrow: settingsText.groups.week, title: 'Meldingen in Week', line: 'Wat Week zegt als er iets niet klopt, en wat voorgaat in een volle week.' },
+    sheet: { eyebrow: settingsText.groups.week, title: 'Meldingen in Week', line: 'Wat Week zegt als er iets niet klopt.' },
   },
   {
     id: 'weekvoorstel',

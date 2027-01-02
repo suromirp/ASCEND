@@ -86,23 +86,24 @@ day that keeps two empty days and at most five training days in a row goes first
 day. A day that asks a question first (the same training twice in a week) stays with Verplaatsen. Only when no later
 day fits, the proposal is to skip the training this week, with one sentence on what the week loses: it stands there
 twice, a done training covers it, one like it is still to come, or it is the only one. A test, a race, the calibration
-walk, the long training, the key training of the week and a training open in Forge are never proposed to skip. A
+walk, the long training, the key training among what is still open and a training open in Forge are never proposed to
+skip. A
 training you moved or locked yourself is proposed like any other, because the person asks. Nothing changes before
 Akkoord; the move is written like a move of Verplaatsen, the skip as a plan change with the trigger `week_floor`.
 
-The reason is one function for every place (`engine/body/tiredReason.ts`): your own answer of this morning wins both
-ways, and without an answer the watch counts only against your own average (two of three numbers off,
-`engine/body/morningRule.ts`). There is no fixed limit on sleep. With a reason, and today's training a hard run or
-heavy legs, the proposal shows by itself as a card in Week (`lighterWeekShows`), unless another proposal already
-speaks for that training (the morning cards on Vandaag) or the box above the days is taken. "Liever niet" on that card
-holds for the day. That doing a training later is better than doing it tired is a choice, not a research finding, and
-no text says otherwise.
+The reason is one function (`engine/body/tiredReason.ts`): your own answer of this morning wins both ways, and
+without an answer the watch counts only against your own average (two of three numbers off,
+`engine/body/morningRule.ts`). There is no fixed limit on sleep. The sheet names the reason only when the training
+stands on today, and "Niet fit" opens on Moe with it. The proposal never shows by itself in Week: on such a morning
+the cards on Vandaag (`engine/body/adviceMorning.ts`, `engine/body/morningProposal.ts`) already speak, and two cards
+about one training could say opposite things. That doing a training later is better than doing it tired is a choice,
+not a research finding, and no text says otherwise.
 
 The sheet (`components/week/LighterWeek.tsx`) shows the reason and the proposal in one or two sentences, the touched
 days now and after (`components/week/MoveDays.tsx`, shared with "Niet fit"), Akkoord, Liever niet and "Zelf aanpassen",
-which opens the move sheet of the training. "Niet fit" on Vandaag keeps its own move; it links to this sheet only when
-no later day fits, and it opens on "Moe" when you said so this morning. The illness sheet offers it under "Druk of moe".
-The row and the card are absent when nothing is open, while you are ill, in the week before a race and in the recovery
+which opens the move sheet of the training. The row keeps the proposal of the moment of tapping, so the training under
+Akkoord never changes while the sheet is open. "Niet fit" on Vandaag keeps its own move; it links to this sheet only
+when no later day fits. The illness sheet offers it under "Druk of moe". The row is absent when nothing is open, while you are ill, in the week before a race and in the recovery
 after a goal.
 
 A skipped training was taken away by the plan, so it reads Vervallen and is not missed. In such a week nothing asks to

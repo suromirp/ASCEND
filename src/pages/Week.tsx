@@ -33,7 +33,7 @@ import { WeekReplanRow } from '../components/week/WeekReplanRow';
 import { placementStartDate, resolveEveningBefore } from '../engine/today/eveningBefore';
 import { floorLapsed } from '../engine/week/floorWeeks';
 import { coachText } from '../text/coach';
-import { LighterWeekCard, LighterWeekRow } from '../components/week/LighterWeek';
+import { LighterWeekRow } from '../components/week/LighterWeek';
 import { WeekProposalRow } from '../components/week/WeekProposalRow';
 import { SheetRow, SheetRows } from '../components/core/SheetRows';
 import { TextButton } from '../components/core/TextButton';
@@ -390,8 +390,6 @@ export function WeekPage() {
       {!monthView && box?.kind === 'notice' && <WeekNotice notice={notice} weekStart={weekStart} />}
       {!monthView && box?.kind === 'rest' && adviceCard('Rust', box.advice)}
       {!monthView && box?.kind === 'extra' && adviceCard('Extra training', box.advice)}
-      {/* Tired this morning and a heavy training today: the proposal for your week shows by itself, when the box is free. */}
-      {!monthView && !box && current && program && <LighterWeekCard onOwn={ownMove} />}
 
       {monthView ? (
         <SeasonOverview

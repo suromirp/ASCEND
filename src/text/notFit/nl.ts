@@ -10,6 +10,7 @@ export const nl = {
   rest: 'Rust',
   // No day the app proposes by itself: every day asks a question, or it is a test or a race.
   noDay: 'Voor deze training kies je zelf een andere dag.',
+  noLater: 'Later deze week past niet meer.',
   otherDay: 'Andere dag kiezen',
   shorter: 'Liever korter vandaag',
   week: 'Voorstel voor je week',

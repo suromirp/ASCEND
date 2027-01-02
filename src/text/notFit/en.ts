@@ -9,6 +9,7 @@ export const en: NotFitText = {
   later: 'After',
   rest: 'Rest',
   noDay: 'For this training you pick another day yourself.',
+  noLater: 'No later day fits this week.',
   otherDay: 'Pick another day',
   shorter: 'Rather shorter today',
   week: 'Proposal for your week',

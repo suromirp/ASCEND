@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { planPass, type PlanPassContext } from '../planning/planPass';
-import { lighterWeekCardId, lighterWeekDays, lighterWeekLead, lighterWeekLeave, lighterWeekShows, planLighterWeek, type LighterWeekInput, type LighterWeekPlan } from './lighterWeek';
+import { lighterWeekDays, lighterWeekLead, lighterWeekLeave, planLighterWeek, type LighterWeekInput, type LighterWeekPlan } from './lighterWeek';
 import { isFloorWeek } from './floorWeeks';
 import { weekKeySession } from '../planning/keySession';
-import type { MoveSuggestion } from './moveSuggestions';
+import { suggestMoveDates, type MoveSuggestion } from './moveSuggestions';
+import { withOpenDays } from './openDays';
+import type { Weekday } from '../../models/goalEngineConfig';
 import { computeAdvice, type AdviceInputs } from '../today/adviceEngine';
 import { applyPlanChangeItems } from '../planning/proposalEngine';
 import { leftOutOfCount } from './weekLogs';
@@ -68,17 +70,27 @@ describe('LIGHTER-WEEK: later in the week comes first', () => {
     // Six trainings on five days, the one of Tuesday is the subject. Sunday would be the sixth training day and leave
     // one empty day; Thursday beside the easy run keeps two.
     const full = [row('tpl_easy_run', 0), row('tpl_upper_a', 1), row('tpl_lower_a', 2), row('tpl_easy_run', 3), row('tpl_upper_b', 4), row('tpl_hill_intervals', 5)];
-    expect(plan(day(1), full, [6, 3])!.move?.date).toBe(day(3));
-    expect(plan(day(1), full, [6])!.move?.date).toBe(day(6));
-    // A stored rest row is an empty day and does not count.
-    expect(plan(day(1), [row('tpl_herstel', 6), ...full.slice(1)], [6, 3])!.move?.date).toBe(day(6));
+    const done = { logs: [logOf(full[0])] };
+    expect(plan(day(1), full, [6, 3], done)!.move?.date).toBe(day(3));
+    expect(plan(day(1), full, [6], done)!.move?.date).toBe(day(6));
+    // A stored rest row is an empty day and does not count, and neither does a training you missed.
+    expect(plan(day(1), [row('tpl_herstel', 0), ...full.slice(1)], [6, 3])!.move?.date).toBe(day(6));
+    expect(plan(day(1), full, [6, 3])!.move?.date).toBe(day(6));
   });
 
-  it('is heavy for a tired day only with a hard run or heavy legs', () => {
-    expect(plan(day(1), week(), [3])!.heavy).toBe(false);
-    expect(plan(day(2), week(), [3])!.heavy).toBe(true);
-    expect(plan(day(5), week(), [6])!.heavy).toBe(true);
-    expect(plan(day(3), week(), [5])!.heavy).toBe(false);
+  // The list of Verplaatsen puts a day you do not train behind the days of next week. Asked for all of them, the
+  // Saturday of this week is still found.
+  it('finds a later day of this week through the real suggestions, also one you do not usually train on', () => {
+    const open = { allowedDays: ['mon', 'tue', 'wed', 'thu', 'fri'] as Weekday[], temporaryExceptions: [] };
+    const next = week().map((s) => ({ ...s, id: `${s.id}/7`, scheduledDate: addDays(s.scheduledDate, 7), weekStartDate: day(7) }));
+    const sessions = [row('tpl_upper_b', 4), ...next];
+    const real = (max: number) => withOpenDays(open, () => planLighterWeek(input(day(0), sessions, [], { suggest: (id) => suggestMoveDates(sessions, templates, id, [], program, undefined, 'automatic', day(0), max) })));
+    const found = real(28)!;
+    expect(found.session.id).toBe('tpl_upper_b@4');
+    expect(found.move && found.move.date > day(4) && found.move.date <= day(6)).toBe(true);
+    expect(found.leave).toBeUndefined();
+    // A short list hides that day behind next week.
+    expect(real(3)!.move).toBeUndefined();
   });
 });
 
@@ -88,12 +100,15 @@ describe('LIGHTER-WEEK: only without a later day the training is left', () => {
     expect(plan(day(2), week())!.leave).toEqual({ why: 'only', kind: 'legs' });
     const doneUpper = week()[1];
     expect(plan(day(4), week(), [], { logs: [logOf(doneUpper)] })!.leave).toEqual({ why: 'covered', kind: 'upper' });
+    // A logged walk or a rest row is no training: it covers nothing.
+    const walk = row('tpl_walk', 0);
+    expect(plan(day(3), [walk, ...week()], [], { logs: [logOf(walk), logOf(week()[0])] })!.leave).toEqual({ why: 'again', kind: 'endurance' });
     const twice = [...week().slice(0, 4), row('tpl_upper_b', 3), row('tpl_upper_b', 5), row('tpl_long_run', 6)];
     expect(plan(day(3), twice.filter((s) => s.templateId !== 'tpl_easy_run'))!.leave).toEqual({ why: 'twice', kind: 'upper' });
   });
 
-  // The fault that started this: three of four open trainings were "yours" (moved or locked by the person), so the
-  // only leg training was the one that lapsed and the double upper body day stayed.
+  // The old rule never proposed a training the person had moved or locked. With most of a week moved by hand, the
+  // one training left over was the only one it could take, whatever kind it was.
   it('a training you moved yourself is proposed like any other, and the double one goes before the only leg day', () => {
     const yours = { lock: { by: 'user' as const, at: 'x' } };
     const sessions = [row('tpl_easy_run', 1, yours), row('tpl_upper_b', 3, yours), row('tpl_lower_a', 4), row('tpl_upper_b', 5, yours), row('tpl_long_run', 6)];
@@ -115,6 +130,14 @@ describe('LIGHTER-WEEK: only without a later day the training is left', () => {
     expect(templates.find((t) => t.id === key.templateId)!.type).toBe('strength');
     expect(plan(key.scheduledDate, week(), [], { keyFocus: focus })).toBeUndefined();
     expect(plan(key.scheduledDate, week(), [6], { keyFocus: focus })!.move?.date).toBe(day(6));
+    // A key training that was missed or done earlier does not free the next one: among what is still open, the
+    // hard run is the key training now.
+    const late = [row('tpl_intervals', 0), row('tpl_upper_a', 1), row('tpl_hill_intervals', 3), row('tpl_easy_run', 5)];
+    const running = { goal: 'run_race' } as never;
+    const openKey = weekKeySession(late.slice(2), templates, running);
+    expect(openKey?.templateId).toBe('tpl_hill_intervals');
+    expect(plan(day(3), late, [], { keyFocus: running })).toBeUndefined();
+    expect(plan(day(3), late, [], { keyFocus: running, logs: [logOf(late[0])] })).toBeUndefined();
   });
 
   it('the advice is one removal under the trigger of a week with lapsed trainings, in whole sentences without dashes', () => {
@@ -122,7 +145,10 @@ describe('LIGHTER-WEEK: only without a later day the training is left', () => {
     const advice = lighterWeekLeave(p, templates)!;
     expect(advice.ruleId).toBe('LIGHTER-WEEK');
     expect(advice.proposal!.trigger).toBe('week_floor');
-    expect(advice.title).toBe(coachText.floor.leaveLead(templates.find((t) => t.id === 'tpl_lower_a')!.name));
+    const lowerName = templates.find((t) => t.id === 'tpl_lower_a')!.name;
+    expect(advice.title).toBe(`${lowerName} overgeslagen`);
+    expect(advice.lead).toBe(coachText.floor.leaveLead(lowerName));
+    expect(advice.proposal!.issue).toBe(advice.lead);
     expect(advice.effect).toBe('Het is deze week je enige krachttraining voor je benen.');
     expect(`${advice.title}${advice.effect}${advice.why}${advice.proposal!.changes[0].reason}`).not.toMatch(/[\u2013\u2014]|\bik\b/);
     expect(lighterWeekLeave(plan(day(2), week(), [4])!, templates)).toBeUndefined();
@@ -136,8 +162,19 @@ describe('LIGHTER-WEEK: when there is nothing to propose', () => {
     expect(plan(day(1), week(), [3], { illness: [{ id: 'i', startDate: day(1), kind: 'fever' } as never] })).toBeUndefined();
     expect(plan(day(1), week(), [3], { raceGoals: [{ raceDate: day(6) }] })).toBeUndefined();
     expect(plan(day(1), week(), [3], { openDraft: 'tpl_upper_a@1' })).toBeUndefined();
-    const test = templates.find((t) => t.roles?.includes('test') || t.roles?.includes('race'));
-    if (test) expect(plan(day(1), [row(test.id, 1), row('tpl_long_run', 6)], [3])).toBeUndefined();
+    for (const id of ['tpl_test_run', 'tpl_race', 'tpl_ijktocht']) {
+      expect(templates.some((t) => t.id === id), id).toBe(true);
+      expect(plan(day(1), [row(id, 1), row('tpl_long_run', 6)], [3]), id).toBeUndefined();
+    }
+    // The recovery after a closed goal has rules of its own.
+    expect(plan(day(1), week(), [3], { closingRecoveries: [{ from: day(0), noHardUntil: day(3), until: day(6) }] })).toBeUndefined();
+  });
+
+  it('a training a holiday decides about is passed over', () => {
+    const away = week().map((s) => (s.templateId === 'tpl_upper_a' ? { ...s, leave: { periodId: 'v1', role: 'placed' as const } } : s));
+    expect(plan(day(1), away, [4])!.session.id).toBe('tpl_lower_a@2');
+    const holiday = [{ id: 'v1', kind: 'no_training', startDate: day(1), endDate: day(1) }] as never;
+    expect(plan(day(1), week(), [4], { leave: holiday })!.session.id).toBe('tpl_lower_a@2');
   });
 
   it('a stored rest row, a walk, a skipped and a past training are not what it is about', () => {
@@ -170,6 +207,7 @@ describe('LIGHTER-WEEK: after Akkoord on leaving a training', () => {
     expect(isFloorWeek(day(4), log, sessions)).toBe(true);
     expect(isFloorWeek(day(7), log, sessions)).toBe(false);
     expect(isFloorWeek(day(4), log, week())).toBe(false);
+    expect(isFloorWeek(day(4), [{ ...log[0], resolution: 'declined' } as unknown as PlanChangeProposal], sessions)).toBe(false);
     expect(isFloorWeek(day(4), [...log, { ...log[0], id: 'undo', trigger: 'plan_update', changes: [], revertsProposalId: log[0].id } as unknown as PlanChangeProposal], sessions)).toBe(false);
     const inputs = (planChangeLog: PlanChangeProposal[]): AdviceInputs => ({
       logs: [], plannedSessions: planChangeLog.length ? sessions : week(), templates, injuries: [], program, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf: day(3), restDay: 1,
@@ -206,6 +244,12 @@ describe('LIGHTER-WEEK: after Akkoord on leaving a training', () => {
     const sessions = applyPlanChangeItems(old.changes, week(), undefined, { by: 'proposal', at: 'x', proposalId: 'old' }).sessions;
     expect(sessions.filter((s) => s.status === 'skipped')).toHaveLength(4);
     expect(isFloorWeek(day(4), [old], sessions)).toBe(true);
+    // One of them back without a replan leaves the week as it is; skipped again with your own lock it no longer counts.
+    const back = sessions.map((s) => (s.templateId === 'tpl_easy_run' ? week().find((w) => w.id === s.id)! : s));
+    expect(isFloorWeek(day(4), [old], back)).toBe(true);
+    const yours = week().map((s) => (s.templateId === 'tpl_easy_run' ? { ...s, status: 'skipped' as const, lock: { by: 'user' as const, at: 'x' } } : s));
+    expect(isFloorWeek(day(4), [old], yours)).toBe(false);
+    expect(isFloorWeek(day(4), [{ ...old, resolution: 'declined' } as unknown as PlanChangeProposal], sessions)).toBe(false);
     const out = leftOutOfCount(sessions, [old], [], day(6), undefined, { periods: [], templates: new Map(templates.map((t) => [t.id, t])), loggedIds: new Set() });
     for (const s of lapses) expect(out(s.id), s.id).toBe(true);
   });
@@ -217,7 +261,7 @@ describe('LIGHTER-WEEK: what the screen shows', () => {
 
   it('one sentence: the later day, or that no later day fits', () => {
     expect(lighterWeekLead(plan(day(2), week(), [4])!, lower, weekdayLongNL)).toBe(`${lower} past ook vrijdag.`);
-    expect(lighterWeekLead(plan(day(2), week())!, lower, weekdayLongNL)).toBe(`Later past niet meer. Je kunt ${lower} deze week overslaan.`);
+    expect(lighterWeekLead(plan(day(2), week())!, lower, weekdayLongNL)).toBe(`${lower} past later deze week niet meer, dus je kunt hem overslaan.`);
   });
 
   it('the days now and after: the move, or the one day without the training', () => {
@@ -229,30 +273,10 @@ describe('LIGHTER-WEEK: what the screen shows', () => {
     expect(lighterWeekDays(plan(day(2), week())!, names(week()))).toEqual([{ date: day(2), now: [lower], later: [] }]);
   });
 
-  it('shows by itself only with a reason of this morning, on a heavy training of today, and when nothing else speaks', () => {
-    const heavy = plan(day(2), week(), [4])!;
-    const none = new Set<string>();
-    expect(lighterWeekShows(heavy, 'tired', day(2), none)).toBe(true);
-    expect(lighterWeekShows(heavy, 'slept', day(2), none)).toBe(true);
-    expect(lighterWeekShows(heavy, undefined, day(2), none)).toBe(false);
-    expect(lighterWeekShows(undefined, 'tired', day(2), none)).toBe(false);
-    // Not heavy, or not on today.
-    expect(lighterWeekShows(plan(day(1), week(), [3])!, 'tired', day(1), none)).toBe(false);
-    expect(lighterWeekShows(plan(day(0), week().slice(2), [4])!, 'tired', day(0), none)).toBe(false);
-    // Liever niet holds for the day, and another proposal for the same training speaks first.
-    const id = heavy.session.id;
-    for (const other of [lighterWeekCardId(day(2), id), `morning:${day(2)}:${id}`, `leg-ease:${day(2)}:${id}`, `morning-watch:${day(2)}:${id}`]) expect(lighterWeekShows(heavy, 'tired', day(2), new Set([other])), other).toBe(false);
-    expect(lighterWeekShows(heavy, 'tired', day(2), new Set([lighterWeekCardId(day(1), id)]))).toBe(true);
-    // Only the watch and a later day: the card on Vandaag makes that proposal, unless it is switched off.
-    expect(lighterWeekShows(heavy, 'watch', day(2), none)).toBe(false);
-    expect(lighterWeekShows(heavy, 'watch', day(2), none, false)).toBe(true);
-    expect(lighterWeekShows(plan(day(2), week())!, 'watch', day(2), none)).toBe(true);
-  });
-
   it('the texts hold no dash and no "ik", in both languages', async () => {
     const { en } = await import('../../text/coach/en');
     for (const t of [coachText.floor, en.floor]) {
-      const all = [t.sheetTitle, t.rowTitle, t.rowSub, t.cardButton, t.own, ...Object.values(t.because), t.moveLead('X', 'vrijdag'), t.leaveLead('X'), ...Object.values(t.leaveWhy).map((f) => f('x')), t.choice, t.reason, t.notFitHint, t.noExtraRun].join(' ');
+      const all = [t.sheetTitle, t.rowTitle, t.rowSub, t.own, t.left('X'), t.notMissed, ...Object.values(t.because), t.moveLead('X', 'vrijdag'), t.leaveLead('X'), ...Object.values(t.leaveWhy).map((f) => f('x')), t.choice, t.reason, t.notFitHint, t.noExtraRun].join(' ');
       expect(all).not.toMatch(/[\u2013\u2014]|\bik\b|\bI\b/);
     }
   });

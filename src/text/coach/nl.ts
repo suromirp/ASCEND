@@ -35,7 +35,6 @@ export const nl = {
     rowSub: 'Je ziet eerst wat later in je week past.',
     eyebrow: 'Deze week',
     failed: 'Niets veranderd.',
-    cardButton: 'Bekijk voorstel',
     own: 'Zelf aanpassen',
     agree: 'Akkoord',
     ratherNot: 'Liever niet',
@@ -46,7 +45,9 @@ export const nl = {
     // Why the proposal shows: your own words of this morning, or your night against your own average.
     because: { tired: 'Je voelt je moe.', slept: 'Je sliep slecht.', watch: 'Je nacht was zwaarder dan je gewend bent.' },
     moveLead: (name: string, day: string) => `${name} past ook ${day}.`,
-    leaveLead: (name: string) => `Later past niet meer. Je kunt ${name} deze week overslaan.`,
+    leaveLead: (name: string) => `${name} past later deze week niet meer, dus je kunt hem overslaan.`,
+    left: (name: string) => `${name} overgeslagen`,
+    notMissed: 'Overslaan telt hier niet als gemist.',
     kinds: { legs: 'krachttraining voor je benen', upper: 'krachttraining voor je bovenlichaam', endurance: 'duurtraining' },
     leaveWhy: {
       twice: (_kind: string) => 'Deze training staat deze week nog een keer.',
@@ -60,7 +61,7 @@ export const nl = {
     back: 'Hiermee wordt het weer een gewone week. Wat verviel en nog kan, komt terug.',
     notFit: 'Druk of moe',
     notFitHint: 'Je ziet eerst wat later in je week past.',
-    noExtraRun: 'Je sloeg een van de laatste weken een training over omdat je week te vol was. Eerst weer een paar gewone weken.',
+    noExtraRun: 'Je sloeg een van de laatste weken een training over. Eerst weer een paar gewone weken.',
   },
   sleep: {
     info: 'Dit verandert je planning nooit vanzelf. Blijft het kort, dan krijg je hoogstens een voorstel voor een rustigere loop.',

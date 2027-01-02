@@ -11,14 +11,13 @@ import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/t
 import type { Program } from '../../models/program';
 import { addDays, mondayOfWeek, weekDates } from '../../utils/dates';
 import { makeId } from '../../utils/id';
-import { isHardRun, isLegHeavyTemplate } from '../planning/scheduler';
+import { isLegHeavyTemplate } from '../planning/scheduler';
 import { weekKeySession, type KeyFocus } from '../planning/keySession';
 import { hasRole, isGymStrengthTemplate, isTestOrRace } from '../planning/templateRoles';
 import { isDraftOpen } from '../history/sessionStatus';
 import { isRestTemplate } from '../history/sports';
 import { isDone, raceWeekGuard, recoveryWeekGuard, type Advice } from '../today/adviceShared';
 import { bestMove, movePreview, type MoveDay, type PlannedName } from '../today/notFit';
-import type { TiredReason } from '../body/tiredReason';
 import { dayRules, mayPropose, type RecoveryRange } from './dayRules';
 import type { MoveSuggestion } from './moveSuggestions';
 import { GUIDE } from './trainingDays';
@@ -55,8 +54,6 @@ export interface LighterWeekPlan {
   session: PlannedSession;
   /** It stands on today, so a reason of this morning is about it. */
   today: boolean;
-  /** Heavy for a tired day: a hard run or heavy legs. Only then the proposal may show by itself. */
-  heavy: boolean;
   /** A later day in this week. Absent when none fits. */
   move?: MoveSuggestion;
   /** Only without `move`. */
@@ -64,6 +61,8 @@ export interface LighterWeekPlan {
 }
 
 const byDay = (a: PlannedSession, b: PlannedSession) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order || a.id.localeCompare(b.id);
+
+const isTraining = (t: SessionTemplate) => t.type !== 'recovery' && !isRestTemplate(t) && !hasRole(t, 'plain_walk');
 
 const kindOf = (t: SessionTemplate): TrainingKind => (t.type === 'strength' ? (isLegHeavyTemplate(t) ? 'legs' : 'upper') : 'endurance');
 
@@ -99,7 +98,7 @@ export function planLighterWeek(input: LighterWeekInput): LighterWeekPlan | unde
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
   const tpl = (s: Pick<PlannedSession, 'templateId'>) => byId.get(s.templateId);
   // A stored rest row is an empty day, and a plain walk is nothing to move or leave.
-  const trains = (s: PlannedSession) => { const t = tpl(s); return !!t && t.type !== 'recovery' && !isRestTemplate(t) && !hasRole(t, 'plain_walk'); };
+  const trains = (s: PlannedSession) => { const t = tpl(s); return !!t && isTraining(t); };
   const inWeek = sessions.filter((s) => s.scheduledDate >= weekStart && s.scheduledDate <= sunday && s.status !== 'skipped' && trains(s));
   const rules = dayRules({ today, leave });
   const away = (s: PlannedSession) => { const t = tpl(s); return !!s.leave || rules.holds(s.scheduledDate, 'off', 'trek') || (!!t && isGymStrengthTemplate(t) && rules.holds(s.scheduledDate, 'nogym')); };
@@ -110,20 +109,22 @@ export function planLighterWeek(input: LighterWeekInput): LighterWeekPlan | unde
   if (!session || !template) return undefined;
   if (running(session) || isTestOrRace(template) || hasRole(template, 'calibration')) return undefined;
 
-  const base = { weekStart, session, today: session.scheduledDate === today, heavy: isHardRun(template) || isLegHeavyTemplate(template) };
+  const base = { weekStart, session, today: session.scheduledDate === today };
 
   // Later in this week. A day that keeps the guidelines for rest goes first; they never close a day.
-  const others = inWeek.filter((s) => s.id !== session.id).map((s) => s.scheduledDate);
+  // A training day is one with a training done or still to come; a missed one left its day empty.
+  const others = inWeek.filter((s) => s.id !== session.id && (s.scheduledDate >= today || isDone(s, logs, logged))).map((s) => s.scheduledDate);
   const keeps = (date: string) => { const shape = weekShape([...others, date], weekStart); return shape.empty >= GUIDE.empty && shape.inRow <= GUIDE.inRow; };
   const later = input.suggest(session.id).filter((s) => s.date > session.scheduledDate && s.date <= sunday);
   const move = bestMove([...later.filter((s) => keeps(s.date)), ...later.filter((s) => !keeps(s.date))]);
   if (move) return { ...base, move };
 
   // No later day. The key training is never left by a proposal: you can still skip it yourself.
-  const key = weekKeySession(inWeek, byId, input.keyFocus, input.program);
+  // The key training among what is still open, as Vandaag names it: a missed or done one does not free the next.
+  const key = weekKeySession(open, byId, input.keyFocus, input.program);
   if (key?.id === session.id || hasRole(template, 'long')) return undefined;
   const kind = kindOf(template);
-  const doneThisWeek = logs.filter((l) => l.completedDate >= weekStart && l.completedDate <= sunday).map((l) => byId.get(l.templateId)).filter((t): t is SessionTemplate => !!t);
+  const doneThisWeek = logs.filter((l) => l.completedDate >= weekStart && l.completedDate <= sunday).map((l) => byId.get(l.templateId)).filter((t): t is SessionTemplate => !!t && isTraining(t));
   const twice = inWeek.some((s) => s.id !== session.id && s.templateId === session.templateId) || doneThisWeek.some((t) => t.id === session.templateId);
   const covered = doneThisWeek.some((t) => kindOf(t) === kind);
   const again = open.some((s) => { const t = tpl(s); return s.id !== session.id && !!t && kindOf(t) === kind; });
@@ -148,10 +149,11 @@ export function lighterWeekLeave(plan: LighterWeekPlan, templates: readonly Sess
     const items: PlanChangeItem[] = [{
       plannedSessionId: session.id, action: 'remove', fromDate: session.scheduledDate, toDate: session.scheduledDate, reason: text.reason, generatedBy: ['engine/week/lighterWeek.ts', LIGHTER_WEEK_RULE],
     }];
-    const title = text.leaveLead(name);
+    // The stored change and its notice say what happened; the sheet asks with `leaveLead`.
+    const title = text.left(name);
     const why = text.leaveWhy[leave.why](text.kinds[leave.kind]);
-    const proposal: PlanChangeProposal = { id: makeId('planchange'), trigger: 'week_floor', issue: title, changes: items, alternatives: [], consequences: why, explanation: text.choice, createdAt: now.toISOString() };
-    return { id: `lighter:${plan.weekStart}:${session.id}`, trigger: 'plan_update', ruleId: LIGHTER_WEEK_RULE, title, lead: title, effect: why, why: text.choice, priority: 2, proposal };
+    const proposal: PlanChangeProposal = { id: makeId('planchange'), trigger: 'week_floor', issue: text.leaveLead(name), changes: items, alternatives: [], consequences: why, explanation: text.choice, createdAt: now.toISOString() };
+    return { id: `lighter:${plan.weekStart}:${session.id}`, trigger: 'plan_update', ruleId: LIGHTER_WEEK_RULE, title, lead: text.leaveLead(name), effect: why, why: text.choice, priority: 2, proposal };
   });
 }
 
@@ -161,20 +163,4 @@ export function lighterWeekDays(plan: LighterWeekPlan, planned: readonly Planned
   const date = plan.session.scheduledDate;
   const now = planned.filter((p) => p.date === date);
   return [{ date, now: now.map((p) => p.name), later: now.filter((p) => p.id !== plan.session.id).map((p) => p.name) }];
-}
-
-/** The id under which "Liever niet" on the card that shows by itself is remembered, for one day. */
-export const lighterWeekCardId = (today: string, sessionId: string): string => `lighter-card:${today}:${sessionId}`;
-
-/**
- * Whether the proposal shows by itself: there is a reason of this morning, the training stands on today and is heavy
- * for a tired day, you did not decline it today, and no other proposal speaks for this training. `otherIds` are the
- * ids of the advice that shows now or was answered. With only the watch as reason and a later day, the card on
- * Vandaag (engine/body/morningProposal.ts) already makes the same proposal.
- */
-export function lighterWeekShows(plan: LighterWeekPlan | undefined, reason: TiredReason | undefined, today: string, otherIds: ReadonlySet<string>, watchCardOn = true): boolean {
-  if (!plan || !reason || !plan.today || !plan.heavy) return false;
-  if (reason === 'watch' && plan.move && watchCardOn) return false;
-  const id = plan.session.id;
-  return ![lighterWeekCardId(today, id), `morning:${today}:${id}`, `leg-ease:${today}:${id}`, `morning-watch:${today}:${id}`].some((o) => otherIds.has(o));
 }

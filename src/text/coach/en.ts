@@ -33,7 +33,6 @@ export const en: CoachText = {
     rowSub: 'You first see what fits later in your week.',
     eyebrow: 'This week',
     failed: 'Nothing changed.',
-    cardButton: 'View proposal',
     own: 'Change it yourself',
     agree: 'Agree',
     ratherNot: 'Rather not',
@@ -42,7 +41,9 @@ export const en: CoachText = {
     logSave: 'Proposal for your week: saving failed:',
     because: { tired: 'You feel tired.', slept: 'You slept badly.', watch: 'Your night was harder than you are used to.' },
     moveLead: (name, day) => `${name} also fits on ${day}.`,
-    leaveLead: (name) => `No later day fits. You can skip ${name} this week.`,
+    leaveLead: (name) => `${name} no longer fits later this week, so you can skip it.`,
+    left: (name) => `${name} skipped`,
+    notMissed: 'Skipping it here does not count as missed.',
     kinds: { legs: 'strength session for your legs', upper: 'strength session for your upper body', endurance: 'endurance session' },
     leaveWhy: {
       twice: () => 'This session is on your week once more.',
@@ -56,7 +57,7 @@ export const en: CoachText = {
     back: 'This makes it an ordinary week again. What went and still fits comes back.',
     notFit: 'Busy or tired',
     notFitHint: 'You first see what fits later in your week.',
-    noExtraRun: 'You skipped a session in one of the last weeks because your week was too full. First a few normal weeks again.',
+    noExtraRun: 'You skipped a session in one of the last weeks. First a few normal weeks again.',
   },
   sleep: {
     info: 'This never changes your plan by itself. If it stays short, you get at most a proposal for an easier run.',
