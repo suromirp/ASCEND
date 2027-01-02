@@ -8,7 +8,7 @@ import { addDays, mondayOfWeek, todayISO, weekDates, weekdayOf } from '../../uti
 import { resolveEffectiveFullDuration } from './substitutions';
 import { searchWeeklyPlacement, type PlacementRequest, type WeekPlacementCandidate } from './candidatePlacement';
 import { hasCountedBudget, isMinutesOff } from '../week/timeBudget';
-import { isPlanLeaveDay } from '../week/leave';
+import { isPlanLeaveDay, isTrekWalk, needsYourLock } from '../week/leave';
 import { dayTakes } from '../week/openDays';
 import { HEAVY_AXIS_LABEL, sharedHeavyAxes, respectsHeavySpacing, isTestLike, isLooseLogSession, findHeavyConflicts } from './scheduler';
 
@@ -147,7 +147,8 @@ export function proposeMove(
   const movedTemplate = templateMap.get(session.templateId);
   if (!movedTemplate) return { changes, reason: 'Geen conflicten gevonden.', resolved: true };
   // Every clash around the new day, because the session can land between two others.
-  const conflicts = findHeavyConflicts(sessionId, movedTemplate, targetDate, simulated, templateMap, recentLogs);
+  // A walk of a trek stays on its day. On the trek and the light days around it the question of that day already says so.
+  const conflicts = findHeavyConflicts(sessionId, movedTemplate, targetDate, simulated, templateMap, recentLogs).filter((c) => !isTrekWalk(c) || !needsYourLock(targetDate, true));
   if (conflicts.length === 0) {
     return { changes, reason: 'Geen conflicten gevonden.', resolved: true };
   }
@@ -169,6 +170,9 @@ export function proposeMove(
       resolved: false,
     };
   }
+
+  const walk = conflicts.find(isTrekWalk);
+  if (walk) return { changes, reason: closeTo(templateName(templateMap, walk.templateId)), resolved: false };
 
   // The 48 hours are a hard filter, checked against the week as it will look, including every session that already
   // shifted.

@@ -94,6 +94,19 @@ describe('proposeMove', () => {
     expect(during.map((c) => c.toDate)).not.toContain(to);
   });
 
+  it('never pushes a walk of a trek aside', () => {
+    const week = [session('a', 'tpl_lower_a', WED, MON), { ...session('b', 'tpl_bergconditie', SAT, MON), leave: { periodId: 't', role: 'placed' as const } }];
+    setPlanLeave([{ id: 't', kind: 'trek', startDate: SAT, endDate: SAT }]);
+    const on = proposeMove(week, templates, 'a', SAT);
+    // The day after the trek asks as a light day, so nothing else is said.
+    setPlanLeave([{ id: 't', kind: 'trek', startDate: TUE, endDate: WED }]);
+    const near = proposeMove([{ ...week[1], scheduledDate: WED }, { ...week[0], scheduledDate: SUN }], templates, 'a', THU);
+    setPlanLeave(undefined);
+    expect(on).toMatchObject({ resolved: true, changes: [{ sessionId: 'a' }] });
+    expect(on.changes).toHaveLength(1);
+    expect(near.changes).toHaveLength(1);
+  });
+
   // The 48 hours are a hard rule. Monday comes free but lies right before Tuesday, and every other day is too close
   // to another leg session, so the move comes back unresolved with a warning and never as a silent compromise.
   it('reports a clash as unresolved when no day keeps 48 hours from every other leg session', () => {

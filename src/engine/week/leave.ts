@@ -328,6 +328,9 @@ export function setPlanLeave(periods: LeavePeriod[] | undefined): void {
 /** A training you put back on such a day yourself keeps your lock, or the planning would take it away again. */
 export const needsYourLock = (date: string, heavy: boolean): boolean => !!watched && (watched.all.has(date) || (heavy && watched.heavy.has(date)));
 
+/** The same as `trekWalkOn`, from the register. Moving another training never pushes such a walk away. */
+export const isTrekWalk = (s: PlannedSession): boolean => s.leave?.role === 'placed' && !!watched?.all.has(s.scheduledDate);
+
 /** A walk that a trek put on a day of that trek. It belongs to the trek and does not trade days. */
 export const trekWalkOn = (s: PlannedSession, periods: LeavePeriod[] | undefined): boolean =>
   s.leave?.role === 'placed' && (periods ?? []).some((p) => p.kind === 'trek' && p.startDate <= s.scheduledDate && p.endDate >= s.scheduledDate);
