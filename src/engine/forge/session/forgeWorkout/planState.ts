@@ -31,6 +31,8 @@ export interface PlanContext {
   modelOn: boolean;
   // Soreness you reported makes your legs tired too.
   sore?: SoreSource;
+  // The short version you chose for this training (`shortVersion.ts`): how many work sets stay per slot.
+  short?: Readonly<Record<string, number>>;
   // You chose "Lichter" for this training: more reserve and a set less for what loads the legs. `because` goes into
   // the line below.
   ease?: { how: LegEaseHow; because: string };

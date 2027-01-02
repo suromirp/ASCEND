@@ -124,8 +124,8 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - An empty bar or a typing error below it never counts as today's strength (`engine/forge/session/barCheck.ts`).
 
 ### Screen, texts and course
-- The role names come only from `forgeTimeCap.ts#roleLabel`. "Extra" means only the role; a weighted ladder step is
-  called "+ kg".
+- The role of an exercise (`priority`) never stands on the screen. A weighted ladder step is called "+ kg".
+- The short version (`shortPlan.ts`) is only in the draft; its pairs never touch stored ones.
 - Texts with Plan, Over or Zwaarte go through `forgeLabels` or `effortWords` (`engine/forge/session/forgeWords.ts`). The
   template text `RPE 3-4` stays in the data, because the week review and the coach read it; store nothing from `effortWords`.
 - A Forge sheet is `ForgeSheet` in `components/forge/session/parts.tsx`; an own sheet at a lower layer falls under the
@@ -134,10 +134,10 @@ Strength training: the session, the prescription per exercise, adjusting, the co
   action is visible. A new appearing row gets `mx-row-in`: `animate-fade-in` still plays in Rustig.
 - A weight that does not fit your gym is `notice`, never in `reason`; it names no asked weight.
   The reason wraps, never `truncate`.
-- The line under the clock reads active time and is absent in a pause, when viewing and with MacroFactor.
-- "kan niet precies" always shows, also with `showPlates` off, without an empty line under the other sets.
+- The line under the clock reads active time, absent in a pause, when viewing and with MacroFactor.
+- "kan niet precies" always shows, also with `showPlates` off, no empty line under other sets.
 - "weg door je tijdsgrens" counts against the slots after Lichter (`effSlots` in `capRemovedFor`). With Slim the core
-  also gives up sets, so the lines count the core too and do not say "bijwerk".
+  gives up sets too, so the lines count it.
 - The number pad stays open at some taps (`forgeInput.ts#tapClosesDock`);
   `components/forge/session/dockKey.scan.test.ts` guards its key.
 - A row that shows its own result may not vanish on saving: record its condition at opening.
@@ -330,7 +330,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - `2026-12-12-forge-sets-heavier-itself.md`
 - `2026-11-08-forge-ticking-off-counts-as-target.md`
 - `2026-12-14-left-target-counts-as-answer.md`
-- `2026-11-11-forge-core-visible.md`
+- `2027-01-02-short-version.md`
 - `2026-11-29-forge-prescription-in-the-row.md`
 - `2026-12-12-machines-per-gym.md`
 - `2026-11-09-forge-machine-settings.md`

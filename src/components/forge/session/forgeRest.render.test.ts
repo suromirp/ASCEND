@@ -70,9 +70,9 @@ describe('column Plan back in the row', () => {
     expect(html).toMatch(/border-l-2[^>]*data-testid="forge-waarschuwing"/);
     expect(html).toContain('var(--color-warning)');
   });
-  it('the header is the name plus a line with the role and the rest', () => {
-    const html = block(bench([row(0, 60)]), { role: 'Bijwerk' });
-    expect(html).toContain('Bijwerk · </span>Rust 3:00');
+  it('the header is the name plus a line with the rest', () => {
+    const html = block(bench([row(0, 60)]));
+    expect(html).toContain('>Rust 3:00');
     expect(html).not.toContain('tussen sets');
     expect(html).not.toContain('0 van 1 sets');
   });

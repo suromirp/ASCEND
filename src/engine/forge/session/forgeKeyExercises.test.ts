@@ -1,9 +1,9 @@
-// The role per exercise, the line under the clock, the advice not to shorten, and finishing with open accessory work
+// The line under the clock, the advice not to shorten, and finishing with open accessory work
 // that does not count as missed. Everything is made up.
 import { describe, expect, it } from 'vitest';
 import type { ExercisePrescription, ExercisePriority, PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
 import { buildDefaultProgramData } from '../../../data/defaultProgram';
-import { capSlots, overTimeLine, referenceMinutes, resolveTimeCap, roleLabel } from './forgeTimeCap';
+import { capSlots, overTimeLine, referenceMinutes, resolveTimeCap } from './forgeTimeCap';
 import { cleanSettings } from '../../../storage/integrations/backupClean/cleanSettings';
 import { deriveSessionStatus } from '../../history/sessionStatus';
 import { buildWeekReview } from '../../week/weekReview';
@@ -16,12 +16,6 @@ const template = (lowerBodyLoad: 'heavy' | 'light'): SessionTemplate => ({
   id: 'tpl_eigen', name: 'Eigen', type: 'strength', durationVariants: { full: 90 }, exercises: upper,
   baseStressProfile: { lowerBodyLoad, impact: 'none', eccentricLoad: 'light', intensity: 'moderate' },
 } as SessionTemplate);
-
-describe('the role at the exercise', () => {
-  it('Kern, Bijwerk and Extra from one function', () => {
-    expect((['core', 'accessory', 'optional'] as const).map(roleLabel)).toEqual(['Kern', 'Bijwerk', 'Extra']);
-  });
-});
 
 describe('not shortening as advice', () => {
   it('without a choice the whole training stays, even if it lasts longer than 60 minutes', () => {
@@ -67,11 +61,11 @@ describe('the line under the clock', () => {
   const at = (min: number) => min * 60 + 30;
 
   it('past the reference, core done and accessory and extra open', () => {
-    expect(overTimeLine({ activeSec: at(64), reference: 60, exercises: workout(3, 1, 0), priorityOf })).toBe('Je zit op 64 minuten. Wat nog komt is bijwerk en extra. Stoppen kan.');
+    expect(overTimeLine({ activeSec: at(64), reference: 60, exercises: workout(3, 1, 0), priorityOf })).toBe('Je zit op 64 minuten. Stoppen kan.');
   });
-  it('names only what is still open', () => {
-    expect(overTimeLine({ activeSec: at(61), reference: 60, exercises: workout(3, 3, 0), priorityOf })).toBe('Je zit op 61 minuten. Wat nog komt is extra. Stoppen kan.');
-    expect(overTimeLine({ activeSec: at(61), reference: 60, exercises: workout(3, 2, 2), priorityOf })).toBe('Je zit op 61 minuten. Wat nog komt is bijwerk. Stoppen kan.');
+  it('comes as long as anything is still open, without a word for what that is', () => {
+    expect(overTimeLine({ activeSec: at(61), reference: 60, exercises: workout(3, 3, 0), priorityOf })).toBe('Je zit op 61 minuten. Stoppen kan.');
+    expect(overTimeLine({ activeSec: at(61), reference: 60, exercises: workout(3, 2, 2), priorityOf })).toBe('Je zit op 61 minuten. Stoppen kan.');
   });
   it('not at or under the reference (active time: pauses do not count)', () => {
     expect(overTimeLine({ activeSec: 60 * 60, reference: 60, exercises: workout(3, 0, 0), priorityOf })).toBeUndefined();
@@ -85,7 +79,7 @@ describe('the line under the clock', () => {
     expect(overTimeLine({ activeSec: at(80), reference: 60, exercises: workout(3, 3, 2), priorityOf })).toBeUndefined();
   });
   it('a warm-up set that is open does not count as open', () => {
-    expect(overTimeLine({ activeSec: at(70), reference: 60, exercises: [{ slot: 'a', rows: [{ kind: 'warmup', done: false }, ...rows(2, 2)] }, { slot: 'c', rows: rows(2, 0) }], priorityOf })).toContain('bijwerk');
+    expect(overTimeLine({ activeSec: at(70), reference: 60, exercises: [{ slot: 'a', rows: [{ kind: 'warmup', done: false }, ...rows(2, 2)] }, { slot: 'c', rows: rows(2, 0) }], priorityOf })).toBe('Je zit op 70 minuten. Stoppen kan.');
   });
 });
 

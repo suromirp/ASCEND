@@ -24,7 +24,7 @@ export const FORGE_AIM_CHOICES = {
     advice: 'vast' as 'vast' | 'slim',
     help: 'forge-slim',
     options: [
-      { value: 'vast', label: 'Vast', note: 'Het advies. Eerst gaan sets bijwerk en extra weg, de kern blijft', short: 'Vast' },
+      { value: 'vast', label: 'Vast', note: 'Het advies. De zwaarste oefeningen houden al hun sets, de andere leveren in', short: 'Vast' },
       { value: 'slim', label: 'Slim', note: 'Eerst gaan sets weg van spieren die deze week al genoeg kregen', short: 'Slim' },
     ],
   }),
@@ -50,7 +50,7 @@ export const FORGE_AIM: SettingDef[] = [
     page: 'forge',
     place: { row: true },
     title: 'Slim of vast',
-    note: 'Hoe Forge een training korter maakt als je tijd op is: vast op kern, bijwerk en extra, of slim op wat elke spier deze week al kreeg.',
+    note: 'Hoe Forge een training korter maakt als je tijd op is: vast, met de zwaarste oefeningen heel, of slim op wat elke spier deze week al kreeg.',
     keywords: ['forge', 'slim', 'vast', 'inkorten', 'korter', 'tijd', 'spieren', 'sets per spier', 'spierbudget', 'week', 'bijwerk', 'kern', 'extra', 'tijdsgrens'],
     help: true,
     choice: { key: 'forgeModus', def: FORGE_AIM_CHOICES.forgeModus },

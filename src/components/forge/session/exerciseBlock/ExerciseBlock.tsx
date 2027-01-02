@@ -26,7 +26,6 @@ import { CleanAsk, QuickRir } from './QuickQuestions';
 
 export const ExerciseBlock = memo(function ExerciseBlock({
   ex,
-  role,
   startAdviceOn = false,
   first,
   paged = false,
@@ -104,10 +103,9 @@ export const ExerciseBlock = memo(function ExerciseBlock({
       <span data-testid="forge-naam" className="min-w-0 break-words font-display text-xl leading-tight" style={{ color: 'var(--color-ink)' }}>{ex.name}</span>
     </span>
   );
-  // The role and the rest, and after a swap also the exercise it replaces.
+  // The rest, and after a swap also the exercise it replaces.
   const metaText = (
     <span className="font-sans text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
-      {role && <span data-testid="forge-rol">{role} · </span>}
       {complete && folded ? exerciseSummary(ex) : supersetRest !== undefined ? supersetText.restAfterBoth(formatClock(supersetRest)) : `Rust ${formatClock(ex.restSec)}`}
       {ex.swappedFrom ? ` · voor ${ex.swappedFrom}` : insteadOf ? ` · ${blockVarietyText.forExercise(insteadOf)}` : ''}
       {backFrom ? ` · ${leftOutText.fromDay(weekdayLongNL(backFrom))}` : ''}

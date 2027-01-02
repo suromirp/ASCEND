@@ -1,6 +1,7 @@
 // Quotes, sound and making today lighter or shorter.
 
 import { doneText } from '../../../../text/doneScreen';
+import { shortText } from '../../../../text/shortVersion';
 import { settingsText } from '../../../../text/settings';
 import { B, def } from '../parts';
 import type { SettingDef } from '../types';
@@ -24,12 +25,12 @@ export const TODAY_MISSION_CHOICES = {
   korterVandaag: def({
     group: settingsText.groups.week,
     title: 'Minder tijd vandaag',
-    line: 'In het menu van je missie: dezelfde training in 30, 45 of 60 minuten.',
+    line: shortText.settingLine,
     advice: 'kern' as 'kern' | 'volume' | 'off',
     help: 'korterVandaag',
     options: [
-      { value: 'kern', label: 'Kernsets', note: 'De kernoefeningen of de kern van de loop blijven, de rest gaat eraf', short: 'Kernsets' },
-      { value: 'volume', label: 'Minder van alles', note: 'Alle oefeningen blijven, met een set minder per oefening', short: 'Minder van alles' },
+      { value: 'kern', label: 'Hoofddeel', note: 'Het hoofddeel van je loop blijft, inlopen en uitlopen worden korter', short: 'Hoofddeel' },
+      { value: 'volume', label: 'Minder van alles', note: 'Bij een loop minder herhalingen of een korter blok', short: 'Minder van alles' },
       { value: 'off', label: 'Uit', note: 'Geen regel in het menu van je missie', short: 'Uit' },
     ],
   }),
@@ -125,8 +126,8 @@ export const TODAY_MISSION: SettingDef[] = [
     page: 'planning',
     place: { row: true },
     title: 'Minder tijd vandaag',
-    note: 'In het menu van je missie dezelfde training korter voorstellen, in 30, 45 of 60 minuten.',
-    keywords: ['korter', 'minder tijd', 'geen tijd', 'kort', 'kernsets', 'kern', 'volume', '30 minuten', '45 minuten', '60 minuten', 'missie'],
+    note: shortText.setting,
+    keywords: ['korter', shortText.title, 'minder tijd', 'geen tijd', 'kort', 'kern', 'volume', '30 minuten', '45 minuten', '60 minuten', 'missie'],
     help: true,
     helpKey: 'korterVandaag',
     choice: { key: 'korterVandaag', def: TODAY_MISSION_CHOICES.korterVandaag },
