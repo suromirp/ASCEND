@@ -40,9 +40,6 @@ The Week tab: warnings, dragging, swapping, catching up, holidays, planning the 
 - Never lay the base program beside an active strength block when the week is planned again.
 
 ## Traps
-
-- A finding that hides others may not simply be filtered out: LEAVE-OFF once took the fever warning with it.
-
 ### Rows and "Let op"
 - A row is 52 px, so that the week fits above the tab bar at 360 by 640. An extra pill or line costs that room: put the
   rest in the action sheet.
