@@ -36,6 +36,7 @@ export function measuredOf(activity: ExternalActivity): MeasuredRun {
     avgHr: activity.avgHeartRate,
     treadmill: activity.treadmill,
     gainM: activity.elevationGainM,
+    day: activityDate(activity),
   };
 }
 

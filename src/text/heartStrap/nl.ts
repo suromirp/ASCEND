@@ -38,6 +38,7 @@ export const nl = {
   zone: (zone: number) => `Zone ${zone}`,
   below: 'Onder zone 1',
   noZones: 'Vul je drempel in bij Hartslag, dan zie je hier ook je zone.',
+  estimated: 'Je zones zijn een schatting uit je geboortejaar.',
   picture: (bpm: number, zone: string) => `Je hartslag is ${bpm}.${zone ? ` ${zone}.` : ''}`,
   connected: 'Verbonden',
   notConnected: 'Niet verbonden',

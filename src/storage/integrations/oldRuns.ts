@@ -8,6 +8,7 @@ import { attachActivityDetail, wantsDetail, type AttachOptions } from '../histor
 import { createIntervalsIcuAdapter } from '../../integrations/intervals/adapter';
 import { IntervalsError, intervalsErrorMessage } from '../../integrations/intervals/connection';
 import { INTERVALS_TOTAL_MS, type FetchOptions } from '../../integrations/intervals/request';
+import { heartRateByDay } from '../../engine/body/heartAnchors';
 import { pairWithManualLogs } from '../../engine/integrations/activityImport/activityDraft';
 import type { ExternalActivity } from '../../engine/integrations/activityImport/externalActivity';
 import type { ImportFit } from '../../engine/integrations/activityImport/proposeImport';
@@ -54,7 +55,7 @@ export async function lookForOldRuns(options: LookOptions = {}): Promise<OldRuns
     // The same check as components/integrations/WatchActivityCard.tsx: walking pace falls away and a hard loose run
     // becomes a tempo run.
     const fit: ImportFit = {
-      hr: settings.heartRate,
+      hr: heartRateByDay(settings),
       easyPace: pacesFromLogs(logs, judgmentOptions(settings, templates)).paces?.easy,
       kindCheck: resolveWatchKindCheck(settings.watchKindCheck),
     };
@@ -138,7 +139,7 @@ export async function fetchOldRunDetails(activities: readonly ExternalActivity[]
     }
     let result: string;
     try {
-      result = await withTimeout(attachActivityDetail(activity, { ...attach, onError }), perLogMs);
+      result = await withTimeout(attachActivityDetail(activity, { skipSensor: true, ...attach, onError }), perLogMs);
     } catch {
       result = 'failed';
     }

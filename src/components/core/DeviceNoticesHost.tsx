@@ -1,3 +1,4 @@
+import { heartRateByDay } from '../../engine/body/heartAnchors';
 import { resolveIntensityCounting } from '../../engine/settings/intensitySettings';
 import { useKeyFocus } from './useKeyFocus';
 import { useEffect, useMemo } from 'react';
@@ -18,6 +19,7 @@ import { inDutch } from '../../text/language';
 // opens again. In the browser the layer below does nothing. Notices are in Dutch, whatever the language of the app.
 export function DeviceNoticesHost() {
   const { settings, plannedSessions, sessionLogs, templates, program, planChangeLog, openDraftId, weather } = useAppData();
+  const { heartRate, heartRateHistory, zoneAnswers } = settings;
   const keyFocus = useKeyFocus();
   const navigate = useNavigate();
   const port = notificationPort();
@@ -34,8 +36,8 @@ export function DeviceNoticesHost() {
     if (!port.timed || !notices.week) return null;
     const sunday = toISODate(nextWeekNoticeAt(new Date(), notices.weekTime));
     const weekStart = mondayOfWeek(sunday);
-    return inDutch(() => weekNoticeText(buildWeekReview({ weekStart, plannedById: plannedByIdOf(plannedSessions), plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: todayISO(), illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: settings.heartRate, intensityCounting: counting, keyFocus })));
-  }, [openDraftId, keyFocus, port.timed, notices.week, notices.weekTime, plannedSessions, sessionLogs, templates, program, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, settings.weeklyHealthChecks, settings.heartRate, counting]);
+    return inDutch(() => weekNoticeText(buildWeekReview({ weekStart, plannedById: plannedByIdOf(plannedSessions), plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: todayISO(), illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: heartRateByDay({ heartRate, heartRateHistory, zoneAnswers }), intensityCounting: counting, keyFocus })));
+  }, [openDraftId, keyFocus, port.timed, notices.week, notices.weekTime, plannedSessions, sessionLogs, templates, program, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, settings.weeklyHealthChecks, heartRate, heartRateHistory, zoneAnswers, counting]);
 
   // The weather goes into a notice that is scheduled ahead, so a new forecast schedules the notices again.
   const forecast = notices.morning.weather ? weather.forecast : undefined;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AnchorEntry } from '../../models/heartAnchor';
 import type { ZoneAnswer } from '../../models/zoneAnswer';
-import { heartRateOn, trimAnchors, anchorHistory, anchorStack, backAnchor, currentAnchor, previousAnchor, typeAnchor, type AnchorSettings } from './heartAnchors';
+import { zoneBpm } from './heartRateZones';
+import { heartRateOn, runHeartRate, trimAnchors, anchorHistory, anchorStack, backAnchor, currentAnchor, previousAnchor, typeAnchor, type AnchorSettings } from './heartAnchors';
 import { addDays } from '../../utils/dates';
 
 // Made-up numbers: threshold 170, maximum 190.
@@ -164,5 +165,45 @@ describe('heartRateOn: a run counts with the numbers of its own day', () => {
     expect(kept.length).toBeLessThanOrEqual(100);
     expect(on(165, kept, '2026-04-20')).toBe(176);
     expect(previousAnchor({ heartRate: { lthr: 165 }, heartRateHistory: kept }, 'lthr')?.value).toBe(176);
+  });
+});
+
+describe('runHeartRate: an old run is read with the zones of then', () => {
+  const settings: AnchorSettings = {
+    heartRate: { lthr: 176, maxHr: 196 },
+    heartRateHistory: [
+      { field: 'lthr', value: 170, source: 'testloop', changedOn: '2026-02-01', auto: true },
+      { field: 'lthr', value: 176, source: 'testloop', changedOn: '2026-05-01', auto: true },
+      { field: 'maxHr', value: 196, source: 'eigen logs', changedOn: '2026-03-01', auto: true },
+    ],
+  };
+  it('the number of its own day, and the first one for a run from before any number', () => {
+    expect(runHeartRate(settings, '2026-05-02')).toEqual({ lthr: 176, maxHr: 196 });
+    expect(runHeartRate(settings, '2026-04-30')).toEqual({ lthr: 170, maxHr: 196 });
+    expect(runHeartRate(settings, '2026-01-10')).toMatchObject({ lthr: 170 });
+    expect(heartRateOn(settings, '2026-01-10')?.lthr).toBeUndefined();
+    expect(runHeartRate({}, '2026-01-10')).toBeUndefined();
+  });
+  it('also before a test, a race or a lab; a number you typed puts the old one right for the runs before it', () => {
+    const on = (last: Partial<AnchorEntry>, day: string) => runHeartRate({
+      heartRate: { lthr: 176 },
+      heartRateHistory: [{ field: 'lthr', value: 160, source: 'testloop', changedOn: '2026-02-01' }, { field: 'lthr', value: 176, source: 'testloop', changedOn: '2026-06-10', ...last }],
+    }, day)?.lthr;
+    for (const source of ['testloop', 'wedstrijd', 'labtest'] as const) {
+      expect(on({ source }, '2026-05-01')).toBe(160);
+      expect(on({ source }, '2026-06-10')).toBe(176);
+    }
+    expect(on({ source: 'zelf' }, '2026-05-01')).toBe(176);
+    const lab = { heartRate: { lthr: 170, lt1Hr: 133 }, heartRateHistory: [
+      { field: 'lthr' as const, value: 165, source: 'testloop' as const, changedOn: '2026-02-01' },
+      { field: 'lthr' as const, value: 170, source: 'labtest' as const, changedOn: '2026-06-10' },
+      { field: 'lt1Hr' as const, value: 133, source: 'labtest' as const, changedOn: '2026-06-10', wasEmpty: true as const },
+    ] };
+    expect(zoneBpm(2, runHeartRate(lab, '2026-05-01'))).toEqual(zoneBpm(2, { lthr: 165 }));
+    expect(zoneBpm(2, runHeartRate(lab, '2026-06-10'))).toEqual(zoneBpm(2, lab.heartRate));
+    // A restored back-up writes its own day on an old measurement.
+    expect(on({ measuredOn: '2026-04-01' }, '2026-05-01')).toBe(176);
+    const accepted = { heartRate: { lthr: 176 }, heartRateHistory: [{ field: 'lthr' as const, value: 160, source: 'zelf' as const, changedOn: '2026-02-01' }], zoneAnswers: [{ date: '2026-06-10', lthrFrom: 160, lthrTo: 176, answer: 'accepted' } as ZoneAnswer] };
+    expect([runHeartRate(accepted, '2026-05-01')?.lthr, runHeartRate(accepted, '2026-06-11')?.lthr]).toEqual([160, 176]);
   });
 });

@@ -3,6 +3,7 @@ import { useAppData } from '../../../state/AppDataContext';
 import { useEasyPace } from '../../../state/useEasyPace';
 import { useKeyFocus } from '../../core/useKeyFocus';
 import { useLegFatigueInputs } from '../../body/useLegFatigueInputs';
+import { heartRateByDay } from '../../../engine/body/heartAnchors';
 import type { HikeDay } from '../../../engine/running/climbPace';
 import { indexChecks } from '../../../engine/planning/learning';
 import { resolveIntensityCounting } from '../../../engine/settings/intensitySettings';
@@ -54,7 +55,9 @@ export function useStandingData() {
   const counting = resolveIntensityCounting(settings);
   const { easyJudgeMargin, easyJudgeFeel, easyJudgeDrift } = settings;
   const judge = useMemo(() => resolveEasyJudge({ easyJudgeMargin, easyJudgeFeel, easyJudgeDrift }), [easyJudgeMargin, easyJudgeFeel, easyJudgeDrift]);
-  const mix = useMemo(() => intensityMix(sessionLogs, templates, today, settings.heartRate, 28, counting, judge), [sessionLogs, templates, today, settings.heartRate, counting, judge]);
+  const { heartRate, heartRateHistory, zoneAnswers } = settings;
+  const hrByDay = useMemo(() => heartRateByDay({ heartRate, heartRateHistory, zoneAnswers }), [heartRate, heartRateHistory, zoneAnswers]);
+  const mix = useMemo(() => intensityMix(sessionLogs, templates, today, hrByDay, 28, counting, judge), [sessionLogs, templates, today, hrByDay, counting, judge]);
   const descent = useMemo(() => weeklyDescent(sessionLogs, today), [sessionLogs, today]);
   const calibration = useMemo(() => calibrationView(sessionLogs, settings.morningCheckIns, today), [sessionLogs, settings.morningCheckIns, today]);
   const checks = useMemo(() => indexChecks(sessionLogs, templates, inputs.bodyKg), [sessionLogs, templates, inputs.bodyKg]);
@@ -80,8 +83,8 @@ export function useStandingData() {
   );
   const thisWeek = useMemo(() => {
     const planned = plannedSessions.filter((s) => !s.fixed);
-    return buildWeekReview({ plannedById: plannedByIdOf(planned), weekStart: mondayOfWeek(today), plannedSessions: planned, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, heartRate: settings.heartRate, intensityCounting: counting, keyFocus, injuries: injuryNotes });
-  }, [today, program, plannedSessions, sessionLogs, templates, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, settings.heartRate, counting, keyFocus, openDraftId, injuryNotes]);
+    return buildWeekReview({ plannedById: plannedByIdOf(planned), weekStart: mondayOfWeek(today), plannedSessions: planned, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, heartRate: hrByDay, intensityCounting: counting, keyFocus, injuries: injuryNotes });
+  }, [today, program, plannedSessions, sessionLogs, templates, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, hrByDay, counting, keyFocus, openDraftId, injuryNotes]);
   const streak = useMemo(
     () => computeCurrentStreak(plannedSessions, sessionLogs, { templateById, programStart: program?.startDate, illnessEpisodes: settings.illnessEpisodes, leftOut: leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program?.startDate, { periods: settings.leavePeriods, templates: templateById, loggedIds: new Set(sessionLogs.map((l) => l.plannedSessionId)), races: raceDatesOf(plannedSessions, templateById), openDraft: openDraftId }) }),
     [plannedSessions, sessionLogs, templateById, program?.startDate, settings.illnessEpisodes, settings.leavePeriods, planChangeLog, today, openDraftId],

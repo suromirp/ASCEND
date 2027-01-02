@@ -112,6 +112,17 @@ the settings `zonesAfterTest`, `ownMaxHr` and `sourceAnchors`; "show" of an olde
 - the resting heart rate is the middle of your mornings over 28 days, at least 14, one per day. It moves from 2 beats, and
   from 3 when you chose the number yourself.
 
+Strap or wrist comes from the best proof there is (`engine/history/activityDetail.ts#strapSeen`): the list of sensors in the
+recording (`heartSensor`), then heartbeats over 90 percent of the run, then the balance between left and right. Without proof it
+is the wrist. A change of a number asks for the strap over the whole stretch (`thresholdEstimate.ts#strapDuring`).
+
+A run of the past is read with the numbers of its own day: `heartAnchors.ts#runHeartRate` for one run, `heartRateByDay` for a view
+over many, also past a test or a lab; only a number you typed yourself holds for the runs before it. What counts towards the plan uses `heartRateOn`, which gives nothing for a day before the first number. A line over
+months keeps the numbers of now, so that all its runs lie on one scale.
+
+Without a maximum a year of birth gives an estimate (`engine/body/ageMax.ts`), worked out each time and never stored. It only
+explains zones in the sheets Hartslag and Live hartslag. Decision: `ascend-admin/docs/decisions/2027-01-02-strap-or-wrist-and-zones-of-then.md`.
+
 `components/body/HeartAnchorNotice.tsx` shows one quiet card on Vandaag after a change of the threshold or the maximum. The
 sheet (`components/settings/groups/HeartRateSheet.tsx`) draws the year with `engine/body/heartPicture.ts` and takes its words from
 `engine/body/heartSheet.ts`. Decision: `ascend-admin/docs/decisions/2026-12-24-heart-rate-adjusts-itself.md`.

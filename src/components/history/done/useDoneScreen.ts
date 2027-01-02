@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { SessionLog } from '../../../models/training';
+import { runHeartRate } from '../../../engine/body/heartAnchors';
 import { mayAskSeries } from '../../../engine/history/done/doneLookBack';
 import { awaitsLine, doneScreen, type SeriesState } from '../../../engine/history/done/doneScreen';
 import { resolveEasyJudge } from '../../../engine/running/easyRunVerdict';
@@ -49,7 +50,7 @@ export function useDoneScreen(log: SessionLog, title: string, detailsOn: boolean
     const standing = testState(sessionLogs, judgmentOptions(settings, templates), log.id)?.standing;
     return doneScreen({
       log, title, coachNote, logs: sessionLogs, templates, program, plannedSessions, goals: trainingGoals, goalMilestones, goalMilestoneProgress, legs, today, counting,
-      strategies: strengthProgramStrategies, settings, hr: settings.heartRate, judge: resolveEasyJudge(settings), easyPace, detailsOn, series,
+      strategies: strengthProgramStrategies, settings, hr: runHeartRate(settings, log.completedDate), judge: resolveEasyJudge(settings), easyPace, detailsOn, series,
       testWaits: standing === 'pending' || standing === 'held',
       lookBack,
     });
