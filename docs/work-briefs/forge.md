@@ -125,7 +125,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 
 ### Screen, texts and course
 - The role of an exercise (`priority`) never stands on the screen. A weighted ladder step is called "+ kg".
-- The short version (`shortPlan.ts`) is only in the draft; its pairs never touch stored ones.
+- The short version (`shortPlan.ts`) is only in the draft; stored pairs stay.
 - Texts with Plan, Over or Zwaarte go through `forgeLabels` or `effortWords` (`engine/forge/session/forgeWords.ts`). The
   template text `RPE 3-4` stays in the data, because the week review and the coach read it; store nothing from `effortWords`.
 - A Forge sheet is `ForgeSheet` in `components/forge/session/parts.tsx`; an own sheet at a lower layer falls under the
