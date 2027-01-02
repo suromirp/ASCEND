@@ -33,7 +33,8 @@ export function LockTraining({ workout, now, open, onOpen, above, onChoose, onUn
       if (!el || !head || !body) return;
       const frame = el.offsetHeight - body.offsetHeight;
       // Large letters of the phone need more than the row of the design.
-      const row = Math.max(ROW, body.querySelector<HTMLElement>('[data-lock-next]')?.offsetHeight ?? 0);
+      // With every set done there is no next exercise, and only the edge stays.
+      const row = next ? Math.max(ROW, body.querySelector<HTMLElement>('[data-lock-next]')?.offsetHeight ?? 0) : 0;
       setSize({ closed: frame + row, row, full: Math.max(row, window.innerHeight - head.getBoundingClientRect().bottom - above - frame) });
     };
     measure();
@@ -49,9 +50,11 @@ export function LockTraining({ workout, now, open, onOpen, above, onChoose, onUn
           <span className="mt-1.5 self-start text-[13px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{forgeLockText.training}</span>
         </button>
         <div data-lock-body className="pull-size relative overflow-hidden" style={{ height: `calc(${size.row}px + var(--p) * ${size.full - size.row}px)` }}>
-          <div data-lock-next className="absolute inset-x-0 top-0" style={{ opacity: 'calc(1 - var(--p) * 3)' }} aria-hidden={open} onClick={() => onOpen(true)}>
-            {next ? <Line ex={next} line={next === now?.ex ? exerciseLine(next, now) : `${forgeLockText.next} · ${exerciseLine(next, now)}`} /> : <p className="py-1 text-[15px] leading-snug">{forgeLockText.lookBack}</p>}
-          </div>
+          {next && (
+            <div data-lock-next className="absolute inset-x-0 top-0" style={{ opacity: 'calc(1 - var(--p) * 3)' }} aria-hidden={open} onClick={() => onOpen(true)}>
+              <Line ex={next} line={next === now?.ex ? exerciseLine(next, now) : `${forgeLockText.next} · ${exerciseLine(next, now)}`} />
+            </div>
+          )}
           <div className={`absolute inset-0 overflow-y-auto overscroll-contain ${open ? '' : 'pointer-events-none'}`} style={{ opacity: 'var(--p)', touchAction: 'pan-y' }} inert={!open} data-still={open || undefined}>
             {workout.map((ex) => (
               <button key={ex.slot} type="button" disabled={exerciseComplete(ex)} onClick={() => onChoose(ex.slot)} aria-current={ex.slot === now?.ex.slot ? 'true' : undefined} className="block w-full border-t text-left" style={{ borderColor: 'var(--color-card-border)' }}>

@@ -173,6 +173,7 @@ your set, your rest with "Hoeveel had je over?", and your whole training in a sh
   question about a long break keeps its own start and end (`useForgeClock.ts`), or a set done on the lock screen hides the break.
 - An answer about what was left can change there. It is reckoned from the rows before the first answer (`answerLeft` in
   `tickActions.ts`), or the steps add up.
+- With every set done "Je training" is only its edge, without a line of text; it still opens.
 - After "Set gedaan" the middle of the screen ignores a second tap for a moment: undoing a set asks for the code.
 - The screen is not held on while locked, so it goes dark in your pocket.
 - What was left is filled in with the plan (`rirAssumed`) and shown with an outline; what you choose yourself is solid. No line of
