@@ -1405,3 +1405,33 @@ html[data-motion='off'] .pull-sheet .pull-size { transition: none; }
   mask-image: linear-gradient(transparent, black calc(50% - 0.45em), black calc(50% + 0.45em), transparent);
 }
 .lock-wheel > div { display: flex; align-items: center; justify-content: center; height: 1.15em; scroll-snap-align: center; }
+
+/* The next set as a picture (NextSet.tsx). It takes the room the rest leaves: on a short phone, or with large letters, */
+/* first the drawing goes, then the plates and the dots. In em, so large letters count as less room. */
+.next-set { container: next-set / size; flex: 1 0 auto; min-height: 4.7em; }
+.next-body { display: flex; flex-direction: column; gap: 0.3em; padding-top: 0.4em; --round: 1.5rem; --digits: 1.625rem; }
+.next-head { display: flex; align-items: center; gap: 0.75em; }
+.next-names { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: space-between; gap: 0.5em; }
+.next-art, .next-more { display: none; }
+.next-round { width: var(--round); height: var(--round); }
+.next-tile { border-radius: 14px; display: flex; min-width: 0; flex: 1; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 0.5em; padding: 0.2em 0.4em; }
+.next-digits { font-size: var(--digits); }
+@container next-set (min-height: 6.3em) {
+  .next-body { gap: 0.5em; padding-top: 0.6em; --round: 1.75rem; --digits: 1.75rem; }
+  .next-tile { padding: 0.4em; }
+}
+@container next-set (min-height: 9.4em) {
+  .next-body { --digits: min(2.5rem, 12cqi); }
+  .next-tile { border-radius: 20px; flex-direction: column; flex-wrap: nowrap; row-gap: 0.4em; padding: 0.6em 0.5em; }
+  .next-more { display: flex; }
+}
+@container next-set (min-height: 11.9em) {
+  .next-body { gap: 0.75em; padding-top: 0.9em; --round: 2.25rem; }
+  .next-art { display: flex; }
+  .next-names { flex-direction: column; align-items: flex-start; justify-content: center; }
+  .next-names[data-full] { --round: 1.75rem; }
+}
+@container next-set (min-height: 16em) {
+  .next-body { --digits: min(3.25rem, 14cqi); }
+  .next-tile { padding-block: 1.25em; }
+}
