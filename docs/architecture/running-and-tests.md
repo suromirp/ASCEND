@@ -356,6 +356,7 @@ repeats are cut out of that line, so the map always draws real paths.
   climb.
 
 ## Height of a route
+Two sources share the six seconds of a line, and what each of them sends stands in the privacy texts.
 In the Netherlands the height comes from AHN, the bare ground (`ahn.ts`, `integrations/ahnHeights.ts#routeHeights`).
 Elsewhere, and when PDOK is silent, it comes from the tiles of Mapterhorn, Lidar where there is one, with a threshold that fits the source
 (`elevation.ts#lineThresholdM`). `elevationTiles.ts#withTileHeights` wraps the route planner within the time budget of the

@@ -26,9 +26,7 @@ Test runs and paces, run in detail, zone 2, climb, short test, threshold and the
 - `engine/today/adviceCompute.ts#testRetryAdvice` TEST-RETRY; `adviceTestDue.ts` TEST-DUE
 - `engine/route/routeTarget.ts#routeTarget` the route for a run; search in `engine/route/planner/`
 - `engine/route/placeAdvice.ts#placeAdvice`
-- `engine/route/planner/hillRoute.ts#proposeHillRoutes` a route over the hill you start at; `engine/route/hillChoice.ts` its two kinds
-- `integrations/ahnHeights.ts#routeHeights` exact Dutch height first, then the tiles (`engine/route/tileHeights.ts#elevateLine`,
-  `integrations/elevationTiles.ts`)
+- `integrations/ahnHeights.ts#routeHeights` Dutch height, then the tiles
 - `engine/route/routeInfo.ts#surfaceLine` the chosen loop; `storage/route/sessionRoutes.ts` stores the choice
 
 ## Never
@@ -48,10 +46,8 @@ Test runs and paces, run in detail, zone 2, climb, short test, threshold and the
 - Show a climb of one log that does not come from `runClimb`. Totals over logs add the log's number and are exempt.
 - Store the scaled kilometres of `withClimbScale`, or use them in a rule with a limit on own climb.
 - Keep the track of a run: only wind per km and two shares of ground are stored.
-- Put a height source behind another without adding up their time limits: both share the six seconds of a line. What the
-  fallback sends stands in the privacy texts too.
 - Mix tiles and the route planner in one line: `elevateLine` gives all or nothing.
-- Let the height outlast the limit of the search: `withTileHeights` gets the budget.
+- Let the height outlast the limit of the search: `withTileHeights` gets the budget, for all sources.
 - Let `planGolden.test.ts` move for this topic; scenarios A and C never move.
 
 ## Traps
@@ -177,8 +173,8 @@ Test runs and paces, run in detail, zone 2, climb, short test, threshold and the
 - Driving time comes from `engine/route/trainingSpots.ts#driveMinutes`.
 - When the simple loop starts at the foot (`footStartM`), count from your place (`routeClimbPlan.ts#outdoorPlus`), not from
   `mapStartPoint`.
-- A long run can ask for climb without being a hill session: repeats only when `hillRepeats` of the target is not `false`.
-  Recognise a hill session by the role `hills` or the way, never by an id.
+- A long run asks climb but is no hill session (`hillRepeats: false`): `planner/hillRoute.ts`
+  goes over the hill. Recognise a hill session by the role `hills` or the way, never by an id.
 - Every target with climb that is no session sets `hillRepeats: false` itself (`walkPlan.ts#walkPlanTarget`).
 - A real descent never reads `elevationLossM` alone: a treadmill or an indoor way sometimes has one.
 - A route without `ele` on every point is `noElevation`, not `nothing`. A new reason in `PlanOutcome` needs a line in
