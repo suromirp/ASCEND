@@ -221,6 +221,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
   const cross = rx && history ? crossFor(exercise, found.key, history, ctx, state) : undefined;
   let crossNote: string | undefined;
   let crossLighter = false;
+  let crossed = false;
   const crossAdjust = (r: Prescription, weightKg: number | undefined, reps: number, target: RowTarget) =>
     cross && weightKg !== undefined
       ? adjustFirstSet({ weightKg, reps, target }, r.strengthKg, cross.factor, (kg) => loadFromExternal(exercise, kg, ctx.bodyKg, dumbbellTotal), gymCandidates(exercise, ctx.settings.profile, { bodyKg: ctx.bodyKg, lastExternalKg: weightKg, usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal }))
@@ -230,6 +231,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
     const first = rows[fi];
     const made = first ? crossAdjust(rx, first.weightKg, first.reps ?? 0, first.target) : undefined;
     if (first && made && first.weightKg !== undefined) {
+      crossed = true;
       const lighter = made.weightKg < first.weightKg - 1e-9;
       crossLighter = lighter;
       crossNote = crossLine(cross, { lighter, fewerReps: (first.reps ?? 0) - made.reps });
@@ -250,7 +252,8 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       }
     }
   }
-  if (rx && !targets) {
+  // With a program only after the exercise before lowered the first set, which the later sets would not know.
+  if (rx && (!targets || crossed)) {
     const first = rows.find((r) => r.kind === 'work');
     if (first) {
       rows = rows.map((r) => {
@@ -310,7 +313,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
         }
       }
       const firstBack = backSets[0];
-      if (!targets && firstBack) {
+      if ((!targets || eased) && firstBack) {
         for (let k = 1; k < backSets.length; k++) backSets[k] = { ...backSets[k], reps: laterReps(firstBack, backSets[k], exercise, ctx.bodyKg, dumbbellTotal, baseRir) };
       }
       // In a light week "Terugzetten" puts the light sets back: the same rows, with fewer reps.
