@@ -62,12 +62,18 @@ interface PlanDeps {
 }
 
 export function useWorkoutPlan({ key, session, template, plannedSessionId, program, preview, readOnly, date, strategyId, bodyKg, strength, settings, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals }: PlanDeps) {
-  const { restored, sessionExtras, openPairs, slots } = session;
+  const { restored, sessionExtras, openPairs, slots, short } = session;
   // The plan of the rows is made once. Later only a choice of yours changes it, such as stopping the calm restart,
   // the build-up, or another gym.
   // The build-up reads `capped.slots`, by importance: at equal sets the last one gives a set, so the order you do them
   // in (`slots`) would take it from another exercise.
-  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, today: todayISO(), modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date, program), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date, program, template.id, session.capped.slots) }));
+  const [dayCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, today: todayISO(), modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date, program), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date, program, template.id, session.capped.slots) }));
+  // The short version goes along in every plan of this session, also after another gym or "Lichter".
+  const baseCtx = useMemo<PlanContext>(() => {
+    const { short: _old, ...rest } = dayCtx;
+    void _old;
+    return short ? { ...rest, short: short.sets } : rest;
+  }, [dayCtx, short]);
   // The week number of the build-up for the line above the training, fixed when it opens like `baseCtx`.
   const [rampWeekNo, setRampWeekNo] = useState(() => rampOn({ model: settings.strengthModel, strategyId, logs: sessionLogs, date, program })?.week);
   // All sets again in a light week: the build-up of the block, which gives way to a light week, counts again.

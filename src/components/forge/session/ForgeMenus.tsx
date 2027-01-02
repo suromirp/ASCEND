@@ -25,6 +25,7 @@ import { todayISO, weekdayLongNL } from '../../../utils/dates';
 import { formatNumberNL } from '../../../utils/number';
 import { gymWeightsText } from '../../../text/gymWeights';
 import { leftOutText } from '../../../text/leftOut';
+import { shortText } from '../../../text/shortVersion';
 import { supersetText } from '../../../text/superset';
 import { swapText } from '../../../text/swap';
 import { Icon } from '../../core/icons';
@@ -315,7 +316,7 @@ export function RirSheet({ words, target, current, assumed, onPick, onClose }: {
 }
 
 /** Making it smaller (the back button) and "Afronden" are in the header of the training and not here again. */
-export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, layoutPaged, onTogglePause, onLayout, onGuide, onAddExtra, onGear, gymName, onSettings, onDiscard, onClose }: {
+export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, layoutPaged, onTogglePause, onLayout, onGuide, onShort, shortMinutes, onAddExtra, onGear, gymName, onSettings, onDiscard, onClose }: {
   name: string;
   readOnly: boolean;
   preview: boolean;
@@ -325,6 +326,10 @@ export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, la
   onTogglePause: () => void;
   onLayout: (paged: boolean) => void;
   onGuide: () => void;
+  // Absent when there is nothing to shorten.
+  onShort?: () => void;
+  // The short version you are doing now.
+  shortMinutes?: number;
   // Absent when no exercise can be added.
   onAddExtra?: () => void;
   // The weights of your gym; absent when only looking.
@@ -344,6 +349,7 @@ export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, la
               <MenuRow icon="pauze" title={paused ? 'Verder' : 'Pauzeren'} sub={paused ? 'De klok loopt weer.' : 'De klok staat stil tot je verder gaat.'} onClick={() => { onTogglePause(); close(); }} />
             </>
           )}
+          {onShort && <MenuRow icon="timer" title={shortText.title} sub={shortMinutes === undefined ? shortText.menuSub : shortText.menuSubOn(shortMinutes)} onClick={() => { close(); onShort(); }} />}
           {onAddExtra && <MenuRow icon="plus" title="Oefening erbij" sub="Alleen vandaag. Je plan blijft zoals het is." onClick={() => { close(); onAddExtra(); }} />}
           {onGear && <MenuRow icon="kracht" title={gearText.menu.all} sub={gymName} onClick={() => { close(); onGear(); }} />}
           <MenuRow

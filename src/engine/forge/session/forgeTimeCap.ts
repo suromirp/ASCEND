@@ -1,5 +1,5 @@
-// The setting "Hoogstens per krachttraining". The advice is to show everything and not to shorten (0): each exercise
-// shows its role, and one line under the clock says when only accessory work is left. With a limit Forge takes away
+// The setting "Hoogstens per krachttraining". The advice is to show everything and not to shorten (0): one
+// line under the clock says when only accessory work is left. The words core and accessory never reach the screen. With a limit Forge takes away
 // accessory sets, never the core. This is only about the content of one session, never the planning or a log.
 
 import type { ExercisePrescription, ExercisePriority, SessionTemplate } from '../../../models/training';
@@ -26,10 +26,6 @@ const TIME_CAP_ADVICE: TimeCap = 0;
 // Minutes for the line under the clock when nothing is shortened.
 const REFERENCE_STRENGTH = 60;
 const REFERENCE_LEGS = 75;
-
-// The only place with these names.
-const ROLE_LABEL: Record<ExercisePriority, string> = { core: 'Kern', accessory: 'Bijwerk', optional: 'Extra' };
-export const roleLabel = (priority: ExercisePriority): string => ROLE_LABEL[priority];
 
 // An exercise keeps at least this many sets before it goes away completely.
 const KEEP_SETS = 2;
@@ -81,17 +77,9 @@ export function overTimeLine(args: {
 }): string | undefined {
   const { activeSec, reference } = args;
   if (!(reference > 0) || activeSec <= reference * 60) return undefined;
-  const open = new Set<ExercisePriority>();
-  for (const ex of args.exercises) {
-    const prio = args.priorityOf(ex.slot);
-    const hasOpen = ex.rows.some((r) => r.kind === 'work' && !r.done);
-    if (!hasOpen) continue;
-    if (prio === 'core') return undefined;
-    open.add(prio);
-  }
-  if (open.size === 0) return undefined;
-  const what = open.size === 2 ? 'bijwerk en extra' : open.has('accessory') ? 'bijwerk' : 'extra';
-  return `Je zit op ${Math.floor(activeSec / 60)} minuten. Wat nog komt is ${what}. Stoppen kan.`;
+  const open = args.exercises.filter((ex) => ex.rows.some((r) => r.kind === 'work' && !r.done));
+  if (open.length === 0 || open.some((ex) => args.priorityOf(ex.slot) === 'core')) return undefined;
+  return `Je zit op ${Math.floor(activeSec / 60)} minuten. Stoppen kan.`;
 }
 
 export interface TimeCapResult {
@@ -245,13 +233,13 @@ export function timeCapLine(r: TimeCapResult): string | undefined {
   if (r.setsRemoved > 0) {
     // With Slim the core can give up sets too, so the text names no role. The sets then come from several exercises,
     // and the text says so, or it would clash with "2 sets weg" at one exercise.
-    const sets = `${r.setsRemoved} ${r.setsRemoved === 1 ? 'set' : 'sets'}${r.byBudget ? '' : ' bijwerk'}`;
+    const sets = `${r.setsRemoved} ${r.setsRemoved === 1 ? 'set' : 'sets'}`;
     const verb = `${r.setsRemoved === 1 ? 'valt' : 'vallen'} weg`;
     if (r.byBudget) parts.push(r.dropped.length > 0 ? `en ${sets} ${r.setsRemoved === 1 ? 'van een andere oefening' : 'verdeeld over de rest'}` : `${sets} ${verb}${r.setsRemoved === 1 ? '' : ', verdeeld over de oefeningen'}`);
     else parts.push(r.dropped.length > 0 ? `net als ${sets}` : `${sets} ${verb}`);
   }
   const head = `Ingekort tot ongeveer ${roundTo5(r.minutes)} minuten: ${parts.join(' ')}.`;
-  return r.coreOver ? `${head} De kernsets blijven staan, ook al kom je dan boven de ${r.cap}.` : head;
+  return r.coreOver ? `${head} Je zwaarste oefeningen houden al hun sets, ook al kom je dan boven de ${r.cap}.` : head;
 }
 
 /**
