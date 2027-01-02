@@ -146,10 +146,10 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
   },
   'korter-vandaag': {
     title: 'Minder tijd vandaag',
-    lead: 'Minder tijd vandaag? Kies in het menu van je missie 30, 45 of 60 minuten. Je krijgt dezelfde training korter als voorstel.',
+    lead: 'Minder tijd vandaag? Kies in het menu van je missie hoeveel tijd je hebt. Je krijgt dezelfde training korter als voorstel. Bij kracht opent Forge de verkorte versie, waarin je zelf nog kunt schuiven.',
     points: [
-      { head: 'Kernsets', text: 'bij kracht alleen de kernoefeningen. Past de kern niet in je tijd, dan doe je per kernoefening een set minder. In Forge sla je de rest zelf over. Bij een tempoloop of intervallen worden inlopen en uitlopen korter.' },
-      { head: 'Minder van alles', text: 'bij kracht een set minder per oefening. Bij een loop met blokken minder herhalingen in hetzelfde tempo.' },
+      { head: 'Hoofddeel', text: 'het hoofddeel van je loop blijft. Bij een tempoloop of intervallen worden inlopen en uitlopen korter.' },
+      { head: 'Minder van alles', text: 'bij een loop met blokken minder herhalingen in hetzelfde tempo.' },
       { head: 'Altijd', text: 'eerst een voorstel, pas na Akkoord verandert er iets. Ongedaan maken zet het terug. Een test of wedstrijd kan niet korter.' },
     ],
   },

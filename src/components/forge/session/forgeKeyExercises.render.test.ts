@@ -29,14 +29,8 @@ function block(ex: WorkoutExercise, extra: Record<string, unknown> = {}): string
 }
 
 describe('the role of the exercise', () => {
-  it('is at the front of the line under the name, once', () => {
-    const html = block(squat([row(0, 60)]), { role: 'Kern' });
-    expect(html).toContain('data-testid="forge-rol">Kern · </span>');
-    expect(html.match(/forge-rol/g)).toHaveLength(1);
-  });
-  it('the role comes from roleLabel in ForgeWorkout, nowhere an own list of role names in a component', () => {
-    expect(SOURCES['./ForgeWorkout.tsx']).toContain('role={roleLabel(priorityOf(ex.slot))}');
-    for (const [file, src] of Object.entries(SOURCES)) expect(src, file).not.toMatch(/'Bijwerk'|"Bijwerk"/);
+  it('never stands on the screen: no component has a word for it', () => {
+    for (const [file, src] of Object.entries(SOURCES)) expect(src, file).not.toMatch(/\b(Kern|Bijwerk|kernsets|kernoefening)/);
   });
 });
 
@@ -76,7 +70,7 @@ describe('the line under the clock', () => {
 
   it('appears after the reference in active time, with an appearance that stands still in Rustig and Uit', () => {
     const html = note(Date.now() - 64 * min);
-    expect(html).toContain('Je zit op 64 minuten. Wat nog komt is bijwerk. Stoppen kan.');
+    expect(html).toContain('Je zit op 64 minuten. Stoppen kan.');
     expect(html).toContain('mx-row-in');
     expect(html).not.toMatch(/animate-/);
   });

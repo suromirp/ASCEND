@@ -23,8 +23,8 @@ describe('forgeWords', () => {
     expect(INTENSITY[2].rpe).toBe('RPE 3-4');
   });
 
-  it('the sheet Zo lees je dit: Plan, Herh., Over, F, W, Kern, Bijwerk and 1RM, without dash characters', () => {
-    expect(FORGE_READ_LINES.map((l) => l.head)).toEqual(['Plan', 'Herh.', 'Over', 'F', 'W', 'Kern', 'Bijwerk', '1RM']);
+  it('the sheet Zo lees je dit: Plan, Herh., Over, F, W and 1RM, without dash characters', () => {
+    expect(FORGE_READ_LINES.map((l) => l.head)).toEqual(['Plan', 'Herh.', 'Over', 'F', 'W', '1RM']);
     for (const l of FORGE_READ_LINES) expect(`${l.head} ${l.text}`).not.toMatch(/[–—]/);
     expect(FORGE_READ_LINES[2].text).toMatch(/Twijfel je tussen twee, kies de laagste/);
     expect(FIRST_STRENGTH_LINE).toBe('Kies een gewicht dat licht voelt. Je moet er nog een paar over hebben.');

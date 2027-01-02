@@ -50,6 +50,7 @@ import { ClothingAdvice } from '../weather/ClothingAdvice';
 import { WatchStatusRow } from '../integrations/WatchStatusRow';
 import { BootReminderLine } from '../route/journey/BootReminderLine';
 import { SweatBeforeRow } from '../body/SweatBeforeRow';
+import { shortText } from '../../text/shortVersion';
 import { shorterChoices, TEST_NOT_SHORTER } from '../../engine/today/shorterToday';
 import { isTestOrRace } from '../../engine/planning/templateRoles';
 import { BRIEFING_TEXT } from '../../engine/today/briefing/briefingText';
@@ -105,6 +106,7 @@ export function TodayMissionCard({
   weatherSlot,
   session,
   onShorter,
+  onShortVersion,
 }: {
   template: SessionTemplate;
   fullDuration: number;
@@ -132,6 +134,8 @@ export function TodayMissionCard({
   // The chosen minutes go to a proposal with "Akkoord". When absent, the setting is off and the menu has no line for
   // it.
   onShorter?: (minutes: number) => void;
+  // Strength you keep in Forge: that screen makes the shorter version itself, exercise by exercise.
+  onShortVersion?: () => void;
 }) {
   const navigate = useNavigate();
   const [showMove, setShowMove] = useState(false);
@@ -185,7 +189,9 @@ export function TodayMissionCard({
   // A test or race cannot be shorter; the line stays, with an explanation and "Verplaatsen".
   const testDay = isTestOrRace(template);
   const shorterTimes = shorterChoices(fullDuration);
-  const showShorterRow = !!onShorter && (testDay || shorterTimes.length > 0);
+  const inForge = inAppStrength && !quickComplete && !testDay ? onShortVersion : undefined;
+  const showShorterRow = !!onShorter && (testDay || !!inForge || shorterTimes.length > 0);
+  const askShorter = inForge ?? (() => setShowShorter(true));
   const hasMenu = !!guide || watchView.hasWatchSheet || showShort || showPlan || showShorterRow || briefingButton || briefingReach;
 
   // The minutes are shown large already; what the duration chip says beyond them ("4 × 4 min") stays as text.
@@ -396,8 +402,8 @@ export function TodayMissionCard({
                   </button>
                 )}
                 {showShorterRow && (
-                  <button type="button" className={row} style={{ borderColor: 'var(--color-card-border)' }} onClick={pick(() => setShowShorter(true))}>
-                    <span className="text-[15px]" style={{ color: 'var(--color-ink)' }}>Minder tijd vandaag</span>
+                  <button type="button" className={row} style={{ borderColor: 'var(--color-card-border)' }} onClick={pick(askShorter)}>
+                    <span className="text-[15px]" style={{ color: 'var(--color-ink)' }}>{inForge ? shortText.title : 'Minder tijd vandaag'}</span>
                     <span style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={16} /></span>
                   </button>
                 )}
@@ -452,7 +458,7 @@ export function TodayMissionCard({
           suggestions={suggestions}
           onAccept={onPickSuggestion}
           onOtherDay={() => setShowMove(true)}
-          onShorter={showShorterRow && !testDay ? () => setShowShorter(true) : undefined}
+          onShorter={showShorterRow && !testDay ? askShorter : undefined}
           ownDay={testDay}
           onFloor={program && weekFloor ? () => setFloor(weekFloor) : undefined}
           onIll={(kind) => { void illness.request({ action: 'report', kind }); }}

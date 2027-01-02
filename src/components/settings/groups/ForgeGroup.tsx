@@ -163,7 +163,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
         </BundleSheet>
       )}
       {sheet === 'forge-tijdsgrens' && (
-        <BundleSheet eyebrow="Kracht" title="Hoogstens per krachttraining" line="Het advies: de hele training tonen, met kern, bijwerk en extra. Met een grens gaat eerst bijwerk weg." onClose={close}>
+        <BundleSheet eyebrow="Kracht" title="Hoogstens per krachttraining" line="Het advies: de hele training tonen. Met een grens houden de zwaarste oefeningen al hun sets." onClose={close}>
           <SummaryRow id="forge-grens-kracht" title="Gewone krachttraining" facts={facts} onClick={() => setInner('forge-grens-kracht')} />
           <SummaryRow id="forge-grens-been" title="Beendag" facts={facts} onClick={() => setInner('forge-grens-been')} />
           <SummaryRow id="forge-samenvoegen-grens" title="Hoogstens bij samenvoegen" facts={facts} onClick={() => setInner('forge-samenvoegen-grens')} />

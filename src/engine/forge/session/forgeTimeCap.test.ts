@@ -63,7 +63,7 @@ describe('shortening to the limit', () => {
     expect(r.dropped).toEqual(['Triceps pushdown']);
     expect(sets['Schouderdrukken'] + sets['Biceps curl']).toBe(4);
     expect(r.setsRemoved).toBe(2);
-    expect(timeCapLine(r)).toBe('Ingekort tot ongeveer 60 minuten: Triceps pushdown valt weg, net als 2 sets bijwerk.');
+    expect(timeCapLine(r)).toBe('Ingekort tot ongeveer 60 minuten: Triceps pushdown valt weg, net als 2 sets.');
   });
 
   it('a leg day of 85 minutes goes to 75 with only sets removed', () => {
@@ -73,7 +73,7 @@ describe('shortening to the limit', () => {
     expect(r.setsRemoved).toBe(2);
     // The extra exercise gives up sets first, then the last accessory one.
     expect(r.slots.find((s) => s.id === 'Triceps pushdown')!.sets).toBe(2);
-    expect(timeCapLine(r)).toBe('Ingekort tot ongeveer 75 minuten: 2 sets bijwerk vallen weg.');
+    expect(timeCapLine(r)).toBe('Ingekort tot ongeveer 75 minuten: 2 sets vallen weg.');
   });
 
   it('with Slim the line says the sets are spread over the rest', () => {
@@ -109,7 +109,7 @@ describe('shortening to the limit', () => {
     const r = capSlots({ slots: upper, fullMinutes: 170, cap: 45 });
     expect(r.slots.map((s) => s.id)).toEqual(['Bankdrukken', 'Roeien']);
     expect(r.coreOver).toBe(true);
-    expect(timeCapLine(r)).toContain('De kernsets blijven staan');
+    expect(timeCapLine(r)).toContain('Je zwaarste oefeningen houden al hun sets');
   });
 
   it('removes the last set of a set-by-set prescription', () => {
@@ -138,7 +138,7 @@ describe('the line after reopening', () => {
 
   it('only the dropped exercise is still there: the accessory sets stay in the line', () => {
     const draft = [...r.slots.map((s) => ({ slot: s.id, rows: rows(prescribedSets(s)) })), { slot: 'Triceps pushdown', rows: rows(3, true) }];
-    expect(capLineFor(r, draft)).toBe('Ingekort tot ongeveer 75 minuten: 2 sets bijwerk vallen weg.');
+    expect(capLineFor(r, draft)).toBe('Ingekort tot ongeveer 75 minuten: 2 sets vallen weg.');
   });
 });
 
@@ -246,7 +246,7 @@ describe('round with real names from the built-in leg day', () => {
     const r = capSlots({ slots: upperB.exercises!, fullMinutes: 75, minutesPerSet: 4.65, cap: 60 });
     expect(r.coreOver).toBe(true);
     expect(r.slots.every((s) => s.priority === 'core')).toBe(true);
-    expect(timeCapLine(r)).toMatch(/^Ingekort tot ongeveer 65 minuten: .* De kernsets blijven staan, ook al kom je dan boven de 60\.$/);
+    expect(timeCapLine(r)).toMatch(/^Ingekort tot ongeveer 65 minuten: .* Je zwaarste oefeningen houden al hun sets, ook al kom je dan boven de 60\.$/);
   });
 });
 

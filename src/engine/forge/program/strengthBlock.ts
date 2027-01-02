@@ -65,7 +65,7 @@ export interface StrengthBlockView {
 
 /** The line below Slim or Vast is honest about whether the switch does anything. */
 export const MODE_NO_CAP_LINE = 'Je hebt geen tijdsgrens. Forge kort nu niets in.';
-export const MODE_FIXED_LINE = 'Eerst gaan sets van bijwerk en extra weg. De kern blijft.';
+export const MODE_FIXED_LINE = 'De zwaarste oefeningen houden al hun sets, de andere leveren in.';
 export const MODE_SLIM_LINE = 'Eerst gaan sets weg bij spieren die deze week al genoeg kregen.';
 
 const EMPHASIS_WORD: Record<FocusLevelGroup, string> = { rug: 'rug', borst: 'borst', schouders: 'schouders', armen: 'armen', benen: 'benen', bil: 'bil', kuit: 'kuit', romp: 'romp' };

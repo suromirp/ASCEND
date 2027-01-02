@@ -60,7 +60,7 @@ export function planShorter(args: { template: SessionTemplate; shown?: { model: 
     }
     lines.push(FORGE_NOTE);
   } else if (hasRole(template, 'blocks')) {
-    lines.push(how === 'kern' ? 'De kern blijft zoals hij is; het inlopen en uitlopen worden korter.' : 'Minder herhalingen of een korter blok, in hetzelfde tempo.');
+    lines.push(how === 'kern' ? 'Het hoofddeel blijft zoals het is; het inlopen en uitlopen worden korter.' : 'Minder herhalingen of een korter blok, in hetzelfde tempo.');
   } else {
     lines.push('Hetzelfde tempo en dezelfde zone, alleen korter.');
   }
