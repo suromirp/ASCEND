@@ -2,9 +2,6 @@
 // Nothing changes the plan.
 
 import { PLACE_NAME_MAX, type Place, type SavedRoute } from '../../models/place';
-import type { RoutePoint } from '../../models/route';
-import { nearestPlace } from './places';
-import { roundExact } from './routeStart';
 
 // "Thuis" on top, then recent first; same day, last saved first.
 export function placesInOrder(places: readonly Place[]): Place[] {
@@ -43,27 +40,5 @@ export function routeRunLine(runDates: readonly string[], dayMonth: (iso: string
   return n === 1 ? `Gelopen op ${last}` : `${n} keer gelopen, laatst op ${last}`;
 }
 
-// The line under the map, the failure line and the outcome of the new place sheet.
-export const NEW_PLACE_PIN_LINE = 'Tik waar je begint.';
-export const NEW_PLACE_FAILED = 'Bewaren lukte niet. Je plek staat er nog niet.';
+// The outcome of a new place.
 export const newPlaceSaved = (name: string) => `Bewaard: ${name}.`;
-
-// No save without pin or name; a pin within 300 m of a place is that place.
-export function newPlaceCheck(pin: RoutePoint | undefined, rawName: string, places: readonly Place[]):
-  | { kind: 'wait' }
-  | { kind: 'near'; line: string }
-  | { kind: 'ready'; name: string } {
-  if (!pin) return { kind: 'wait' };
-  const near = nearestPlace(pin, places);
-  if (near) return { kind: 'near', line: `Hier ligt al ${near.name}.` };
-  const name = cleanPlaceName(rawName);
-  return name ? { kind: 'ready', name } : { kind: 'wait' };
-}
-
-// The source is the search when the pin sits on the hit, else the map. No tags. `id` and `today`
-// come from outside to keep this pure.
-export function newPlaceFromPin(pin: RoutePoint, name: string, found: RoutePoint | undefined, today: string, id: string): Place {
-  const at = roundExact(pin);
-  const onHit = !!found && roundExact(found).lat === at.lat && roundExact(found).lon === at.lon;
-  return { id, name, lat: at.lat, lon: at.lon, source: onHit ? 'search' : 'map', createdAt: today };
-}

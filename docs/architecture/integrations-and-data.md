@@ -264,8 +264,9 @@ the sheet is open.
 
 ## Where a loop starts
 
-`engine/route/routeStart.ts#planStart` decides. The default is "Waar je nu bent"; the other chips are "Thuis", saved places
-and "Andere plek", at most four in all. A failed place becomes a question with a map, on which you can tap a start;
+`engine/route/routeStart.ts#planStart` decides. The default is "Waar je nu bent"; the others are "Thuis" and every saved
+place, and a search field for the rest. Without a town in the settings the chosen start is the place, so a saved "Werk"
+or "Vanaf hier" needs no home town. A failed place becomes a question with a map, on which you can tap a start;
 meanwhile the weather row says "Weer thuis:".
 
 What leaves the device depends on that choice. The route planner gets the exact start. OpenStreetMap gets three decimals
@@ -288,8 +289,17 @@ a visit waits until they were read, with a time limit. Tests and pictures use a 
 A cache kept in `meta` needs four things: an end date that also removes it from storage, a stamp of what made it, an
 `afterWipe` that empties its copy in memory, and removal together with the place it belongs to.
 
-"Andere plek" searches by name (`src/integrations/placeSearchSession.ts#createPlaceSearch`): Open-Meteo first, and Photon
-when that finds fewer than three. Of an address only the part before the first comma leaves the device.
+The search field takes an address or a name (`src/integrations/placeSearchSession.ts#createPlaceSearch`), and the whole
+text leaves the device, without who asks. PDOK (`src/integrations/pdok.ts`, the address register of the Dutch government)
+answers an address, Photon (OpenStreetMap) a name, a summit and everything abroad. With a number in the text Photon is
+only asked when no hit of PDOK holds every word; without one both are asked at once, and the second gets 2.5 seconds more.
+An i beside the close button says where the text goes; there is no line about it on the screen.
+
+A hit opens the map (`src/components/route/spot/SpotScreen.tsx`), where a tap moves the start away from the front door.
+For the name of that spot its point goes to PDOK, only inside the Netherlands and never with "Ongeveer"; without an answer
+in three seconds it is called a point on the map. What the panel says and what is kept is `engine/route/startSpot.ts`. A
+kept place may carry an `address`, a line for the eye: nothing reads a position from it. "Thuis" moves through
+`saveRouteStartPoint`, so the routes kept for the old one go with it.
 
 Advice on a place looks within 75 km (setting), and within 25 km for a training under 90 minutes.
 

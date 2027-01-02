@@ -1,11 +1,11 @@
-// Searching a place by name in the sheet Nieuwe plek: after a pause in typing one request goes out, with a time limit
-// and a visible outcome. Open-Meteo first; when it finds too few places, Photon too, within the same limit. A new word
+// Searching a place or an address by name: after a pause in typing the search goes out, with one time limit and a visible
+// outcome. PDOK knows the Netherlands to the house number, Photon the rest of the world, summits and nature. A new word
 // or closing stops the running request, and after closing nothing goes out any more. Without React, so that the tests
 // set the clock.
 
-import { OpenMeteoError, openMeteoErrorMessage, searchPlaces } from './openMeteo';
+import { searchPdok } from './pdok';
 import { searchPhoton } from './photon';
-import { PLACE_SEARCH_LIMIT_MS, PLACE_SEARCH_MAX, PLACE_FAILED_LINE, PLACE_SEARCH_PAUSE_MS, SECOND_SOURCE_BELOW, mergeFound, placeQuery, searchTerm, type FoundPlace, type PlaceSearchView } from '../engine/route/placeSearch';
+import { PLACE_SEARCH_LIMIT_MS, PLACE_SEARCH_MAX, PLACE_FAILED_LINE, PLACE_SEARCH_PAUSE_MS, answersTerm, hasNumber, placeQuery, rankFound, searchTerm, type FoundPlace, type PlaceSearchView } from '../engine/route/placeSearch';
 
 export interface PlaceSearchDeps {
   search?: (query: string, signal: AbortSignal) => Promise<FoundPlace[]>;
@@ -25,35 +25,31 @@ export interface PlaceSearchSession {
 
 type Source = (term: string, signal: AbortSignal) => Promise<FoundPlace[]>;
 
-/** The first service found nothing and the second failed: no results, but no "nothing found" either. */
+/** One service did not answer and the other found nothing: no results, but no "nothing found" either. */
 export class PlaceSearchFailed extends Error {}
 
+/** With hits of the first in hand the second gets this much longer, so a slow service never costs you those hits. */
+export const SECOND_EXTRA_MS = 2500;
+
 /**
- * An error of the first source is the outcome. When it gives too few results, those of the second come after them, the
- * same place once. When the second fails, the results of the first stay; if there were none, the search failed. After
- * stopping no request goes out.
+ * An address (a number in the text) goes to the second service only when no hit of the first holds every word; a name goes to both
+ * at once, or a summit named like a street never shows. One failing service leaves the hits of the other.
  */
-export async function searchInTurn(term: string, signal: AbortSignal, first: Source, second: Source): Promise<FoundPlace[]> {
-  const found = await first(term, signal);
-  if (found.length >= SECOND_SOURCE_BELOW || signal.aborted) return found;
-  let more: FoundPlace[];
-  try {
-    more = await second(term, signal);
-  } catch {
-    if (found.length > 0 || signal.aborted) return found;
-    throw new PlaceSearchFailed();
-  }
-  return mergeFound(found, more);
+export async function searchBoth(term: string, signal: AbortSignal, first: Source, second: Source): Promise<FoundPlace[]> {
+  const address = hasNumber(term);
+  // Caught at once, so a failure while the first still runs is never an unhandled one.
+  const ask = (source: Source) => source(term, signal).catch(() => undefined);
+  const early = address ? undefined : ask(second);
+  const found = await ask(first);
+  if (signal.aborted || (address && found && answersTerm(term, found))) return rankFound(term, found ?? []);
+  const late = early ?? ask(second);
+  const more = found && found.length > 0 ? await Promise.race([late, new Promise<undefined>((done) => { setTimeout(() => done(undefined), SECOND_EXTRA_MS); })]) : await late;
+  const all = [...(found ?? []), ...(more ?? [])];
+  if (all.length === 0 && (!found || !more) && !signal.aborted) throw new PlaceSearchFailed();
+  return rankFound(term, all);
 }
 
-// Open-Meteo does not give the kind; its results are called Plaats, so that a mixed list is right.
-const defaultSearch: Source = (term, signal) =>
-  searchInTurn(
-    term,
-    signal,
-    async (t, s) => (await searchPlaces(t, { signal: s })).map((p): FoundPlace => ({ ...p, kind: 'place' })),
-    (t, s) => searchPhoton(t, { signal: s }),
-  );
+const defaultSearch: Source = (term, signal) => searchBoth(term, signal, (t, s) => searchPdok(t, { signal: s }), (t, s) => searchPhoton(t, { signal: s }));
 const defaultOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
 export function createPlaceSearch(onView: (view: PlaceSearchView) => void, deps: PlaceSearchDeps = {}): PlaceSearchSession {
@@ -104,13 +100,11 @@ export function createPlaceSearch(onView: (view: PlaceSearchView) => void, deps:
         running = undefined;
         show(found.length === 0 ? { kind: 'none', query } : { kind: 'results', query, results: found.slice(0, PLACE_SEARCH_MAX) });
       },
-      (err: unknown) => {
+      () => {
         if (stop.signal.aborted) return;
         clearTimeout(limit);
         running = undefined;
-        if (err instanceof PlaceSearchFailed) show({ kind: 'error', message: PLACE_FAILED_LINE });
-        else if (err instanceof OpenMeteoError && err.kind === 'network') show({ kind: 'offline' });
-        else show({ kind: 'error', message: openMeteoErrorMessage(err) });
+        show({ kind: 'error', message: PLACE_FAILED_LINE });
       },
     );
   }

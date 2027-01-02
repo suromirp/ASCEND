@@ -81,6 +81,8 @@ const FIT_MAX_ZOOM = 16;
 const POINT_ZOOM = 15;
 // With only a centre (map without loop) a bit wider, to see the area and tap a start.
 const CENTER_ZOOM = 14;
+// An address: the streets around it, close enough to point at a door.
+const NEAR_ZOOM = 16;
 
 export function createRouteMapView(container: HTMLElement, base: MapBase, data: MapViewData, events: MapViewEvents, deps: MapViewDeps, photo = false): RouteMapView {
   const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
@@ -145,6 +147,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     return points.length === 0 && data.center ? [data.center] : points;
   };
   const onlyCenter = (data = latest) => data.routes.length === 0 && !data.sketch?.aim && !Object.values(data.dots).some(Boolean) && !!data.center;
+  const pointZoom = (data = latest) => (data.center?.near ? NEAR_ZOOM : onlyCenter(data) ? CENTER_ZOOM : POINT_ZOOM);
   const report = (state: MapViewState) => {
     if (!destroyed) events.onState(state);
   };
@@ -260,7 +263,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     if (!b) return;
     const move = { duration: animate ? cameraDuration(deps.motion()) : 0 };
     try {
-      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, ...move, ...(cover > 0 ? { offset: coverOffset() } : {}) });
+      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: pointZoom(), ...move, ...(cover > 0 ? { offset: coverOffset() } : {}) });
       else map.fitBounds(b, { padding: fitPadding(), maxZoom: FIT_MAX_ZOOM, ...move });
     } catch {
       // A map without size (not visible yet): the next fit-all tap tries again.
@@ -321,7 +324,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
         container,
         style: plainStyle(colors, overlay()),
         center,
-        zoom: b ? (onlyCenter() ? CENTER_ZOOM : 13) : 1,
+        zoom: b ? (onlyCenter() ? pointZoom() : 13) : 1,
         attributionControl: false,
         dragRotate: false,
         touchPitch: false,
@@ -443,7 +446,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       const b = boundsOf(allPoints(data));
       if (!b) return undefined;
       const room = size ?? { width: container.clientWidth, height: container.clientHeight };
-      return fitLook(b, room, size ? (padding ?? FIT_PADDING) : fitPadding(), FIT_MAX_ZOOM, onlyCenter(data) ? CENTER_ZOOM : POINT_ZOOM);
+      return fitLook(b, room, size ? (padding ?? FIT_PADDING) : fitPadding(), FIT_MAX_ZOOM, pointZoom(data));
     },
     hold() {
       held = true;

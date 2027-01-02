@@ -57,9 +57,6 @@ const CONSENT_LIMIT_MS = 3000;
 export function useRouteSearch({ template, walk, date, closing = false, enabled = true, sessionId, modalityKey }: RouteSearchFor & { date: string; closing?: boolean; enabled?: boolean; sessionId?: string; modalityKey?: string }): RouteSearchModel {
   const { settings, program, sessionLogs, plannedSessions, updateSettings, weather, templates: allTemplates, trainingGoals } = useAppData();
   const guide = useGuideSpots(enabled);
-  const place = settings.homeLocation;
-  const lat = place?.lat;
-  const lon = place?.lon;
   const [consent, setConsent] = useState<boolean | undefined>();
   // Successful answers per key, the current failure, the adjustment and what is still searching:
   // never search for a key that has an answer and never retry by itself.
@@ -216,6 +213,10 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const planKind = plan?.kind;
   const locatingHere = planKind === 'locate';
   const exactPoint = plan && 'point' in plan ? plan.point : undefined;
+  // Without a town in the settings the start you chose is the place, rounded as every start is: who picks "Werk" has a place.
+  const place = settings.homeLocation ?? (exactPoint ? roundStart(exactPoint) : undefined);
+  const lat = place?.lat;
+  const lon = place?.lon;
   const exactLat = exactPoint?.lat;
   const exactLon = exactPoint?.lon;
   // Hills around your current position to about 100 m; around "Thuis" or a tapped point at that
@@ -325,7 +326,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const [sender] = useState(routeSender);
 
   const stage = routeSheetStage({
-    hasPlace: lat !== undefined && lon !== undefined,
+    // Who taps "Vanaf hier" needs no town: the phone is asked where you are.
+    hasPlace: (lat !== undefined && lon !== undefined) || (startPicked === 'here' && mode !== 'approx'),
     consent,
     asked,
     savedKnown: saved !== undefined,

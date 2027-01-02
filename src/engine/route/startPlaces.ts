@@ -44,6 +44,8 @@ export interface StartPlaceCard {
   home?: boolean;
   /** A place of your own that you kept. */
   placeId?: string;
+  /** The address you kept it with. */
+  address?: string;
   /** The route on the map starts here. */
   chosen: boolean;
   /** What the app advises for this training. */
@@ -98,8 +100,10 @@ function spread(sorted: readonly TrainingSpot[], kmOf: (s: TrainingSpot) => numb
 
 export interface StartPlacesInput {
   spots: readonly TrainingSpot[];
-  /** Where you are (startOrigin). Without it there is no row. */
+  /** Where you are (startOrigin). Without it (no Thuis, no town, no position) only "where you are", to ask for, and your own places. */
   origin: Origin | undefined;
+  /** The name of the first card when `origin` is not known. */
+  hereLabel?: string;
   /** The route starts where you are, as far as the app knows: no place and no point on the map is chosen. */
   atHere?: boolean;
   templateId: string;
@@ -112,11 +116,19 @@ export interface StartPlacesInput {
   /** Your saved Thuis, with its name. It gets a card of its own unless you are there. */
   home?: RoutePoint & { label: string };
   /** Your own kept places, Thuis not among them: they come right after Thuis. */
-  own?: readonly (RoutePoint & { id: string; name: string })[];
+  own?: readonly (RoutePoint & { id: string; name: string; address?: string })[];
 }
 
-export function startPlaceCards({ spots, origin, templateId, start, atHere, advised, noDrive, home, own = [] }: StartPlacesInput): StartPlaceCard[] {
-  if (!origin) return [];
+export function startPlaceCards({ spots, origin, templateId, start, atHere, advised, noDrive, home, own = [], hereLabel }: StartPlacesInput): StartPlaceCard[] {
+  if (!origin) {
+    if (!hereLabel) return [];
+    const at = start ?? own[0] ?? { lat: 0, lon: 0 };
+    const mine = atHere || !start ? undefined : own.filter((p) => near(start, p)).sort((a, b) => metersBetween(start, a) - metersBetween(start, b))[0];
+    return [
+      { key: 'origin', name: hereLabel, origin: true, locate: true, chosen: false, advised: false, point: { lat: at.lat, lon: at.lon } },
+      ...own.map((p): StartPlaceCard => ({ key: p.id, placeId: p.id, name: p.name, ...(p.address ? { address: p.address } : {}), origin: false, chosen: p === mine, advised: false, point: { lat: p.lat, lon: p.lon } })),
+    ];
+  }
   const filter = filterForTraining(templateId);
   // A place you can walk to in a few minutes is where you are, and one you kept has its own card.
   const all = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s) && !own.some((p) => near(p, s))) : [];
@@ -140,7 +152,7 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
   const homeCard: StartPlaceCard[] = away
     ? [{ key: HOME_CARD, name: away.label, origin: false, home: true, chosen: !atOrigin && !chosenSpot && !startedOwn && !!start && near(start, away), advised: false, point: { lat: away.lat, lon: away.lon }, ...(origin.locate ? {} : { travel: startTravel(origin, away) }) }]
     : [];
-  const ownCards: StartPlaceCard[] = own.map((p) => ({ key: p.id, placeId: p.id, name: p.name, origin: false, chosen: p === startedOwn && !atOrigin, advised: false, point: { lat: p.lat, lon: p.lon }, ...(near(origin, p) ? {} : { travel: startTravel(origin, p) }) }));
+  const ownCards: StartPlaceCard[] = own.map((p) => ({ key: p.id, placeId: p.id, name: p.name, ...(p.address ? { address: p.address } : {}), origin: false, chosen: p === startedOwn && !atOrigin, advised: false, point: { lat: p.lat, lon: p.lon }, ...(near(origin, p) ? {} : { travel: startTravel(origin, p) }) }));
   // The row stays the same while you look around: near and far first, and what the advice names or what you chose
   // takes the place of the last card only when it is not in the row yet.
   const row = spread(fitting, kmOf, START_PLACES_MAX);

@@ -137,6 +137,9 @@ Android shell and updating it, and what ASCEND learns from that data.
 - A remembered place is read together with the list of places (`storage/route/startPlaceChoice.ts`,
   `engine/route/startPlaceChoice.ts#restoredStart`): a removed place gives nothing, a renamed one its new name. Who
   removes a place removes what points to it, routes in the same transaction.
+- The search for an address sends the whole text, to PDOK and for a name also to Photon; the i in the sheet says so, and
+  the screen carries no other line about it. A tap on the map asks PDOK only for the street, never with "Ongeveer" or abroad.
+- `Place.address` is a line for the eye. Moving a place drops it, and nothing reads a position from it.
 - A choice per training holds on the day of the phone and lapses on moving: test midnight and a second time zone.
 - A failed place never silently falls back to Thuis, which can be far away: `planStart` gives `ask`. The middle of the
   map without a loop is no start point; only a tap with "Start hier" searches.

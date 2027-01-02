@@ -1,25 +1,29 @@
-// The sheet "Andere plek": one search field, with your saved places below while it is empty. A
-// tap moves the start of this training there and saves nothing; closing stops the search. The
-// field gets focus only without saved places, or the keyboard would cover them.
+// The sheet in which you look for a place: one field for an address or a town, and below it what you can choose without
+// typing. With `spot` a hit opens the map, where you tap where you really begin and can keep the spot; without it a hit
+// is the answer. Nothing changes until you choose, and closing stops the search.
 
 import { routeWayText } from '../../text/routeWay';
-import { useEffect, useRef, useState } from 'react';
+import { startSpotText } from '../../text/startSpot';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { Portal } from '../core/Portal';
 import { SheetHeader } from '../core/SheetHeader';
-import { Card, SheetGrip } from '../core/ui';
-import { createPlaceSearch, type PlaceSearchSession } from '../../integrations/placeSearchSession';
-import { PLACE_PRIVACY_LINE, placeSearchLine, placeWhere, type FoundPlace, type PlaceSearchView } from '../../engine/route/placeSearch';
+import { InfoButton, SecondaryButton, SheetGrip } from '../core/ui';
+import { SheetRow, SheetRows } from '../core/SheetRows';
+import { PLACE_PRIVACY_LINE, PLACE_UNKNOWN_LINE, type FoundPlace } from '../../engine/route/placeSearch';
 import { startChipKey, type StartChip } from '../../engine/route/places';
-import { Icon } from '../core/icons';
+import type { Place } from '../../models/place';
+import type { RoutePoint } from '../../models/route';
 import { NearbyPlaces, type NearbyAsk } from './NearbyPlaces';
+import { PlaceHits, PlaceSearchField } from './spot/PlaceSearchField';
+import { SpotScreen } from './spot/SpotScreen';
+import { usePlaceSearch } from './spot/usePlaceSearch';
 
 const dim = { color: 'var(--color-ink-dim)' };
-const fieldStyle = { background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' };
 
-export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, nearby, heading }: {
-  // A search hit; without this function there is no search field.
-  onPick?: (found: FoundPlace) => void;
+export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, nearby, heading, rows, spot, onKept }: {
+  // A hit, or the spot you tapped. Absent where a place is only kept (`onKept`).
+  onPick?: (found: FoundPlace, how?: { exact: boolean; kept?: Place }) => void;
   onClose: () => void;
   // Your saved places with "Thuis" on top, and which one applies now.
   saved?: StartChip[];
@@ -29,127 +33,87 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
   nearby?: NearbyAsk;
   // For another question than where a training starts.
   heading?: { eyebrow: string; title: string };
+  // Rows of its own in place of `saved`; the function closes the sheet.
+  rows?: (close: () => void) => ReactNode;
+  // A hit opens the map first. `places`: yours, and `center` is where that map opens without an address.
+  spot?: { places: readonly Place[]; center?: RoutePoint };
+  onKept?: (place: Place) => void;
 }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
-  const [text, setText] = useState('');
-  const [view, setView] = useState<PlaceSearchView>({ kind: 'idle' });
-  const session = useRef<PlaceSearchSession | undefined>(undefined);
+  const search = usePlaceSearch(closing);
+  const { typing, results, view } = search;
   const field = useRef<HTMLInputElement>(null);
+  const [info, setInfo] = useState(false);
+  const [onMap, setOnMap] = useState<{ address?: FoundPlace }>();
   const hasSaved = saved.length > 0 && !!onPickSaved;
-  const typing = text.trim().length > 0;
   // Only the moment of opening counts: a place saved later does not take the focus away.
-  const focusAtOpen = useRef(!hasSaved);
+  const focusAtOpen = useRef(!hasSaved && !rows);
+  // Room for the keyboard once you type, and it stays: the sheet never shrinks under your finger.
+  const [tall, setTall] = useState(!rows && !hasSaved);
 
   useEffect(() => {
-    const s = createPlaceSearch(setView);
-    session.current = s;
     // Typing right away when there is nothing to choose, without scrolling.
     if (focusAtOpen.current) field.current?.focus({ preventScroll: true });
-    return () => s.close();
   }, []);
 
-  // Closing during a search: no more calls go out, not even during the animation.
-  useEffect(() => {
-    if (closing) session.current?.close();
-  }, [closing]);
-
-  const line = placeSearchLine(view);
-  // Only hits for the word now in the field, never a list for another word.
-  const results = view.kind === 'results' && view.query === text.trim() ? view.results : [];
+  function take(found: FoundPlace, how?: { exact: boolean; kept?: Place }) {
+    onPick?.(found, how);
+    requestClose();
+  }
+  const pick = (found: FoundPlace) => (spot ? setOnMap({ address: found }) : take(found));
+  const line = view.kind === 'none' && !spot ? PLACE_UNKNOWN_LINE : search.line;
 
   return (
     <Portal>
       <div className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`} onClick={requestClose}>
-        <div ref={sheetRef} className={`relative flex h-[80dvh] w-full max-w-md flex-col ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`} onClick={(e) => e.stopPropagation()}>
+        <div
+          ref={sheetRef}
+          className={`relative flex max-h-[88dvh] w-full max-w-md flex-col rounded-t-2xl border border-b-0 ${tall ? 'h-[88dvh]' : ''} ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`}
+          style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}
+          onClick={(e) => e.stopPropagation()}
+        >
           <SheetGrip />
-          <Card className="flex min-h-0 flex-1 flex-col gap-3 rounded-b-none border-b-0 pb-8">
-            <div className="-mt-2"><SheetHeader eyebrow={heading?.eyebrow ?? routeWayText.panel.startAt} title={heading?.title ?? routeWayText.panel.otherPlace} onClose={requestClose} /></div>
-            {onPick && <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                session.current?.submit();
-              }}
-            >
-              <input
-                ref={field}
-                type="text"
-                inputMode="search"
-                enterKeyHint="search"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-label={routeWayText.place.name}
-                placeholder={routeWayText.place.name}
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  session.current?.type(e.target.value);
-                }}
-                className="min-h-[44px] w-full rounded-lg border bg-transparent px-2.5 py-2 text-base"
-                style={fieldStyle}
-              />
-            </form>}
-            {onPick && <p className="text-xs leading-snug" style={dim}>{PLACE_PRIVACY_LINE}</p>}
-            {onPick && (typing || !hasSaved) && <p role="status" className="min-h-[20px] text-sm leading-snug" style={{ color: view.kind === 'busy' ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{line}</p>}
-            {hasSaved && !typing && (
-              <ul data-no-sheet-drag="" aria-label={routeWayText.place.yours} className={`-mx-1 flex min-h-0 ${nearby ? '' : 'flex-1 '}flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2`}>
-                {saved.map((c) => {
-                  const on = startChipKey(c) === chosen;
-                  return (
-                    <li key={startChipKey(c)}>
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => {
-                          session.current?.close();
-                          onPickSaved?.(c);
-                          requestClose();
-                        }}
-                        className="flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all active:scale-[0.98]"
-                        style={{ borderColor: on ? 'var(--color-ink)' : 'var(--color-card-border)', background: on ? 'var(--color-raised)' : 'var(--color-charcoal)' }}
-                      >
-                        <span className="min-w-0 flex-1 truncate text-sm" style={{ color: 'var(--color-ink)' }}>{c.label}</span>
-                        {on && <span className="shrink-0" style={{ color: 'var(--color-ink)' }} aria-hidden><Icon name="vinkje" size={18} /></span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+          <div className="flex shrink-0 flex-col gap-3 px-4 pb-3 pt-3">
+            <SheetHeader
+              eyebrow={heading?.eyebrow ?? routeWayText.panel.startAt}
+              title={heading?.title ?? routeWayText.panel.otherPlace}
+              beside={<span className="mr-4 flex" aria-expanded={info}><InfoButton label={startSpotText.info} onClick={() => setInfo((v) => !v)} /></span>}
+              onClose={requestClose}
+            />
+            {info && <p role="status" className="text-sm leading-snug" style={dim}>{PLACE_PRIVACY_LINE}</p>}
+            <PlaceSearchField search={search} field={field} onFocus={() => setTall(true)} />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-8">
+            {typing ? (
+              <>
+                {line && <p role="status" className="text-sm leading-snug" style={{ color: view.kind === 'busy' ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{line}</p>}
+                {results.length > 0 && <PlaceHits results={results} onPick={pick} />}
+                {view.kind === 'none' && spot && <div className="flex"><SecondaryButton tone="ink" onClick={() => setOnMap({})}>{startSpotText.pointOut}</SecondaryButton></div>}
+              </>
+            ) : (
+              <>
+                {rows?.(requestClose)}
+                {hasSaved && (
+                  <SheetRows label={routeWayText.place.yours}>
+                    {saved.map((c) => <SheetRow key={startChipKey(c)} icon={c.kind === 'home' ? 'huis' : 'vlag'} title={c.label} checked={startChipKey(c) === chosen} onClick={() => { onPickSaved?.(c); requestClose(); }} />)}
+                  </SheetRows>
+                )}
+                {nearby && onPick && <NearbyPlaces ask={nearby} onPick={(found) => take(found)} />}
+              </>
             )}
-            {nearby && onPick && !typing && (
-              <NearbyPlaces
-                ask={nearby}
-                onPick={(found) => {
-                  session.current?.close();
-                  onPick(found);
-                  requestClose();
-                }}
-              />
-            )}
-            {results.length > 0 && (
-              <ul data-no-sheet-drag="" className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2">
-                {results.map((r) => (
-                  <li key={`${r.name}-${r.lat}-${r.lon}`}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        session.current?.close();
-                        onPick?.(r);
-                        requestClose();
-                      }}
-                      className="flex min-h-[44px] w-full flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-all active:scale-[0.98]"
-                      style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}
-                    >
-                      <span className="text-sm" style={{ color: 'var(--color-ink)' }}>{r.name}</span>
-                      {placeWhere(r) && <span className="text-xs" style={dim}>{placeWhere(r)}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
+          </div>
         </div>
       </div>
+      {onMap && spot && (
+        <SpotScreen
+          {...(onMap.address ? { address: onMap.address } : {})}
+          {...(spot.center ? { center: spot.center } : {})}
+          places={spot.places}
+          {...(onPick ? { onStart: take } : {})}
+          onKept={(place) => { onKept?.(place); if (!onPick) requestClose(); }}
+          onClose={() => setOnMap(undefined)}
+        />
+      )}
     </Portal>
   );
 }

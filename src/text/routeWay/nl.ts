@@ -216,17 +216,19 @@ export const nl = {
   },
 
   place: {
-    name: 'Plaatsnaam',
+    name: 'Naam van de plek',
+    search: 'Zoek een adres of plaats',
     yours: 'Je plekken',
     peak: 'Top',
     nature: 'Natuurgebied',
     town: 'Plaats',
-    tooShort: 'Typ minstens twee letters van de plaats.',
-    none: 'Geen plek gevonden met die naam. Probeer een grotere plaats in de buurt.',
+    tooShort: 'Typ minstens twee letters.',
+    unknown: 'Deze plaats is niet gevonden. Typ het anders of zoek een plaats in de buurt.',
+    none: 'Dit adres is niet gevonden. Wijs het aan op de kaart of typ het anders.',
     offline: 'Geen verbinding. Controleer je internet en probeer het later opnieuw.',
     failed: 'Zoeken lukte niet. Probeer het zo nog eens.',
     timeout: 'Zoeken duurde te lang. Probeer het zo nog eens.',
-    privacy: 'Je zoekwoord gaat naar Open-Meteo, en zo nodig naar Photon (OpenStreetMap). Van een adres gaat alleen het deel voor de komma mee.',
+    privacy: 'Wat je typt en het punt dat je aantikt gaan naar de adressenzoeker van de overheid (PDOK). Wat je typt kan ook naar Photon (OpenStreetMap) gaan, zonder je naam.',
     searching: (query: string) => `Zoeken naar ${query}`,
   },
 

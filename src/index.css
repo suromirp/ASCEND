@@ -237,6 +237,15 @@ html {
   outline-offset: 2px;
 }
 
+/* A field with a picture and a clear button in it: the ring goes around the whole field. */
+.search-field:has(input:focus-visible) {
+  outline: 2px solid var(--color-status);
+  outline-offset: 2px;
+}
+.search-field input:focus-visible {
+  outline: none;
+}
+
 /* Zoom is allowed (index.html); 16 px fields keep iOS from zooming on focus. */
 @media (pointer: coarse) {
   input, select, textarea {

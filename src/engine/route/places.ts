@@ -40,7 +40,9 @@ export function withHomePoint(places: readonly Place[], point: RoutePoint, today
   if (!fresh) return undefined;
   const home = homeOf(places);
   if (!home) return [fresh, ...places.filter((p) => p.id !== fresh.id)];
-  return places.map((p) => (p === home ? { ...p, lat: fresh.lat, lon: fresh.lon } : p));
+  // The old address does not move along.
+  const { address: _old, ...kept } = home;
+  return places.map((p) => (p === home ? { ...kept, lat: fresh.lat, lon: fresh.lon } : p));
 }
 
 // The point of a place, for the loop start.

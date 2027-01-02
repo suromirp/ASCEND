@@ -18,7 +18,9 @@ const dim = { color: 'var(--color-ink-dim)' };
 export function FirstQuestion({ model, onDecline, onWithout }: { model: RouteSearchModel; onDecline: () => void; onWithout?: () => void }) {
   const [info, setInfo] = useState(false);
   const say = routeWayText.panel;
-  const choices = [['here', say.here], ['exact', say.home], ['approx', say.approx]] as const;
+  // Who already chose a place is not asked again where to start: only the yes to the map services is left.
+  const place = model.placeStart?.name;
+  const choices = place ? [['here', routeWayText.briefing.search]] as const : [['here', say.here], ['exact', say.home], ['approx', say.approx]] as const;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">

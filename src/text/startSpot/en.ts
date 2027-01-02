@@ -1,0 +1,25 @@
+import type { StartSpotText } from './nl';
+
+export const en: StartSpotText = {
+  screen: 'Choose where you begin',
+  tapElsewhere: 'Tap the map if you begin somewhere else.',
+  tapFirst: 'Tap the map where you begin.',
+  nothing: 'No point chosen yet',
+  point: 'Chosen point',
+  from: (distance, address) => `${distance} from ${address}`,
+  known: (name) => `You already have this place as ${name}.`,
+  start: 'Start here',
+  keep: 'Save this place',
+  keepAs: 'What do you save this place as?',
+  work: 'Work',
+  home: 'Home',
+  other: 'Another name',
+  nameHint: 'Give the place a name',
+  save: 'Save place',
+  saveAndStart: 'Save and start here',
+  saving: 'Saving the place',
+  failed: 'The place could not be saved. Try again.',
+  pointOut: 'Point it out on the map',
+  clear: 'Clear what you typed',
+  info: 'Where does your address go?',
+};

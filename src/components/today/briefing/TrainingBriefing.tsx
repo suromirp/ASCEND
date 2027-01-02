@@ -437,8 +437,8 @@ export function TrainingBriefing({
   const stops = [...testStops, ...view.stopSignals];
   const hasStop = stops.length > 0;
   // The place where the route starts, once there is a search; before that the way to choose how you go.
-  const startName = showSaved ? text.changeRoute : searchOn ? startCards.find((c) => c.chosen)?.name : undefined;
-  const startChip = byRoute && !(searchOn && model.stage === 'first-question') ? startName ?? routeStartText.openWhere : undefined;
+  const startName = showSaved ? text.changeRoute : searchOn ? startCards.find((c) => c.chosen)?.name ?? model.placeStart?.name : undefined;
+  const startChip = byRoute && !(searchOn && model.stage === 'first-question' && !model.placeStart) ? startName ?? routeStartText.openWhere : undefined;
   const ground = byRoute
     ? <MapGround model={model} kept={showSaved ? saved : undefined} searchOn={searchOn} showLoop={showLoop} share={mapShare} onOpen={openWhere} weather={weather} {...(startChip ? { start: startChip } : {})} onStart={showSaved ? openWhere : () => setSheet('how')} onStop={hasStop ? toStop : undefined} />
     : ownRound ? <WithoutRouteGround heart={heart} figures={figures} plan={plan} weather={weather} label={heart.label ?? BRIEFING_TEXT.run} hill={!!routeMap.target.hillRepeats} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} onSearch={search} onStop={hasStop ? toStop : undefined} />
@@ -557,8 +557,9 @@ export function TrainingBriefing({
         </TodaySheet>
       )}
       {sheet === 'how' && (
-        <HowSheet eyebrow={template.name} title={text.without.title(date === today)} cards={startCards} searching={searchOn} onMap={openWhere} onClose={() => setSheet((now) => (now === 'how' ? undefined : now))}
+        <HowSheet eyebrow={template.name} title={text.without.title(date === today)} cards={startCards} current={{ searching: searchOn, ...(model.placeStart ? { name: model.placeStart.name } : {}) }} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onClose={() => setSheet((now) => (now === 'how' ? undefined : now))}
           onPick={(card) => { search(); pickStart(card); }}
+          onFound={(found, how) => { search(); model.choosePlace?.(found, how); }}
           onWithout={goWithout} />
       )}
       {sheet === 'info' && guide && (

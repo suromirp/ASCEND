@@ -9,6 +9,17 @@ const spot = (id: string, km: number, over: Partial<TrainingSpot> = {}): Trainin
 });
 const cards = (spots: TrainingSpot[], over: Partial<Parameters<typeof startPlaceCards>[0]> = {}) => startPlaceCards({ spots, origin: home, templateId: 'tpl_hill_intervals', start: undefined, ...over });
 
+describe('without a Thuis, a town or a position', () => {
+  const own = [{ id: 'w', name: 'Werk', lat: 52.1, lon: 5.1, address: 'Dorpsstraat 1, Voorbeeld' }];
+  it('offers where you are, to ask for, and your own places without a travel time', () => {
+    const cards = startPlaceCards({ spots: [], origin: undefined, hereLabel: 'Vanaf hier', templateId: 'run-easy', start: { lat: 52.1, lon: 5.1 }, own });
+    expect(cards.map((c) => [c.name, c.locate ?? false, c.chosen, c.travel])).toEqual([['Vanaf hier', true, false, undefined], ['Werk', false, true, undefined]]);
+  });
+  it('still offers where you are when you kept nothing', () => {
+    expect(startPlaceCards({ spots: [], origin: undefined, hereLabel: 'Vanaf hier', templateId: 'run-easy', start: undefined, atHere: true }).map((c) => c.name)).toEqual(['Vanaf hier']);
+  });
+});
+
 describe('the places beside the route', () => {
   it('shows no place to drive to when you never drive, except the one the route already starts at', () => {
     const spots = [spot('walk', 1), spot('drive', 12), spot('far', 30)];
