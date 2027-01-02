@@ -1,7 +1,7 @@
 // What one loop search gets and gives back, with the limits every part of it shares.
 
 import type { NearbyTerrain, TerrainFailure } from '../../../models/nearbyTerrain';
-import type { AvoidArea, RouteFailure, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
+import type { AvoidArea, HillKind, HillSpot, RouteFailure, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 
 // At most this many route planner calls per loop type: the public service is run by volunteers.
 export const MAX_ROUTE_CALLS = 3;
@@ -48,7 +48,13 @@ export interface PlanInput {
   // Out and back with a choice: starts at the foot of the steepest hill and returns both
   // outcomes (RoutePlans.choices). Without: the smaller of the two sums.
   loop?: LoopOptions;
+  // The hill the loop starts at. A run on time that asks climb, and is no hill training, then goes over it as often as
+  // its time allows; `hillKind` is the one that shows first.
+  hill?: HillSpot;
+  hillKind?: HillKind;
   // A loop the moment the planner has it, while it searches on. `fits`: nothing more is asked of this one.
+  // Both routes over the hill, before `onLoop` names one.
+  onHill?: (both: Record<HillKind, RouteProposal>) => void;
   onLoop?: (style: RouteStyle, proposal: RouteProposal, fits: boolean) => void;
 }
 
@@ -103,6 +109,8 @@ export interface RoutePlans {
   // With PlanInput.loop: out and back for both choices and the round loop as it came, for
   // plansWithPriority.
   choices?: { simple: Record<LoopPriority, PlanOutcome>; adventure: PlanOutcome };
+  // Both routes over the hill you start at, when the time gives two that differ; `simple` is then one of them.
+  hill?: Record<HillKind, RouteProposal>;
   // The search still runs: these are the loops so far (engine/route/earlyLoop.ts).
   more?: true;
   // The loop that was on the screen first stays the proposal; `better` is one that fits clearly better, which only a

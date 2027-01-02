@@ -29,6 +29,8 @@ import { readStartPlaceChoices, saveStartPlaceChoice } from '../../../storage/ro
 import { saveAscentAsk } from '../../../storage/running/ascentAsk';
 import { useAscentAsks } from '../../running/useAscentAsks';
 import { ascentAsk, askFor, declineAscent, loweredAscent } from '../../../engine/running/ascentAsk';
+import { hillChoiceRows } from '../../../engine/route/hillChoice';
+import { useHillKind } from './useHillKind';
 import { choiceFor, restoredStart } from '../../../engine/route/startPlaceChoice';
 import type { Place } from '../../../models/place';
 import { makeId } from '../../../utils/id';
@@ -288,6 +290,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const ascentLean = resolveAscentLean(settings.routeAscentLean);
   const [priorityPick, setPriorityPick] = useState<LoopPriority | undefined>();
   const priority = priorityPick ?? advisedPriority;
+  const { hillKind, takeHill } = useHillKind();
   const keyBase = `${attempt}|${lat}|${lon}|${exactLat}|${exactLon}|${terrainLat}|${terrainLon}|${trainingTarget.distanceKm}|${ascentM}|${timeKey}|${advisedPriority}|${driveLimit ?? 'free'}|${lengthFactor}|${ascentLean}`;
   const key = searchKey(keyBase, adjust);
   const answer: RouteSearch | 'busy' = answerFor(searchState, key);
@@ -309,7 +312,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     key, keyNow, dispatch, attempt, choice: `${startPicked}|${startPlace?.key}|${mapStart?.lat}|${mapStart?.lon}`, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, named: tap?.style ?? first,
     held: heldKey === key || !!chosen?.here || stepped === tapBase || variant?.key === key || isAdjusted(adjust),
     question: JSON.stringify([target, advisedPriority, driveLimit ?? 'free', lengthFactor, ascentLean, avoidBigRoads, adjusted]),
-    options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}), ...(accept ? { accept } : {}) },
+    options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}), hillKind, ownKind: !!tap, ...(accept ? { accept } : {}) },
   });
   // The first loop stands in for the answer until the search is done.
   const search: RouteSearch | 'busy' = answer === 'busy' && running.plans ? { kind: 'plans', plans: running.plans } : answer;
@@ -340,7 +343,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     search,
   });
 
-  const { order, searchedPlans, rawPlans, loopWind, orient, plans, sources, heightFromTiles, heightPairs, okStyles, picked, pickedOutcome, mapRoutes, pickedRoute, pieces } = useShownPlans({ first, search, priority, target, template, sessionLogs, date, exactPoint, lat, lon, settings, weather, searchKeyNow: key, adjust, variant, chosen, ascentLean });
+  const { order, searchedPlans, rawPlans, loopWind, orient, plans, sources, heightFromTiles, heightPairs, okStyles, picked, pickedOutcome, mapRoutes, pickedRoute, pieces } = useShownPlans({ first, search, priority, target, template, sessionLogs, date, exactPoint, lat, lon, settings, weather, searchKeyNow: key, adjust, variant, chosen, ascentLean, hillKind });
 
   const startAdjust = (next: LoopAdjust, action: AdjustAction, from?: AdjustedFrom) => dispatch({ type: 'adjust', base: adjustBase, attempt, keyBase, next, action, style: picked, ...(from ? { from } : {}) });
   const setAdjustFail = (line: string) => dispatch({ type: 'failLine', line, key });
@@ -381,7 +384,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     // Back at a length where you once tapped or took another loop: that no longer decides, the step does.
     if (variant && variant.key === searchKey(keyBase, to)) setVariant(undefined);
     if (tap && !chosen?.here && tap.adjusted === adjustKey(to)) setTap({ ...tap, adjusted: undefined });
-    startAdjust(to, dir, { sizeM: loopSize(shown, trainingTarget), trainingM: askedSize(trainingTarget), target: searchTarget(trainingTarget, next.deltaKm), named: chosen?.style ?? first, lean: ascentLean, priority });
+    startAdjust(to, dir, { sizeM: loopSize(shown, trainingTarget), trainingM: askedSize(trainingTarget), target: searchTarget(trainingTarget, next.deltaKm), named: chosen?.style ?? (rawPlans.hill ? 'simple' : first), lean: ascentLean, priority });
   };
   const avoidStretch = (piece: LoopPiece) => {
     const start = pickedRoute?.points[0];
@@ -432,7 +435,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // foot of the hill.
   const yourPlace = exactPoint ?? (lat !== undefined && lon !== undefined ? roundStart({ lat, lon }) : undefined);
   const okProposals = plans ? okStyles.flatMap((s) => { const o = plans[s]; return o.ok ? [o.proposal] : []; }) : [];
-  const plusFor = (preferId?: string) => plans && !more && yourPlace && guide.status !== 'loading'
+  // A route over the hill gives the climb that fits in the time, so nothing is asked or added beside it.
+  const plusFor = (preferId?: string) => plans && !plans.hill && !more && yourPlace && guide.status !== 'loading'
     ? outdoorPlus({ outdoor: [...okProposals].sort((x, y) => y.ascentM - x.ascentM)[0], target: trainingTarget, from: yourPlace, spots: guide.spots, spotsIncomplete: guide.status === 'failed', driveLimitMin: driveLimit, ...(preferId ? { preferId } : {}) })
     : undefined;
   const plusRow = plusFor();
@@ -443,7 +447,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const bestAscentM = !more && okProposals.length > 0 ? Math.max(...okProposals.map((p) => p.ascentM)) : undefined;
   // The flat version asks no climb, so there is nothing to lower.
   const ascentView = plans && !more && sessionId && !isFlatWay(modalityKey)
-    ? ascentAsk({ target: trainingTarget, bestAscentM, found: rawPlans?.found, plus: plusRow, ask: ascentChoice, enabled: askOn })
+    ? ascentAsk({ target: trainingTarget, bestAscentM, found: rawPlans?.found, plus: plusRow, ask: ascentChoice, enabled: askOn, overHill: !!plans.hill })
     : undefined;
   const ascent = ascentView && sessionId
     ? {
@@ -578,6 +582,10 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
       },
       viaActive: variant?.key === key && variant.style === picked && variant.via === true,
       clearVia: () => showOther(undefined),
+    },
+    hillChoice: {
+      rows: hillChoiceRows(plans, hillKind),
+      pick: (kind) => { setAdjustFail(''); takeHill(kind); setTap({ base: tapBase, adjusted, style: 'simple' }); },
     },
     loopChoice: { rows: choiceRows, pick: (next) => { setAdjustFail(''); setPriorityPick(next); } },
     plus,

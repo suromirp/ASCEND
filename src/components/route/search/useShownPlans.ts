@@ -1,10 +1,10 @@
 import { routeFigures } from '../../../engine/route/routeAlternatives';
 import { useMemo, useState } from 'react';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
-import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
+import type { HillKind, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 import type { useAppData } from '../../../state/AppDataContext';
 import { renotedProposal } from '../../../engine/route/planner/outcomeNotes';
-import { plansWithPriority } from '../../../engine/route/planner/proposeRoutes';
+import { plansWithHill, plansWithPriority } from '../../../engine/route/planner/proposeRoutes';
 import { isTimedRun } from '../../../engine/route/planner/loopBand';
 import { firstLoop } from '../../../engine/route/planner/firstLoop';
 import type { AscentLean, LoopPriority } from '../../../engine/route/planner/planInput';
@@ -45,19 +45,20 @@ interface ShownPlansInput {
   // that takes the time still goes first.
   chosen: { style: RouteStyle; here: boolean } | undefined;
   ascentLean: AscentLean;
+  hillKind: HillKind;
 }
 
 // The loops as they are shown: priority, wind, reversal and "Andere route" applied to one search.
-export function useShownPlans({ first, search, priority, target, template, sessionLogs, date, exactPoint, lat, lon, settings, weather, searchKeyNow: key, adjust, variant, chosen, ascentLean }: ShownPlansInput) {
+export function useShownPlans({ first, search, priority, target, template, sessionLogs, date, exactPoint, lat, lon, settings, weather, searchKeyNow: key, adjust, variant, chosen, ascentLean, hillKind }: ShownPlansInput) {
   const searchedPlans = search !== 'busy' && search.kind === 'plans' ? search.plans : undefined;
   // A walk and a fixed distance keep your tap; for a run on time a later search only knows the kind you like.
   const keepsTap = chosen !== undefined && (chosen.here || !isTimedRun(target));
   // From the search as it came, so another loop, the other way round or a choice of climb never swaps the two.
   const lead = isTimedRun(target) && adjust.lead?.key === key ? adjust.lead.style : undefined;
-  const leads = searchedPlans ? lead ?? searchedPlans.shown ?? firstLoop(searchedPlans, chosen && !keepsTap ? chosen.style : first, target, ascentLean) : first;
+  const leads = searchedPlans ? lead ?? searchedPlans.shown ?? firstLoop(searchedPlans, chosen && !keepsTap ? chosen.style : searchedPlans.hill ? 'simple' : first, target, ascentLean) : first;
   const order: RouteStyle[] = leads === 'simple' ? ['simple', 'adventure'] : ['adventure', 'simple'];
-  // Height or distance: "Simpel" from the same search.
-  const rawPlans = useMemo(() => (searchedPlans ? plansWithPriority(searchedPlans, priority, target) : undefined), [searchedPlans, priority, target]);
+  // Height or distance, and how you go over the hill: "Simpel" from the same search.
+  const rawPlans = useMemo(() => (searchedPlans ? plansWithHill(plansWithPriority(searchedPlans, priority, target), hillKind) : undefined), [searchedPlans, priority, target, hillKind]);
 
   // The loop starts into the wind, using the weather already there; weak or unknown wind is
   // ignored. The hour is when you usually start; a self planned walk starts now.
@@ -93,7 +94,7 @@ export function useShownPlans({ first, search, priority, target, template, sessi
   const picked = keepsTap && okStyles.includes(chosen.style) ? chosen.style : okStyles[0];
   const pickedOutcome = plans && picked ? plans[picked] : undefined;
   // For a "Rondje" the part walked twice outside the approach is dotted.
-  const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; if (!o.ok) return []; const repeat = repeatPercent(o.proposal) >= 1 ? loopShapeOf(o.proposal).pieces : undefined; return [{ style: s, points: o.proposal.points, ...routeFigures(o.proposal), ...(repeat ? { repeat } : {}) }]; }) : [];
+  const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; if (!o.ok) return []; const repeat = repeatPercent(o.proposal) >= 1 ? loopShapeOf(o.proposal).pieces : undefined; return [{ style: s, points: o.proposal.points, ...routeFigures(o.proposal), ...(o.proposal.hill ? { hill: o.proposal.hill } : {}), ...(repeat ? { repeat } : {}) }]; }) : [];
   const pickedRoute = mapRoutes.find((r) => r.style === picked);
   const pieces = pickedOutcome?.ok ? loopPieces(pickedOutcome.proposal.points, pickedOutcome.proposal.height?.kind) : [];
 

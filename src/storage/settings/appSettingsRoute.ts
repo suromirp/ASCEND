@@ -90,6 +90,8 @@ export interface RouteSettings {
   // An aerial photo instead of the map, read together with routeMapBase by engine/route/routeMap.ts#resolveMapGround.
   // The switch on the map only sets this field. Absent = 'map'.
   routeMapPhoto?: 'map' | 'photo';
+  // The route over a hill you took last (engine/route/hillChoice.ts#resolveHillKind), from its tile. Absent = 'varied'.
+  routeHillKind?: 'varied' | 'steepest';
   // What you hear at a turn of a guided run (engine/route/turns/cueChoice.ts#resolveCueChoice), chosen on its start
   // screen. Absent = the advice.
   routeCues?: Partial<CueChoice>;

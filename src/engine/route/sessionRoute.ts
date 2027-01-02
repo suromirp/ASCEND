@@ -25,11 +25,14 @@ export const ROUTE_STYLE_NAME: Record<RouteStyle, string> = {
   },
 };
 
+/** The name of this very route: one over the hill you start at is no "Heen en weer". */
+export const routeKindName = (r: { style: RouteStyle; hill?: unknown }): string => (r.hill ? routeWayText.style.hill : ROUTE_STYLE_NAME[r.style]);
+
 // The chosen loop as a saved route: track thinned to at most ROUTE_MAX_POINTS points, position
 // and height only.
 export function sessionRouteFrom(
   plannedSessionId: string,
-  proposal: Pick<RouteProposal, 'style' | 'source' | 'points' | 'distanceM' | 'ascentM' | 'repeats' | 'footStartM'>,
+  proposal: Pick<RouteProposal, 'style' | 'source' | 'points' | 'distanceM' | 'ascentM' | 'repeats' | 'footStartM' | 'hill'>,
   today: string,
 ): SessionRoute {
   return {
@@ -39,6 +42,7 @@ export function sessionRouteFrom(
     distanceM: Math.round(proposal.distanceM),
     ascentM: Math.round(proposal.ascentM),
     ...(proposal.repeats !== undefined && proposal.repeats > 1 ? { repeats: proposal.repeats } : {}),
+    ...(proposal.hill ? { hill: { kind: proposal.hill.kind, top: roundExact(proposal.hill.top), sides: proposal.hill.sides.map((s) => ({ at: roundExact(s.at), times: s.times })) } } : {}),
     ...(proposal.footStartM !== undefined && proposal.footStartM > 0 ? { footStartM: Math.round(proposal.footStartM) } : {}),
     // Five decimals (about a metre) and height to a decimetre, as storage reads it.
     points: simplifyTrack(proposal.points, ROUTE_MAX_POINTS).map((p) => ({ ...roundExact(p), ...(p.ele !== undefined ? { ele: Math.round(p.ele * 10) / 10 } : {}) })),
@@ -106,15 +110,15 @@ export function mergeSessionRoutes(device: readonly SessionRoute[], incoming: re
 const km = (m: number): string => (Math.round(m / 100) / 10).toFixed(1).replace('.', decimalSign());
 
 // The quiet line in Week and on Vandaag.
-export function sessionRouteLine(route: Pick<SessionRoute, 'style' | 'distanceM' | 'ascentM'>): string {
-  return `Route: ${ROUTE_STYLE_NAME[route.style]}, ${km(route.distanceM)} km, ${Math.round(route.ascentM)} m`;
+export function sessionRouteLine(route: Pick<SessionRoute, 'style' | 'hill' | 'distanceM' | 'ascentM'>): string {
+  return `Route: ${routeKindName(route)}, ${km(route.distanceM)} km, ${Math.round(route.ascentM)} m`;
 }
 
 // The numbers in the Route block of the Briefing. `target` is what the training asks now.
-export function sessionRouteFacts(route: Pick<SessionRoute, 'distanceM' | 'ascentM' | 'repeats'>, target?: RouteTarget): string {
+export function sessionRouteFacts(route: Pick<SessionRoute, 'distanceM' | 'ascentM' | 'repeats' | 'hill'>, target?: RouteTarget): string {
   const asks = !!target && askedAscent(target) >= MIN_ASCENT_TARGET_M;
   const base = `${km(route.distanceM)} km, ${climbFact(route.ascentM, asks)}`;
-  return route.repeats && route.repeats > 1 ? `${base}, ${routeWayText.upAndDown(route.repeats)}` : base;
+  return route.repeats && route.repeats > 1 ? `${base}, ${(route.hill ? routeWayText.upTimes : routeWayText.upAndDown)(route.repeats)}` : base;
 }
 
 // A found loop that is the kept one again: then "Andere route" has to show something else.

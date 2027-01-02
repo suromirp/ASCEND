@@ -68,7 +68,7 @@ export const TODAY_ROUTE: SettingDef[] = [
     page: 'app',
     place: { in: 'bundel-weer' },
     title: 'Route voorstellen',
-    note: `Bij een looptraining een knop die twee routes voorstelt die weer bij je start uitkomen, met een GPX-bestand, ook voor je horloge; daarvoor gaat standaard je plek van nu naar de routeplanner (BRouter, anders Valhalla) en naar OpenStreetMap, en de hoogte komt uit hoogtetegels van Mapterhorn (in Nederland nagemeten bij PDOK), en na een loop met spoor ook de tegels van dat gebied, zonder je spoor; bij Startpunt van je route kies je ook Thuis of Ongeveer (een afgeronde plek). De kaart haalt kaarttegels op bij OpenFreeMap, anders bij OpenStreetMap. ${PHOTO_SOURCES_LINE}`,
+    note: `Bij een looptraining een knop die twee routes voorstelt die weer bij je start uitkomen, met een GPX-bestand, ook voor je horloge; daarvoor gaat standaard je plek van nu naar de routeplanner (BRouter, anders Valhalla) en naar OpenStreetMap, en de hoogte komt in Nederland van PDOK en elders uit hoogtetegels van Mapterhorn, en na een loop met spoor komen ook de tegels van dat gebied, zonder je spoor; bij Startpunt van je route kies je ook Thuis of Ongeveer (een afgeronde plek). De kaart haalt kaarttegels op bij OpenFreeMap, anders bij OpenStreetMap. ${PHOTO_SOURCES_LINE}`,
     keywords: ['route', 'lus', 'gpx', 'koers', 'horloge', 'garmin', 'helling', 'heuvels', 'hoogtemeters', 'routeplanner', 'brouter', 'kaart', 'navigatie', 'rondje', 'mapterhorn', 'pdok', 'hoogte'],
     help: true,
     helpKey: 'routeVoorstel',

@@ -214,7 +214,7 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
   const searching = stage === 'searching';
   const beside = searching && besideSearch(shown?.points[0], model.mapStartPoint);
   const ghost = useMemo(() => (beside && shown ? [{ ...shown, ghost: true as const }] : NO_ROUTES), [beside, shown]);
-  const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
+  const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points, ...(kept.route.hill ? { hill: kept.route.hill } : {}) }] : undefined), [showKept, kept]);
   const oldRoutes = useMemo(() => (old ? [{ style: old.style, points: old.points }] : undefined), [old]);
   // The choice of climbing or distance stays on screen after it solved what asked for it.
   const loopRows = model.loopChoice?.rows ?? [];
@@ -243,7 +243,7 @@ export function RouteStartScreen({ sessionId, template, model, date, onClose, on
       ...(piece ? [{ label: text.avoid, run: () => { setAvoidedLines((all) => [...all.slice(0, avoidCount), piece.points]); model.avoidStretch(piece); } }] : []),
     ];
   });
-  const row = cards.length > 0 && <WhereRow cards={cards} onPick={pickCard} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
+  const row = cards.length > 0 && <WhereRow cards={cards} {...(proposal?.hill && proposal.repeats ? { hillTimes: proposal.repeats } : {})} onPick={pickCard} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
   const placeRow = <>{waySwitch}{placesNow && row}</>;
 
   // A place you chose is somewhere else: getting there comes first, in the maps app of the phone.

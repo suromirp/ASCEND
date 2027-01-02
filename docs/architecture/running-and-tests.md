@@ -337,8 +337,27 @@ Decisions: `ascend-admin/docs/decisions/2026-12-24-flat-version-of-a-hill-traini
 `ascend-admin/docs/decisions/2026-11-26-routes-and-week-follow-up.md`,
 `ascend-admin/docs/decisions/2026-12-13-climbing-proposal.md`.
 
-## Height from tiles
-The height of a loop comes from the tiles of Mapterhorn, Lidar where there is one, with a threshold that fits the source
+## A route over the hill you start at
+A run on time that asks climb and starts within a kilometre of the foot of a hill gets a route over that hill
+(`planner/hillRoute.ts`), in place of "Heen en weer". The top and up to three ways up come from
+`src/data/openPlaces/hills.json` (`hills.ts#hillAt`). One call to the route planner goes past all feet and the top; the
+repeats are cut out of that line, so the map always draws real paths.
+
+- The time of the training goes first. The climb is what fits in it, at most a tenth more than asked, and a route that
+  would fill less than 70 percent of the time drops out.
+- Two kinds come out of one search: `varied` takes another side where it can, `steepest` the side with the most climb.
+  The choice you made last is kept (`routeHillKind`). Two routes that are nearly the same become one without a choice.
+- No amber when the route gives what fits: a bar shows what fits in the time and what the training asks. After Korter or
+  Langer the time is your own, so the bar goes. A step is then wide enough for one time up more (`hill.lapM`).
+- On the map a route over a hill stays alone, with a triangle on the top and per way up how often you take it
+  (`HillMarks.tsx`). A kept route holds those marks too.
+- A hill training, a walk and a hill abroad keep their own way.
+- The times up on a place tile (`startPlaces.ts#climbFit`) are what fits in the time, by the same sum of distance and
+  climb.
+
+## Height of a route
+In the Netherlands the height comes from AHN, the bare ground (`ahn.ts`, `integrations/ahnHeights.ts#routeHeights`).
+Elsewhere, and when PDOK is silent, it comes from the tiles of Mapterhorn, Lidar where there is one, with a threshold that fits the source
 (`elevation.ts#lineThresholdM`). `elevationTiles.ts#withTileHeights` wraps the route planner within the time budget of the
 search. The `height` of a proposal says where the height came from.
 

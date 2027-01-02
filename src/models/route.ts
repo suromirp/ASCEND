@@ -21,9 +21,9 @@ export type RouteSource = 'brouter' | 'valhalla';
 /**
  * Where the elevation of a line comes from when it is not the route planner. `kind` sets the threshold of the counter
  * (engine/route/elevation.ts): 'lidar' is a fine ground model, 'model30' a model of 30 m. `checked` means compared
- * with PDOK at the top and the foot, in the Netherlands only.
+ * with PDOK at the top and the foot, in the Netherlands only. 'ahn' is the bare ground itself, so it needs no check.
  */
-export type HeightSource = 'mapterhorn';
+export type HeightSource = 'mapterhorn' | 'ahn';
 export type LineHeightKind = 'lidar' | 'model30';
 export interface LineHeight {
   source: HeightSource;
@@ -64,6 +64,31 @@ export interface RouteOptions {
 export type RouteFn = (waypoints: RoutePoint[], options?: RouteOptions) => Promise<RouteAnswer>;
 
 export type RouteStyle = 'simple' | 'adventure';
+
+/**
+ * A route over one hill: 'varied' goes down and up by other sides, 'steepest' keeps to the side with the most climb for
+ * its time.
+ */
+export type HillKind = 'varied' | 'steepest';
+
+/** A hill to run on: its top and the foot of one to three ways up, the best known one first. */
+export interface HillSpot {
+  top: RoutePoint;
+  feet: RoutePoint[];
+}
+
+/**
+ * What a route over one hill says about itself. `most`: the climb that fits in the time here, in metres; absent when not
+ * the time was the limit. `lapM`: once more down and up, the shortest way, in flat metres.
+ */
+export interface HillRoute {
+  kind: HillKind;
+  most?: number;
+  lapM: number;
+  top: RoutePoint;
+  /** Per way up a point halfway, and how often you take it. */
+  sides: { at: RoutePoint; times: number }[];
+}
 
 /**
  * What the training asks. A run asks distance and climb. A walk also asks duration and pack; `ascentM` is then what
@@ -165,6 +190,8 @@ export interface RouteProposal {
   ascentCapFactor?: number;
   /** Stopped at the highest number of repeats (MAX_REPEATS) and not at the distance. */
   ascentCapRepeats?: number;
+  /** A simple loop over the hill you chose; `repeats` is then how often you go up, whatever the side. In memory only. */
+  hill?: HillRoute;
   /** The plain fact about this loop and what is possible, for example that there are no hills nearby. */
   notice?: string;
 }

@@ -7,7 +7,7 @@ const chooseFirst = 'Probeer het opnieuw voor je een route kiest.';
 const stretches = (n: number, word: string) => (n === 1 ? 'een stuk' : `${word} stukken`);
 
 export const nl = {
-  style: { simple: 'Heen en weer', adventure: 'Rondje' },
+  style: { simple: 'Heen en weer', adventure: 'Rondje', hill: 'Over de heuvel' },
   saved: {
     other: 'Andere route',
     remove: 'Route verwijderen',
@@ -18,6 +18,7 @@ export const nl = {
     saveFailed: 'Bewaren lukte niet. Je route staat er nog.',
   },
   backLine: (backAt: string, past: boolean, sunset: string) => `Je bent rond ${backAt} terug; de zon ${past ? 'ging' : 'gaat'} om ${sunset} onder.`,
+  upTimes: (times: number) => `${times} keer omhoog`,
   upAndDown: (times: number) => `${times} keer op en neer`,
   flat: 'vrijwel vlak',
   ascentFact: (m: string) => `${m} hoogtemeters`,
@@ -99,6 +100,7 @@ export const nl = {
     counts: { 2: 'twee', 3: 'drie', 4: 'vier' } as Partial<Record<number, string>>,
     branches: (word: string) => `over ${word} takken`,
     repeats: (times: number, branches: string) => `${times} × de helling op en af${branches ? `, ${branches}` : ''}`,
+    overHill: (times: number) => `${times} keer de heuvel over`,
     thereAndBack: (branches: string) => (branches ? `Heen en terug ${branches}` : 'Heen en terug over hetzelfde pad'),
     loop: 'Route',
     loopOneHill: 'Route langs een helling',
@@ -365,7 +367,7 @@ export const nl = {
     firstWalk: 'Een route zoeken voor deze wandeling? Kies waar hij begint. Er gaat geen naam of adres mee.',
     firstTraining: 'Een route zoeken voor deze training? Kies waar hij begint. Er gaat geen naam of adres mee.',
     here: 'Vanaf hier',
-    hereNote: (sources: string) => `Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. De hoogte langs de route komt uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km); in Nederland worden twee punten van de route nagemeten bij PDOK. Na een loop met spoor haalt ASCEND ook de tegels van dat gebied, zonder je spoor. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. ${sources}`,
+    hereNote: (sources: string) => `Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. De hoogte langs de route komt in Nederland van PDOK, voor een vak van een paar kilometer om de route, en elders uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km). Na een loop met spoor haalt ASCEND ook de tegels van dat gebied, zonder je spoor. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. ${sources}`,
     home: 'Thuis',
     homeNote: 'Een punt dat je bewaart, zoals je deur: tik het op de kaart en kies Bewaar als plek. Het gaat precies naar de routeplanner, naar OpenStreetMap en naar Open-Meteo, net als hierboven, en wordt op dit toestel bewaard; het gaat mee in je back-up. Tot er een Thuis is, begint de route waar je nu bent.',
     approx: 'Ongeveer',

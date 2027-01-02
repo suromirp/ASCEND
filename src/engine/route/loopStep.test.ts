@@ -1,4 +1,5 @@
 // Langer and Korter for a run on time: made-up loops, 6 minutes per kilometre.
+import { quietSizeM } from './planner/loopBand';
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import type { PlanOutcome, RoutePlans } from './planner/planInput';
@@ -109,6 +110,22 @@ describe('Korter and Langer are clearly shorter and longer, early or final', () 
     const longer = { ...shorter, target: searchTarget(forty, 1) };
     for (const minutes of [41, 43, 44]) expect(stepFits('longer', longer, loop(minutes)), String(minutes)).toBe(false);
     for (const minutes of [46, 47, 49]) expect(stepFits('longer', longer, loop(minutes)), String(minutes)).toBe(true);
+  });
+  it('a route over the hill misses the aim by a time up, and is judged like a hill training', () => {
+    const long: RouteTarget = { distanceKm: 15, ascentM: 0, run: { paceSecKm: 360, flatKm: 15, minutes: 90 } };
+    const from = { ...shorter, sizeM: m(90), target: searchTarget(long, -1.9) };
+    const over = { hill: { kind: 'varied' as const, most: 200, lapM: 900, top: { lat: 54, lon: 4 }, sides: [] } };
+    expect(stepFits('shorter', from, loop(64, 'simple'))).toBe(false);
+    expect(stepFits('shorter', from, loop(64, 'simple', over))).toBe(true);
+    expect(stepFits('shorter', from, loop(89, 'simple', over))).toBe(false);
+  });
+  it('over a hill a step is wide enough for one time up more', () => {
+    const lapM = 1_800;
+    const shown = loop(40, 'simple', { hill: { kind: 'varied', lapM, top: { lat: 54, lon: 4 }, sides: [] } });
+    const quietKm = quietSizeM(m(40), 360) / 1000;
+    const step = stepFromShown(forty, 0, 'longer', shown);
+    expect(step.ok && step.deltaKm).toBeGreaterThanOrEqual(quietKm + lapM / 1000 - 0.05);
+    expect(stepFromShown(forty, 0, 'longer', loop(40))).not.toEqual(step);
   });
   it('a long run takes a step you notice', () => {
     const long: RouteTarget = { distanceKm: 15, ascentM: 0, run: { paceSecKm: 360, flatKm: 15, minutes: 90 } };

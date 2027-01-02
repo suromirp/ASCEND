@@ -9,15 +9,19 @@ import { brouterRoute, phoneFirst } from '../../integrations/brouter';
 import { phoneCovers, wakePhoneRoutes } from '../../integrations/phoneRoutes';
 import { valhallaRoute } from '../../integrations/valhalla';
 import { isOffline, routeWithFallback } from '../../integrations/routing';
-import { sharedTileHeights, withTileHeights } from '../../integrations/elevationTiles';
+import { routeHeights } from '../../integrations/ahnHeights';
+import { withTileHeights } from '../../integrations/elevationTiles';
 import { proposeRoutes } from '../../engine/route/planner/proposeRoutes';
+import { goesOverHill } from '../../engine/route/planner/hillRoute';
+import { hillAt } from '../../engine/route/hills';
+import { loadOpenHills } from '../../data/openPlaces/load';
 import { partialPlans, settleShown } from '../../engine/route/earlyLoop';
 import { earlyShow } from './earlyShow';
 import type { LoopOptions, RoutePlans } from '../../engine/route/planner/planInput';
 import { roundStart } from '../../engine/route/routeTarget';
 import type { NearbyTerrain, TerrainFailure, TerrainFeature } from '../../models/nearbyTerrain';
 import { otherLoopFailLine, proposeOtherLoop, type OtherLoopChoice, type OtherLoopResult } from '../../engine/route/routeOtherLoop';
-import type { AvoidArea, HeightFn, RouteAnswer, RouteFn, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
+import type { AvoidArea, HeightFn, HillKind, HillSpot, RouteAnswer, RouteFn, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
 
 const CONSENT_KEY = 'routeProposalAsked';
@@ -28,6 +32,8 @@ export const PROPOSAL_LIMIT_MS = 30_000;
 const TERRAIN_STEP_LIMIT_MS = 10_000;
 // This long before the limit the planner asks nothing more and returns the loops it has.
 const ROUTE_FINISH_MS = 1_000;
+const HILL_LIST_MS = 2_000;
+const hillFromList = async (start: RoutePoint): Promise<HillSpot | undefined> => hillAt((await loadOpenHills()).hills, start);
 
 export async function hasRouteConsent(): Promise<boolean> {
   try {
@@ -75,11 +81,17 @@ export interface RouteSearchDeps {
   via?: RoutePoint;
   // "Simpel" with a priority, and the driving time. In memory only.
   loop?: LoopOptions;
-  // Height along a line from tiles, by default Mapterhorn with PDOK; null uses the router's
+  // Height along a line, by default AHN in the Netherlands and else the tiles of Mapterhorn; null uses the router's
   // height. With an own `route` (tests) no tiles unless given.
   heights?: HeightFn | null;
+  // The hill at the start, by default from the list of the whole country; with an own `route` (tests) none unless given.
+  hillAt?: (start: RoutePoint) => Promise<HillSpot | undefined>;
+  // Which route over the hill shows first.
+  hillKind?: HillKind;
   // The loop that comes first: it is heard of as soon as the planner has it (onPartial).
   named?: RouteStyle;
+  // You chose that kind yourself, so a route over the hill does not go before it.
+  ownKind?: boolean;
   onPartial?: (plans: RoutePlans) => void;
   // After Langer or Korter: only a loop that makes the step may show early.
   accept?: (proposal: RouteProposal) => boolean;
@@ -111,7 +123,10 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
   const budget = searchBudget(limitMs);
   const began = Date.now();
   const guarded = guardedRoute(deps, began, budget.routesUntilMs);
-  const early = earlyShow(deps.named, target, deps.onPartial, guarded.stopped, deps.accept);
+  // The list is on the phone, so this takes no call; without it in time there is simply no route over a hill.
+  const hillOf = deps.hillAt ?? (deps.route ? undefined : hillFromList);
+  const hill = hillOf && goesOverHill(target) ? await withTimeout(hillOf(start), HILL_LIST_MS).catch(() => undefined) : undefined;
+  const early = earlyShow(deps.named, target, deps.onPartial, guarded.stopped, deps.accept, deps.ownKind);
   // The map shows where a call aims before its answer is there.
   const route: RouteFn = (waypoints, options) => {
     if (!guarded.stopped()) deps.onSketch?.({ aim: waypoints });
@@ -137,7 +152,7 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
       deps.onStep?.('routes');
       if (terrain) deps.onSketch?.({ features: terrain.features });
     }
-    const found = await proposeRoutes({ start, target, terrain, anchor: !!exactStart, onLoop: early.onLoop, ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}), ...(deps.loop ? { loop: deps.loop } : {}) }, route);
+    const found = await proposeRoutes({ start, target, terrain, anchor: !!exactStart, onLoop: early.onLoop, onHill: early.onHill, ...(hill ? { hill, hillKind: deps.hillKind } : {}), ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}), ...(deps.loop ? { loop: deps.loop } : {}) }, route);
     const plans = settleShown(found, early.shown(), target, deps.loop?.ascentLean);
     // Without a map add the reason, so the sheet can say it.
     if (plans.map === 'none') {
@@ -157,7 +172,7 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
     // Out of time with a loop on the screen: that loop stays.
     const shown = early.shown();
     if (!shown) return { kind: 'timeout' };
-    const { more: _more, ...plans } = partialPlans(shown.style, shown.proposal);
+    const { more: _more, ...plans } = early.plans() ?? partialPlans(shown.style, shown.proposal);
     const other = shown.style === 'simple' ? 'adventure' : 'simple';
     return { kind: 'plans', plans: { ...plans, [other]: { ok: false, reason: 'timeout' } } };
   } finally {
@@ -179,7 +194,7 @@ function guardedRoute(deps: RouteSearchDeps, began: number, routesUntilMs: numbe
   const quiet = deps.avoidBigRoads !== false;
   const planner = deps.route ?? phoneFirst(routeWithFallback([brouterRoute({ quiet }), valhallaRoute({ quiet })], undefined, stopped), { quiet });
   // Height from tiles within the same limit; if too late, the router's height.
-  const heights = deps.heights === undefined ? (deps.route ? undefined : sharedTileHeights()) : deps.heights ?? undefined;
+  const heights = deps.heights === undefined ? (deps.route ? undefined : routeHeights()) : deps.heights ?? undefined;
   // Half a second stays, so the line with the router's height still returns before the limit.
   const inner = heights ? withTileHeights(planner, heights, () => began + routesUntilMs - Date.now() - 500) : planner;
   const route: RouteFn = (waypoints, options) => {

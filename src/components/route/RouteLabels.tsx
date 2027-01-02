@@ -4,7 +4,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { clearLabelSpot, dropsLabel, runsOffMap, type RouteLabel, type Zone } from '../../engine/route/routeAlternatives';
-import { ROUTE_STYLE_NAME } from '../../engine/route/sessionRoute';
+import { routeKindName } from '../../engine/route/sessionRoute';
 import { runRouteText as text } from '../../text/runRoute';
 import type { RouteMapView } from './routeMapView';
 
@@ -70,7 +70,7 @@ export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0, top
         <button
           key={i}
           type="button"
-          aria-label={text.chooseLoop(ROUTE_STYLE_NAME[label.style], label.lines.join(', '))}
+          aria-label={text.chooseLoop(routeKindName(label), label.lines.join(', '))}
           onClick={() => onChoose(label.style)}
           className="pointer-events-auto absolute left-0 top-0 flex min-h-[44px] min-w-[44px] items-center justify-center"
           // It moves with the map: a transition on its place would let it fly there from the corner.

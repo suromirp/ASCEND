@@ -36,7 +36,7 @@ export interface SearchRunInput {
   named: RouteStyle;
   // You did something with the loop on the screen: it stays, and a better one is only offered.
   held: boolean;
-  options: Pick<RouteSearchDeps, 'loop' | 'avoid' | 'avoidBigRoads' | 'accept'>;
+  options: Pick<RouteSearchDeps, 'loop' | 'avoid' | 'avoidBigRoads' | 'accept' | 'ownKind' | 'hillKind'>;
 }
 
 interface Running {

@@ -5,12 +5,13 @@ import { useState } from 'react';
 import type { RouteTarget } from '../../../models/route';
 import type { SessionRoute } from '../../../models/sessionRoute';
 import { footStartLine } from '../../../engine/route/planner/proposalText';
-import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
+import { routeKindName, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { TextButton } from '../../core/TextButton';
 import { Eyebrow } from '../../core/ui';
+import { routeWayText } from '../../../text/routeWay';
 import { routeStartText as text } from '../../../text/routeStart';
 import { useBackLine } from '../useBackLine';
-import { Facts } from './RouteBlock';
+import { Facts, HillProfile } from './RouteBlock';
 
 const dim = { color: 'var(--color-ink-dim)' };
 
@@ -43,10 +44,11 @@ export function KeptBlock({ route, target, date, onOther, onRemove, rhythm }: { 
   return (
     <div className="flex flex-col gap-2" data-saved-route="">
       <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
-        <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[route.style]}</Eyebrow>
+        <Eyebrow tone="var(--color-ink-dim)">{routeKindName(route)}</Eyebrow>
         <Facts proposal={route} target={target} calm />
+        {route.hill && <HillProfile proposal={route} />}
         {rhythm && <p className="text-sm leading-snug" style={dim}>{rhythm}</p>}
-        {route.repeats && route.repeats > 1 ? <p className="text-sm leading-snug" style={dim}>{text.repeats(route.repeats)}</p> : null}
+        {route.repeats && route.repeats > 1 ? <p className="text-sm leading-snug" style={dim}>{route.hill ? `${text.hillKinds[route.hill.kind]}, ${routeWayText.upTimes(route.repeats)}` : text.repeats(route.repeats)}</p> : null}
         {/* Where the loop starts and how you get there, as for a new loop. */}
         {dark && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{dark}</p>}
         {foot && <p className="text-sm leading-snug" style={dim}>{foot}</p>}

@@ -349,7 +349,7 @@ const short = (over: Partial<RouteSearchModel> = {}) => ({ target: hilly, traini
 const rows = [{ priority: 'ascent' as const, label: 'Hoogtemeters halen', sum: '220 m omhoog', advised: true, picked: true }, { priority: 'distance' as const, label: 'Afstand houden', sum: '7 km', advised: false, picked: false }];
 const openPanel = () => act(() => (document.querySelector('[data-tray-size] > button') as HTMLButtonElement).click());
 const tile = (title: string) => [...document.querySelectorAll('[data-climb-tile]')].find((b) => b.textContent?.startsWith(title)) as HTMLButtonElement | undefined;
-const spots = (...list: [string, number, number][]) => list.map(([id, km, climbM]) => ({ id, name: id, place: '', province: '', lat: 50, lon: 5 + km / 71, coordType: 'gebied', kind: 'Stuwwal', example: '', uses: ['duurloop', 'lange tocht'], access: '', sources: [], climbM }));
+const spots = (...list: [string, number, number][]) => list.map(([id, km, climbM]) => ({ id, name: id, place: '', province: '', lat: 50, lon: 5 + km / 71, coordType: 'gebied', kind: 'Stuwwal', example: '', uses: ['duurloop', 'lange tocht'], access: '', sources: [], climbM, climbs: [{ name: '', lengthM: 500, gainM: climbM, gradePct: 8, surface: 'onverhard' }] }));
 
 describe('the climb the loop cannot give', () => {
   const offer = { view: { kind: 'offer' as const, from: 200, to: 100, question: 'q', ways: ['Ernaartoe gaan.'] }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() };
@@ -384,6 +384,22 @@ describe('the climb the loop cannot give', () => {
     expect(button('Niet nu')).toBeUndefined();
     act(() => here.click());
     expect(undo).toHaveBeenCalledOnce();
+  });
+  it('over the hill you start at nothing is amber: a bar with what fits, both routes, and a tap takes the other', () => {
+    const pick = vi.fn();
+    const asked: RouteTarget = { ...hilly, ascentM: 300, hillRepeats: false, run: { paceSecKm: 467, flatKm: 9, minutes: 70 } };
+    const over: RouteProposal = { ...flatLoop, style: 'simple', ascentM: 180, distanceM: 7_900, repeats: 5, hill: { kind: 'varied', most: 231, lapM: 900, top: HERE, sides: [] } };
+    const choice = { rows: [{ kind: 'varied' as const, times: 5, ascentM: 180, picked: true }, { kind: 'steepest' as const, times: 9, ascentM: 230, picked: false }], pick };
+    show(model({ target: asked, trainingTarget: asked, picked: 'simple', order: ['simple'], okStyles: ['simple'], pickedOutcome: { ok: true, proposal: over }, hillChoice: choice }));
+    const card = document.querySelector('[data-route-card]')!;
+    expect(card.textContent).toContain('Over de heuvel');
+    expect(card.querySelector('[data-hill-bar]')!.textContent).toBe('In 70\u00a0min past hier hooguit 230\u00a0mTraining 300\u00a0m');
+    expect(card.innerHTML).not.toContain('--color-warning');
+    expect(document.querySelector('[data-climb-ask]')).toBeNull();
+    expect(tile('Afwisselend')!.getAttribute('aria-pressed')).toBe('true');
+    expect(tile('Meeste hoogte')!.textContent).toContain('9\u00a0keer omhoog, 230\u00a0m');
+    act(() => tile('Meeste hoogte')!.click());
+    expect(pick).toHaveBeenCalledWith('steepest');
   });
   it('offers a hill of the row with how often you go up, also after "Niet nu", and none with leg pain', () => {
     guide.spots = spots(['Zandrug', 12, 40]);
