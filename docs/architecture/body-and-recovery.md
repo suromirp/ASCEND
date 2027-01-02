@@ -117,7 +117,7 @@ recording (`heartSensor`), then heartbeats over 90 percent of the run, then the 
 is the wrist. A change of a number asks for the strap over the whole stretch (`thresholdEstimate.ts#strapDuring`).
 
 A run of the past is read with the numbers of its own day: `heartAnchors.ts#runHeartRate` for one run, `heartRateByDay` for a view
-over many. What counts towards the plan uses `heartRateOn`, which gives nothing for a day before the first number. A line over
+over many, also past a test or a lab; only a number you typed yourself holds for the runs before it. What counts towards the plan uses `heartRateOn`, which gives nothing for a day before the first number. A line over
 months keeps the numbers of now, so that all its runs lie on one scale.
 
 Without a maximum a year of birth gives an estimate (`engine/body/ageMax.ts`), worked out each time and never stored. It only

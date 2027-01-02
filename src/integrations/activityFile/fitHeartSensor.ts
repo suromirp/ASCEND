@@ -37,7 +37,7 @@ const num = (m: FitMessage, field: number): number | undefined => {
 
 /**
  * 'strap' for a known strap that was there from the start, 'wrist' when the watch lists its own sensor and no other. Undefined
- * for a sensor of an unknown make (an arm band is one too), a strap that joined late, or no list at all.
+ * for a sensor of an unknown make (an arm band is one too) or without a type, a strap that joined late, or no list at all.
  */
 export function heartSensorOf(messages: readonly FitMessage[], startSec: number): HeartSensor | undefined {
   let strapAt: number | undefined;
@@ -55,7 +55,8 @@ export function heartSensorOf(messages: readonly FitMessage[], startSec: number)
       continue;
     }
     const heart = (type === ANT_HEART && (source === undefined || ANT.has(source))) || (type === BLUETOOTH_HEART && source !== undefined && BLUETOOTH.has(source));
-    if (heart) external = true;
+    // Without a type it can be anything, a strap too, so the list does not prove the wrist.
+    if (heart || (type === undefined && source !== undefined)) external = true;
     const product = num(m, PRODUCT);
     if (num(m, MANUFACTURER) !== GARMIN || product === undefined) continue;
     if (STRAPS.has(product) || (heart && SHORT_STRAPS.has(product))) strapAt = Math.min(strapAt ?? Infinity, at);

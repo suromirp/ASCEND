@@ -3,17 +3,17 @@
 Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate numbers, body weight and Je stand.
 
 ## Files
-- `engine/body/bodyMap.ts#hitBoxes` spots, tap areas and care per spot; data in `data/bodySpots.ts` and `data/bodyCare.ts`
+- `engine/body/bodyMap.ts#hitBoxes` spots, tap areas and care; data in `data/bodySpots.ts`, `data/bodyCare.ts`
 - `engine/body/bodyCheck.ts#bodyCheckEvents` the card "Hoe voelt je lijf?" on Vandaag, only with a reason
-- `engine/body/painProposal.ts#painSpotAdvice` PAIN-SPOT; `engine/body/painComplaint.ts#complaintsFromLog` a complaint from a log
+- `engine/body/painProposal.ts#painSpotAdvice` PAIN-SPOT; `painComplaint.ts#complaintsFromLog` a complaint from a log
 - `engine/body/legDayEase.ts#legEaseCardSession` a heavy leg day on tired legs: lighter or a day later
-- `engine/body/legFatigue.ts#legFatigueOn` the leg index; `engine/body/legIndexLearning.ts#legFactorsOf` your factor
-- `engine/body/shortNight.ts#judgmentsInUse` the rule for nights; `engine/body/sleepPattern.ts#sleepPattern` the pattern
+- `engine/body/legFatigue.ts#legFatigueOn` the leg index; `legIndexLearning.ts#legFactorsOf` your factor
+- `engine/body/shortNight.ts#judgmentsInUse` the rule for nights; `sleepPattern.ts#sleepPattern` the pattern
 - `engine/body/illnessSigns.ts` early signs of illness, with `components/body/useIllnessSign.ts`
 - `storage/integrations/sourceAnchors.ts#syncSourceAnchors` adjusts heart rate numbers; `thresholdFromRuns.ts`, `heartMode.ts`
-- `engine/body/weightTrend.ts#weightTrend` body weight, with `engine/body/weightCard.ts` and `engine/body/weightOverview.ts`
+- `engine/body/weightTrend.ts#weightTrend` body weight, with `weightCard.ts` and `weightOverview.ts`
 - `components/goals/standing/useStandingData.ts` what Je stand reads
-- `engine/planning/influence.ts#affectedMorning` what was going on: the one rule for which morning a note touches
+- `engine/planning/influence.ts#affectedMorning` the one rule for which morning a note touches
 - `state/bodyAndLeave.ts#useBodyAndLeave` where complaints and notes are written
 
 ## Never
@@ -24,7 +24,7 @@ Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate num
 - Changing `legFatigueOn` or the planner from a card.
 - Legs called tired while `fatigueWord` says fresh, or fresh after pain (`engine/forge/program/legsTired.ts`).
 - `engine/goals/usualStrength.ts` outside the load still to come, or longer than `minutesOf` (return, light start).
-- Your own leg factor below 1 in anything that decides (planner, week check, advice, Lichter, Forge, body check, proposal sheet):
+- Your own leg factor below 1 in anything that decides (planner, advice, Forge, checks, sheets):
   always the `safe` value of `legFactorsOf`. Floor, pain points and `FATIGUE_THRESHOLDS` never scale with it.
 - Changing a log for a note or a judgment: it is a list beside it.
 - Deriving alcohol or cannabis yourself; a reason never appears in a list, a notification or the Strava text.
@@ -73,14 +73,15 @@ Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate num
   signal; the morning card still counts every morning.
 - `from` of `IllnessSign` is the earliest morning that counts and can shift when you judge a night afterwards. Never read
   it as the start of the complaints or store it.
-- Test a change on a calm period of real length and count questions.
+- Test a change on a long calm period and count questions.
 
 ### Heart rate numbers
 - The sheet builds from what is in storage now (`patchSettings`), never its own copy; after a round call `refresh()`.
 - Own maximum: select on the sport, not `cardioData` or cadence.
-- Past weeks count with `heartRateOn`, so a plan stays; showing an old run goes through `runHeartRate`, never `settings.heartRate`.
-- `chestStrapSeen` is true from a tenth of a run: enough to raise the maximum, little else. `heartSensor` goes before it.
-- The estimate of `body/ageMax.ts` is never stored and never judges, counts or goes to a watch.
+- Past weeks count with `heartRateOn`, so a plan stays; show an old run with `runHeartRate`.
+- `chestStrapSeen` is true from a tenth of a run: enough to raise the maximum, little else. `heartSensor` goes first.
+- A sensor in `device_info` without a type proves nothing, not even the wrist.
+- The estimate of `body/ageMax.ts` only explains.
 - After a change to `anchorsAfterImport` test the round after a restore.
 
 ### Body weight
@@ -94,8 +95,8 @@ Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate num
   (`components/goals/standing/WeightChart.tsx`).
 
 ### Other
-- The evening before only reads; never an empty card. In `dayOrder` "morgen" is the day after: never show it
-  there. A route line only for a saved one.
+- The evening before only reads, never an empty card, and never shows `dayOrder`'s "morgen", the day after. A route line
+  only for a saved one.
 - Notification ids are 1001 rest, 2001 and up morning, 3001 week and 4001 evening. A new notification gets its own range.
 - Facts ASCEND knows itself (heat, a short night, illness) count by themselves and are never stored
   (`engine/planning/influence.ts#derivedFactEntries`).
@@ -104,12 +105,12 @@ Body figure, complaints, heavy leg days, sleep, signs of illness, heart rate num
 - A new field in a stored shape gets a readable migration in `storage/core/migrationsBody.ts` and goes into the backup.
 
 ## Testing
-- While working: `npx vitest run engine/body components/body engine/planning/influence`
-- Heart rate numbers: `npx vitest run integrations/sourceAnchors body/ownMaxHr components/body/HeartAnchorNotice`
+- While working: `npx vitest run engine/body components/body engine/planning/influence integrations/sourceAnchors`
 - Never let these move: `storage/planning/planGolden.test.ts` and `engine/body/legIndexSafety.test.ts`.
 - `npm run app-map:compare` when Lichaam or a card on Vandaag changes.
 
 ## Read more
+- `2027-01-02-strap-or-wrist-and-zones-of-then.md`
 - `docs/architecture/body-and-recovery.md`
 - `2026-10-24-body-as-figure.md`
 - `2026-10-25-what-was-going-on.md`

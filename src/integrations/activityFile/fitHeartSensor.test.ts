@@ -47,6 +47,12 @@ describe('strap or wrist, from the list of sensors', () => {
     expect(await read([WATCH, WRIST, other])).toEqual({ sensor: undefined, seen: false, throughout: false });
     expect(await read([WATCH, WRIST, other], true)).toEqual({ sensor: undefined, seen: true, throughout: true });
   });
+  it('nor does an external sensor without a type: it can be a strap', async () => {
+    for (const other of [{ source: 3, maker: 123 }, { source: 1, maker: 123, product: 9 }]) {
+      expect(await read([WATCH, WRIST, other])).toEqual({ sensor: undefined, seen: false, throughout: false });
+      expect(await read([WATCH, WRIST, other], true)).toEqual({ sensor: undefined, seen: true, throughout: true });
+    }
+  });
   it('a strap that joined halfway says nothing about the run, and one in a list written at the end does', async () => {
     const strap: Device = { type: 120, source: 1, maker: 1, product: 4130 };
     expect((await read([WATCH, WRIST, { ...strap, at: 900 }])).sensor).toBeUndefined();

@@ -23,7 +23,7 @@ export function heartHead(settings: Settings, margin: ThresholdMargin | undefine
   const text = thresholdText.heart;
   const hr = settings.heartRate ?? {};
   if (hr.lthr === undefined && estimate !== undefined) return { title: text.headEstimate(estimate), lead: text.leadEstimate };
-  if (hr.lthr === undefined) return hr.maxHr === undefined ? { title: text.headNone, lead: text.leadNone } : { title: text.headMax(hr.maxHr), lead: text.leadMax };
+  if (hr.lthr === undefined) return hr.maxHr === undefined ? { title: text.headNone, lead: heartIsAuto(settings, 'maxHr') ? text.leadNone : text.leadNoneHand } : { title: text.headMax(hr.maxHr), lead: text.leadMax };
   const sure = heartIsAuto(settings, 'lthr') || margin?.lab ? (margin?.sound ? text.within(margin.low, margin.high) : text.rough) : '';
   return { title: text.head(hr.lthr), lead: `${text.lead} ${sure}`.trim() };
 }

@@ -1,3 +1,4 @@
+import type { HeartRateBasis } from '../body/heartRateZones';
 import { describe, it, expect } from 'vitest';
 import type { InfluenceEntry, InfluenceReasonNote } from '../../models/influence';
 import type { RecoveryMetric } from '../../models/metrics';
@@ -218,6 +219,14 @@ describe('heart rate at an easy pace', () => {
     const logs = [...earlier, subject(143)];
     const input = base({ entries: [entry('r', '2026-10-18', [{ reason: 'wiet' }], { logId: 's' })], logs, run: run(logs) });
     expect(new InfluenceCalculator(input).pointAt('paceHr', '2026-10-18')!.outside).toBe(false);
+  });
+
+  it('reads a run with the numbers of its own day', () => {
+    const logs = [...earlier, subject(150)];
+    const at = (hr: HeartRateBasis) => new InfluenceCalculator(base({ logs, run: { ...run(logs), hr } })).pointAt('paceHr', '2026-10-18');
+    const then = at({ lthr: 170, restingHr: 50 });
+    expect(at((day) => ({ lthr: day === '2026-10-18' ? 170 : 200, restingHr: 50 }))).toEqual(then);
+    expect(at({ lthr: 200, restingHr: 50 })).not.toEqual(then);
   });
 
   it('is not there without running data', () => {

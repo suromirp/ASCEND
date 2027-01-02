@@ -145,7 +145,7 @@ export function HeartRateSheet({ live: canLive, onClose }: { live: boolean; onCl
 }
 
 // A year is no amount, so it has no dot and no unit. It is stored once it is whole, or cleared.
-function BirthYearRow({ year, today, onSave }: { year: number | undefined; today: string; onSave: (year: number | undefined) => Promise<unknown> }) {
+function BirthYearRow({ year, today, hint, onSave }: { year: number | undefined; today: string; hint: string; onSave: (year: number | undefined) => Promise<unknown> }) {
   const text = thresholdText.heart;
   const [typed, setTyped] = useState(year === undefined ? '' : String(year));
   const [problem, setProblem] = useState<string | null>(null);
@@ -166,7 +166,7 @@ function BirthYearRow({ year, today, onSave }: { year: number | undefined; today
           <input type="text" inputMode="numeric" autoComplete="off" aria-label={text.birthYear} value={typed} placeholder="--" onChange={(e) => change(e.target.value)} className="min-h-[44px] w-[120px] rounded-lg border bg-transparent px-2.5 py-1.5 text-sm tabular-nums" style={{ background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }} />
         </SettingsFieldRow>
       </SettingsList>
-      <p className={`st-hint${problem ? ' warn' : ''}`} role={problem ? 'alert' : undefined}>{problem ?? text.birthYearHint}</p>
+      <p className={`st-hint${problem ? ' warn' : ''}`} role={problem ? 'alert' : undefined}>{problem ?? hint}</p>
     </>
   );
 }
@@ -237,7 +237,7 @@ function HeartNumberSheet({ field, rest, margin, basis, fits, keep, save, onClos
         )}
         {field === 'lthr' && hr.lthr !== undefined && (auto || margin !== undefined) && <p className="st-hint">{margin === undefined ? text.rough : text.margin(margin.low, margin.high)}</p>}
         {field === 'maxHr' && <p className="st-hint">{measured ? text.maxRuns(measured.runs, measured.value, formatDateNL(measured.day)) : guess !== undefined ? text.leadEstimate : text.maxNone}</p>}
-        {field === 'maxHr' && auto && hr.maxHr === undefined && <BirthYearRow year={settings.birthYear} today={today} onSave={(birthYear) => updateSettings({ birthYear })} />}
+        {field === 'maxHr' && auto && hr.maxHr === undefined && <BirthYearRow year={settings.birthYear} today={today} hint={guess !== undefined ? text.birthYearReplaced : settings.birthYear !== undefined && hr.lthr !== undefined ? text.birthYearLow(hr.lthr) : text.birthYearHint} onSave={(birthYear) => updateSettings({ birthYear })} />}
         {field === 'restingHr' && !fits && <p className="st-hint">{rest.value === undefined ? text.morningsFew(rest.days, SOURCE_ANCHOR_RULES.restMinDays) : text.mornings(rest.days, rest.value)}</p>}
         <p className="st-lab" style={{ marginTop: 24 }}>{text.mode}</p>
         <ChoiceList

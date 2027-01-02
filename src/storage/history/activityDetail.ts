@@ -1,6 +1,6 @@
 // Fetches the series of a watch activity once and puts on the log only the derived fields it lacks. The full series go
 // into their own store, unless "Volledige reeks bewaren" is off. The track is never stored. What leaves the phone: the
-// request for the series, a weather lookup for a place rounded to two decimals, and, only after a yes to the first
+// requests for the series and for the recording, which is read and dropped, a weather lookup for a place rounded to two decimals, and, only after a yes to the first
 // route question, requests for the height and map tiles along the track.
 
 import { ActivityStreamsRepo, getDB, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo } from '../core/database';
@@ -117,15 +117,14 @@ async function streamsAreFresh(log: SessionLog): Promise<boolean> {
   return !isStaleRunDetail(stored, km, minutes);
 }
 
-async function attachNow(activity: ExternalActivity, options: AttachOptions): Promise<AttachResult> {
+async function attachNow(activity: ExternalActivity, options: AttachOptions, since = Date.now()): Promise<AttachResult> {
   if (!wantsDetail(activity)) return 'skipped';
   const state = await getWatchState();
   if (!detailsWanted(state.use)) return 'skipped';
   const log = (await SessionLogsRepo.getAll()).find((l) => l.externalId === activity.externalId);
   // A cut log has the profile of what is kept, or none: never that of the whole.
   if (!log || log.trim) return 'skipped';
-  // A file is picked by hand, so an earlier failure does not count.
-  if (options.adapter) failedThisSession.delete(log.id);
+  if (options.adapter) failedThisSession.delete(log.id); // Picked by hand, so an earlier failure does not count.
   const settings = await SettingsRepo.get();
   const needs = needsOf(log, { keepStreams: settings.keepStreams !== false, streamsFresh: await streamsAreFresh(log), retry: !failedThisSession.has(log.id), today: options.today ?? todayISO() });
   if (!anyNeed(needs)) return 'skipped';
@@ -154,7 +153,7 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
       return 'skipped';
     }
     // A new profile asks where the heart rate was measured; a log that has one keeps its mark. It runs beside the other requests.
-    const asked = needs.detail && !streams.heartSensor && !options.skipSensor && streams.heartRate?.some((v) => v !== null) ? sensorInTime(adapter, activity) : undefined;
+    const asked = needs.detail && !streams.heartSensor && !options.skipSensor && streams.heartRate?.some((v) => v !== null) ? sensorInTime(adapter, activity, since) : undefined;
     // The laps need a request of their own; without them the kilometres still work.
     let laps: StoredLap[] = stored?.laps ?? [];
     if (!storedSet && (needs.runDetail || needs.streams)) {
@@ -228,11 +227,12 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
     }
 
     const sensor = (await asked) ?? log.detail?.quality.heartSensor;
+    // Also with the series that were stored already: what moves a number reads those.
+    if (stored && storedSet && sensor && !stored.heartSensor) await putStreamsIfLogStays({ ...stored, heartSensor: sensor });
     if (sensor) streams.heartSensor ??= sensor;
     const detail = needs.detail ? buildActivityDetail(streams, { source: activity.source, treadmill: activity.treadmill, reportedGainM: activity.elevationGainM, conditions }) : undefined;
 
-    // The headwind per kilometre is worked out while the track is still in memory and kept as numbers. The track
-    // itself is dropped.
+    // The headwind per kilometre is worked out while the track is in memory and kept as numbers; the track is dropped.
     let runDetail: RunDetail | undefined;
     let runTried: string | undefined;
     let perKm: (number | null)[] | undefined = stored?.headwindKmh;

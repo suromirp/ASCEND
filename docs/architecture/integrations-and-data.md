@@ -34,7 +34,8 @@ ago, over the period in `oldRunsMonths` (advice 12). The result says how many we
 
 **The original recording** (`integrations/intervals/originalFile.ts`) is asked once per new run, only for the list of sensors: it
 says whether a chest strap or the wrist measured the heart rate (`integrations/activityFile/fitHeartSensor.ts`). It is read and
-dropped. When it fails or is no `.fit`, the run goes on without that proof. Fetching older runs asks for no recordings.
+dropped. It has to come within 5 seconds of the start, because the kilometres
+wait for it. When it fails or is no `.fit`, the run goes on without that proof. Fetching older runs asks for no recordings.
 
 **A file** (`integrations/activityFile/`) brings one training from another app without a link: a `.fit` file, also zipped.
 The user picks it under Losse training. It takes the same road as an activity of intervals.icu: a proposal for the

@@ -84,15 +84,28 @@ export function heartRateOn(settings: AnchorSettings, day: string): HeartRateSet
 
 /**
  * For reading one run back: the numbers of its own day, so that the picture and the verdict of an old run stay what they were.
+ * Also past a test, a race or a lab: a new measurement says nothing about the runs before it. A number you typed puts the old one
+ * right, so it holds for the runs before it too, until the next measurement.
  * A run from before the first number gets that first one, because without any number it would have no zones at all. What
  * counts towards the plan goes through `heartRateOn`, which leaves such a run to its purpose.
  */
 export function runHeartRate(settings: AnchorSettings, day: string): HeartRateSettings | undefined {
-  const then = heartRateOn(settings, day);
+  const then = settings.heartRate && { ...settings.heartRate };
+  const history = anchorHistory(settings);
+  for (const field of ['lthr', 'maxHr'] as const) {
+    const stack = anchorStack(history, field);
+    if (!then || stack.at(-1)?.value !== then[field]) continue;
+    let top = stack.pop();
+    while (top && !chosenUntil(top) && !top.baseline && knownSince(top) > day) top = top.wasEmpty ? undefined : stack.pop();
+    then[field] = top?.value;
+  }
   if (!then || then.lthr !== undefined || then.maxHr !== undefined) return then;
   const first = heartRateFields(settings).sort((a, b) => a.changedOn.localeCompare(b.changedOn))[0];
   return first ? { ...then, [first.field]: first.value } : then;
 }
+
+// A restored back-up writes the day of today on a measurement of long ago.
+const knownSince = (e: AnchorEntry): string => (e.auto ? e.changedOn : (e.measuredOn ?? e.changedOn));
 
 // The bottom line of the threshold and of the maximum, as far as the number of now rests on it.
 function heartRateFields(settings: AnchorSettings): AnchorEntry[] {

@@ -40,7 +40,7 @@ export function createIntervalsIcuAdapter(connection: IntervalsConnection | null
       if (!connection) return [];
       return fetchIntervalsLaps(connection, activity, timeSec, options);
     },
-    fetchHeartSensor: async (activity) => (connection ? fetchOriginalHeartSensor(connection, activity, options) : undefined),
+    fetchHeartSensor: async (activity, signal) => (connection ? fetchOriginalHeartSensor(connection, activity, { ...options, signal }) : undefined),
     fetchHeartAnchors: async () => {
       if (!connection) return undefined;
       const basis = await fetchRunSetting(connection, options);
