@@ -459,7 +459,7 @@ export function WeekPlanner({
         });
         // A day with a band already shows its date there, so it gets no second row.
         const loose = looseLogs.filter((l) => l.completedDate === date);
-        const gone = movedAway.filter((m) => m.from.scheduledDate === date);
+        const gone = movedAway.get(date) ?? [];
         const showEmpty = rows.length === 0 && gone.length === 0 && !leaveLabel && !inPeriod && loose.length === 0;
         const quietWord = quietWordOn(periodWeek, date, rows.length + loose.length + gone.length);
         // An empty day on your fixed rest day is called Rustdag, any other empty day Vrij. When the rest of this week

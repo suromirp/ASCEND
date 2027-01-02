@@ -30,7 +30,7 @@ import { armFlip, disarmFlip } from '../utils/flipDom';
 import type { PlanChangeProposal, RecentPlanChange } from '../models/planChange';
 import { backOnOwnDayRow, carryYours, movedRow, restoredRow, withTestRestores } from '../engine/running/testMoveRestore';
 import { patternDays } from '../engine/planning/planPass';
-import { mondayOfWeek, todayISO, addDays, weekdayInTextNL, formatDateNL } from '../utils/dates';
+import { mondayOfWeek, todayISO, addDays, weekdayInTextNL, formatDateNL, formatWeekdayDayMonthNL } from '../utils/dates';
 import { makeId } from '../utils/id';
 import { planEndDay } from '../engine/planning/programLayout';
 import { bumpPlanRevision, planSettled } from './planningSync';
@@ -148,6 +148,7 @@ export function useMoveActions(deps: {
       const before: PlannedSession[] = [];
       const lines: string[] = [];
       const day = (iso: string) => `${weekdayInTextNL(iso)} ${formatDateNL(iso)}`;
+      const movedLine = (c: ScheduleProposal['changes'][number]) => weekText.moved.line(formatWeekdayDayMonthNL(c.fromDate), formatWeekdayDayMonthNL(c.toDate), newWeekName(c.fromDate, c.toDate, todayISO()), proposal.changes.length > 1 ? c.templateName : undefined);
       // Your own move or skip is yours and the automatic planning leaves it; back on its own day it is the plan's again.
       const lock = { by: 'user' as const, at: new Date().toISOString() };
       // Swap: both rows at once, or neither (storage/week/weekSwap.ts).
@@ -199,7 +200,7 @@ export function useMoveActions(deps: {
           const added = await writeCatchUp(session, change.toDate, lock, makeId('planned'), (rows) => writes.push(...rows));
           addedIds.push(added.id);
           caughtUpCount++;
-          lines.push(weekText.moved.line(change.templateName, day(change.fromDate), day(change.toDate), newWeekName(change.fromDate, change.toDate, todayISO())));
+          lines.push(movedLine(change));
           continue;
         }
         if (change.restore) {
@@ -214,7 +215,7 @@ export function useMoveActions(deps: {
           lines.push(`${change.templateName}: terug naar ${day(change.toDate)}`);
         } else {
           writes.push(movedRow(session, change.toDate, lock, change.fromDate));
-          lines.push(weekText.moved.to(change.templateName, day(change.fromDate), day(change.toDate), newWeekName(change.fromDate, change.toDate, todayISO())));
+          lines.push(movedLine(change));
         }
       }
       await writeRows(writes);

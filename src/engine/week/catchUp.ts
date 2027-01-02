@@ -112,10 +112,10 @@ export function droppedCatchUps(sessions: readonly PlannedSession[]): { hidden: 
 export interface MovedAway { from: PlannedSession; to: PlannedSession }
 
 /**
- * The missed trainings of this week that now stand in another week. Within one week the new row says it already, so
+ * The missed trainings of this week that now stand in another week, by the day they left. Within one week the new row says it already, so
  * the old one stays away. Moved more than once inside the week, a training shows on its last day only.
  */
-export function movedOutOfWeek(sessions: readonly PlannedSession[], weekStart: string): MovedAway[] {
+export function movedOutOfWeek(sessions: readonly PlannedSession[], weekStart: string): Map<string, MovedAway[]> {
   const movedOn = caughtUpMap(sessions);
   const last = new Map<string, MovedAway>();
   for (const from of sessions) {
@@ -125,7 +125,9 @@ export function movedOutOfWeek(sessions: readonly PlannedSession[], weekStart: s
     // Two rows on one day: the one that was moved on last is the one that points at the other.
     if (!known || from.scheduledDate > known.from.scheduledDate || from.catchUp?.fromId === known.from.id) last.set(to.id, { from, to });
   }
-  return [...last.values()];
+  const byDay = new Map<string, MovedAway[]>();
+  for (const m of last.values()) byDay.set(m.from.scheduledDate, [...(byDay.get(m.from.scheduledDate) ?? []), m]);
+  return byDay;
 }
 
 // The month only when the other day lies in another week.

@@ -49,7 +49,7 @@ export function MoveSuggestions({
   const dateRef = useRef<HTMLInputElement>(null);
   const today = todayISO();
   const ownWeek = mondayOfWeek(sessionDate);
-  // A missed training on a date that is not in this week: first the week in words, then the move.
+  // A missed training on a date that is not in this week, or an exercise that stays behind: first in words, then the move.
   const [otherWeek, setOtherWeek] = useState<string | null>(null);
   const pickDate = (date: string) => {
     setOtherWeek(null);
@@ -57,7 +57,7 @@ export function MoveSuggestions({
     setPastNote(false);
     if (date !== sessionDate) {
       setSameDayNote(false);
-      if (catchUp && (mondayOfWeek(date) !== mondayOfWeek(today) || (staysBehind && mondayOfWeek(date) !== ownWeek))) setOtherWeek(date);
+      if ((catchUp && mondayOfWeek(date) !== mondayOfWeek(today)) || (staysBehind && mondayOfWeek(date) !== ownWeek)) setOtherWeek(date);
       else onPickDate(date);
       return;
     }

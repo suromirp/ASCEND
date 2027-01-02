@@ -92,11 +92,11 @@ export const nl = {
     group: { now: 'Deze week', next: 'Volgende week', of: (monday: string) => `Week van ${monday}` },
     in: { now: 'deze week', next: 'volgende week', of: (monday: string) => `in de week van ${monday}` },
     title: (name: string) => `${name} verplaatst`,
-    line: (name: string, from: string, to: string, week?: string) => `${name} van ${from} staat nu op ${to}${week ? `, ${week}` : ''}.`,
-    to: (name: string, from: string, to: string, week?: string) => `${name}: ${from} → ${to}${week ? `, ${week}` : ''}`,
+    // `name` only when the notice is about more than one training: the title names a single one.
+    line: (from: string, to: string, week?: string, name?: string) => `${name ? `${name}: van` : 'Van'} ${from} naar ${to}${week ? `, ${week}` : ''}.`,
     otherWeek: (day: string, week: string) => `${day} valt ${week}.`,
     confirm: (day: string) => `Verplaats naar ${day}`,
-    staysBehind: (exercises: string, one: boolean) => `${exercises} ${one ? 'gaat' : 'gaan'} alleen mee naar een dag in dezelfde week.`,
+    staysBehind: (exercises: string, one: boolean) => `${exercises} ${one ? 'gaat' : 'gaan'} niet mee naar een andere week.`,
     open: (name: string, from: string, to: string) => `${name} van ${from} staat nu op ${to}. Open die week.`,
   },
   // A run gets another kind because the week around it changed.

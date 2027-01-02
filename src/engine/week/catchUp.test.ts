@@ -178,7 +178,7 @@ describe('a catch-up of a catch-up', () => {
     s('b', 'tpl_lower_a', '2026-10-01', { status: 'skipped', catchUp: { fromId: 'a', fromDate: '2026-09-26' } }),
     s('c', 'tpl_lower_a', lastDate, { status: lastStatus, weekStartDate: lastDate > '2026-10-04' ? '2026-10-05' : MON, catchUp: { fromId: 'b', fromDate: '2026-10-01' } }),
   ];
-  const shown = (rows: PlannedSession[], week: string) => movedOutOfWeek(rows, week).map((m) => `${m.from.id} ${caughtUpNoteFor(m.to, m.from)}`);
+  const shown = (rows: PlannedSession[], week: string) => [...movedOutOfWeek(rows, week).values()].flat().map((m) => `${m.from.id} ${caughtUpNoteFor(m.to, m.from)}`);
 
   it('every old row points at the day it stands on now, and nothing lapsed', () => {
     const rows = chain(NEXT);
