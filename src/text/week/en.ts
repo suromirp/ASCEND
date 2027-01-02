@@ -82,6 +82,16 @@ export const en: WeekText = {
     note: (day) => `also on ${day}`,
     noteDone: (day) => `already done on ${day}`,
   },
+  moved: {
+    group: { now: 'This week', next: 'Next week', of: (monday) => `Week of ${monday}` },
+    in: { now: 'this week', next: 'next week', of: (monday) => `in the week of ${monday}` },
+    title: (name) => `${name} moved`,
+    line: (from, to, week, name) => `${name ? `${name}: from` : 'From'} ${from} to ${to}${week ? `, ${week}` : ''}.`,
+    otherWeek: (day, week) => `${day} is ${week}.`,
+    confirm: (day) => `Move to ${day}`,
+    staysBehind: (exercises, one) => `${exercises} ${one ? 'does' : 'do'} not come along to another week.`,
+    open: (name, from, to) => `${name} from ${from} is now on ${to}. Open that week.`,
+  },
   otherKind: {
     period: (training, day, now) => `${training} on ${day} becomes ${now}: your week looks different because of your period.`,
     restDay: (training, now) => `${training} becomes ${now} in the week with your new rest day.`,

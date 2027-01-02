@@ -222,6 +222,11 @@ export function WeekPage() {
   const adjustments = useMemo(() => weekAdjustments(planChangeLog, plannedSessions, templates, weekStart, today, settings.reentryWeeks, returnShortens(settings, program, templateById, today)), [planChangeLog, plannedSessions, templates, weekStart, today, settings, program, templateById]);
   const adjustedIds = useMemo(() => adjustedIdsOf(adjustments), [adjustments]);
 
+  function openWeekOf(date: string) {
+    setWeekStart(mondayOfWeek(date));
+    scrollMainToTop();
+  }
+
   // A completed session is still selectable: the sheet shows undo instead of start, move or skip.
   function selectSession(session: PlannedSession) {
     setOpenOnMove(false);
@@ -406,9 +411,8 @@ export function WeekPage() {
       {monthView ? (
         <SeasonOverview
           onSelectWeek={(w) => {
-            setWeekStart(mondayOfWeek(w));
             setMonthView(false);
-            scrollMainToTop();
+            openWeekOf(w);
           }}
         />
       ) : (
@@ -431,6 +435,7 @@ export function WeekPage() {
             weekDrag={weekDrag}
             dragEnabled={dragHandles}
             onOpenPeriod={setOpenPeriodId}
+            onOpenWeekOf={openWeekOf}
             holidayNames={holidayNames}
           />
           {/* Right under the days what needs you now: a waiting proposal, and after a missed training "Week opnieuw plannen",
@@ -486,7 +491,7 @@ export function WeekPage() {
           session={selected}
           openBriefing={briefingFor === selected.id}
           startStep={openOnMove ? 'move' : undefined}
-          caughtUpOn={!selectedLog && caughtUp.has(selected.id) ? caughtUpNoteFor(caughtUp.get(selected.id)!) : !selectedLog && merged.has(selected.id) ? `samengevoegd ${mergeNoteFor(selected, plannedSessions, merged, (id) => templateById.get(id)?.name) ?? ''}`.trim() : undefined}
+          caughtUpOn={!selectedLog && caughtUp.has(selected.id) ? caughtUpNoteFor(caughtUp.get(selected.id)!, selected) : !selectedLog && merged.has(selected.id) ? `samengevoegd ${mergeNoteFor(selected, plannedSessions, merged, (id) => templateById.get(id)?.name) ?? ''}`.trim() : undefined}
           catchUp={selectedCatchUp}
           mergeRow={selectedMerge ? { sub: mergeText(selectedMerge).short, onPick: () => setMergeOpen(mergeAdvice(selectedMerge)) } : undefined}
           topUpRow={selectedTopUp ? { sub: topUpText(selectedTopUp).short, onPick: () => setTopUpOpen(topUpAdvice(selectedTopUp)) } : undefined}

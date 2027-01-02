@@ -102,11 +102,30 @@ export function validCatchUp(v: unknown): v is { fromId: string; fromDate: strin
   return typeof c.fromId === 'string' && c.fromId.length > 0 && typeof c.fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.fromDate);
 }
 
-// A missed row is caught up when a catch-up row that is not skipped points at it. The same rule as `caughtUpMap`.
-export function caughtUpFromIds(sessions: readonly (Pick<PlannedSession, 'status'> & Partial<Pick<PlannedSession, 'catchUp'>>)[]): ReadonlySet<string> {
-  const out = new Set<string>();
-  for (const s of sessions) if (s.status !== 'skipped' && validCatchUp(s.catchUp)) out.add(s.catchUp.fromId);
-  return out;
+type CatchUpRow = Pick<PlannedSession, 'id' | 'status'> & Partial<Pick<PlannedSession, 'catchUp'>>;
+
+/**
+ * Every missed row with the row it stands on now. A training that was missed and moved more than once leaves a chain of
+ * skipped rows, and each of them points at the last one. A last row that was skipped itself does not count.
+ */
+export function caughtUpRows<T extends CatchUpRow>(sessions: readonly T[]): Map<string, T> {
+  const map = new Map<string, T>();
+  for (const s of sessions) if (s.status !== 'skipped' && validCatchUp(s.catchUp)) map.set(s.catchUp.fromId, s);
+  if (map.size === 0) return map;
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  for (const [id, s] of [...map]) {
+    let from = byId.get(id);
+    while (from?.status === 'skipped' && validCatchUp(from.catchUp) && !map.has(from.catchUp.fromId)) {
+      map.set(from.catchUp.fromId, s);
+      from = byId.get(from.catchUp.fromId);
+    }
+  }
+  return map;
+}
+
+// The ids of the rows that are caught up.
+export function caughtUpFromIds(sessions: readonly CatchUpRow[]): ReadonlySet<string> {
+  return new Set(caughtUpRows(sessions).keys());
 }
 
 /** Whether an exercise that one log left out still comes back on `date`. */

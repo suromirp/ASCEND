@@ -1,5 +1,6 @@
 import type { ScheduleProposal } from '../../engine/planning/scheduleProposals';
-import { formatWeekdayDayMonthNL } from '../../utils/dates';
+import { newWeekName } from '../../engine/week/weekName';
+import { formatWeekdayDayMonthNL, todayISO } from '../../utils/dates';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { haptics } from '../../utils/haptics';
 import { Portal } from '../core/Portal';
@@ -41,7 +42,7 @@ export function RescheduleDialog({
                     <span style={{ color: 'var(--color-ink-dim)' }}>{formatWeekdayDayMonthNL(c.fromDate)} <span style={{ color: 'var(--color-danger-text)' }}>wordt overgeslagen</span></span>
                   ) : (
                     <span style={{ color: 'var(--color-ink-dim)' }}>
-                      {formatWeekdayDayMonthNL(c.fromDate)} <Icon name="verder" size={14} className="inline align-[-2px]" /> <span style={{ color: 'var(--color-ink)' }}>{formatWeekdayDayMonthNL(c.toDate)}</span>
+                      {formatWeekdayDayMonthNL(c.fromDate)} <Icon name="verder" size={14} className="inline align-[-2px]" /> <span style={{ color: 'var(--color-ink)' }}>{[formatWeekdayDayMonthNL(c.toDate), newWeekName(c.fromDate, c.toDate, todayISO())].filter(Boolean).join(', ')}</span>
                     </span>
                   )}
                 </div>
