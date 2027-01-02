@@ -228,7 +228,9 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
   const costOf = (days: Record<string, number>, conflicts: number) => (threeRuns ? threeRunCost(templates, days) : conflicts) + (input.keep && days[HILLS] === days[LONG] + 1 ? 5 : 0);
   // A week that exists already is not made better unasked: as good as it is now is good enough.
   const nowConflicts = input.keep ? shapeSpacingConflicts(templates, input.keep.now) : 0;
-  const enough = input.keep ? costOf(input.keep.now, nowConflicts) : 0;
+  // Only for the same trainings: a cramped week of a few days sets no bar for a full one.
+  const sameOnes = !!input.keep && ids.length === Object.keys(input.keep.now).length && ids.every((id) => input.keep?.now[id] !== undefined);
+  const enough = input.keep && sameOnes ? costOf(input.keep.now, nowConflicts) : 0;
   for (const cand of usable.slice(0, 400)) {
     const conflicts = spacingConflicts(slotsOf(cand.days), byId);
     // The long run leaves the weekend only when that saves more than one hard run beside it.
@@ -255,7 +257,7 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
   if (has('tpl_herstel') && allowed.includes(restDay)) days['tpl_herstel'] = restDay;
   const order = [...ids].sort((a, b) => days[a] - days[b]);
   if (best.conflicts > 0) notes.push('Twee zware trainingen komen op deze dagen dicht bij elkaar. Bij het plannen telt dat mee, maar met meer dagen of een andere indeling gaat het soepeler.');
-  return { shape: { days, allowed }, restDay, kept: order, count, notes, tight: best.conflicts > nowConflicts };
+  return { shape: { days, allowed }, restDay, kept: order, count, notes, tight: best.conflicts > (sameOnes ? nowConflicts : 0) };
 }
 
 export function isStrengthTemplateId(id: string): boolean {

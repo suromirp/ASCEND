@@ -75,7 +75,7 @@ export function changeTrainingDays({ templates, settings, allowedDays, goal, day
   const strength = ids.some(isStrengthTemplateId);
   const sports = { ...DEFAULT_ENABLED_SPORTS, ...settings.enabledSports };
   const has = (id: string) => templates.some((t) => t.id === id && isTemplatePlannable(t, sports));
-  const wanted = (n: number) => keptFor({ goal, daysPerWeek: n, allowedDays: days, strength, wholeBody: ids.includes('tpl_full_body') }, n, has);
+  const wanted = (n: number) => keptFor({ goal, daysPerWeek: n, allowedDays: days, strength, ...(ids.includes('tpl_full_body') ? { wholeBody: true, strengthSessions: 1 } : {}) }, n, has);
   const keep = fitTo(ids, count, wanted);
   const week = chooseWeekShape(templates, { goal, daysPerWeek: keep.length, allowedDays: days, strength, keep: { ids: keep, now, restDay: settings.restDay ?? 1 } });
   if (week.count < MIN_DAYS) return undefined;

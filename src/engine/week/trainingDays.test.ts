@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlannedSession } from '../../models/training';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { addDays, isoWeekday, mondayOfWeek } from '../../utils/dates';
+import { shapeSpacingConflicts } from './weekShape';
 import { changeTrainingDays, dayGuide, trainingDayItems, trainingDaysNow, weekNow } from './trainingDays';
 
 // The days you train on, changed later than at the start. Made-up weeks.
@@ -72,12 +73,21 @@ describe('other days', () => {
       if (!one) continue;
       for (const second of [[2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 6, 7], [2, 4, 5, 6, 7]]) {
         const two = plan(second, { weekShape: one.shape, restDay: one.restDay }, goal)!;
+        const direct = plan(second, {}, goal)!;
+        expect([first, second, shapeSpacingConflicts(templates, two.shape.days) > shapeSpacingConflicts(templates, direct.shape.days)]).toEqual([first, second, false]);
         expect([first, second, two.shape.days.tpl_hill_intervals === (two.shape.days.tpl_long_run ?? 9) + 1]).toEqual([first, second, false]);
       }
     }
     const four = { weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 3, tpl_hill_intervals: 4, tpl_long_run: 7 }, allowed: [1, 2, 3, 4, 5, 6, 7] }, restDay: 1 };
     const three = plan([2, 4, 7], four)!;
     expect(Object.keys(trainings(plan([1, 2, 3, 4, 5, 6, 7], { weekShape: three.shape, restDay: three.restDay })!.shape.days))).toHaveLength(4);
+  });
+
+  it('three runs and one training for the whole body come back as they were', () => {
+    const start = { weekShape: { days: { tpl_easy_run: 2, tpl_full_body: 3, tpl_hill_intervals: 4, tpl_long_run: 7 }, allowed: [2, 3, 4, 7] }, restDay: 1 };
+    const three = plan([2, 4, 7], start, 'race')!;
+    const back = plan([2, 3, 4, 7], { weekShape: three.shape, restDay: three.restDay }, 'race')!;
+    expect(Object.keys(trainings(back.shape.days)).sort()).toEqual(Object.keys(start.weekShape.days).sort());
   });
 
   it('who trains less than the days allow gets no training more with another day', () => {

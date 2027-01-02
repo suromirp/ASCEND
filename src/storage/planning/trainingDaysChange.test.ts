@@ -69,6 +69,14 @@ describe('other training days', () => {
     }
   }, 60_000);
 
+  for (const small of [[1, 6, 7], [1, 2], [6, 7]]) {
+    it(`${small.join()} and then your old days: no day with two trainings`, async () => {
+      for (const days of [small, [2, 3, 4, 5, 6, 7]]) await applyHorizonPlanNow((await change(days)).plan);
+      const dates = (await training()).filter((s) => s.scheduledDate >= '2026-10-26').map((s) => s.scheduledDate);
+      expect(dates.length - new Set(dates).size).toBe(0);
+    }, 60_000);
+  }
+
   it('the days of now change nothing at all', async () => {
     const before = await rows();
     const { items, plan } = await change([2, 3, 4, 5, 6, 7]);
