@@ -234,8 +234,11 @@ final class RouteFollower {
     private double hillFromM = Double.NaN;
     /** The furthest you came on the hill since you last went back. */
     private double hillTopM;
-    /** The last time the route leaves the foot, when it draws the hill more often than once; NaN until it is asked. */
+    /** A place on the hill, the last time the route comes down past it; NaN when it does not, or not yet. */
     private double hillHomeM = Double.NaN;
+    /** Up to here the route then still goes back over the way it came. */
+    private double hillLeftM;
+    private double hillLookM;
     /** You went away from the turn at the foot since it sounded. */
     private boolean footAgain;
     /** The turns before this one sounded on the hill already. */
@@ -367,6 +370,7 @@ final class RouteFollower {
         if (!on && !Double.isNaN(hillFromM)) leaveHill();
         hillFromM = Double.NaN;
         hillHomeM = Double.NaN;
+        hillLookM = 0;
         footAgain = false;
     }
 
@@ -526,7 +530,7 @@ final class RouteFollower {
         Match here = best(px, py, hillFromM - HILL_BEFORE_M, Math.min(reachM(), expected + speed * dt + 50), expected, 0.1, Double.MAX_VALUE, Double.NaN, OTHER_WAY_DEG);
         if (here.distance > limit || here.alongM < hillFromM - HILL_FOOT_M) {
             // Past the foot the same road may be your way home.
-            double footM = lastPass(hillFromM);
+            double footM = Double.isNaN(hillHomeM) ? lastPass(hillFromM) : hillHomeM;
             Match home = best(px, py, footM, Math.min(reachM(), footM + SKIP_M), footM, 0, 0, heading, ALONG_DEG);
             if (footM > hillFromM && home.distance <= Math.min(here.distance + STEP_M, limit)) {
                 alongM = home.alongM;
@@ -552,14 +556,14 @@ final class RouteFollower {
 
     /** On an earlier time up than the last one the route draws, you may go home too: then you take its turn at the foot. */
     private String atFoot(double px, double py) {
-        if (Double.isNaN(hillHomeM)) hillHomeM = lastPass(hillFromM);
-        if (hillHomeM <= hillFromM) return null;
+        findHome();
+        if (Double.isNaN(hillHomeM)) return null;
         for (Cue cue : cues) {
             if (cue.around() || cue.atM < hillHomeM - HILL_SAME_M) continue;
             double[] turn = pointAt(cue.atM);
             double far = Math.hypot(px - turn[0], py - turn[1]);
             // On the last time up your place on the route says it itself.
-            if (cue.atM > hillHomeM + 2 * HILL_SAME_M || cue.atM - alongM < far + HILL_AGAIN_M) return null;
+            if (cue.atM > hillLeftM || cue.atM - alongM < far + HILL_AGAIN_M) return null;
             if (far > HILL_AGAIN_M) footAgain = true;
             if (!footAgain || far > earlierM()) return null;
             footAgain = false;
@@ -567,6 +571,23 @@ final class RouteFollower {
             return cue.key;
         }
         return null;
+    }
+
+    /** The step may begin well before the hill, so the foot follows from a place on your way up that the route passes again. */
+    private void findHome() {
+        if (!Double.isNaN(hillHomeM) || alongM < Math.max(hillFromM, hillLookM) + HILL_STEP_M) return;
+        hillLookM = alongM;
+        double last = lastPass(alongM);
+        if (last <= alongM) return;
+        hillHomeM = last;
+        double m = 0;
+        while (alongM - m > 0 && last + m < totalM()) {
+            double[] up = pointAt(alongM - m);
+            double[] down = pointAt(last + m);
+            if (Math.hypot(up[0] - down[0], up[1] - down[1]) > HILL_SAME_M) break;
+            m += HILL_STEP_M;
+        }
+        hillLeftM = last + m + HILL_SAME_M;
     }
 
     /** The hill is done: what the route still had of it is behind you, and the next turn is one on the way home. */

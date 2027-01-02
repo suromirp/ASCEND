@@ -200,11 +200,15 @@ public class HillRepeatsTest {
         return follower(line, cues);
     }
 
-    private static Run onHill(RouteFollower follower, double noise, int seed, int times) {
+    private static Run onHill(RouteFollower follower, double noise, int seed, int times) { return onHill(follower, noise, seed, times, 0); }
+
+    /** The step begins `earlyM` before the foot. */
+    private static Run onHill(RouteFollower follower, double noise, int seed, int times, double earlyM) {
         Run run = new Run(follower, noise);
         run.random.setSeed(seed);
-        run.to(400, 0, 2.6);
+        run.to(400 - earlyM, 0, 2.6);
         follower.hill(true);
+        if (earlyM > 0) run.to(400, 0, 2.8);
         for (int i = 0; i < times; i++) run.to(400, UP_M, 2.8).to(400, 0, 1.4);
         return run;
     }
@@ -228,12 +232,12 @@ public class HillRepeatsTest {
     public void goingHomeDuringTheHillStepATurnSoundsEachTimeYouReachIt() {
         for (double noise : new double[] {0, 4}) for (int seed = 0; seed < 50; seed++) {
             int before;
-            for (int drawn : new int[] {1, 3, 6}) for (int ran : new int[] {1, 2, 4, 6}) {
-                Run foot = onHill(turnAtFoot(drawn), noise, seed, ran - 1);
+            for (int drawn : new int[] {1, 3, 6}) for (int ran : new int[] {1, 2, 4, 6}) for (double early : new double[] {0, 35, 50, 150}) {
+                Run foot = onHill(turnAtFoot(drawn), noise, seed, ran - 1, early);
                 foot.to(400, UP_M, 2.8).to(400, 60, 1.4);
                 before = foot.heard.size();
                 foot.to(400, 0, 1.4).to(800, 0, 2.6);
-                String when = "drawn " + drawn + " ran " + ran + " noise " + noise + " seed " + seed;
+                String when = "drawn " + drawn + " early " + early + " ran " + ran + " noise " + noise + " seed " + seed;
                 assertEquals(when, Arrays.asList("left", "end"), foot.heard.subList(before, foot.heard.size()));
             }
             for (double past : new double[] {20, 40, 60}) {
