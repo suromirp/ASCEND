@@ -22,8 +22,9 @@ Wedstrijdblok, week 1 van 4
 
 --- card 3 ---
 Vandaag
-### Rust of vrije dag
+### Rust
 Vandaag staat er niets gepland.
+[button: Toch trainen]
 [button: Morgen: Lange duurloop, 30 min]
 
 --- card 4 ---

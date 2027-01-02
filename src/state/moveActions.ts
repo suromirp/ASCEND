@@ -92,7 +92,7 @@ export function useMoveActions(deps: {
   }, [settings.leavePeriods, settings.restDay, settings.afterMainGoal, settings.directionStart, settings.goalWithoutDate, settings.illnessEpisodes, trainingGoals, goalMilestones]);
 
   const suggestMoves = useCallback(
-    (sessionId: string): MoveSuggestion[] => {
+    (sessionId: string, max?: number): MoveSuggestion[] => {
       const session = plannedSessions.find((s) => s.id === sessionId);
       if (!session) return [];
       const monday = mondayOfWeek(session.scheduledDate);
@@ -101,7 +101,7 @@ export function useMoveActions(deps: {
       // Never a day the planning keeps free.
       return suggestMoveDates(
         nearby, templates, sessionId, sessionLogs, program,
-        effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference, today, undefined,
+        effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference, today, max,
         moveContext(),
       );
     },

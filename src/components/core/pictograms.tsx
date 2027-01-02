@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 // (currentColor), and the tints are opacities of it: `--pic-light` and `--pic-mid` in index.css, stronger on the
 // light sky.
 
-export type PictogramName = 'rust' | 'lichaam' | 'lopen' | 'kracht' | 'eigengewicht' | 'wandelen' | 'rekken' | 'bergtocht' | 'fietsen' | 'zwemmen' | 'padel' | 'voetbal';
+export type PictogramName = 'rust' | 'vrij' | 'ziek' | 'lichaam' | 'lopen' | 'kracht' | 'eigengewicht' | 'wandelen' | 'rekken' | 'bergtocht' | 'fietsen' | 'zwemmen' | 'padel' | 'voetbal';
 
 type Tone = 'light' | 'mid' | 'strong' | 'full' | 'cut';
 
@@ -39,6 +39,35 @@ const SHAPES: Record<PictogramName, ReactNode> = {
       <Layer n={3} tone="full">
         <path d="M4.8 10.4c2.8 3.8 11.6 3.8 14.4 0-.3 3-3.2 5.2-7.2 5.2s-6.9-2.2-7.2-5.2z" fill="currentColor" />
         <circle cx="7.6" cy="9.4" r="1.9" fill="currentColor" />
+      </Layer>
+    </>
+  ),
+  // A day off: a parasol with the sun.
+  vrij: (
+    <>
+      <Layer n={1} tone="light">
+        <circle cx="19" cy="5" r="2.6" fill="currentColor" />
+      </Layer>
+      <Layer n={2} tone="mid">
+        <path d="M10.8 11.5L14 21M4 21h16" fill="none" stroke="currentColor" strokeWidth="1.8" {...round} />
+      </Layer>
+      <Layer n={3} tone="full">
+        <path d="M2.2 13.6C2.4 8.3 6 4.9 10 5.2c3.6.2 7 2.8 8.4 6.2-2-.8-3.7-.6-5.2.5-1.8-.7-3.6-.2-5 1.2-2-.7-4.2-.6-6 .5z" fill="currentColor" />
+      </Layer>
+    </>
+  ),
+  // Ill with a fever: a thermometer.
+  ziek: (
+    <>
+      <Layer n={1} tone="light">
+        <path d="M17.5 5h3M17.5 9h2M17.5 13h3" fill="none" stroke="currentColor" strokeWidth="1.6" {...round} />
+      </Layer>
+      <Layer n={2} tone="mid">
+        <path d="M9 14V5.5a2.5 2.5 0 0 1 5 0V14" fill="none" stroke="currentColor" strokeWidth="1.7" {...round} />
+      </Layer>
+      <Layer n={3} tone="full">
+        <circle cx="11.5" cy="17.5" r="4" fill="currentColor" />
+        <path d="M11.5 9v7" fill="none" stroke="currentColor" strokeWidth="2" {...round} />
       </Layer>
     </>
   ),

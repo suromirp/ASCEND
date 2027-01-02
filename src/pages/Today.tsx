@@ -78,6 +78,8 @@ import { MORNING_ROUTINE, EVENING_ROUTINE } from '../data/stretches';
 import { Card, Eyebrow } from '../components/core/ui';
 import { DayRow, CreatineRow, YourDay, type YourDayEntry } from '../components/today/yourDay/DayRow';
 import { DoneTodayCard, QuietDayCard } from '../components/today/yourDay/QuietDayCard';
+import { EmptyTodayCard } from '../components/today/yourDay/EmptyTodayCard';
+import { TrainAnywayButton } from '../components/today/TrainAnyway';
 import { useDayTaps } from '../components/today/yourDay/useDayTaps';
 import { todayMission } from '../engine/today/todayMission';
 import { looseTrainingDone, standingTomorrow, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
@@ -99,6 +101,7 @@ import { goalTiming } from '../engine/goals/goalRoute';
 import { SkyBand } from '../components/core/SkyBand';
 import { StretchMenuButton } from '../components/forge/session/StretchMenuButton';
 import { WeekStrip } from '../components/today/yourDay/WeekStrip';
+import { useEmptyDays } from '../state/usePublicHolidays';
 import { DayWeatherStrip } from '../components/weather/DayWeatherStrip';
 import { zoneOfTemplate } from '../components/today/yourDay/zone';
 import { logDay, plannedByIdOf } from '../engine/history/logDay';
@@ -176,6 +179,7 @@ function TodayContent() {
   // order, a rest day ASCEND gave up is gone, and the mission follows a running illness (engine/week/dayRules.ts:
   // fever or stomach bug nothing, a cold nothing heavy). No fallback to todaySessions[0]: a done or skipped
   // training never returns as mission.
+  const emptyKind = useEmptyDays(settings, today);
   const plan = useMemo(() => weekPlan({ weekStart, sessions: plannedSessions, logs: sessionLogs, templateById, today, illness: settings.illnessEpisodes }), [weekStart, plannedSessions, sessionLogs, templateById, today, settings.illnessEpisodes]);
   const { sessions: todaySessions, order: dayOrderAdvice, primary, rest: restToday, illHeld } = plan.day(today);
   const illness = activeIllness(settings.illnessEpisodes);
@@ -381,6 +385,7 @@ function TodayContent() {
       linkLabel={walk || restMode === 'active' ? 'Invullen wat je deed' : 'Toch gewandeld?'}
       onLink={() => { const t = templateById.get(restToday.templateId); if (t) startSession(restToday, t, 'full'); }}
       tomorrow={quietTomorrow}
+      action={walk || emptyKind(today) === 'ill' ? undefined : <TrainAnywayButton />}
     />
   ) : (allTodayDone && anyDoneToday) || looseDone ? (
     <DoneTodayCard
@@ -389,20 +394,7 @@ function TodayContent() {
       tomorrow={tomorrowLine}
     />
   ) : (
-    <QuietDayCard
-      title={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : mainTiming?.state === 'past' ? 'Je hoofddoel ligt achter je' : onHoliday ? 'Vakantie' : allTodayDone ? 'Vandaag geen training' : notStarted?.title ?? 'Rust of vrije dag'}
-      body={mainTiming?.state === 'underway'
-        ? 'De tocht is je training. Tot het eind staat er niets anders gepland.'
-        : mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today })
-        : onHoliday
-        ? 'Vrij vandaag. Er staat niets op de planning.'
-        : allTodayDone
-          ? illness
-            ? 'Je bent ziek gemeld. Rust uit. Wat je mist, hoef je niet in te halen.'
-            : 'Je training van vandaag is van de planning gehaald. Rust is ook training.'
-          : notStarted?.body ?? 'Vandaag staat er niets gepland.'}
-      tomorrow={quietTomorrow}
-    />
+    <EmptyTodayCard underway={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : undefined} pastText={mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today }) : undefined} onHoliday={onHoliday} takenOff={allTodayDone} ill={!!illness} kind={emptyKind(today)} notStarted={notStarted} tomorrow={quietTomorrow} />
   );
 
   // A proposal about the whole plan gets its own row above the mission.
@@ -494,7 +486,7 @@ function TodayContent() {
           )}
         </header>
         <DayWeatherStrip today={today} />
-        <WeekStrip plan={plan} today={today} tap={stripTap} />
+        <WeekStrip plan={plan} today={today} tap={stripTap} emptyKind={emptyKind} />
       </SkyBand>
 
       {/* Cards around the mission in a fixed order, at most two above it (engine/today/todayCards.ts). The mission has a

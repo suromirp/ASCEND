@@ -9,6 +9,7 @@ import { daysBetween, formatWeekdayDayMonthNL, weekdayInTextNL } from '../../uti
 import { logDay } from '../history/logDay';
 import { rowMinutes } from '../history/sessionStatus';
 import { lengthKnown } from '../planning/passedLengths';
+import { weekText } from '../../text/week';
 import { resolveEffectiveFullDuration } from '../planning/substitutions';
 
 /**
@@ -43,6 +44,8 @@ export interface RowFacts {
   missed?: boolean;
   // Past and not done on a day of a reported holiday or illness, or in the taper before a race that has been.
   lapsed?: boolean;
+  // Lapsed because you reported ill.
+  ill?: boolean;
   // Before the start of the program: calm, without the word "vervallen".
   before?: boolean;
   // Past, not done, and with an unfinished draft in Forge.
@@ -85,6 +88,7 @@ export function rowExtra(f: RowFacts): RowExtra | undefined {
   // so.
   const doneOn = f.done ? f.doneOn : undefined;
   if (f.adjusted && doneOn) return { text: `gedaan ${doneOn}`, warn: false, also: 'aangepast' };
+  if (f.ill) return { text: weekText.illRow, warn: false, ...(f.adjusted ? { also: 'aangepast' } : {}) };
   if (f.adjusted) return f.missed ? { text: 'gemist', warn: false, also: 'aangepast' } : { text: 'aangepast', warn: false };
   if (f.missed) return { text: 'gemist', warn: false };
   if (f.lapsed) return { text: 'vervallen', warn: false };

@@ -14,7 +14,7 @@ const plan = weekPlan({ weekStart: MONDAY, sessions, logs: [], templateById, tod
 
 describe('the strip as a control surface', () => {
   it('only the day with a line in tap is a button, with tap target of at least 44 px and own label', () => {
-    const html = renderToStaticMarkup(createElement(WeekStrip, { plan, today: '2026-11-19', plain: true, tap: new Map([['2026-11-18', { hint: 'Open Tempoloop', open: () => {} }]]) }));
+    const html = renderToStaticMarkup(createElement(WeekStrip, { plan, emptyKind: () => 'rest' as const, today: '2026-11-19', plain: true, tap: new Map([['2026-11-18', { hint: 'Open Tempoloop', open: () => {} }]]) }));
     const buttons = [...html.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
     expect(buttons).toHaveLength(1);
     expect(buttons[0]).toContain('aria-label="Open Tempoloop"');
@@ -25,7 +25,7 @@ describe('the strip as a control surface', () => {
   });
 
   it('without tap no day is a button and the space between the days stays', () => {
-    const html = renderToStaticMarkup(createElement(WeekStrip, { plan, today: '2026-11-19' }));
+    const html = renderToStaticMarkup(createElement(WeekStrip, { plan, emptyKind: () => 'rest' as const, today: '2026-11-19' }));
     expect(html).not.toContain('<button');
     expect(html).toContain('gap-1');
   });

@@ -11,6 +11,7 @@ import { Card, Eyebrow, PrimaryButton, SecondaryButton, SheetGrip } from '../cor
 import { TextButton } from '../core/TextButton';
 import type { WeekFloorPlan } from '../../engine/week/weekFloor';
 import { WeekFloorSheet } from '../week/WeekFloorRow';
+import { FeverWhyButton } from './FeverWhy';
 import { coachText } from '../../text/coach';
 import { notFitText } from '../../text/notFit';
 
@@ -51,6 +52,7 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
           </PrimaryButton>
         )}
         {error && <p className="text-sm" role="status" style={{ color: 'var(--color-warning)' }}>{error}</p>}
+        {active.kind !== 'above_neck' && <FeverWhyButton />}
         {active.kind === 'above_neck' && (
           <TextButton
             onClick={() => void request({ action: 'report', kind: 'below_neck' })}

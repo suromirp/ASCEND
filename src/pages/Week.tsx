@@ -67,7 +67,7 @@ import { useBriefingReturn } from '../utils/briefingReturn';
 import { ExerciseLogger } from '../components/forge/exercises/ExerciseLogger';
 import { RescheduleDialog } from '../components/week/RescheduleDialog';
 import { Card, Eyebrow, Num } from '../components/core/ui';
-import { AdHocLogFlow } from '../components/history/AdHocLogSheet';
+import { TrainAnywayFlow } from '../components/today/TrainAnyway';
 import { LogView } from '../components/history/LogView';
 import { WeekLoadRow } from '../components/week/WeekLoadCards';
 import { MuscleWeekEntry } from '../components/forge/muscles/MuscleWeekEntry';
@@ -139,7 +139,7 @@ export function WeekPage() {
   const [logging, setLogging] = useState<{ session: PlannedSession; variant: SessionVariant; atForm?: boolean } | null>(null);
   const [pendingProposal, setPendingProposal] = useState<ScheduleProposal | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
-  // The plus on a free day today: the same "Losse training" as on Vandaag.
+  // The plus on an empty day today: "Toch trainen".
   const [adHocOpen, setAdHocOpen] = useState(false);
 
   // What is wrong in this week, for the card and the lines in the rows.
@@ -474,7 +474,7 @@ export function WeekPage() {
       )}
 
       {adHocOpen && (
-        <AdHocLogFlow templates={templates} program={program} date={todayISO()} onClose={() => setAdHocOpen(false)} />
+        <TrainAnywayFlow onClose={() => setAdHocOpen(false)} />
       )}
 
       {reviewOpen && review && <WeekReviewSheet review={review} onClose={() => setReviewOpen(false)} />}

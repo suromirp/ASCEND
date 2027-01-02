@@ -27,7 +27,7 @@ Doe nu niets zwaars. Rustig wandelen of een rustige loop mag als je je goed voel
 
 --- card 3 ---
 Vandaag
-### Rust of vrije dag
+### Rust
 Vandaag staat er niets gepland.
 
 --- card 4 ---

@@ -23,10 +23,11 @@ Koorts, ook als je verkouden bent
 Sinds do 29 oktober
 Train niet en neem rust. Wat je mist, telt niet als gemist en hoef je niet in te halen.
 [button: Ik ben weer beter]
+[button: Waarom nu niet trainen?]
 
 --- card 3 ---
 Vandaag
-### Rust of vrije dag
+### Ziek
 Vandaag staat er niets gepland.
 [button: Morgen: Lange duurloop, 50 min]
 

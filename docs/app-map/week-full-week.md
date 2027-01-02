@@ -15,12 +15,12 @@ Je week is vol.
 
 --- card 2 ---
 [button: Rustige duurloopMa 26·56 min·zonder planGedaan]
-Rustdag deze week
+Rust
 Di 27 · je rustdag op maandag is bezet
 [button: Benen A (zwaar)Wo 28·45 min· gemist]
 [button: Verplaats of ruil Benen A (zwaar), nu op woensdag, gemist. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]
 [button: Testloop 5 kmDo 29· gemistGemist]
-Vrij
+Rust
 Vr 30 · niets gepland
 [button: Rustige duurloopVandaag·Zone 230 min· volle dag]
 [button: Verplaats of ruil Rustige duurloop, nu op zaterdag, volle dag. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]

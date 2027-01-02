@@ -130,6 +130,8 @@ export function planIllnessStart(
   templates: SessionTemplate[],
   logs: SessionLog[],
   asOf: string,
+  // The training that moves instead of leaving the plan (`feverMove.ts`).
+  move?: { sessionId: string; to: string },
 ): PlanChangeProposal {
   const templateById = new Map(templates.map((t) => [t.id, t]));
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
@@ -140,7 +142,14 @@ export function planIllnessStart(
       const t = templateById.get(s.templateId);
       return !!t && (kind !== 'above_neck' || isHeavySession(t));
     })
-    .map((s) => ({
+    .map((s) => (s.id === move?.sessionId ? {
+      plannedSessionId: s.id,
+      action: 'move' as const,
+      fromDate: s.scheduledDate,
+      toDate: move.to,
+      reason: `Ziek: naar ${formatWeekdayDateNL(move.to)}.`,
+      generatedBy: SOURCE,
+    } : {
       plannedSessionId: s.id,
       action: 'remove' as const,
       reason: kind === 'above_neck'
@@ -196,7 +205,7 @@ export function planIllnessEnd(
 }
 
 // This only calculates: the period and the planning are stored after Akkoord, and Liever niet stores nothing.
-export type IllnessChange = { action: 'report'; kind: IllnessKind } | { action: 'recover' };
+export type IllnessChange = { action: 'report'; kind: IllnessKind; move?: { sessionId: string; to: string } } | { action: 'recover' };
 
 export interface IllnessPlan {
   change: IllnessChange;
@@ -233,7 +242,7 @@ export function planIllnessChange(
     const episodesAfter = active
       ? current.map((e) => (e.id === active.id ? { ...e, kind: change.kind } : e))
       : [...current, { id: makeId('illness'), kind: change.kind, startDate: asOf }];
-    const proposal = planIllnessStart(change.kind, plannedSessions, templates, logs, asOf);
+    const proposal = planIllnessStart(change.kind, plannedSessions, templates, logs, asOf, change.move);
     return { change, proposal, episodesBefore: current, episodesAfter, ...effects(proposal, episodesAfter), preview: ILLNESS_PROPOSAL[change.kind] };
   }
   if (!active) return undefined;

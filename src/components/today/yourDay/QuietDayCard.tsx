@@ -20,6 +20,7 @@ export function QuietDayCard({
   linkLabel,
   onLink,
   tomorrow,
+  action,
 }: {
   title: string;
   body: string;
@@ -33,6 +34,8 @@ export function QuietDayCard({
   onLink?: () => void;
   // Such as "Morgen: duurloop, 40 min".
   tomorrow?: TomorrowLine;
+  // A button under the card, such as "Toch trainen".
+  action?: ReactNode;
 }) {
   return (
     <section
@@ -46,6 +49,7 @@ export function QuietDayCard({
       {detail && <p className="text-[13px] leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{detail}</p>}
       <div className="my-1"><ValleyLines /></div>
       {doneLabel && onDone && <PrimaryButton onClick={onDone}>{doneLabel}</PrimaryButton>}
+      {action}
       {(linkLabel || tomorrow) && (
         <div className="-mb-1 flex flex-wrap items-center justify-between gap-x-3">
           {linkLabel && onLink ? (

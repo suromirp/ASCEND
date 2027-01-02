@@ -76,6 +76,8 @@ export interface ProposalSheetProps {
   // For the first plan: the list of trainings alone. No rest rows, no days below it and no count of what comes after,
   // because the sentence above already counts.
   trainingsOnly?: boolean;
+  // A rest row that leaves the plan is no training that lapses: it is named with these words instead, not struck out.
+  restGoes?: string;
   // Changes that are not a row of the plan, one plain line each, such as a training that only gets another length.
   extraLines?: string[];
   extraTitle?: string;
@@ -101,7 +103,7 @@ export interface ProposalSheetProps {
   above?: boolean;
 }
 
-export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte', summary, points, picture, alternative, answerless, preview, scope, programAfter, settingsAfter, trainingsOnly, above = false }: ProposalSheetProps) {
+export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte', summary, points, picture, alternative, answerless, preview, scope, programAfter, settingsAfter, trainingsOnly, restGoes, above = false }: ProposalSheetProps) {
   const { plannedSessions, templates: ctxTemplates, program: programNow, respondToAdvice, planPreviewPass: contextPass, sessionLogs, settings, showFailure } = useAppData();
   // A fixed appointment of a sport that does not count yet is new in this proposal, so it needs its name here.
   const templates = useMemo(() => withSportNames(templatesAfter(ctxTemplates, settingsAfter, sessionLogs, settings.strengthModel)), [ctxTemplates, settingsAfter, sessionLogs, settings.strengthModel]);
@@ -121,7 +123,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   // When nothing else is left, a length that stays the same is still named: the list is never empty beside "Akkoord".
   const seen = withOldLengths(data.moves, plannedSessions, ctxTemplates, programNow);
   const moves = seen.length > 0 || extraLines?.length ? seen : data.moves;
-  const listed = moves.filter((m) => isNear(m) && !(trainingsOnly && m.rest && (m.action !== 'change' || m.newRest)));
+  const listed = moves.filter((m) => isNear(m) && !(trainingsOnly && m.rest && !(restGoes && m.action === 'remove') && (m.action !== 'change' || m.newRest)));
   // The first plan only counts what it adds, in the sentence above.
   const rest = moves.filter((m) => !isNear(m));
   const later = laterChanges(trainingsOnly && listed.length > 0 ? rest.filter((m) => m.action !== 'add') : rest, useRestCopy().title, extraLines !== undefined);
@@ -217,7 +219,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
 
               {listed.length + later.named.length + later.counts.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2.5 rounded-xl border p-3.5" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}>
-                  {listed.map((m, i) => <MoveLine key={i} move={m} />)}
+                  {listed.map((m, i) => <MoveLine key={i} move={m} restGoes={restGoes} />)}
                   {(later.named.length > 0 || later.counts) && <div className="mt-1"><Eyebrow>{inDutch(() => weekText.later.title)}</Eyebrow></div>}
                   {later.named.map((c) => <LaterLine key={c.name} change={c} />)}
                   {later.counts && <p className="text-xs leading-snug tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{later.counts}</p>}
@@ -317,19 +319,20 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   );
 }
 
-function MoveLine({ move }: { move: PreviewMove }) {
+function MoveLine({ move, restGoes }: { move: PreviewMove; restGoes?: string }) {
   const restCopy = useRestCopy();
   const removed = move.action === 'remove';
+  const quiet = removed && move.rest ? restGoes : undefined;
   const name = move.rest ? restCopy.title : move.name;
   const becomes = move.newRest ? restCopy.title : move.newName;
   return (
     <div className="flex items-start gap-3 text-sm">
       <Glyph kind={move.action} />
       <span className="min-w-0 flex-1 leading-snug">
-        <span className="font-medium" style={{ color: removed ? 'var(--color-ink-dim)' : 'var(--color-ink)', textDecoration: removed ? 'line-through' : undefined }}>{name}</span>
+        <span className="font-medium" style={{ color: removed ? 'var(--color-ink-dim)' : 'var(--color-ink)', textDecoration: removed && !quiet ? 'line-through' : undefined }}>{name}</span>
         <span className="mt-0.5 block text-xs tabular-nums">
           {removed ? (
-            <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.from!)} · vervalt</span>
+            <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.from!)} · {quiet ?? 'vervalt'}</span>
           ) : move.action === 'reset' ? (
             <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · weer zoals het plan</span>
           ) : move.action === 'length' ? (

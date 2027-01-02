@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import type { SessionLog } from '../../../models/training';
 import { weekdayLongNL } from '../../../utils/dates';
 import type { WeekPlan } from '../../../engine/week/dayPlan';
+import type { EmptyDayKind } from '../../../engine/week/emptyDay';
+import { weekText } from '../../../text/week';
 import { Icon } from '../../core/icons';
 import { Pictogram, type PictogramName } from '../../core/pictograms';
 import { LightCard } from '../../core/ui';
@@ -12,6 +14,11 @@ import { lookOfLog } from '../../history/logbook/sportLook';
 // variants for a light surface: the strip is in a `LightCard`, and `.on-light` switches them.
 
 const MAX_PER_DAY = 2;
+const EMPTY: Record<EmptyDayKind, { icon: PictogramName; color: string }> = {
+  rest: { icon: 'rust', color: 'var(--color-ink-dim)' },
+  free: { icon: 'vrij', color: 'var(--color-status)' },
+  ill: { icon: 'ziek', color: 'var(--color-status)' },
+};
 
 function DayGlyph({ icon, done, small }: { icon: PictogramName; done: boolean; small: boolean }) {
   const size = small ? 18 : 24;
@@ -61,6 +68,7 @@ export function WeekStrip({
   plain = false,
   loose = [],
   tap,
+  emptyKind,
 }: {
   // A done training is on the day it was done.
   plan: WeekPlan;
@@ -72,15 +80,18 @@ export function WeekStrip({
   loose?: SessionLog[];
   // Per day what a tap opens, with the sentence for the screen reader. A day without an entry is not a button.
   tap?: ReadonlyMap<string, { hint: string; open: () => void }>;
+  // What a day without a training is (`engine/week/emptyDay.ts`).
+  emptyKind: (date: string) => EmptyDayKind;
 }) {
   const Wrap = plain ? 'div' : LightCard;
   return (
     <Wrap>
       {/* Seven columns of 44 px do not fit inside the card at 360 px, so with taps the row uses part of its padding. */}
       <ol className={`grid grid-cols-7 ${tap ? 'gap-0' : 'gap-1'} ${tap && !plain ? '-mx-2.5' : ''}`} aria-label="Je week">
-        {plan.days.map(({ date, strip, stripRest: rest, walk }) => {
+        {plan.days.map(({ date, strip, walk }) => {
           // A walk shows as itself on a day without a training.
           const training = strip.length === 0 && walk ? [walk] : strip;
+          const empty = EMPTY[emptyKind(date)];
           const letter = weekdayLongNL(date).slice(0, 2);
           const isToday = date === today;
           const shown = training.slice(0, MAX_PER_DAY);
@@ -88,7 +99,7 @@ export function WeekStrip({
           // Done on another day than planned: the strip names the planned day, and Week names the day it was done.
           const what = training.length > 0
             ? training.map((t) => `${t.template.name}${t.plannedOn ? ` van ${t.plannedOn}` : ''}, ${state(t.done)}`).join(' en ')
-            : rest ? 'rustdag' : 'vrij';
+            : weekText.empty[emptyKind(date)].toLowerCase();
           const label = weekdayLongNL(date);
           return (
             <li key={date} className="flex flex-col items-center" aria-label={`${label.charAt(0).toUpperCase()}${label.slice(1)}${isToday ? ' (vandaag)' : ''}: ${what}`}>
@@ -104,10 +115,8 @@ export function WeekStrip({
                   <span className="flex" style={{ color: lookOfLog(loose.find((l) => l.completedDate === date && l.type !== 'recovery')!).color }}>
                     <DayGlyph icon={lookOfLog(loose.find((l) => l.completedDate === date && l.type !== 'recovery')!).icon} done small={false} />
                   </span>
-                ) : rest ? (
-                  <span className="flex" style={{ color: 'var(--color-ink-dim)' }}><Pictogram name="rust" size={24} /></span>
                 ) : (
-                  <span className="block h-0.5 w-2.5 rounded-full" style={{ background: 'var(--color-control-border)' }} />
+                  <span className="flex" style={{ color: empty.color }}><Pictogram name={empty.icon} size={24} /></span>
                 )}
               </div>
               <span

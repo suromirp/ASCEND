@@ -6,6 +6,7 @@ export const nl = {
   illness: {
     choose: 'Kies wat het meest past. Gaat er een training van je planning, dan zie je dat eerst.',
     recover: 'Zo bouw je rustig weer op.',
+    report: 'Dit gaat van je planning als je je ziek meldt.',
     nothingGoes: 'Al je trainingen blijven staan.',
     // Building back. The check comes before heavy training returns, and the signs say when it is for a doctor.
     ramp: (heavyFrom: string) => `Je traint nu korter en rustiger. Zwaar mag weer vanaf ${heavyFrom}, als je dan geen klachten meer hebt.`,
@@ -14,6 +15,20 @@ export const nl = {
     whyCold: 'Na een verkoudheid doe je nog even rustig aan. Wat je miste, hoef je niet in te halen.',
     whyFever: 'Na koorts of buikgriep bouw je minstens drie dagen rustig op, en langer als je langer ziek was. Wat je miste, hoef je niet in te halen.',
     stillIll: 'Ik heb nog klachten',
+    // Said with a fever or stomach flu. The heart comes first because it is why this door is closed; it is rare, so say so.
+    fever: {
+      eyebrow: 'Ziek',
+      title: 'Eerst beter worden',
+      ask: 'Waarom nu niet trainen?',
+      heart: { title: 'Veiliger voor je hart', body: 'Een virus kan soms je hartspier ontsteken. Dat is zeldzaam, maar trainen is dan gevaarlijk.' },
+      worse: { title: 'Je presteert nu minder', body: 'Als je ziek bent, haal je vaak niet je normale niveau.' },
+      moves: (day: string) => `Ben je ${day} nog niet beter, dan kies je een nieuwe dag.`,
+      restGoes: 'je bent ziek, rust zoveel je wilt',
+      again: (name: string, day: string) => `${name} staat ${day} weer op je plan, dus je hoeft niets in te halen.`,
+      lapses: 'Wat je nu mist, hoef je niet in te halen.',
+      letGo: 'Liever laten vervallen',
+      source: 'Advies van IOC-experts',
+    },
     doctor: 'Bel je huisarts bij hoge koorts, pijn op je borst, hartkloppingen, duizeligheid, benauwdheid of als je je echt slecht voelt.',
   },
   planWaiting: 'Voorstel wacht op je akkoord',

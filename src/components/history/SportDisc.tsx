@@ -42,7 +42,7 @@ export function LogDisc({ log, size = 44 }: { log: Pick<SessionLog, 'type' | 'sp
 }
 
 // A disc with its own icon; 'maan' is the rest day.
-export function IconDisc({ icon, size = 40, tone = 'neutral' }: { icon: IconName | 'maan'; size?: number; tone?: 'neutral' | 'status' | 'progress' }) {
+export function IconDisc({ icon, size = 40, tone = 'neutral' }: { icon: IconName | 'maan' | 'vrij' | 'ziek'; size?: number; tone?: 'neutral' | 'status' | 'progress' }) {
   const color = tone === 'status' ? 'var(--color-status)' : tone === 'progress' ? 'var(--color-progress)' : 'var(--color-ink-dim)';
   return (
     <span
@@ -52,8 +52,8 @@ export function IconDisc({ icon, size = 40, tone = 'neutral' }: { icon: IconName
     >
       {icon === 'maan' ? (
         <Pictogram name="rust" size={Math.round(size * 0.58)} />
-      ) : icon === 'rekken' ? (
-        <Pictogram name="rekken" size={Math.round(size * 0.58)} />
+      ) : icon === 'rekken' || icon === 'vrij' || icon === 'ziek' ? (
+        <Pictogram name={icon} size={Math.round(size * 0.58)} />
       ) : (
         <Icon name={icon} size={Math.round(size * 0.46)} />
       )}

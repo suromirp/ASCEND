@@ -26,7 +26,7 @@ const logFor = (s: PlannedSession, completedDate: string): SessionLog => ({
 
 // The aria-label of every day in the strip, in the order of the week (0 = Monday).
 function stripLabels(sessions: PlannedSession[], logs: SessionLog[], today: string): string[] {
-  const html = renderToStaticMarkup(createElement(WeekStrip, { plan: weekPlan({ weekStart: MONDAY, sessions, logs, templateById, today }), today }));
+  const html = renderToStaticMarkup(createElement(WeekStrip, { plan: weekPlan({ weekStart: MONDAY, sessions, logs, templateById, today }), today, emptyKind: () => 'rest' as const }));
   return [...html.matchAll(/<li[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
 }
 
@@ -41,7 +41,7 @@ describe('symptom B: a training of tomorrow that you did today', () => {
     const labels = stripLabels(sessions, logs, WEDNESDAY);
     // The strip puts it on the day it was done and names the planned day.
     expect(labels[2]).toBe(`Woensdag (vandaag): ${nameOf('tpl_tempo_run')} van do 19, gedaan`);
-    expect(labels[3]).toBe('Donderdag: vrij');
+    expect(labels[3]).toBe('Donderdag: rust');
   });
 
   it('symptom B: the bar names the difference with Week in one word, as Week says "wo 18"', () => {
@@ -49,7 +49,7 @@ describe('symptom B: a training of tomorrow that you did today', () => {
     // words.
     const labels = stripLabels(sessions, logs, WEDNESDAY);
     const wednesdayNamesThursday = /\bdo\b|donderdag/i.test(labels[2]);
-    const thursdayNotEmpty = labels[3] !== 'Donderdag: vrij';
+    const thursdayNotEmpty = labels[3] !== 'Donderdag: rust';
     expect(wednesdayNamesThursday || thursdayNotEmpty).toBe(true);
   });
 });
