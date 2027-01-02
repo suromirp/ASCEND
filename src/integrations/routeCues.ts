@@ -45,6 +45,8 @@ interface RouteCuesCheck {
   steps?: boolean;
   /** Words that are no turn do not change when a turn sounds. */
   saysLonger?: boolean;
+  /** It follows you up and down a hill, however often, and says how far you are in a step. */
+  hills?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -65,6 +67,8 @@ interface GuidedRun {
   language: string;
   /** Seconds per step of the training, 0 for one that ends with a tap. Their sounds are `step0` and on, the last one for the end. */
   steps?: number[];
+  /** Which of them go up or down a hill. */
+  hills?: boolean[];
   /** The test mode keeps the run, with this on top of it. */
   log?: Record<string, unknown>;
   texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; /** With "{km}". */ distanceKm: string; left: string; /** With "{time}". */ back: string; saver: string; labels: Record<CueSound, string> };
@@ -107,6 +111,8 @@ export interface GuidedState {
   /** Left out for a step that ends with a tap. */
   stepLeftSec?: number;
   stepSec?: number;
+  /** How far along the route you came in this step. */
+  stepM?: number;
   /** Only in the test mode: whether the run is being kept. */
   log?: 'on' | 'failed';
 }

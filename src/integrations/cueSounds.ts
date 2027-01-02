@@ -82,10 +82,14 @@ function said(seconds: number): string {
   return [whole > 0 ? minutes(whole) : '', seconds % 60 > 0 ? rest(Math.round(seconds % 60)) : ''].filter(Boolean).join(' ');
 }
 
+const BETWEEN = new Set<RunStep['part']>(['recover', 'down']);
+
 function stepSaid(step: RunStep | undefined): string {
   if (!step) return guideText.steps.over;
   const pace = step.pace && Math.round((step.pace.fast + step.pace.slow) / 10) * 5;
-  return [guideText.steps.said[step.part], step.seconds ? said(step.seconds) : '', pace ? guideText.steps.pace(guideText.steps.minutes(Math.floor(pace / 60)), pace % 60) : ''].filter(Boolean).join(', ');
+  // Only where the block begins again: one number each time is enough.
+  const turn = step.turn && !BETWEEN.has(step.part) ? guideText.steps.turn(step.turn.n, step.turn.of) : '';
+  return [guideText.steps.said[step.part], turn, step.seconds ? said(step.seconds) : '', pace ? guideText.steps.pace(guideText.steps.minutes(Math.floor(pace / 60)), pace % 60) : ''].filter(Boolean).join(', ');
 }
 
 /**

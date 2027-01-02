@@ -36,7 +36,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - At walking pace the phone gives no direction: test each follower rule at 1.4 m/s too.
 - A point to pass that lies on a junction makes BRouter go there and back, and that sounds as "turn around": `viasAlong`
   stays off corners and `guidedLine` asks again without the wrong point.
-- Valhalla answers in parts and leaves turns out: the loop stays the line, and a change is tried on loops of the planner.
+- Valhalla leaves turns out: the loop stays the line.
 - A saved route is thinned: on a straight piece there is no point near a fork. Put a named turn on the line, not on a
   point, and test with `simplifyTrack`.
 - A hairpin is not turning back. A hint that makes no sound may never silence a bend.
@@ -45,8 +45,9 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - The planner leaves stubs up to 30 m in a loop: test turning back at 12, 15 and 20 m past a junction too.
 - A change in how turns are found raises `VERSION` in `foundTurns.ts`, or the old turns stay in use.
 - BRouter's 400 (crowded) and 403 (too many) are busy, not "no turns". Never test against it in a loop.
-- Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
+- Up and down one hill stays within 60 m of one place: progress along the line is not standing still.
 - A sound that does not load: no run.
+- Hill steps: test a turn at the foot and past the top with noise, and a 40 m hill.
 - BRouter's roundabout angle is the ring only (`acrossRing`): read as it stands, right sounds as left.
 - Two turns 46 m apart: the second never sounds before you are past the first; test it with noise.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner

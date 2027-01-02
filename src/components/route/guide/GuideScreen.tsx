@@ -47,6 +47,8 @@ import { useRunSound } from './useRunSound';
 
 // So near the line its own direction says where to go, not the way to it.
 const ON_IT_M = 20;
+// On a hill a turn of the route counts only when you run up to it.
+const NEAR_TURN_M = 60;
 
 export function GuideScreen({ loop, running, templateId, sessionId, kept, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; /** The training it is for. */ templateId?: string; sessionId?: string; /** The steps the phone is already counting. */ kept?: RunStep[]; onClose: () => void }) {
   const { settings, updateSettings, sessionLogs, templates } = useAppData();
@@ -78,7 +80,10 @@ export function GuideScreen({ loop, running, templateId, sessionId, kept, onClos
   const above = useRef<HTMLDivElement>(null);
   const aim = useMemo(() => paceAim(templateId, pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces), [templateId, sessionLogs, settings, templates]);
   const going = stage === 'running';
-  const others = useOtherWays(run.line, terrain.totalM, state, going && run.can?.otherWay === true, settings.routeAvoidBigRoads !== false, takeWay);
+  const at = state.step;
+  // The phone follows you up and down; the route draws the hill as often as it likes.
+  const onHill = going && run.can?.hills === true && at !== undefined && steps?.[at]?.hill === true;
+  const others = useOtherWays(run.line, terrain.totalM, state, going && run.can?.otherWay === true && !onHill, settings.routeAvoidBigRoads !== false, takeWay);
   // With "Ongeveer" your exact place never leaves the phone.
   const newWay = settings.routeNewWay !== false && resolveRouteStart(settings.routeStart) !== 'approx';
   const fresh = useNewRoute(run.line, state, {
@@ -88,14 +93,15 @@ export function GuideScreen({ loop, running, templateId, sessionId, kept, onClos
     take: (route) => run.goOn(route, choice),
     takeByHand: async (route) => ((await unlocked()) ? run.goOn(route, choice) : undefined),
   });
-  const at = state.step;
-  const counted = going && steps && steps.length > 1 && at !== undefined ? { all: steps, at, leftSec: state.stepLeftSec, goneSec: state.stepSec ?? 0, onNext: () => void nextStep(at) } : undefined;
+  const counted = going && steps && steps.length > 1 && at !== undefined ? { all: steps, at, leftSec: state.stepLeftSec, goneSec: state.stepSec ?? 0, goneM: state.stepM, onNext: () => void nextStep(at) } : undefined;
   const sound = useRunSound(choice, state.silent === true, choose, counted?.all, run.can?.saysLonger);
   // Without the clock of the phone nobody knows in which step you are.
   const now = counted ? steps?.[counted.at] : steps?.length === 1 ? steps[0] : undefined;
   const bpm = now && !now.free && !now.pace && now.zone <= 3 ? zoneAim(now.zone, settings.heartRate) : undefined;
   const target = now && bpm !== undefined ? { bpm, zone: now.zone } : undefined;
   const aimNow: PaceAim | undefined = !counted ? aim : now?.pace ? { range: now.pace, zone: now.zone === 1 ? 2 : now.zone, whole: true } : aim?.whole && now?.part === 'easy' ? aim : undefined;
+  // Without one heart rate or a pace to hold: the zone the hard piece is in, or how it has to feel.
+  const effort = !now || now.pace || now.free ? (now?.part === 'stride' ? { feel: guideText.steps.feel } : undefined) : bpm === undefined && now.zone === 4 ? { zone: now.zone } : undefined;
   const still = useMotionMode() !== 'full';
   // During a run the back button asks first, as Stoppen does.
   const { closing, requestClose } = useSheetClose(onClose, 200, () => {
@@ -223,6 +229,7 @@ export function GuideScreen({ loop, running, templateId, sessionId, kept, onClos
       return <TurnStrip alert sign="off" title={guideText.cues.off} sub={fresh.busy ? guideText.newRouteBusy : far ? guideText.backOver(`${far.value} ${far.unit}`) : guideText.offSub} turnDeg={turnDeg} />;
     }
     const key = state.nextKey ?? 'end';
+    if (onHill && (key === 'end' || (state.nextM ?? 0) > NEAR_TURN_M)) return <TurnStrip icon="heuvel" title={guideText.steps.hill} sub={guideText.steps.hillSub} />;
     return <TurnStrip sign={key} metres={state.nextM} sub={key === 'end' ? guideText.finish : guideText.cues[key]} />;
   };
 
@@ -260,7 +267,7 @@ export function GuideScreen({ loop, running, templateId, sessionId, kept, onClos
           {going && sound.open && !open && <SoundPanel now={sound.now} busy={sound.busy} problem={sound.problem} onPick={(next) => void sound.pick(next)} />}
           <div ref={bottom}>
             {going ? (
-              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} pace={run.can?.changeSound ? { speedMps: state.speedMps, aim: aimNow } : undefined} steps={counted} target={target} hr={settings.heartRate} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} fresh={fresh.taken && { busy: fresh.busy, home: fresh.taken.home === true, toOld: fresh.toOld, toStart: fresh.toStart }} />
+              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} pace={run.can?.changeSound ? { speedMps: state.speedMps, aim: aimNow } : undefined} steps={counted} target={target} effort={effort} hr={settings.heartRate} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} fresh={fresh.taken && { busy: fresh.busy, home: fresh.taken.home === true, toOld: fresh.toOld, toStart: fresh.toStart }} />
             ) : (
               <div key={panel ?? 'start'} className="pointer-events-auto max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t px-5 pt-5" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
                 {stage === 'done' ? (

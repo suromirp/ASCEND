@@ -41,6 +41,12 @@ it('says each step of the training, also with a tone, and nothing in silence', (
   expect(stepSounds(resolveCueChoice({ kind: 'silent' }), steps, {})).toEqual({});
 });
 
+it('says which time it is where a block begins again, and not on the way back', () => {
+  const turn = { n: 3, of: 9 };
+  const made = stepSounds(resolveCueChoice({ kind: 'word' }), [{ part: 'up', seconds: 60, zone: 4, turn }, { part: 'down', seconds: 120, zone: 1, turn }, { part: 'stride', seconds: 20, zone: 3, turn: { n: 1, of: 6 } }], {});
+  expect(Object.values(made).map((s) => s?.say)).toEqual(['Nu hard bergop, 3 van 9, 1 minuut', 'Nu terug naar beneden, 2 minuten', 'Versnel nu soepel, 1 van 6, 20 seconden', 'Je training zit erop']);
+});
+
 it('says a much longer new route in words, also with a tone, and nothing in silence', () => {
   const made = longerSounds(resolveCueChoice({ kind: 'tone' }), { on: { wav: 'on' }, around: { wav: 'back' } });
   expect(Object.entries(made).map(([key, s]) => [key, s?.wav, s?.sayAt])).toEqual([
