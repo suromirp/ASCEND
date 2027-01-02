@@ -214,17 +214,19 @@ export const en: RouteWayText = {
   },
 
   place: {
-    name: 'Name of a place',
+    name: 'Name of the place',
+    search: 'Search an address or town',
     yours: 'Your places',
     peak: 'Summit',
     nature: 'Nature area',
     town: 'Town',
-    tooShort: 'Type at least two letters of the place.',
-    none: 'No place found with that name. Try a bigger place nearby.',
+    tooShort: 'Type at least two letters.',
+    unknown: 'This place was not found. Type it differently or search a town nearby.',
+    none: 'This address was not found. Point it out on the map or type it differently.',
     offline: 'No connection. Check your internet and try again later.',
     failed: 'Searching did not work. Try again in a moment.',
     timeout: 'Searching took too long. Try again in a moment.',
-    privacy: 'What you type goes to Open-Meteo, and if needed to Photon (OpenStreetMap). Of an address only the part before the comma is sent.',
+    privacy: 'What you type and the point you tap go to the address search of the Dutch government (PDOK), and what you type sometimes also to Photon (OpenStreetMap). The map comes from OpenFreeMap or OpenStreetMap, and your name never goes along.',
     searching: (query) => `Searching for ${query}`,
   },
 

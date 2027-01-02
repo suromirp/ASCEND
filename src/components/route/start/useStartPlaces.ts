@@ -22,11 +22,12 @@ export function useStartPlaces(model: RouteSearchModel, templateId: string, advi
   const [here, setHere] = useState(model.mePoint);
   if (!here && model.mePoint) setHere(model.mePoint);
   const home = model.homePoint;
+  const homeAddress = model.savedPlaces?.find((p) => p.home)?.address;
   const approx = resolveRouteStart(settings.routeStart) === 'approx';
   const origin = startOrigin({ ...(home ? { home } : {}), ...(here ? { here } : {}), ...(settings.homeLocation ? { town: settings.homeLocation } : {}), ...(approx ? { approx } : {}), label: text.fromHere });
   const homeChip = model.startChips.find((c) => c.kind === 'home') ?? model.savedStarts.find((c) => c.kind === 'home');
   const atHere = model.startChip === 'here' && !model.placeStart && !model.tapPoint;
-  const cards = startPlaceCards({ spots: guide.spots, origin, templateId, start: model.placeStart?.point ?? model.tapPoint ?? model.mapStartPoint, ...(atHere ? { atHere } : {}), ...(advised ? { advised } : {}), noDrive: resolveDriveLimit(settings.routeDriveMinutes) === 0, ...(home ? { home: { ...home, label: text.home } } : {}), own: (model.savedPlaces ?? []).filter((p) => !p.home) });
+  const cards = startPlaceCards({ spots: guide.spots, origin, hereLabel: text.fromHere, templateId, start: model.placeStart?.point ?? model.tapPoint ?? model.mapStartPoint, ...(atHere ? { atHere } : {}), ...(model.placeStart || model.tapPoint ? { pointed: true } : {}), ...(advised ? { advised } : {}), noDrive: resolveDriveLimit(settings.routeDriveMinutes) === 0, ...(home ? { home: { ...home, label: text.home, ...(homeAddress ? { address: homeAddress } : {}) } } : {}), own: (model.savedPlaces ?? []).filter((p) => !p.home) });
   // The phone did not give a position: the card says what to do and a tap asks once more.
   const failed = model.ask ? model.ask.reason : undefined;
   const pick = (card: StartPlaceCard) => {

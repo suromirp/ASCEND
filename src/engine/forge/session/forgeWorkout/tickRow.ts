@@ -134,7 +134,7 @@ export function addRow(ex: WorkoutExercise, kind: SetKind): WorkoutExercise {
   if (kind === 'work') {
     const lastWork = [...ex.rows].reverse().find((r) => r.kind === 'work');
     const target = lastWork?.target ?? { repsLow: 8, repsHigh: 10, rir: DEFAULT_RIR };
-    const row: WorkoutRow = { id, kind, target, ...(lastWork?.weightKg !== undefined ? { weightKg: lastWork.weightKg } : {}), reps: lastWork?.reps ?? midReps(target), ...(lastWork?.seconds !== undefined ? { seconds: lastWork.seconds } : {}), ...(lastWork?.band !== undefined ? { band: lastWork.band } : {}), done: false };
+    const row: WorkoutRow = { id, kind, target, ...(lastWork?.weightKg !== undefined ? { weightKg: lastWork.weightKg } : {}), ...(lastWork?.forgeKg !== undefined ? { forgeKg: lastWork.forgeKg } : {}), reps: lastWork?.reps ?? midReps(target), ...(lastWork?.seconds !== undefined ? { seconds: lastWork.seconds } : {}), ...(lastWork?.band !== undefined ? { band: lastWork.band } : {}), done: false };
     return { ...ex, rows: [...ex.rows, row] };
   }
   const firstWork = ex.rows.find((r) => r.kind === 'work');

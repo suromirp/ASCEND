@@ -288,7 +288,7 @@ function blockWeights(exercise: Exercise | undefined, profile: GymProfile, ctx: 
       const learned = (res === 'cable' || res === 'machine_stack') && exercise ? cleanLearnedWeights(profile.exerciseStandsKg?.[exercise.id]) : undefined;
       if (learned && learned.kg.length > 0 && ctx.stackWeights !== 'profile') {
         const kg = withoutKiloTraces(learned.kg);
-        if (ctx.stackWeights === 'used_only') return kg;
+        if (ctx.stackWeights === 'used_only') return [...new Set([...kg, ...withoutKiloTraces(ctx.usedKg ?? [])])].sort((a, b) => a - b);
         const fromLearned = learnedStack(kg, stepFor(exercise, profile), { fillGaps: false });
         if (fromLearned) return fromLearned;
       }

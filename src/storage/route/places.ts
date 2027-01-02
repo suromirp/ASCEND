@@ -221,9 +221,9 @@ export function removeRoute(id: string, meta: PlacesMeta = metaRepo): Promise<bo
 
 // "Thuis" at this point: an existing one moves (name and routes stay), otherwise it is added.
 // The old key goes in the same transaction, so two points never exist side by side.
-export function setHomePoint(point: RoutePoint, source: PlaceSource, today: string = todayISO(), meta: PlacesMeta = metaRepo): Promise<boolean> {
+export function setHomePoint(point: RoutePoint, source: PlaceSource, today: string = todayISO(), meta: PlacesMeta = metaRepo, address?: string): Promise<boolean> {
   return update(meta, ({ places }) => {
-    const list = withHomePoint(places, point, today, source);
+    const list = withHomePoint(places, point, today, source, address);
     return list ? { puts: { [PLACES_KEY]: list }, deletes: [OLD_START_POINT_KEY] } : undefined;
   });
 }

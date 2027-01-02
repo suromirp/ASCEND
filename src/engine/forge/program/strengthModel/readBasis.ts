@@ -18,9 +18,15 @@ import { EPLEY_DIVISOR } from './setEstimate';
 export function usedBefore(input: { sessions: SessionInput[]; date: string; settings: ResolvedStrengthSettings; exercise?: Exercise }): number[] | undefined {
   if (input.settings.stackWeights === 'profile') return undefined;
   const learned = hasStack(input.exercise) && input.exercise ? cleanLearnedWeights(input.settings.profile.exerciseStandsKg?.[input.exercise.id]) : undefined;
-  if (learned) return learned.kg;
+  const usedOnly = input.settings.stackWeights === 'used_only';
+  if (learned && !usedOnly) return learned.kg;
   // Only what was used in this gym: the same cable weighs differently in another one.
-  return usedWeights(input.sessions.filter((s) => s.date < input.date && countsForProfile(s.gymProfileId, input.settings.profile.id)).flatMap((s) => s.sets));
+  const sets = input.sessions.filter((s) => s.date < input.date && countsForProfile(s.gymProfileId, input.settings.profile.id)).flatMap((s) => s.sets);
+  if (!learned) return usedWeights(sets);
+  // A weight Forge asked and you only ticked is not among the stored ones, and with "Alleen wat je gebruikte" you did
+  // use it.
+  const ticked = usedWeights(sets.filter((s) => s.weightKg === (s.forgeKg ?? s.weightKgAsked))) ?? [];
+  return [...new Set([...learned.kg, ...ticked])].sort((a, b) => a - b);
 }
 
 // A training Forge asked as a total and that was ticked that way: its strength is nearer to twice the training before

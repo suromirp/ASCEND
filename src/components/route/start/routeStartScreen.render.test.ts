@@ -330,12 +330,14 @@ describe('indoors', () => {
     expect(panel.querySelector('[data-how]')).not.toBeNull();
     expect(panel.textContent).not.toContain('cijfers');
   });
-  it('outdoors the ways stand above the places, "Andere plek" last', () => {
+  it('outdoors the ways stand above the places, with the search fixed before the row and not in it', () => {
     show(model(), { ways: { ...ways, indoor: false } });
     const group = document.querySelector('[data-ways]')!;
     const places = document.querySelector('[aria-label="Waar doe je deze training"]')!;
     expect(group.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect([...places.querySelectorAll('button')].at(-1)!.textContent).toBe('Andere plek');
+    const search = document.querySelector('button[aria-label="Zoek een adres of plaats"]')!;
+    expect(places.contains(search)).toBe(false);
+    expect(search.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

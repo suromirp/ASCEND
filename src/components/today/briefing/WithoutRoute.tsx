@@ -11,11 +11,12 @@ import { briefingText as text } from '../../../text/briefing';
 import { Icon } from '../../core/icons';
 import { SheetRow, SheetRows } from '../../core/SheetRows';
 import { SkyRidge } from '../../core/SkyBand';
-import { TextButton } from '../../core/TextButton';
 import { ZoneBar } from '../../core/ui';
 import { IntervalProfile } from '../../history/duration/DurationParts';
 import { ZONE_SENTENCE } from '../yourDay/zone';
-import { TodaySheet } from '../yourDay/TodaySheet';
+import { NewPlaceSheet } from '../../route/NewPlaceSheet';
+import { ownPlaceIcon } from '../../route/ownPlaceIcon';
+import type { ChoosePlace, RouteSearchModel } from '../../route/search/routeSearchModel';
 import { Chips } from './BriefingGround';
 import { AimLine, Figure, FactWords, ZoneFacts, PaceValue } from './PanelParts';
 
@@ -103,31 +104,34 @@ export function WithoutRouteGround({ heart, figures, plan, weather, label, hill,
   );
 }
 
-/** How you go today: from here, from Thuis, or without a route. */
-export function HowSheet({ eyebrow, title, cards, searching, onPick, onWithout, onMap, onClose }: {
+/** How you go today: from an address you search, from here, from a place of your own, or without a route. */
+export function HowSheet({ eyebrow, title, cards, model, searching, onPick, onFound, onWithout, onClose }: {
   eyebrow: string;
   title: string;
   cards: StartPlaceCard[];
-  // Without a search no place holds yet.
+  // Where the route starts now when that is a place you searched and did not keep. Without a search nothing holds yet,
+  // and then no card is ticked either.
   searching: boolean;
+  model: Pick<RouteSearchModel, 'placeStart' | 'savedPlaces' | 'homePoint'>;
   onPick: (card: StartPlaceCard) => void;
+  onFound: ChoosePlace;
   onWithout: () => void;
-  onMap: () => void;
   onClose: () => void;
 }) {
-  // Where you are, Thuis, and the place the route starts at now; the others are on the map.
-  const shown = cards.filter((c) => c.origin || c.home || c.chosen);
+  // Where you are and every place of your own; a training place only when the route starts there.
+  const shown = cards.filter((c) => c.origin || c.home || c.placeId || c.chosen);
+  const loose = searching && !shown.some((c) => c.chosen) ? model.placeStart?.name : undefined;
   return (
-    <TodaySheet eyebrow={eyebrow} title={title} onClose={onClose}>
-      {(close) => (
-        <>
-          <SheetRows label={title}>
-            {shown.map((c) => <SheetRow key={c.key} icon={c.origin ? 'locatie' : c.home ? 'huis' : 'vlag'} title={c.name} {...(c.origin ? { sub: text.start.here } : c.home ? { sub: text.start.home } : {})} checked={searching && c.chosen} onClick={() => { onPick(c); close(); }} />)}
-            <SheetRow icon="lopen" title={text.without.name} sub={text.without.line} checked={false} onClick={() => { onWithout(); close(); }} />
-          </SheetRows>
-          <div className="mt-2"><TextButton tone="ink" icon="verder" onClick={onMap}>{text.without.more}</TextButton></div>
-        </>
-      )}
-    </TodaySheet>
+    <NewPlaceSheet heading={{ eyebrow, title }} spot={{ places: model.savedPlaces ?? [], ...(model.homePoint ? { center: model.homePoint } : {}) }} onPick={onFound} onClose={onClose} rows={(close) => (
+      <>
+        <SheetRows label={title}>
+          {shown.map((c) => <SheetRow key={c.key} icon={c.origin ? 'locatie' : c.home ? 'huis' : ownPlaceIcon(c.name)} title={c.name} {...(c.origin ? { sub: text.start.here } : c.address ? { sub: c.address } : {})} checked={searching && c.chosen} onClick={() => { onPick(c); close(); }} />)}
+          {loose && <SheetRow icon={ownPlaceIcon(loose)} title={loose} checked onClick={close} />}
+        </SheetRows>
+        <SheetRows label={text.without.name}>
+          <SheetRow icon="lopen" title={text.without.name} sub={text.without.line} checked={false} onClick={() => { onWithout(); close(); }} />
+        </SheetRows>
+      </>
+    )} />
   );
 }

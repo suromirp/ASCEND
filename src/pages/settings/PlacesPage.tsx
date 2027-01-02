@@ -8,12 +8,13 @@ import { useNavigate } from 'react-router-dom';
 import { SkyBand } from '../../components/core/SkyBand';
 import { Icon } from '../../components/core/icons';
 import { Card, SecondaryButton } from '../../components/core/ui';
-import { PlacePickSheet } from '../../components/route/PlacePickSheet';
+import { NewPlaceSheet } from '../../components/route/NewPlaceSheet';
+import { startSpotText } from '../../text/startSpot';
 import { TextButton } from '../../components/core/TextButton';
 import { readPlaceStore, removePlace, removeRoute, savePlace } from '../../storage/route/places';
 import { clearRouteStartPoint } from '../../storage/route/routeStart';
 import { cleanPlaceName, newPlaceSaved, placesInOrder, ROUTE_WIPE_QUESTION, routeRunLine, wipeQuestion } from '../../engine/route/placesPage';
-import { routeRunDates } from '../../engine/route/places';
+import { homeOf, routeRunDates } from '../../engine/route/places';
 import { routeFactsLine } from '../../engine/route/placeRoutes';
 import { RunLogList } from '../../components/route/guide/RunLogs';
 import { useRunLogs } from '../../components/route/guide/useRunLogs';
@@ -144,9 +145,10 @@ export function PlacesPage() {
       </div>
       <TestRunsCard />
       {adding && read.kind === 'ok' && (
-        <PlacePickSheet
-          places={read.places}
-          onSaved={(place) => {
+        <NewPlaceSheet
+          heading={startSpotText.add}
+          spot={{ places: read.places, ...(homeOf(read.places) ? { center: homeOf(read.places) } : {}) }}
+          onKept={(place) => {
             setNote(newPlaceSaved(place.name));
             load();
           }}
@@ -188,7 +190,7 @@ function PlaceCard({ place, routes, open, busy, onOpen, onRename, onWipe, runLin
     <Card className="flex flex-col gap-2">
       <div>
         <p className="font-display text-xl" style={{ color: 'var(--color-ink)' }}>{place.name}</p>
-        <p className="text-sm" style={dim}>{[place.home ? 'Thuis' : undefined, count === 0 ? 'Nog geen routes' : count === 1 ? '1 route' : `${count} routes`].filter(Boolean).join(' · ')}</p>
+        <p className="text-sm" style={dim}>{[place.home && place.name !== 'Thuis' ? 'Thuis' : place.address, count === 0 ? 'Nog geen routes' : count === 1 ? '1 route' : `${count} routes`].filter(Boolean).join(' · ')}</p>
       </div>
       {mine.length > 0 && (
         <ul className="flex flex-col gap-1.5" aria-label={`Routes bij ${place.name}`}>
