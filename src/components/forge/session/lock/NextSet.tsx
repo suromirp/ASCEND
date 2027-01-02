@@ -31,7 +31,7 @@ export function NextSet({ set, named, profile }: { set: LockSet; named: boolean;
         <div className="next-head">
           <span className="next-art"><ArtBox exerciseId={ex.exerciseId} size={60} /></span>
           <div className="next-names" data-full={named || rounds.length > 5 ? '' : undefined}>
-            {named && <p className="line-clamp-1 min-w-0 font-display text-lg leading-tight">{ex.name}</p>}
+            {named && <p className="next-name line-clamp-3 min-w-0 font-display">{ex.name}</p>}
             <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               {warm && <span className="mr-1 text-sm" style={DIM}>{forgeLockText.warmup(1, 1)}</span>}
               {rounds.map(({ id, is }, i) => (
@@ -53,9 +53,9 @@ export function NextSet({ set, named, profile }: { set: LockSet; named: boolean;
                 </p>
                 {field === 'weightKg' && plates && <span className="next-more h-9 items-center [&>svg]:h-9 [&>svg]:w-auto"><PlateBar perSide={plates.perSide} oneTotal={!!plates.oneTotal} /></span>}
                 {reps && dots && (
-                  <span className="next-more flex-wrap justify-center gap-1">
+                  <span className="next-more flex-wrap justify-center gap-[3px]">
                     {Array.from({ length: dots.reps + dots.left }, (_, i) => (
-                      <span key={i} className="h-2.5 w-2.5 rounded-full" style={i < dots.reps ? { background: 'var(--color-ink)' } : { boxShadow: 'inset 0 0 0 1.5px var(--color-ink-dim)' }} />
+                      <span key={i} className="h-[8px] w-[8px] rounded-full" style={i < dots.reps ? { background: 'var(--color-ink)' } : { boxShadow: 'inset 0 0 0 1.5px var(--color-ink-dim)' }} />
                     ))}
                   </span>
                 )}
