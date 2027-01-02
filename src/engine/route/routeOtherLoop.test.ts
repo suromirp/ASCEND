@@ -303,7 +303,11 @@ describe('a direction without a good loop', () => {
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fakeRoute(undefined, true), 'south', loopOf());
     expect(out).toEqual({ ok: false, line: 'Naar het zuiden ligt geen goede route. De route blijft zoals hij was.', final: true });
     const other = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fakeRoute(undefined, true), 'otherSide', loopOf({ points: [START, offsetPoint(START, 90, 2400), START] }));
-    expect(other).toEqual({ ok: false, line: 'Aan een andere kant ligt geen goede route. De route blijft zoals hij was.', final: true });
+    // One side tried says nothing about the others, so it can be tapped again until they are all done.
+    expect(other).toMatchObject({ ok: false, line: 'Er is geen andere route gevonden. De route blijft zoals hij was.', sides: [90, 270].map((d) => expect.closeTo(d, 0)) });
+    expect(other).not.toHaveProperty('final');
+    const last = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, fakeRoute(undefined, true), 'otherSide', loopOf({ points: [START, offsetPoint(START, 90, 2400), START] }), undefined, [0, 45, 135, 180, 225, 270]);
+    expect(last).toMatchObject({ ok: false, line: 'Aan een andere kant ligt geen goede route. De route blijft zoals hij was.', final: true });
   });
 });
 
@@ -324,14 +328,30 @@ describe('Andere route, again and again', () => {
     for (const a of first) for (const b of first) if (a !== b) expect(away(a, b)).toBeGreaterThanOrEqual(90);
   });
   it('passes the loops you had to the search', async () => {
-    const east = loopOf({ points: [START, offsetPoint(START, 90, 2000), START] });
     const west = loopOf({ points: [START, offsetPoint(START, 270, 2000), START] });
     const route = fakeRoute();
-    const back = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, 'otherSide', west, undefined, [east.points]);
+    const back = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, 'otherSide', west, undefined, [90]);
     expect(back.ok).toBe(true);
     const heading = loopHeading(back.ok ? back.proposal.points : [], START)!;
     expect(away(heading, 90)).toBeGreaterThan(45);
     expect(away(heading, 270)).toBeGreaterThan(45);
+  });
+  it('a side without paths is asked once, and the open sides all come by', async () => {
+    const open = fakeRoute();
+    for (const from of [0, 45, 90, 200]) for (const wall of [30, 120, 180, 260, 300]) {
+      const blocked: RouteFn = async (points, options) => points.some((p) => metersBetween(START, p) > 300 && away((bearing(START, p) + 360) % 360, wall) < 20) ? { ok: false, reason: 'unmapped' } : open(points, options);
+      let previous = loopOf({ points: [START, offsetPoint(START, from, 2000), START] });
+      let sides: number[] = [];
+      const went: string[] = [];
+      for (let tap = 0; tap < 7; tap++) {
+        const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, blocked, 'otherSide', previous, undefined, sides);
+        sides = out.sides ?? sides;
+        if (out.ok) previous = out.proposal;
+        went.push(out.ok ? 'loop' : 'none');
+      }
+      // Two taps in a row without a loop is bad luck, more is a button that hangs.
+      expect(went.join(' '), `${from}, wall ${wall}`).not.toContain('none none none');
+    }
   });
   it('without an answer the area is not blamed', async () => {
     const silent: RouteFn = async () => ({ ok: false, reason: 'error' });

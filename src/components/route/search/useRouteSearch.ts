@@ -100,7 +100,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const [viaChoosingKey, setViaChoosingKey] = useState<string | undefined>();
   const [otherBusy, setOtherBusy] = useState<string | undefined>();
   const [otherFail, setOtherFail] = useState<{ key: string; line: string; choice: OtherLoopChoice; final?: true } | undefined>();
-  const seen = useRef<{ key: string; lines: RoutePoint[][] }>({ key: '', lines: [] }); // so "Andere route" goes on to a new side
+  const seen = useRef<{ key: string; sides: number[] }>({ key: '', sides: [] }); // so "Andere route" goes on to a new side
   const otherStop = useRef<AbortController | undefined>(undefined);
   const mounted = useRef(true);
   const locateStop = useRef(new AbortController());
@@ -417,15 +417,14 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     const stop = new AbortController();
     otherStop.current = stop;
     const forKey = key;
-    const had = seen.current.key === key ? seen.current.lines : [];
-    seen.current = { key, lines: [...had, previous.points] };
     setOtherBusy(forKey);
     const terrainPoint = terrainLat !== undefined && terrainLon !== undefined ? { lat: terrainLat, lon: terrainLon } : undefined;
-    void findOtherLoop({ lat, lon }, target, choice, previous, { signal: stop.signal, terrainAt: terrainPoint, avoidBigRoads, seen: had, ...(via ? { via } : {}), ...(avoid.length > 0 ? { avoid } : {}) }, exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined).then((result) => {
+    void findOtherLoop({ lat, lon }, target, choice, previous, { signal: stop.signal, terrainAt: terrainPoint, avoidBigRoads, seen: seen.current.key === key ? seen.current.sides : [], ...(via ? { via } : {}), ...(avoid.length > 0 ? { avoid } : {}) }, exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined).then((result) => {
       if (stop.signal.aborted || !mounted.current) return;
       setOtherBusy(undefined);
       // A loop from an older search (longer, another place) does not count.
       if (keyNow.current !== forKey) return;
+      if (result.sides) seen.current = { key: forKey, sides: result.sides };
       if (result.ok) showOther({ key: forKey, style: otherStyle, proposal: choice === 'via' ? result.proposal : orient(result.proposal), ...(result.note ? { note: result.note } : {}), ...(choice === 'via' ? { via: true as const } : {}) });
       else setOtherFail({ key: forKey, line: result.line, choice, ...(result.final ? { final: true as const } : {}) });
     });

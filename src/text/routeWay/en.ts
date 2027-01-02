@@ -166,7 +166,7 @@ export const en: RouteWayText = {
 
   adjust: {
     tooShort: (km) => `Shorter is not possible: a route is at least ${km} km.`,
-    fewestTimes: 'Shorter is not possible: one climb less is too short for a route.',
+    fewestTimes: 'Shorter is not possible: with even fewer climbs the route is too short.',
     tooLongWalk: (km) => `Longer is not possible: ${km} is the most for this walk.`,
     tooLong: (km) => `Longer is not possible: ${km} is the most for this session.`,
     unknownHeight: 'height unknown',

@@ -21,8 +21,10 @@ export function RouteAdjust({ model, selected, onSelect, motion, onSteer, landed
   const said = useRef<HTMLParagraphElement>(null);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (model.adjustFail) said.current?.scrollIntoView({ block: 'nearest' });
-  }, [model.adjustFail]);
+    if (!model.adjustFail) return;
+    landed?.();
+    said.current?.scrollIntoView({ block: 'nearest' });
+  }, [model.adjustFail, landed]);
   // The same when the new loop came: these buttons went away while it was searched, and the sheet went to its top.
   useEffect(() => {
     if (landed?.()) row.current?.scrollIntoView({ block: 'nearest' });

@@ -78,7 +78,9 @@ function shorterOverHill(training: RouteTarget, shown: RouteProposal, usual: Ste
   const shownM = loopSize(shown, training);
   const mostKm = Math.floor((shownM - quietSizeM(shownM, training.run?.paceSecKm ?? 0)) / (1 + TIME_CLOSE) / 100) / 10;
   const most = round(mostKm - (training.run?.flatKm ?? 0));
-  return usual.ok && usual.deltaKm <= most && (shown.repeats ?? 0) > FEW_TIMES ? usual : withinLengths(training.distanceKm, most, 'shorter');
+  if (usual.ok && usual.deltaKm <= most && (shown.repeats ?? 0) > FEW_TIMES) return usual;
+  const step = withinLengths(training.distanceKm, most, 'shorter');
+  return step.ok ? step : { ok: false, line: routeWayText.adjust.fewestTimes };
 }
 
 // The step of a run on time: at least the usual one, and wide enough to be noticed on this loop.

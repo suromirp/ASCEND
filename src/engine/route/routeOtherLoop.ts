@@ -94,9 +94,10 @@ const km = (m: number) => {
   return `${formatNumberNL(r, Number.isInteger(r) ? 0 : 1)} km`;
 };
 
-export type OtherLoopResult = { ok: true; proposal: RouteProposal; note?: string }
+// `sides`: the headings that are done in this search, to pass on with the next tap. Absent when nothing was learned.
+export type OtherLoopResult = ({ ok: true; proposal: RouteProposal; note?: string }
   // `final`: the same question gives the same answer, so there is nothing to try again.
-  | { ok: false; line: string; final?: true };
+  | { ok: false; line: string; final?: true }) & { sides?: number[] };
 
 const STAYS = words.stays;
 
@@ -111,23 +112,27 @@ export function otherLoopFailLine(reason: string): string {
 // Closer than this to a loop you had, another side looks the same: then it starts over.
 const NEW_SIDE_MIN = 40;
 
-/** Where the next loop goes: into the middle of the widest gap between the ones you saw, and opposite this one after that. */
-export function nextHeading(now: number, seen: readonly number[]): { deg: number; turn: number } {
+/** Where the next loop goes: into the middle of the widest gap between the sides that are done. `over`: no gap is left, so
+ * it starts again opposite this one. */
+export function nextHeading(now: number, seen: readonly number[]): { deg: number; turn: number; over?: true } {
   const all = [...new Set([now, ...seen].map((d) => Math.round((d + 360) % 360)))].sort((a, b) => a - b);
   const gaps = all.map((from, i) => ({ from, size: ((all[(i + 1) % all.length] - from + 359) % 360) + 1 }));
   const widest = Math.max(...gaps.map((g) => g.size));
   // The widest gap nearest to the opposite side.
   const off = (g: { from: number; size: number }) => Math.abs(((g.from + g.size / 2 - now + 360) % 360) - 180);
   const gap = gaps.filter((g) => g.size > widest - 1).reduce((a, b) => (off(b) < off(a) ? b : a));
-  if (all.length === 1 || gap.size / 2 < NEW_SIDE_MIN) return { deg: (now + 180) % 360, turn: OTHER_SIDE_TURN };
+  if (all.length === 1) return { deg: (now + 180) % 360, turn: OTHER_SIDE_TURN };
+  if (gap.size / 2 < NEW_SIDE_MIN) return { deg: (now + 180) % 360, turn: OTHER_SIDE_TURN, over: true };
   return { deg: (gap.from + gap.size / 2) % 360, turn: Math.min(OTHER_SIDE_TURN, gap.size / 6) };
 }
 
+const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
+
 const around = (deg: number, turn: number): number[] => [deg, deg + turn, deg - turn].map((d) => (d + 360) % 360);
 
-// `seen`: the loops you had before in this search. A new loop with one planner search (at most MAX_ROUTE_CALLS calls, MAX_TIMED_LOOP_CALLS for a run on time). `previous` is read by "Een
+// `seen`: the `sides` of the tap before. A new loop with one planner search (at most MAX_ROUTE_CALLS calls, MAX_TIMED_LOOP_CALLS for a run on time). `previous` is read by "Een
 // andere kant op". "Andersom" uses reverseLoop and does not come here.
-export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice: Exclude<OtherLoopChoice, 'reverse'>, previous: RouteProposal, via?: RoutePoint, seen: readonly (readonly RoutePoint[])[] = []): Promise<OtherLoopResult> {
+export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice: Exclude<OtherLoopChoice, 'reverse'>, previous: RouteProposal, via?: RoutePoint, seen: readonly number[] = []): Promise<OtherLoopResult> {
   const found = terrainFound(input.terrain);
   const finish = (o: Awaited<ReturnType<typeof proposeAdventure>>, note?: string): OtherLoopResult => {
     const noted = notedOutcome(o, input.target, found);
@@ -139,7 +144,7 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
   const round = (o: Awaited<ReturnType<typeof proposeAdventure>>, side?: keyof typeof DIRECTION): OtherLoopResult => {
     if (!o.ok) return finish(o);
     const heading = loopHeading(o.proposal.points, input.start);
-    const aside = side !== undefined && heading !== undefined && Math.abs(((heading - DIRECTION[side].deg + 540) % 360) - 180) > DIRECTION_HALF_WIDTH;
+    const aside = side !== undefined && heading !== undefined && apart(heading, DIRECTION[side].deg) > DIRECTION_HALF_WIDTH;
     const double = (o.proposal.deadEnds ?? 0) > 0 || loopRepeatedShare(o.proposal.points) > LOOP_HALF;
     // A direction you chose gets an answer: the loop goes that way.
     return aside || double ? { ok: false, line: runRouteText.noGoodLoop[side ?? 'other'], final: true } : finish(o, side && words.heads(DIRECTION[side].where));
@@ -164,8 +169,18 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
 
   if (choice === 'otherSide') {
     const heading = loopHeading(previous.points, input.start);
-    const next = heading === undefined ? undefined : nextHeading(heading, seen.flatMap((p) => loopHeading(p, input.start) ?? []));
-    return round(await proposeAdventure(input, route, next ? { headings: around(next.deg, next.turn) } : {}));
+    if (heading === undefined) return round(await proposeAdventure(input, route, {}));
+    const next = nextHeading(heading, seen);
+    const found = await proposeAdventure(input, route, { headings: around(next.deg, next.turn) });
+    const out = round(found);
+    if (!found.ok && (found.reason === 'offline' || found.reason === 'timeout' || found.reason === 'error')) return out;
+    // A side that gave nothing, or a loop somewhere else, is done as well: or every next tap asks that side again.
+    const got = out.ok ? loopHeading(out.proposal.points, input.start) : undefined;
+    const missed = got === undefined || apart(got, next.deg) > NEW_SIDE_MIN;
+    const sides = [...(next.over ? [] : seen), heading, ...(missed ? [next.deg] : [])];
+    if (out.ok || nextHeading(heading, sides).over) return { ...out, sides };
+    // Other sides are still open, so this says nothing about them and another tap is worth it.
+    return { ok: false, line: otherLoopFailLine('nothing'), sides };
   }
 
   const { deg, where } = DIRECTION[choice];

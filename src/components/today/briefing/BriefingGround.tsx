@@ -76,7 +76,7 @@ export function Chips({ start, icon = 'locatie', onStart, onStop }: { start?: st
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-4">
       {start ? (
-        <button type="button" data-sheet-from="" onClick={onStart} className={`${CHIP} pointer-events-auto min-h-[44px] max-w-fit flex-1 basis-[7rem]`} style={chipLook}>
+        <button type="button" data-sheet-from="" onClick={onStart} className={`${CHIP} pointer-events-auto min-h-[44px] min-w-0 max-w-fit flex-1 basis-[7rem]`} style={chipLook}>
           <span className="shrink-0" style={dim}><Icon name={icon} size={16} /></span><span className="truncate">{start}</span><span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>
         </button>
       ) : <span />}

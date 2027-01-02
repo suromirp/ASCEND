@@ -359,6 +359,11 @@ repeats are cut out of that line, so the map always draws real paths.
 - The times up on a place tile (`startPlaces.ts#climbFit`) are what fits in the time, by the same sum of distance and
   climb.
 
+## Andere route
+Each tap goes into the widest gap between the sides that are done (`routeOtherLoop.ts#nextHeading`). A side is done when you
+saw a loop there, and also when it gave nothing: otherwise every next tap asks the same closed side. A planner without an
+answer teaches nothing about a side. Only when no gap is left does the line say that no good route lies on another side.
+
 ## Height of a route
 Two sources share the six seconds of a line, and what each of them sends stands in the privacy texts.
 In the Netherlands the height comes from AHN, the bare ground (`ahn.ts`, `integrations/ahnHeights.ts#routeHeights`).

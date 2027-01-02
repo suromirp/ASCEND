@@ -80,7 +80,7 @@ export interface RouteSearchDeps {
   // The point the loop must pass. In memory only.
   via?: RoutePoint;
   // The loops you had before in this search, for "Andere route".
-  seen?: readonly (readonly RoutePoint[])[];
+  seen?: readonly number[];
   // "Simpel" with a priority, and the driving time. In memory only.
   loop?: LoopOptions;
   // Height along a line, by default AHN in the Netherlands and else the tiles of Mapterhorn; null uses the router's

@@ -168,7 +168,7 @@ export const nl = {
 
   adjust: {
     tooShort: (km: string) => `Korter kan niet: een route is minstens ${km} km.`,
-    fewestTimes: 'Korter kan niet: één keer minder omhoog is te kort voor een route.',
+    fewestTimes: 'Korter kan niet: met nog minder keer omhoog is de route te kort.',
     tooLongWalk: (km: string) => `Langer kan niet: bij deze wandeling is ${km} het meeste.`,
     tooLong: (km: string) => `Langer kan niet: bij deze training is ${km} het meeste.`,
     unknownHeight: 'hoogte onbekend',

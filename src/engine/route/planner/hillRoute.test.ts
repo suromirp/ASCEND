@@ -135,14 +135,18 @@ describe('a route over the hill you start at', () => {
       const spot: HillSpot = { top: hill.top, feet };
       const up = (p: RoutePoint) => Math.max(0, ...feet.map((f) => { const [a, b, c] = [metersBetween(f, p), metersBetween(p, hill.top), metersBetween(f, hill.top)]; return a + b < c + 2 ? 33 * (1 - b / c) : 0; }));
       const planner: RouteFn = async (points) => ({ ok: true, line: { source: 'brouter', points: densify(points).map((p) => ({ lat: p.lat, lon: p.lon, ele: 10 + up(p) })), height: { source: 'ahn', kind: 'lidar' } } });
-      const training = target({ run: { paceSecKm: 467, flatKm, minutes: Math.round((flatKm * 467) / 60) } });
+      const training = target({ distanceKm: flatKm - 1.5, run: { paceSecKm: 467, flatKm, minutes: Math.round((flatKm * 467) / 60) } });
       const first = (await routes(training, { start: feet[0], hill: spot, route: planner }))?.varied;
       if (!first) continue;
       let shown: RouteProposal = first;
       let deltaKm = 0;
       while (shown.repeats! > 2) {
         const step = stepFromShown(training, deltaKm, 'shorter', shown);
-        if (!step.ok) break;
+        if (!step.ok) {
+          // No shorter route to ask for: fine for one that is short already, never for a longer one.
+          if (shown.distanceM > 2_600) stuck.push(`${sideM} m, ${flatKm} km, refused at ${shown.repeats} times and ${Math.round(shown.distanceM)} m`);
+          break;
+        }
         const t = searchTarget(training, step.deltaKm);
         const found = await routes(t, { start: feet[0], hill: spot, route: planner });
         const from = { sizeM: loopSize(shown, training), trainingM: askedSize(training), target: t, named: 'simple' as const, lean: 'exact' as const, priority: 'ascent' as const };
