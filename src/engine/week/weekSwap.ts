@@ -6,6 +6,7 @@ import { backOnOwnDayRow, movedRow } from '../running/testMoveRestore';
 import type { PlanLock, PlannedSession, SessionTemplate } from '../../models/training';
 import { findHeavyConflicts, isHeavyBeforeTest, isLegHeavyTemplate, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from '../planning/scheduler';
 import { dayHasTime, type ScheduleProposal } from '../planning/scheduleProposals';
+import { needsYourLock, trekWalkOn } from './leave';
 import { keptDay, moveRules } from './moveSuggestions';
 import { NO_GYM_ASK } from '../forge/exercises/noGymGuard';
 import { DAY_CAUSE_TEXT } from './dayRules';
@@ -58,7 +59,7 @@ export function checkSwap(ctx: DragContext, aId: string, bId: string): SwapCheck
   const logged = new Set(ctx.logs.map((l) => l.plannedSessionId));
   const ea = dragEligibility(a, ta, { logged: logged.has(a.id), today: ctx.asOf, periods: ctx.move.leave });
   const eb = dragEligibility(b, tb, { logged: logged.has(b.id), today: ctx.asOf, periods: ctx.move.leave });
-  if (!ea.ok || !eb.ok) return { ok: false, line: 'Deze training kan niet van dag ruilen.' };
+  if (!ea.ok || !eb.ok || trekWalkOn(a, ctx.move.leave) || trekWalkOn(b, ctx.move.leave)) return { ok: false, line: 'Deze training kan niet van dag ruilen.' };
 
   // Where each of the two goes, and what already stands there without the two themselves.
   const legs = [
@@ -235,9 +236,9 @@ export function withSwapVerdicts(ctx: DragContext, sessionId: string, verdicts: 
  * The two rows after the swap, as a move writes them: your lock and where it came from. Back on its own day a row
  * belongs to the plan again, without a lock, unless it was already fixed on that day (`wasYours`).
  */
-export function swapRows(a: PlannedSession, b: PlannedSession, lock: PlanLock): [PlannedSession, PlannedSession] {
+export function swapRows(a: PlannedSession, b: PlannedSession, lock: PlanLock, heavy: (templateId: string) => boolean = () => false): [PlannedSession, PlannedSession] {
   const moved = (s: PlannedSession, to: string): PlannedSession => ({
-    ...(to === s.movedFromDate ? backOnOwnDayRow(s, to) : movedRow(s, to, lock)),
+    ...(to === s.movedFromDate ? backOnOwnDayRow(s, to, needsYourLock(to, heavy(s.templateId)) ? lock : undefined) : movedRow(s, to, lock)),
     weekStartDate: mondayOfWeek(to),
   });
   return [moved(a, b.scheduledDate), moved(b, a.scheduledDate)];

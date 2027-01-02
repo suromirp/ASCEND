@@ -181,6 +181,11 @@ describe('randgevallen', () => {
     const leavePeriods: LeavePeriod[] = [{ id: 'v', kind: 'no_training', startDate: TOMORROW, endDate: '2026-11-15' }];
     expect(eveningBefore(input({ leavePeriods }))).toBeUndefined();
   });
+  it('tomorrow vacation with a training you put there yourself: the card of that training', () => {
+    const leavePeriods: LeavePeriod[] = [{ id: 'v', kind: 'no_training', startDate: TOMORROW, endDate: '2026-11-15' }];
+    const planned = [{ ...plan('mine', 'tpl_easy_run'), status: 'moved' as const, lock: { by: 'user' as const, at: '2026-11-01T08:00:00.000Z' } }];
+    expect(eveningBefore(input({ leavePeriods, planned }))).toMatchObject({ kind: 'training', date: TOMORROW });
+  });
   it('tomorrow a trek: the backpack if it is known', () => {
     const leavePeriods: LeavePeriod[] = [{ id: 't', kind: 'trek', startDate: TOMORROW, endDate: '2026-11-13', trek: { name: 'Veluwetocht', packKg: 11 } } as LeavePeriod];
     expect(eveningBefore(input({ leavePeriods }))).toEqual({ kind: 'trek', date: TOMORROW, title: 'Morgen: Veluwetocht', lines: ['Rugzak 11 kg.'] });

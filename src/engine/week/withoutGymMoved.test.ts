@@ -230,11 +230,11 @@ describe('that state: Bovenlichaam A is already on wo 25', () => {
     expect(planNoGymFix(input, 'ua15')).toBeUndefined();
   });
 
-  it('a vacation day takes priority: there LEAVE-OFF says it, not this rule', () => {
+  it('a vacation day takes priority: you put it there yourself, so Week says nothing more', () => {
     const holiday: LeavePeriod = { id: 'v1', kind: 'no_training', startDate: '2026-11-25', endDate: '2026-11-25' };
     const input = checkInput(sessions, logs, { leave: [PERIOD, holiday] });
     const rules = weekConcerns(input, '2026-11-23').filter((x) => x.finding.subjectId === 'ua18').map((x) => x.rule);
-    expect(rules).toEqual(['LEAVE-OFF']);
+    expect(rules).toEqual([]);
   });
 });
 

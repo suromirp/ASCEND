@@ -142,7 +142,8 @@ describe('the edge cases', () => {
     const r = dayRules({ today: TODAY, leave: [period('no_training', TODAY, addDays(TODAY, 6))] });
     for (let i = 0; i < 7; i++) {
       const d = addDays(TODAY, i);
-      expect(r.may({ date: d, step: 'move', actor: 'you', template: EASY })).toMatchObject({ ok: false, cause: 'off', outcome: 'refuse' });
+      expect(r.may({ date: d, step: 'move', actor: 'you', template: EASY })).toMatchObject({ ok: false, cause: 'off', outcome: 'warn' });
+      expect(r.may({ date: d, step: 'move', template: EASY })).toMatchObject({ ok: false, cause: 'off', outcome: 'refuse' });
       expect(r.may({ date: d, step: 'place', template: EASY })).toMatchObject({ ok: false, cause: 'off', outcome: 'move' });
     }
     expect(r.ok({ date: addDays(TODAY, 7), step: 'move', template: EASY })).toBe(true);

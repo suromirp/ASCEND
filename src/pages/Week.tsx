@@ -523,7 +523,7 @@ export function WeekPage() {
             const eligible = tpl ? dragEligibility(sel, tpl, { logged: !!selectedLog, today: todayISO(), periods: settings.leavePeriods }) : undefined;
             // No gym, a cold or building up after illness: the question first (engine/week/dayRules.ts).
             const context = moveContext();
-            // A closed day (fever, holiday, trek): no move, with the same sentence as dragging.
+            // A closed day (fever, after your goal): no move, with the same sentence as dragging.
             const refused = keptRefusal(context, tpl, date, todayISO());
             if (refused) { showFailure('Niet verplaatst.', refused); setSelected(null); return; }
             const extraAsk = keptAsk(context, tpl, date, todayISO());

@@ -307,15 +307,18 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
     if (leaveDay && (leaveDay.kind === 'off' || (leaveDay.kind === 'trek' && !leave.inTrek(s)))) {
       const where = leaveDay.kind === 'off' ? 'in je vakantie' : 'op een dag van je tocht';
       findings.push({ rule: 'LEAVE-OFF', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} staat ${where} (${day(s.scheduledDate)}).` });
-      continue;
+      // A training you put there yourself stays, so what else holds for it, such as a fever, is said as well.
+      if (!(input.reportYours && level(s) === 1)) continue;
     }
     // The planning leaves a training that you or a proposal locked, and Week always reports it. Illness goes first, and
     // then only ILL is reported. A test or race on a day with a fever is reported too, because it only moves with
     // Akkoord.
-    const said = input.reportYours ? daySays(s, t) : undefined;
+    const verdict = input.reportYours ? daySays(s, t) : undefined;
+    const causes = verdict ? [verdict.cause, ...verdict.more.map((m) => m.cause)].filter((c) => c !== 'off' && c !== 'trek') : [];
+    const said = causes.length > 0 ? { cause: causes[0], nogym: causes.includes('nogym') } : undefined;
     if (said && ((level(s) === 1 && (said.cause === 'ill' || said.cause === 'ill_light' || said.cause === 'ramp')) || (level(s) === 2 && said.cause === 'ill'))) {
       findings.push({ rule: 'ILL', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), illness: said.cause, message: `${name} op ${day(s.scheduledDate)} ${DAY_CAUSE_TEXT[said.cause].kept}.` });
-    } else if (said && level(s) > 0 && (said.cause === 'nogym' || said.more.some((m) => m.cause === 'nogym'))) {
+    } else if (said && level(s) > 0 && said.nogym) {
       findings.push({ rule: 'NO-GYM', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} heeft de sportschool nodig (${day(s.scheduledDate)}).` });
     }
     // The day before and after a trek: nothing hard, nothing heavy for the legs.

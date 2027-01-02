@@ -14,7 +14,7 @@ const sameAsWritten = (row: PlannedSession | undefined, written: PlannedSession)
   && row.scheduledDate === written.scheduledDate && row.status === written.status
   && row.movedFromDate === written.movedFromDate && row.lock?.at === written.lock?.at && row.lock?.by === written.lock?.by;
 
-export async function writeSwap(change: { aId: string; aFrom: string; bId: string; bFrom: string }, lock: PlanLock): Promise<{ before: [PlannedSession, PlannedSession]; after: [PlannedSession, PlannedSession] }> {
+export async function writeSwap(change: { aId: string; aFrom: string; bId: string; bFrom: string }, lock: PlanLock, heavy?: (templateId: string) => boolean): Promise<{ before: [PlannedSession, PlannedSession]; after: [PlannedSession, PlannedSession] }> {
   const db = await getDB();
   const tx = db.transaction(['plannedSessions', 'sessionLogs'], 'readwrite');
   const sessions = tx.objectStore('plannedSessions');
@@ -25,7 +25,7 @@ export async function writeSwap(change: { aId: string; aFrom: string; bId: strin
     await tx.done.catch(() => undefined);
     throw new Error(SWAP_STALE);
   }
-  const after = swapRows(a, b, lock);
+  const after = swapRows(a, b, lock, heavy);
   await Promise.all([sessions.put(after[0]), sessions.put(after[1]), tx.done]);
   return { before: [a, b], after };
 }
