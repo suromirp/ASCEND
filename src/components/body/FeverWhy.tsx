@@ -43,7 +43,7 @@ export function FeverWhy({ training, plan }: { training?: FeverTraining; plan?: 
       {plan && <DaysAfter plan={plan} />}
       {plan && (
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
-          {!training ? text.lapses : training.kind === 'move' ? text.moves : text.again(training.name, dayOf(training.to))}
+          {!training ? text.lapses : training.kind === 'move' ? text.moves(dayOf(training.to)) : text.again(training.name, dayOf(training.to))}
         </p>
       )}
       <div>

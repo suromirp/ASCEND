@@ -94,8 +94,9 @@ rare but dangerous, and that you perform less. It promises nothing about a bette
 `engine/body/feverMove.ts` looks where the first training of today or tomorrow can go: an easy one three days on, a
 heavy one five, within the week the sheet shows, on a free training day that raises no other question, not beside a test
 or race, not in the week before a race and not within three days of the same training. Otherwise it names the day on
-which that training is on the plan again, if you can have built back up by then. "Liever laten vervallen" takes it off instead. The days are a
-choice of the app. The card that says you are ill keeps the reasons behind "Waarom nu niet trainen?".
+which that training is on the plan again, if you can have built back up by then. "Liever laten vervallen" takes it off
+instead. The days are a choice of the app. The card that says you are ill keeps the reasons behind "Waarom nu niet
+trainen?".
 
 ## Heart rate numbers
 

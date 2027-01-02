@@ -20,7 +20,7 @@ export const en: CoachText = {
       ask: 'Why not train now?',
       heart: { title: 'Safer for your heart', body: 'A virus can sometimes inflame your heart muscle. That is rare, but training is dangerous then.' },
       worse: { title: 'You perform less now', body: 'When you are ill you often do not reach your normal level.' },
-      moves: 'If you are not better by then, you pick another day.',
+      moves: (day: string) => `If you are not better by ${day}, you pick another day.`,
       restGoes: 'you are ill, rest as much as you like',
       again: (name: string, day: string) => `${name} is on your plan again on ${day}, so you do not have to catch up.`,
       lapses: 'You do not have to catch up on what you miss now.',

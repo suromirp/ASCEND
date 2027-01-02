@@ -22,7 +22,7 @@ export const nl = {
       ask: 'Waarom nu niet trainen?',
       heart: { title: 'Veiliger voor je hart', body: 'Een virus kan soms je hartspier ontsteken. Dat is zeldzaam, maar trainen is dan gevaarlijk.' },
       worse: { title: 'Je presteert nu minder', body: 'Als je ziek bent, haal je vaak niet je normale niveau.' },
-      moves: 'Ben je dan nog niet beter, dan kies je een nieuwe dag.',
+      moves: (day: string) => `Ben je ${day} nog niet beter, dan kies je een nieuwe dag.`,
       restGoes: 'je bent ziek, rust zoveel je wilt',
       again: (name: string, day: string) => `${name} staat ${day} weer op je plan, dus je hoeft niets in te halen.`,
       lapses: 'Wat je nu mist, hoef je niet in te halen.',
