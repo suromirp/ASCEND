@@ -14,7 +14,7 @@ import { weekText } from '../text/week';
 import { inDutch } from '../text/language';
 import { plannerAdviceNow } from './plannerAdviceNow';
 import { PLAN_CHANGED_MEANWHILE, writePlanChange, type PlanChangeExtra, type PlanChangeWritten } from '../storage/week/planChangeWrite';
-import { describeChanges } from '../engine/planning/changeImpact';
+import { noticeLines } from '../engine/planning/changeImpact';
 import { armFlip, disarmFlip } from '../utils/flipDom';
 import { BLOCK_UNDO_STALE, PLAN_UNDO_PLANNED, PLAN_UNDO_STALE, undoPlanChangeNow } from '../storage/history/undoPlanChange';
 import type { Advice } from '../engine/today/adviceEngine';
@@ -67,7 +67,7 @@ export function usePlanChangeActions(deps: {
       id: proposal.id,
       trigger: proposal.trigger,
       title,
-      lines: describeChanges(proposal.changes, done.planned, tpls),
+      lines: noticeLines(proposal.changes, done.planned, tpls),
       ...(real.length > 1 && real.every((c) => c.action === 'add') ? { summary: inDutch(() => weekText.addedNotice(real.length)) } : {}),
       why: proposal.consequences,
       before: done.before,

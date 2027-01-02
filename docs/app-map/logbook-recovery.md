@@ -21,7 +21,7 @@ vr
 za
 zo
 [button: 1] (aria: 1. Dag bekijken.)
-[button: 2] (aria: 2: rustdag, vandaag. Dag bekijken.)
+[button: 2] (aria: 2: rust, vandaag. Dag bekijken.)
 [label: 3: gepland]
 3
 [label: 4: gepland]
@@ -34,7 +34,7 @@ zo
 7
 [label: 8: gepland]
 8
-[label: 9: rustdag]
+[label: 9: rust]
 9
 [label: 10: gepland]
 10
@@ -48,7 +48,7 @@ zo
 14
 [label: 15: gepland]
 15
-[label: 16: rustdag]
+[label: 16: rust]
 16
 [label: 17: gepland]
 17
@@ -62,7 +62,7 @@ zo
 21
 [label: 22: gepland]
 22
-[label: 23: rustdag]
+[label: 23: rust]
 23
 [label: 24: gepland]
 24
@@ -76,7 +76,7 @@ zo
 28
 [label: 29: gepland]
 29
-[label: 30: rustdag]
+[label: 30: rust]
 30
 Gepland: omcirkeld
 Week van 26 oktober

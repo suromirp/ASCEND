@@ -158,6 +158,7 @@ a pause and planning without a goal.
 ### Free days, holidays and treks
 - A row that is put back gets no lock and no fixed length, or it stays stuck. This also holds for other
   training days: what comes back is `restore`.
+- A proposal can hold only hidden rest rows (a fever or a holiday on an empty day): it still gets Akkoord (`emptyIds`).
 - A row that a period shortened and you then moved gets its length back when the period goes. Removing only the mark leaves
   it short (`planLeaveChange`, a `keep` with `restore`).
 - Changing a period first undoes the old one. What the new period still touches may not get its length back.

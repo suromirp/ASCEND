@@ -5,7 +5,10 @@ Address: `#/more/planning`. Clock: 31 October 2026, 08:00. Width: 390 px.
 Mijn week
 ### Dagen en tijd
 [button: Sluiten]
-Hoeveel tijd je hebt en wanneer je rust.
+Op welke dagen je traint en hoeveel tijd je hebt.
+[button: Trainingsdagen, Elke dag]
+Trainingsdagen
+Elke dag
 [button: Trainingstijd per dag, Niet ingesteld]
 Trainingstijd per dag
 [button: Uitleg: Trainingstijd per dag]
@@ -17,11 +20,3 @@ De minuten per dag tellen mee
 Tijd per training
 [button: Uitleg: Tijd per training]
 Geen grens
-[button: Rustdag, Maandag]
-Rustdag
-[button: Uitleg: Rustdag]
-Eigen week: di, wo, do, zo
-Maandag
-[button: Op je rustdag, Rust]
-Op je rustdag
-Rust

@@ -84,3 +84,31 @@ describe('sheetAnswer is strict', () => {
     expect(visiblyChanged({ ...a, status: 'skipped' }, undefined)).toBe(false);
   });
 });
+
+describe('a proposal with only stored rest rows', () => {
+  const rest = s('rust', 'tpl_herstel', '2026-11-16');
+  const draft = { templateId: 'tpl_herstel', scheduledDate: '2026-11-18' } as PlanChangeItem['newSessionDraft'];
+  const accepted = { showEmpty: true, canAccept: true, unshown: false };
+
+  it('a fever or a holiday on a day that is empty already: the empty text, and Akkoord', () => {
+    expect(answer([{ plannedSessionId: 'rust', action: 'remove', fromDate: '2026-11-16', reason: '' }], [...week(), rest]).answer).toEqual(accepted);
+    expect(answer([{ plannedSessionId: 'rust', action: 'move', fromDate: '2026-11-16', toDate: '2026-11-18', reason: '' }], [...week(), rest]).answer).toEqual(accepted);
+    expect(answer([{ action: 'add', newSessionDraft: draft, reason: '' }]).answer).toEqual(accepted);
+  });
+
+  it('beside a training that changes only the training has a line', () => {
+    const { data, answer: a } = answer([{ plannedSessionId: 'rust', action: 'remove', reason: '' }, { plannedSessionId: 'easy', action: 'remove', reason: '' }], [...week(), rest]);
+    expect(data.moves.map((m) => m.sessionId)).toEqual(['easy']);
+    expect(a).toEqual({ showEmpty: false, canAccept: true, unshown: false });
+  });
+
+  it('a training that the plan dropped is not taken for a moved rest row', () => {
+    const items: PlanChangeItem[] = [{ action: 'add', newSessionDraft: draft, reason: '' }];
+    expect(sheetAnswer({ items, data: { moves: [], emptyIds: ['rust'], emptyNew: 0 }, extraLines: 0 }).canAccept).toBe(false);
+  });
+
+  it('a training without a line is still no Akkoord', () => {
+    const items: PlanChangeItem[] = [{ plannedSessionId: 'easy', action: 'remove', reason: '' }];
+    expect(sheetAnswer({ items, data: { moves: [], emptyIds: ['rust'] }, extraLines: 0 }).canAccept).toBe(false);
+  });
+});

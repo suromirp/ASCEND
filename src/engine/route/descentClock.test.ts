@@ -401,7 +401,7 @@ describe('no free day: after a recovery walk or an easy run on the same day', ()
     expect(a.proposal?.changes[0]).toMatchObject({ action: 'add', newSessionDraft: { templateId: STAIRS_TEMPLATE_ID, scheduledDate: '2026-11-13' } });
     expect(a.lead).toContain('Een korte trapsessie op vr 13 november, na je rustige duurloop, houdt je benen beschermd.');
     expect(a.effect).toContain('Met Akkoord staat Trap af (20 minuten) op vr 13 november, na je rustige duurloop.');
-    expect(a.effect).not.toContain('een vrije dag');
+    expect(a.effect).not.toContain('een lege dag');
   });
 
   it('a recovery walk counts too, a free day goes first', () => {

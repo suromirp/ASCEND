@@ -62,6 +62,7 @@ export const nl = {
   // A day you switched off, where you may still put a training yourself.
   closedDay: 'Geen trainingsdag',
   addedNotice: (count: number) => (count === 1 ? '1 training erbij' : `${count} trainingen erbij`),
+  nothingMoved: 'Je planning hoefde niet te veranderen.',
   // The same training once more in a week, because you moved one to it from another week.
   longApart: {
     reason: 'genoeg dagen tussen je lange trainingen',

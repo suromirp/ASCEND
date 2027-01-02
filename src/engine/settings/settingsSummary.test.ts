@@ -1006,7 +1006,7 @@ describe('rowSummary: rows with a sheet', () => {
   it('Dagen en tijd says your training days, the same as the row Trainingsdagen', () => {
     expect(rowSummary('bundel-dagen', facts())).toEqual({ value: '6 dagen', sub: 'Alles behalve ma' });
     expect(rowSummary('trainingsdagen', facts()).value).toBe('Alles behalve ma');
-    expect(rowSummary('bundel-dagen', facts({ trainingDays: [1, 2, 3, 4, 5, 6, 7] }))).toEqual({ value: '7 dagen', sub: 'Elke dag' });
+    expect(rowSummary('bundel-dagen', facts({ trainingDays: [1, 2, 3, 4, 5, 6, 7] }))).toEqual({ value: '7 dagen' });
     // Values in the row stay short enough for 360 px.
     for (const id of ['sporten', 'bundel-dagen', 'forge-leren', 'forge-vermoeidheid']) {
       expect(rowSummary(id, facts()).value!.length, id).toBeLessThanOrEqual(14);

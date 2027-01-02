@@ -310,7 +310,7 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
       // No names here, because they already stand under Gemist in the review.
       `${missedNames.length === 1 ? 'Eén training' : `${missedNames.length} trainingen`} gemist. ` +
       (keyMissed
-        ? `De ${byId.get(keyMissed.templateId)?.name.toLowerCase()} is de belangrijkste van de week. Die komt na Akkoord op een vrije dag, als dat past. De rest laat je los.`
+        ? `De ${byId.get(keyMissed.templateId)?.name.toLowerCase()} is de belangrijkste van de week. Die komt na Akkoord op een lege dag, als dat past. De rest laat je los.`
         : 'Laat los wat je miste. Dubbel doen helpt niet. Volgende week volgt het plan.'),
     );
   }

@@ -47,7 +47,7 @@ Je dag
 [button: Gewicht bijwerkenGewicht]
 
 --- card 6 ---
-[button: MorgenRustdag, wandelen mag] (aria: Morgen: Rustdag, wandelen mag)
+[button: MorgenRust, wandelen mag] (aria: Morgen: Rust, wandelen mag)
 [button: Loggen of plannen]
 
 --- card 7 ---

@@ -28,7 +28,7 @@ Doe nu niets zwaars. Rustig wandelen of een rustige loop mag als je je goed voel
 --- card 3 ---
 Vandaag
 ### Rust
-Vandaag staat er niets gepland.
+Rust hoort bij trainen. Wandelen mag, traplopen telt ook.
 
 --- card 4 ---
 Hoe voelen je benen?

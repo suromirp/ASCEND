@@ -65,6 +65,10 @@ export interface ProposalPreviewData {
   after?: PlannedSession[];
   // The rows that visibly change, worked out apart from the lines, so `sheetAnswer` can check that each has one.
   changedIds?: string[];
+  // Stored rest rows that the proposal changes: nothing to read, so they ask no line, and "Akkoord" still stores them.
+  emptyIds?: string[];
+  // How many of those are new: a new row has no id in the proposal yet.
+  emptyNew?: number;
   // The proposal could not be applied, so there is nothing to show.
   failed?: true;
 }
@@ -221,10 +225,14 @@ function betweenRows(rowsNow: PlannedSession[], rowsAfter: PlannedSession[], tem
 
   const afterById = new Map(after.map((s) => [s.id, s]));
   const changedIds = [...new Set([...sessions.map((s) => s.id), ...after.map((s) => s.id)])].filter((id) => visiblyChanged(before.get(id), afterById.get(id)));
+  const [emptyBefore, emptyAfter] = [rowsNow, rowsAfter].map((rows) => new Map(rows.map((s) => [s.id, s])));
+  const emptyIds = [...new Set([...emptyBefore.keys(), ...emptyAfter.keys()])].filter((id) => !changedIds.includes(id) && visiblyChanged(emptyBefore.get(id), emptyAfter.get(id)));
   return {
     moves,
     after: rowsAfter,
     changedIds,
+    emptyIds,
+    emptyNew: emptyIds.filter((id) => !emptyBefore.has(id)).length,
     weeks: [...weeks].sort().slice(0, MAX_WEEKS).map((weekStart) => ({
       weekStart,
       days: weekDates(weekStart).map((date) => {
@@ -256,10 +264,13 @@ export interface SheetAnswer {
   unshown: boolean;
 }
 
-export function sheetAnswer(o: { answerless?: boolean; items: readonly PlanChangeItem[]; data: Pick<ProposalPreviewData, 'moves' | 'changedIds' | 'failed'>; extraLines: number }): SheetAnswer {
+export function sheetAnswer(o: { answerless?: boolean; items: readonly PlanChangeItem[]; data: Pick<ProposalPreviewData, 'moves' | 'changedIds' | 'emptyIds' | 'emptyNew' | 'failed'>; extraLines: number }): SheetAnswer {
   if (o.answerless) return { showEmpty: true, canAccept: false, unshown: false };
   // A prescription and a keep change no row of the plan.
-  const real = o.items.filter((i) => i.action !== 'keep' && i.action !== 'replace' && i.action !== 'reduce');
+  const empty = new Set(o.data.emptyIds ?? []);
+  const all = o.items.filter((i) => i.action !== 'keep' && i.action !== 'replace' && i.action !== 'reduce');
+  let newEmpty = o.data.emptyNew ?? 0;
+  const real = all.filter((i) => (i.plannedSessionId ? !empty.has(i.plannedSessionId) : i.action !== 'add' || newEmpty-- <= 0));
   const listed = o.data.moves.length + o.extraLines;
   const unshown = { showEmpty: false, canAccept: false, unshown: true };
   if (real.length > 0 && (o.data.failed || listed === 0)) return unshown;

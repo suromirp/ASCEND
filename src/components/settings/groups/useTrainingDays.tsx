@@ -72,7 +72,7 @@ export function useTrainingDays(): {
           ]),
         });
         // What the planning run lets go on top of the change itself, such as an extra run without a good day left.
-        const own = new Set(startItems.map((i) => i.plannedSessionId));
+        const own = new Set(startItems.filter((i) => i.action === 'remove').map((i) => i.plannedSessionId));
         const gone = plan.proposal.changes.filter((c) => c.action === 'remove' && !own.has(c.plannedSessionId) && templateById.get(plannedSessions.find((x) => x.id === c.plannedSessionId)?.templateId ?? '')?.type !== 'recovery').length;
         return gone > 0 ? { ...plan, notes: [...plan.notes, inDutch(() => text.noDay(gone))] } : plan;
       },

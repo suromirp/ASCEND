@@ -58,6 +58,7 @@ export const en: WeekText = {
   },
   closedDay: 'Not a training day',
   addedNotice: (count) => (count === 1 ? '1 training added' : `${count} trainings added`),
+  nothingMoved: 'Your plan did not need to change.',
   longApart: {
     reason: 'enough days between your long trainings',
     headline: 'Two long trainings are close together.',

@@ -68,7 +68,7 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   // stacking.
   const phrase = keyPhrase(inputs.keyFocus);
   const rule = phrase
-    ? `Je haalt hoogstens één training in: de belangrijkste gemiste sleuteltraining (${phrase}). Op een vrije dag in dezelfde week, nooit binnen 48 uur van een andere zware beendag of naast een andere harde loop. Een rustdag vandaag of morgen mag de inhaaldag zijn als je de dag ervoor niets deed. De rest vervalt, al gaan zware lifts soms mee in een andere krachttraining. Twee trainingen op één dag om bij te benen helpt niet.`
+    ? `Je haalt hoogstens één training in: de belangrijkste gemiste sleuteltraining (${phrase}). Op een lege dag in dezelfde week, nooit binnen 48 uur van een andere zware beendag of naast een andere harde loop. Een rustdag vandaag of morgen mag de inhaaldag zijn als je de dag ervoor niets deed. De rest vervalt, al gaan zware lifts soms mee in een andere krachttraining. Twee trainingen op één dag om bij te benen helpt niet.`
     : 'Met Rustig aan heeft je week geen sleuteltraining, dus je haalt niets in. Twee trainingen op één dag om bij te benen helpt niet.';
   const missed = recentMissed
     .map((s) => ({ s, template: templateById.get(s.templateId) }))
@@ -104,7 +104,7 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
       items.push({ plannedSessionId: restDay.id, action: 'remove', reason: 'Rustdag niet nodig: de dag ervoor deed je geen training.', generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
       caughtUp.push(`${template.name} doe je ${restDay.scheduledDate === inputs.asOf ? 'vandaag' : 'morgen'}, op een lege dag, want ${restDay.scheduledDate === inputs.asOf ? 'gisteren' : 'vandaag'} deed je geen training${short ? `. Korter, ${short.minutes} minuten: ${weekWord(restDay.scheduledDate, inputs.asOf)} heeft al een ${lower(short.own)}, en twee volle in één week is te veel ineens` : ''}`);
     } else if (catchUp) {
-      items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: catchUp, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op een vrije dag in dezelfde week.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
+      items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: catchUp, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op een lege dag in dezelfde week.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
       caughtUp.push(`${template.name} haal je in op ${formatWeekdayDateNL(catchUp)}`);
     } else {
       const notChosen = key && !!chosen && s.id !== chosen.id;

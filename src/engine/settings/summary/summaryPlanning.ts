@@ -32,7 +32,7 @@ export function planningRow(rowId: string, f: SettingsFacts): RowSummary | undef
     // Rows with a sheet: the summary of what is in it.
     case 'bundel-dagen': {
       const n = f.trainingDays?.length ?? 0;
-      return n === 0 ? {} : { value: plural(n, 'dag', 'dagen'), sub: trainingDaysWords(f.trainingDays) };
+      return n === 0 ? {} : { value: plural(n, 'dag', 'dagen'), ...(n < 7 ? { sub: trainingDaysWords(f.trainingDays) } : {}) };
     }
     case 'trainingsdagen': return { value: trainingDaysWords(f.trainingDays) ?? '' };
     case 'trainingstijd': {

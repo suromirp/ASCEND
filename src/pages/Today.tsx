@@ -228,7 +228,9 @@ function TodayContent() {
   const { tomorrow, tomorrowLine, stripTap } = useDayTaps(plan, today, program, setActionSheetSession);
   const doneAsPlanned = (s: PlannedSession, t: SessionTemplate) => void tickOff(logSession, asPlannedLog(s, t, program, today), tickNotice);
   // A quiet day already says there is nothing; "Morgen: Niets gepland" would repeat it.
-  const quietTomorrow = tomorrow.kind === 'none' ? undefined : tomorrowLine;
+  // Nor does it promise rest on a day off, on a trek, while you are ill or before the plan starts.
+  const restTomorrow = tomorrow.kind === 'rest' && emptyKind(addDays(today, 1)) === 'rest' && !illness && !notStarted && mainTiming?.state !== 'underway';
+  const quietTomorrow = tomorrow.kind === 'none' || (tomorrow.kind === 'rest' && !restTomorrow) ? undefined : tomorrowLine;
   // Done today: a log that counts today (a MacroFactor training that began yesterday carries the file date but
   // counts on the day of its planned training).
   const plannedById = plannedByIdOf(plannedSessions);
@@ -386,7 +388,7 @@ function TodayContent() {
     <DoneTodayCard
       title="Vandaag zit erop"
       line={`${doneToday.map((l) => templateById.get(l.templateId)?.name).filter(Boolean).join(' en ')} gedaan${doneMinutes > 0 ? `, ${doneMinutes} min` : ''}`}
-      tomorrow={tomorrowLine}
+      tomorrow={quietTomorrow}
     />
   ) : (
     <EmptyTodayCard underway={mainTiming?.state === 'underway' ? `${mainGoal!.name}, dag ${mainTiming.day} van ${mainTiming.days}` : undefined} pastText={mainTiming?.state === 'past' ? afterMainText({ goals: trainingGoals, milestones: goalMilestones, today }) : undefined} onHoliday={onHoliday} takenOff={allTodayDone} pause={pauseRestDayLine({ logs: sessionLogs, templates, today, leave: leavePeriods, illness: settings.illnessEpisodes, told: advice[0]?.ruleId === 'REENTRY' })} ill={!!illness} kind={emptyKind(today)} notStarted={notStarted} tomorrow={quietTomorrow} />

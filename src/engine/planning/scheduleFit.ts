@@ -196,7 +196,7 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
   const stuckNames = [...new Set(stuck)].join(', ');
   // Says which of the two it is: no free day, or only days too close to a heavy training for the same muscles.
   const stuckWhy = stuck.every((name) => stuckBySpacing.has(name))
-    ? 'geen andere dag die past: de vrije dagen liggen te dicht op een zware training voor dezelfde spieren'
+    ? 'geen andere dag die past: de lege dagen liggen te dicht op een zware training voor dezelfde spieren'
     : stuck.some((name) => stuckBySpacing.has(name))
       ? 'geen andere dag die past: geen dag vrij, of te dicht op een zware training voor dezelfde spieren'
       : 'geen andere dag vrij';

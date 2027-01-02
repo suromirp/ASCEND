@@ -112,7 +112,7 @@ describe('Ontdubbelen: a free day goes before the rest day', () => {
     // Only Thursday is free, a day after Upper A, and there is no rest day.
     const r = fit([...week, s('fri', 'tpl_easy_run', FRI)], undefined, 'never');
     expect(r.stuck).toEqual(['Bovenlichaam B']);
-    expect(r.proposal.consequences).toContain('de vrije dagen liggen te dicht op een zware training voor dezelfde spieren');
+    expect(r.proposal.consequences).toContain('de lege dagen liggen te dicht op een zware training voor dezelfde spieren');
     expect(r.proposal.consequences).not.toContain('geen andere dag vrij');
   });
 

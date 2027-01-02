@@ -12,7 +12,7 @@ Address: `#/week`. Clock: 31 October 2026, 08:00. Width: 390 px.
 Let op
 Lange duurloop staat op dezelfde dag als je testloop.
 Lange duurloop en je testloop staan allebei op zondag 1.
-Hier staat al een voorstel voor op Vandaag.
+[button: Bekijk voorstel]
 
 --- card 2 ---
 [button: Rustige duurloopMa 26·56 min·zonder planGedaan]
@@ -30,12 +30,10 @@ Za 31 · niets gepland
 [button: Verplaats of ruil Testloop 5 km, nu op zondag. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]
 [button: Lange duurloopZo 1·Zone 250 min· zelfde dag als je testloop]
 [button: Verplaats of ruil Lange duurloop, nu op zondag, zelfde dag als je testloop. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]
-[button: RustdagZo 1· 2 trainingen staan nog openHerstel]
 Eerst de testloop 5 km, dan Lange duurloop
 
 --- card 3 ---
 [label: Wat nu wacht]
-[button: VoorstelGeen training meer vandaag. Wordt dit je rustdag?]
 [button: Week opnieuw plannenDeze week 2 trainingen gemist. Niet dubbel doen; zet de rest terug.]
 
 --- card 4 ---
@@ -52,5 +50,6 @@ Hoogte: minuten maal zwaarte.
 --- card 6 ---
 [label: Meer over deze week]
 [button: Je week tot nu0 van 4 gedaan · 0:56 uur]
+[button: TrainingsdagenElke dag]
 [button: Eerste Kerstdag · vr 25 decAls vrije dag zetten?]
 [button: Vrije dagen en vakantiesNiets gepland]

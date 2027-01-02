@@ -149,7 +149,7 @@ export function findCalibrationDay(input: CalibrationAdviceInput, from: string, 
   return days.find((d) => weekend(d) && fits(d)) ?? days.find((d) => !weekend(d) && fits(d));
 }
 
-const WHY = 'Een ijktocht is geen gevalideerde test, wel een eerlijk kompas: zelfde route, zelfde rugzak, zelfde rustige tempo. Je ziet je klimtempo, hoe je benen de ochtend erna zijn en hoeveel je hartslag aan het eind oploopt. Dat laatste zegt het meest: hoe goed je het volhoudt als je al moe bent. Een trappenhuis is vaak de beste route. Liep je hem zonder dat hij gepland stond, kies dan bij je tocht van het horloge Andere training en IJktocht. Een gewone wandeling telt nooit vanzelf. Het voorstel kiest een vrije dag, liefst in het weekend, zonder iets langs of zwaars de dag ervoor of erna en niet in de twee weken voor je doel. Zonder Akkoord verandert er niets.';
+const WHY = 'Een ijktocht is geen gevalideerde test, wel een eerlijk kompas: zelfde route, zelfde rugzak, zelfde rustige tempo. Je ziet je klimtempo, hoe je benen de ochtend erna zijn en hoeveel je hartslag aan het eind oploopt. Dat laatste zegt het meest: hoe goed je het volhoudt als je al moe bent. Een trappenhuis is vaak de beste route. Liep je hem zonder dat hij gepland stond, kies dan bij je tocht van het horloge Andere training en IJktocht. Een gewone wandeling telt nooit vanzelf. Het voorstel kiest een lege dag, liefst in het weekend, zonder iets langs of zwaars de dag ervoor of erna en niet in de twee weken voor je doel. Zonder Akkoord verandert er niets.';
 
 function addProposal(title: string, day: string, template: SessionTemplate, reason: string): PlanChangeProposal {
   const item: PlanChangeItem = {
@@ -203,11 +203,11 @@ export function calibrationAdvice(input: CalibrationAdviceInput): Advice[] {
   const minutes = template.durationVariants.full;
   const day = findCalibrationDay(input, addDays(today, 1), addDays(today, LOOK_AHEAD_DAYS));
   if (!day) {
-    const lead = `${fact} De komende twee weken is er geen vrije dag die past.`;
+    const lead = `${fact} De komende twee weken is er geen lege dag die past.`;
     const effect = `${lead} Loop hem zelf op een rustige dag: je vaste route of trappenhuis, dezelfde rugzak, rustig tempo. Na Begrepen komt de vraag op zijn vroegst op ${again} terug.`;
     return [{ id, trigger: 'plan_update', ruleId: CALIBRATION_RULE, title, effect, lead, brief, why: WHY, priority: 1 }];
   }
-  const lead = `${fact} Op ${formatWeekdayDateNL(day)} past hij op een vrije dag.`;
+  const lead = `${fact} Op ${formatWeekdayDateNL(day)} past hij op een lege dag.`;
   const effect = `Met Akkoord staat ${template.name} (${minutes} minuten) op ${formatWeekdayDateNL(day)}: je vaste route of trappenhuis, dezelfde rugzak, rustig tempo. Met Liever niet blijft je week zoals hij is en komt de vraag op zijn vroegst op ${again} terug.`;
   const proposal = addProposal(title, day, template, last ? 'Je vaste ijktocht: zes of acht weken na de vorige.' : 'Je eerste ijktocht, de nulmeting voor de berg.');
   return [{ id, trigger: 'plan_update', ruleId: CALIBRATION_RULE, title, effect, lead, brief, why: WHY, priority: 1, proposal }];

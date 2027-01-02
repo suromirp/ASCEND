@@ -16,7 +16,7 @@ Je week is vol.
 --- card 2 ---
 [button: Rustige duurloopMa 26·56 min·zonder planGedaan]
 Rust
-Di 27 · je rustdag op maandag is bezet
+Di 27 · niets gepland
 [button: Benen A (zwaar)Wo 28·45 min· gemist]
 [button: Verplaats of ruil Benen A (zwaar), nu op woensdag, gemist. Spatie pakt op, pijltjes kiezen een dag, spatie laat los, Escape annuleert.]
 [button: Testloop 5 kmDo 29· gemistGemist]
@@ -52,5 +52,6 @@ Hoogte: minuten maal zwaarte.
 [label: Meer over deze week]
 [button: Kracht per spierEindigt onder 4 sets: delts achter.]
 [button: Je week tot nu0 van 6 gedaan · 0:56 uur]
+[button: TrainingsdagenElke dag]
 [button: Eerste Kerstdag · vr 25 decAls vrije dag zetten?]
 [button: Vrije dagen en vakantiesNiets gepland]
