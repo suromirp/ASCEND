@@ -347,6 +347,8 @@ the proposal says so.
 
 Around a holiday `engine/week/leaveAround.ts#planAroundLeave` looks for the best arrangement, also across the week boundary. It never
 puts three trainings on a day, and gives a week at most one training more than your weeks usually have; what does not fit is let go.
+A sixth training day in a row weighs more than two trainings on one day and letting one go costs more than one such day and less than two, unless most of your weeks
+have six training days.
 It rearranges only when you add a period without training or without a gym
 (`ascend-admin/docs/decisions/2026-11-09-planner-around-holiday.md`).
 

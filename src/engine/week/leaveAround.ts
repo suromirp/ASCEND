@@ -61,6 +61,10 @@ const W_THIRD = 1000;
 // One training more in a week than your week usually has is fine. Every next one costs more than letting it go.
 const W_FULL_WEEK = 200;
 const W_DAY = 1;
+// ASCEND_HEURISTIC(SIX-IN-A-ROW): every training day after five in a row. Two trainings on one day cost less. Letting one go costs
+// more than one such day and less than two. Someone whose usual week has six training days or more keeps them.
+const W_SIXTH_DAY = 60;
+const MAX_DAYS_IN_A_ROW = 5;
 // Only a tie-break, together less than one point: of equal arrangements, the one closest to where things stand wins.
 const W_STAY = 0.001;
 const MAX_PASSES = 8;
@@ -206,6 +210,26 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
     // can be a filled one.
     const [fullest = 0, second = 0] = perWeek(list, ownDay).sort((a, b) => b - a);
     const usual = list.some((s) => !!s.leave) && second > 0 ? second : fullest;
+    // The training days of your usual week: more than half of the weeks ahead that hold no holiday, because the ones that
+    // do are arranged here. One full week, for example with a training caught up, says nothing about your choice.
+    const daysInWeek = new Map<string, Set<string>>();
+    for (const s of list) {
+      const day = ownDay(s);
+      const t = byId.get(s.templateId);
+      if (!day || !t || t.type === 'recovery' || mondayOfWeek(day) < mondayOfWeek(today) || weekSet.has(mondayOfWeek(day)) || day > addDays(last, 34)) continue;
+      const monday = mondayOfWeek(day);
+      daysInWeek.set(monday, (daysInWeek.get(monday) ?? new Set()).add(day));
+    }
+    const usuallyMany = [...daysInWeek.values()].filter((days) => days.size > MAX_DAYS_IN_A_ROW).length * 2 > daysInWeek.size;
+    // A day behind you counts when something was done on it. Counted from before the stretch until after it, or a row
+    // that begins or ends outside would not show.
+    const rowFrom = addDays(windowStart, -MAX_DAYS_IN_A_ROW);
+    const rowTo = addDays(windowEnd, MAX_DAYS_IN_A_ROW);
+    const trains = (templateId: string) => { const t = byId.get(templateId); return !!t && t.type !== 'recovery'; };
+    const fixedBusy = [
+      ...others.filter((s) => s.status !== 'skipped' && !logged.has(s.id) && s.scheduledDate >= today && trains(s.templateId)).map((s) => s.scheduledDate),
+      ...logs.filter((l) => trains(l.templateId)).map((l) => l.completedDate),
+    ];
     // Nothing heavy goes to a day while you are ill or just after it. What stands there is not moved by this.
     const tooEarly = (state: Map<string, string | null>) => parts.some((s) => {
       const d = state.get(s.id);
@@ -287,6 +311,14 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
         perDay.set(s.scheduledDate, (perDay.get(s.scheduledDate) ?? 0) + 1);
       }
       for (const n of perDay.values()) if (n > 1) total += (n - 1) * W_DOUBLE + (n - 2) * W_THIRD;
+      if (!usuallyMany) {
+        const busy = new Set([...fixedBusy, ...parts.flatMap((s) => state.get(s.id) ?? [])]);
+        let row = 0;
+        for (let d = rowFrom; d <= rowTo; d = addDays(d, 1)) {
+          row = busy.has(d) ? row + 1 : 0;
+          if (row > MAX_DAYS_IN_A_ROW) total += W_SIXTH_DAY;
+        }
+      }
       for (const n of perWeek(built, (s) => (s.status === 'skipped' ? undefined : s.scheduledDate))) if (n > usual + 1) total += (n - usual - 1) * W_FULL_WEEK;
       for (const s of parts) {
         const d = state.get(s.id);
