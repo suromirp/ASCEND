@@ -108,9 +108,10 @@ export function movedRow(session: PlannedSession, toDate: string, lock: PlannedS
   return { ...session, scheduledDate: toDate, status: 'moved', movedFromDate: session.movedFromDate ?? fromDate, lock: lock && staysFixed(session) ? { ...lock, wasYours: true } : lock };
 }
 
-/** Back to its own day: the plan's again, except a row that was fixed there (wasYours). */
-export function backOnOwnDayRow(session: PlannedSession, toDate: string): PlannedSession {
-  return { ...session, scheduledDate: toDate, status: 'planned', movedFromDate: undefined, lock: session.lock?.wasYours ? session.lock : undefined };
+/** Back to its own day: the plan's again, except a row that was fixed there (wasYours). `chosen` is your lock when the
+ * planning keeps that day free by now, such as a holiday: without it the next planning run would take the row away. */
+export function backOnOwnDayRow(session: PlannedSession, toDate: string, chosen?: PlannedSession['lock']): PlannedSession {
+  return { ...session, scheduledDate: toDate, status: 'planned', movedFromDate: undefined, lock: session.lock?.wasYours ? session.lock : chosen };
 }
 
 /** The sentence in the proposal. */

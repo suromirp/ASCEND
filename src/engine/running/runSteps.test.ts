@@ -40,10 +40,43 @@ describe('the steps of a guided run', () => {
   it('a test over a distance waits for you', () => {
     const race = of('tpl_test_run')!.find((s) => s.part === 'race')!;
     expect(race.seconds).toBeUndefined();
+    expect(race.meters).toBe(5000);
   });
 
   it('a training in one piece is one step in its zone', () => {
     for (const id of ['tpl_long_run', 'tpl_easy_run']) expect(of(id), id).toEqual([expect.objectContaining({ part: 'easy', zone: 2 })]);
+  });
+
+  it('a hill goes up and back down, with which time it is, and the phone follows you there', () => {
+    const steps = of('tpl_hill_intervals')!;
+    const times = steps.filter((s) => s.part === 'up').length;
+    expect(times).toBeGreaterThan(3);
+    expect(steps.slice(0, 4)).toMatchObject([{ part: 'warmup' }, { part: 'up', zone: 4, hill: true, turn: { n: 1, of: times } }, { part: 'down', free: true, hill: true, turn: { n: 1, of: times } }, { part: 'up', turn: { n: 2, of: times } }]);
+    expect(steps.at(-1)).toMatchObject({ part: 'cooldown' });
+    expect(steps.filter((s) => s.part === 'warmup' || s.part === 'cooldown').some((s) => s.hill)).toBe(false);
+    expect(of('tpl_hills_descent')!.at(-1)).toMatchObject({ part: 'upDown', hill: true });
+  });
+
+  it('the flat version has no hill', () => {
+    const steps = of('tpl_hill_intervals', { places: { [session('tpl_hill_intervals').id]: 'hill_blocks_flat' } })!;
+    expect(steps.some((s) => s.hill || s.part === 'up')).toBe(false);
+    expect(steps[1]).toMatchObject({ part: 'work', turn: { n: 1 } });
+  });
+
+  it('only a training on a hill is followed up and down', () => {
+    for (const t of templates) if ((of(t.id) ?? []).some((s) => s.hill)) expect(['tpl_hill_intervals', 'tpl_hills_descent'], t.id).toContain(t.id);
+  });
+
+  it('a stride of 20 seconds goes by feel, and not on a heart rate that comes too late', () => {
+    const strides = of('tpl_strides_run')!.filter((s) => s.part === 'stride');
+    expect(strides.length).toBeGreaterThan(3);
+    for (const s of strides) expect(s).toMatchObject({ seconds: 20, free: true });
+  });
+
+  it('two equal pieces after each other are one, without a number', () => {
+    const steps = of('tpl_progression_run')!;
+    expect(steps.map((s) => s.part)).toEqual(['easy', 'steady', 'cooldown']);
+    expect(steps[1].turn).toBeUndefined();
   });
 
   it('zone 3 is steady and not fast', () => {

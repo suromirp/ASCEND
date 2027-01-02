@@ -34,8 +34,6 @@ export const en: ForgeLockText = {
   longer: '30 seconds longer',
   skip: 'Skip',
   ask: 'How many did you have left?',
-  askAssumed: 'This is the plan. Tap only if it was different.',
-  askYours: 'You filled this in yourself.',
   chip: (n, how) => `${n} left${how === 'plan' ? ', from the plan' : how === 'yours' ? ', filled in by you' : ''}`,
   training: 'Your training',
   openTraining: 'Show your whole training',

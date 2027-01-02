@@ -42,7 +42,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   const [state, setState] = useState<GuidedState>({ phase: 'waiting' });
   const [earbuds, setEarbuds] = useState(true);
   // What the installed app can do; an older one leaves both out.
-  const [can, setCan] = useState<{ testMode: boolean; heartLog: boolean; spokenMetres: boolean; changeSound: boolean; otherWay: boolean; newRoute: boolean; roundabouts: boolean; steps: boolean; saysLonger: boolean }>();
+  const [can, setCan] = useState<{ testMode: boolean; heartLog: boolean; spokenMetres: boolean; changeSound: boolean; otherWay: boolean; newRoute: boolean; roundabouts: boolean; steps: boolean; saysLonger: boolean; hills: boolean }>();
   const [saver, setSaver] = useState(false);
   // The phone kept this run, so there is something to share afterwards.
   const [logged, setLogged] = useState(false);
@@ -87,7 +87,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         if (!alive.current) return;
         setEarbuds(c.earbuds);
         setSaver(c.saver === true);
-        setCan({ testMode: c.testMode === true, heartLog: c.heartLog === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true, otherWay: c.otherWay === true, newRoute: c.newRoute === true, roundabouts: c.roundabouts === true, steps: c.steps === true, saysLonger: c.saysLonger === true });
+        setCan({ testMode: c.testMode === true, heartLog: c.heartLog === true, spokenMetres: c.spokenMetres === true, changeSound: c.changeSound === true, otherWay: c.otherWay === true, newRoute: c.newRoute === true, roundabouts: c.roundabouts === true, steps: c.steps === true, saysLonger: c.saysLonger === true, hills: c.hills === true });
       }, () => undefined);
     };
     look();
@@ -159,7 +159,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
           points: line.points,
           cues: phoneCan.roundabouts ? cues : withoutRounds(cues),
           sounds: { ...sounds, ...(withSteps ? stepSounds(choice, withSteps, sounds) : {}), ...(phoneCan.saysLonger ? longerSounds(choice, sounds) : {}) },
-          ...(withSteps ? { steps: withSteps.map((s) => s.seconds ?? 0) } : {}),
+          ...(withSteps ? { steps: withSteps.map((s) => s.seconds ?? 0), ...(phoneCan.hills && withSteps.some((s) => s.hill) ? { hills: withSteps.map((s) => s.hill === true) } : {}) } : {}),
           vibrate: choice.vibrate,
           leadSec: LEAD_SEC[choice.moment],
           language: locale(),

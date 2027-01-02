@@ -31,6 +31,9 @@ final class StepClock {
 
     boolean isOver() { return index >= seconds.length; }
 
+    /** The step the next word is about: the one after this when its time is up. */
+    int about(long nowMs) { return leftMs(nowMs) == 0 ? index + 1 : index; }
+
     private long lastsMs() { return isOver() ? 0 : Math.round(seconds[index] * 1000); }
 
     /** -1 for a step without a time, and after the last one. */

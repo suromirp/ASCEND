@@ -20,7 +20,7 @@ import { kgLabel } from '../../utils/kg';
 import { formatNumberNL } from '../../utils/number';
 import { plannedRowMinutes } from '../week/weekRow';
 import { weekPlan } from '../week/dayPlan';
-import { leaveDays } from '../week/leave';
+import { leaveDays, ownTrainingOn } from '../week/leave';
 import { activeIllness, isIllnessDay } from '../body/illness';
 import { clockNL, isWeatherSensitive, rainPhrase, reasonWords, temperatureFacts, usualStartHour, weatherForTraining, weatherLine, windPhrase, type SessionWeather } from '../weather/weather';
 import { clothingForTraining, clothingLinesWithWind, type WearItem } from '../weather/clothing';
@@ -215,7 +215,7 @@ export function tomorrowPrep(input: EveningInput): EveningTrainingView | undefin
   if (activeIllness(input.illnessEpisodes) || isIllnessDay(date, input.illnessEpisodes, date)) return undefined;
 
   const leave = leaveDays(input.leavePeriods).get(date);
-  if (leave?.kind === 'off') return undefined;
+  if (leave?.kind === 'off' && !ownTrainingOn(date, input.planned)) return undefined;
   if (leave?.kind === 'trek') {
     const kg = leave.period.trek?.packKg;
     const fuel = input.fuelOn ? fuelForTrekDay() : undefined;

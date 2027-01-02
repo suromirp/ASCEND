@@ -200,7 +200,7 @@ export function SessionActionSheet({
   const reason = caughtUpOn || completedLog ? undefined : reasonOf(session, template);
   // "Toch doen" while ill: with fever or a stomach bug not at all; with a cold, or while building up, something hard
   // asks first. There is no mint main button as long as the illness lasts.
-  const backCheck = skipped ? backOnPlanCheck({ session, template, today, illness: settings.illnessEpisodes }) : { kind: 'ok' as const };
+  const backCheck = skipped ? backOnPlanCheck({ session, template, today, illness: settings.illnessEpisodes, leave: settings.leavePeriods }) : { kind: 'ok' as const };
   const [askingBack, setAskingBack] = useState(false);
   const canComeBack = skipped && !!onBackOnPlan && session.scheduledDate >= today && backCheck.kind !== 'refuse';
   const quiet = (skipped && quietWhileIll({ reason, check: backCheck, today, illness: settings.illnessEpisodes }))

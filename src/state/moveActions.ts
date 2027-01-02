@@ -24,6 +24,8 @@ import { writeKindChange } from '../storage/history/kindChange';
 import { snapshotWritten } from '../storage/history/undoPlanChange';
 import { resolveDropOnTraining } from '../engine/week/dropOnTraining';
 import { suggestMoveDates, type MoveContext, type MoveSuggestion } from '../engine/week/moveSuggestions';
+import { isHeavySession } from '../engine/body/illness';
+import { needsYourLock } from '../engine/week/leave';
 import { dayVerdicts, namesClosedDays, type DayVerdict, type DragContext } from '../engine/week/weekDrag';
 import { withSwapVerdicts } from '../engine/week/weekSwap';
 import { armFlip, disarmFlip } from '../utils/flipDom';
@@ -151,12 +153,14 @@ export function useMoveActions(deps: {
       const movedLine = (c: ScheduleProposal['changes'][number]) => weekText.moved.line(formatWeekdayDayMonthNL(c.fromDate), formatWeekdayDayMonthNL(c.toDate), newWeekName(c.fromDate, c.toDate, todayISO()), proposal.changes.length > 1 ? c.templateName : undefined);
       // Your own move or skip is yours and the automatic planning leaves it; back on its own day it is the plan's again.
       const lock = { by: 'user' as const, at: new Date().toISOString() };
+      const catchUpTemplates = new Map((await SessionTemplatesRepo.getAll()).map((t) => [t.id, t]));
+      const heavy = (id: string) => { const t = catchUpTemplates.get(id); return !!t && isHeavySession(t); };
       // Swap: both rows at once, or neither (storage/week/weekSwap.ts).
       if (proposal.swap && proposal.changes.length === 2) {
         const [ca, cb] = proposal.changes;
         let written: Awaited<ReturnType<typeof writeSwap>>;
         try {
-          written = await writeSwap({ aId: ca.sessionId, aFrom: ca.fromDate, bId: cb.sessionId, bFrom: cb.fromDate }, lock);
+          written = await writeSwap({ aId: ca.sessionId, aFrom: ca.fromDate, bId: cb.sessionId, bFrom: cb.fromDate }, lock, heavy);
         } catch (err) {
           // Nothing written, so nothing may animate; the caller reports it. The screen rereads storage to show what is there.
           disarmFlip();
@@ -180,7 +184,6 @@ export function useMoveActions(deps: {
       }
       // Catch-up: a missed training moving to today or later. The old row stays on its day, skipped, and a new row
       // appears on the chosen day.
-      const catchUpTemplates = new Map((await SessionTemplatesRepo.getAll()).map((t) => [t.id, t]));
       const loggedIds = new Set((await SessionLogsRepo.getAll()).map((l) => l.plannedSessionId));
       const caughtUp = caughtUpMap(stored);
       // The same pause as Week and the sheet: what lapsed through illness, a period or the taper is not caught up, not
@@ -211,7 +214,7 @@ export function useMoveActions(deps: {
           writes.push({ ...skipSessionEngine(session), lock: carryYours(session, lock) });
           lines.push(`${change.templateName} op ${day(change.fromDate)} overgeslagen`);
         } else if (change.toDate === session.movedFromDate) {
-          writes.push(backOnOwnDayRow(session, change.toDate));
+          writes.push(backOnOwnDayRow(session, change.toDate, needsYourLock(change.toDate, heavy(session.templateId)) ? lock : undefined));
           lines.push(`${change.templateName}: terug naar ${day(change.toDate)}`);
         } else {
           writes.push(movedRow(session, change.toDate, lock, change.fromDate));

@@ -8,6 +8,7 @@ import type { PlanChangeProposal } from '../../models/planChange';
 import type { LeavePeriod } from '../../models/leave';
 import type { IllnessEpisode } from '../../models/illness';
 import { DAY_CAUSE_TEXT, dayRules, type DayCause, type TemplateFacts } from '../week/dayRules';
+import { trekWalkOn } from '../week/leave';
 import { isDraftOpen, pauseRules, type DisplayStatus } from './sessionStatus';
 
 type SkipReasonKind = 'proposal' | 'ill' | 'off' | 'trek' | 'nogym' | 'race' | 'yours';
@@ -135,16 +136,18 @@ export type BackOnPlanCheck =
   // The day is closed (fever, stomach flu), so Toch doen is not offered.
   | { kind: 'refuse'; line: string };
 
-const ILL_CAUSES: readonly DayCause[] = ['ill', 'ill_light', 'ramp'];
+const BACK_CAUSES: readonly DayCause[] = ['ill', 'ill_light', 'ramp', 'off', 'trek', 'light'];
 
-// For the day rules, putting a skipped training back is a move by you to its own day. Only causes of illness count
-// here; the planner decides about the rest of the day afterwards.
-export function backOnPlanCheck(args: { session: Pick<PlannedSession, 'scheduledDate'>; template?: TemplateFacts; today: string; illness?: IllnessEpisode[] }): BackOnPlanCheck {
-  const v = dayRules({ today: args.today, illness: args.illness }).may({ date: args.session.scheduledDate, step: 'move', actor: 'you', template: args.template });
-  if (v.ok || !ILL_CAUSES.includes(v.cause)) return { kind: 'ok' };
-  const ask = DAY_CAUSE_TEXT[v.cause].ask;
-  if (v.outcome === 'warn' && ask) return { kind: 'ask', line: ask };
-  return { kind: 'refuse', line: v.reason };
+// For the day rules, putting a skipped training back is a move by you to its own day. Only illness, a holiday and
+// a trek count here; the planner decides about the rest of the day afterwards.
+export function backOnPlanCheck(args: { session: PlannedSession; template?: TemplateFacts; today: string; illness?: IllnessEpisode[]; leave?: LeavePeriod[] }): BackOnPlanCheck {
+  // A walk of the trek itself belongs on that day.
+  const leave = trekWalkOn(args.session, args.leave) ? undefined : args.leave;
+  const v = dayRules({ today: args.today, illness: args.illness, leave }).may({ date: args.session.scheduledDate, step: 'move', actor: 'you', template: args.template });
+  if (v.ok || !BACK_CAUSES.includes(v.cause)) return { kind: 'ok' };
+  if (v.outcome !== 'warn') return { kind: 'refuse', line: v.reason };
+  const asks = [v.cause, ...v.more.map((m) => m.cause)].filter((c) => BACK_CAUSES.includes(c)).flatMap((c) => DAY_CAUSE_TEXT[c].ask ?? []);
+  return { kind: 'ask', line: asks.join(' ') };
 }
 
 // While you are ill, or when the row itself lapsed through illness, Toch doen is never the mint main button:

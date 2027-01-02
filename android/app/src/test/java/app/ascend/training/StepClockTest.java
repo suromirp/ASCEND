@@ -32,8 +32,11 @@ public class StepClockTest {
         StepClock clock = new StepClock(TEST, 0);
         assertNull(clock.at(1000, 500, false));
         assertEquals("step0", clock.at(6000, 500, false));
+        assertEquals(0, clock.about(599_999));
+        assertEquals(1, clock.about(600_000));
         assertNull(clock.at(600_000, 0, true));
         assertEquals(1, clock.index());
+        assertEquals(1, clock.about(601_000));
         assertNull(clock.at(614_000, 0, true));
         assertEquals("step1", clock.at(615_000, 0, true));
     }

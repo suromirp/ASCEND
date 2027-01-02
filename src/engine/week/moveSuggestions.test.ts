@@ -3,6 +3,7 @@ import { suggestMoveDates, type MoveContext } from './moveSuggestions';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { PlannedSession } from '../../models/training';
 import { weekdayOf } from '../../utils/dates';
+import { setDurationAdjustments } from '../planning/substitutions';
 import { withOpenDays } from './openDays';
 import type { DailyTimeBudget, Weekday } from '../../models/goalEngineConfig';
 
@@ -50,6 +51,17 @@ describe('suggestMoveDates', () => {
     expect(suggestions.map((x) => x.note)).toEqual(off.map((closed) => (closed ? 'Geen trainingsdag' : 'Vrije dag')));
     // Three at a time, so with enough other days it is not offered at all.
     expect(withOpenDays(open, () => suggestMoveDates([s('easy', 'tpl_easy_run', '2026-10-01')], templates, 'easy', [], program, undefined, 'automatic', '2026-09-28')).every((x) => x.note === 'Vrije dag')).toBe(true);
+  });
+
+  it('says it when the training gets shorter on the new day, and only then', () => {
+    setDurationAdjustments([{ from: '2026-10-03', until: '2026-10-31', factor: 0.5 }]);
+    const suggestions = suggestMoveDates([s('easy', 'tpl_easy_run', '2026-10-01')], templates, 'easy', [], program, undefined, 'automatic', MON, 14);
+    setDurationAdjustments([]);
+    for (const x of suggestions) {
+      if (x.date < '2026-10-03') expect(x.note).toBe('Vrije dag');
+      else expect(x.note).toMatch(/^Vrije dag\. Duurt dan \d+ min in plaats van \d+$/);
+    }
+    expect(new Set(suggestions.map((x) => x.date < '2026-10-03')).size).toBe(2);
   });
 
   it('says whether the day is free or shared', () => {

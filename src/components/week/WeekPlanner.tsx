@@ -14,7 +14,7 @@ import type { SessionRoute } from '../../models/sessionRoute';
 import type { PlannedSession, SessionTemplate, SessionLog } from '../../models/training';
 import type { Program } from '../../models/program';
 import type { LeavePeriod } from '../../models/leave';
-import { leaveLabelOn } from '../../engine/week/leave';
+import { leaveLabelOn, trekWalkOn } from '../../engine/week/leave';
 import { groupDaysByBand, leaveWeek, quietWordOn } from '../../engine/week/leaveWeek';
 import { deriveSessionStatus } from '../../engine/history/sessionStatus';
 import { raceDatesOf } from '../../engine/goals/raceWindow';
@@ -388,9 +388,9 @@ export function WeekPlanner({
   const view = weekDrag?.view ?? null;
   const pickedUp = dragging?.mode === 'pointer' ? dragging.id : null;
   // `dragEligibility` decides which row gets a handle. A walk that a trek placed on a day of that trek gets none
-  // either: that day is closed for other trainings, so you could not put it back.
+  // either: it belongs to that trek and does not trade days.
   const rowFor = (s: PlannedSession, template: SessionTemplate, date: string, extra: { ghost?: boolean } = {}): ReactNode => {
-    const onTrek = s.leave?.role === 'placed' && (leave ?? []).some((p) => p.kind === 'trek' && p.startDate <= s.scheduledDate && p.endDate >= s.scheduledDate);
+    const onTrek = trekWalkOn(s, leave);
     const eligibility = dragEnabled && weekDrag && !onTrek ? dragEligibility(s, template, { logged: loggedIds.has(s.id), today, periods: leave }) : undefined;
     // A missed training gets a handle when this week still has a day from today on, because dropping it catches it up.
     // Another week goes through the sheet. A lapsed training cannot be caught up, and neither can one that still runs

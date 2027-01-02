@@ -102,6 +102,8 @@ describe('Forge above the lock screen', () => {
     await wait(20);
     expect(ask.getByRole('button', { name: '4 over, zelf ingevuld' }).getAttribute('aria-pressed')).toBe('true');
     expect(ask.getAllByRole('button').filter((b) => b.dataset.how)).toHaveLength(1);
+    // The approved picture has the question and the numbers, and no line that explains them.
+    expect(above().getByRole('group', { name: 'Hoeveel had je over?' }).querySelectorAll('p')).toHaveLength(1);
     await press('30 seconden langer');
     await press('Overslaan');
     expect(above().getByText('Set 2 van 2')).toBeTruthy();
