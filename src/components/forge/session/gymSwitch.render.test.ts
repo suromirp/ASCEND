@@ -247,7 +247,7 @@ describe('switching gym in a training', () => {
     const offer = () => screen.queryByTestId('standen-verhuizen');
     beforeEach(() => {
       const held = (kg: number[]) => ({ exerciseStandsKg: { 'seated-cable-row': { kg } } });
-      settings = { strengthModel: { profiles: [{ ...gym('a'), ...held([55, 65]) }, { ...gym('b'), ...held([40]) }], activeProfileId: 'a', quickRir: false } as { activeProfileId?: string } };
+      settings = { strengthModel: { profiles: [{ ...gym('a'), ...held([55, 60, 65]) }, { ...gym('b'), ...held([40]) }], activeProfileId: 'a', quickRir: false } as { activeProfileId?: string } };
       show();
     });
     async function tickAndSwitch() {

@@ -3,7 +3,8 @@ import { exerciseById } from '../../../data/exercises';
 import { DEFAULT_PROFILE, normalizeProfile, type GymProfile } from '../program/strengthSettings/gymProfile';
 import { resolveStrengthSettings } from '../program/strengthSettings/strengthSettings';
 import type { StrengthSettings } from '../program/strengthSettings/strengthSettingsShape';
-import { forgetMachineWeight, learnMachineWeight, mergeLearnedWeights, seedOnOpen, seedLearnedWeights, ownWeightsTickedAll, learnedAfterTick, learnedWeightsFor, learnedWeightsSummary, learnedNoteText, learnedWeightsBefore, usedKgFromLogs, withMachineWeightForgotten, withLearnedWeightsCleared, withLearnedWeightsRestored, withLearnedWeightsSet } from './learnedWeights';
+import { forgetMachineWeight, learnMachineWeight, mergeLearnedWeights, seedOnOpen, seedLearnedWeights, ownWeightsTickedAll, typedWeightKg, learnedAfterTick, learnedWeightsFor, learnedWeightsSummary, learnedNoteText, learnedWeightsBefore, usedKgFromLogs, withMachineWeightForgotten, withLearnedWeightsCleared, withLearnedWeightsRestored, withLearnedWeightsSet } from './learnedWeights';
+import { gymCandidates } from '../program/strengthWeights';
 import { candidatesFor, learnedStack } from '../program/strengthWeights';
 import { machineListCount, ownWeightsFor, withMachineSetup, withNewProfile } from './machineWeights';
 import type { SessionLog } from '../../../models/training';
@@ -321,7 +322,7 @@ describe('Standen onthouden off: the behaviour of now', () => {
   });
 });
 
-describe('a position only comes from a weight you typed or confirmed yourself', () => {
+describe('a position only comes from a weight you typed yourself', () => {
   const row = (id: string, over: object) => ({ id, kind: 'work', target: { weightKg: 50, repsLow: 8, repsHigh: 10 }, done: false, ...over }) as never;
   const exercise = (rows: unknown[]) => ({ slot: 's', exerciseId: machine.id, name: 'x', known: true, rows, restSec: 90 }) as never;
   it('Alles afvinken never remembers a proposed target weight', () => {
@@ -329,6 +330,24 @@ describe('a position only comes from a weight you typed or confirmed yourself', 
     const na = exercise([row('a', { edited: true, weightKg: 23, done: true }), row('b', { weightKg: 50, done: true }), row('c', { weightKg: 50, done: true })]);
     expect(ownWeightsTickedAll(before, na)).toEqual([23]);
     expect(ownWeightsTickedAll(undefined, na)).toEqual([]);
+  });
+  it('a ticked weight Forge filled in counts for nothing, a typed one does', () => {
+    expect(typedWeightKg(row('a', { weightKg: 50 }))).toBeUndefined();
+    // A weight Forge adjusted during the training is its own too.
+    expect(typedWeightKg(row('a', { weightKg: 57, forgeKg: 57 }))).toBeUndefined();
+    expect(typedWeightKg(row('a', { weightKg: 55, forgeKg: 57, edited: true }))).toBe(55);
+    // Reps you typed do not make the weight yours.
+    expect(typedWeightKg(row('a', { weightKg: 50, reps: 12, edited: true }))).toBeUndefined();
+    // Without a proposal the weight can only come from you.
+    expect(typedWeightKg(row('a', { target: { repsLow: 8, repsHigh: 10 }, weightKg: 23 }))).toBe(23);
+  });
+  it('a machine you never type on keeps the same weights to choose from', () => {
+    const stored = withLearned([20], false, { stackStepKg: 7 });
+    const raw: StrengthSettings = { activeProfileId: stored.id, profiles: [stored] };
+    const out = learnedAfterTick(raw, machine, typedWeightKg(row('a', { target: { weightKg: 34, repsLow: 8, repsHigh: 10 }, weightKg: 34 })), { remember: true });
+    expect(out).toEqual({ kind: 'none', reason: 'zero' });
+    // The proposal came out of this list and the step of the gym, so it is still among them.
+    expect(gymCandidates(machine, stored, { usedKg: [20] })!.map((c) => c.externalKg)).toContain(34);
   });
   it('a damaged list does not stay silently empty: the machine is read in again', () => {
     const broken = gym({ exerciseStandsKg: { [machine.id]: { kg: ['x'] as unknown as number[] } } });

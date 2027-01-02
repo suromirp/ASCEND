@@ -5,7 +5,7 @@
 // then it turns into machine weights with `only` at once.
 
 import type { Exercise } from '../../../models/exercise';
-import type { WorkoutExercise } from '../session/forgeWorkout/workoutRow';
+import { forgeOwnKg, type WorkoutExercise, type WorkoutRow } from '../session/forgeWorkout/workoutRow';
 import { addOnsFor, cleanMachineList, cleanWeightRanges, countsForProfile, hasStack, rangeWeights, splitAddOn, type WeightRange } from './machineWeights';
 import { exerciseKey } from '../program/strengthHistory';
 import type { SessionLog } from '../../../models/training';
@@ -276,14 +276,20 @@ export function learnedWeightsSummary(kg: number[], only: boolean): string {
 export const learnedWeightCount = (profile: GymProfile, exercise: Exercise | undefined): number => learnedWeightsFor(profile, exercise)?.kg.length ?? 0;
 
 /**
- * For ticking all sets at once: a proposed weight that Forge only filled in never becomes a machine weight, only one
- * you typed yourself.
+ * The weight of a row that you gave yourself, by typing or stepping. A weight Forge put there and you only ticked says
+ * nothing about what the machine has, so it never becomes a machine weight.
  */
+export function typedWeightKg(row: WorkoutRow | undefined): number | undefined {
+  return row && row.weightKg !== forgeOwnKg(row) ? row.weightKg : undefined;
+}
+
+/** The typed weights of the sets that ticking everything at once just ticked. */
 export function ownWeightsTickedAll(before: WorkoutExercise | undefined, after: WorkoutExercise | undefined): number[] {
   if (!before || !after) return [];
   const out = after.rows.flatMap((r) => {
     const was = before.rows.find((o) => o.id === r.id);
-    return r.done && was && !was.done && was.edited && r.weightKg !== undefined ? [r.weightKg] : [];
+    const kg = r.done && was && !was.done ? typedWeightKg(was) : undefined;
+    return kg !== undefined ? [kg] : [];
   });
   return [...new Set(out)];
 }

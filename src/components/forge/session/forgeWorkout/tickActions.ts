@@ -19,7 +19,7 @@ import type { ForgeEvent } from '../../../../models/forgeLog';
 import { makeId } from '../../../../utils/id';
 import { type Rest, clock } from '../forgeWorkoutHelpers';
 import type { useLearnedWeights } from '../../exercises/useLearnedWeights';
-import { ownWeightsTickedAll } from '../../../../engine/forge/exercises/learnedWeights';
+import { ownWeightsTickedAll, typedWeightKg } from '../../../../engine/forge/exercises/learnedWeights';
 import { asksClean, withBand, withClean } from '../../../../engine/forge/program/forgeLadder';
 import { supersetTurn } from '../../../../engine/forge/session/superset';
 import { restNameAfter } from '../useForgePager';
@@ -152,10 +152,10 @@ export function tickActions({ workout, setWorkout, activeRef, setActiveRef, setF
     });
     proposeHeavier(tickedEx, slot, rowId);
     setHeavyTip((l) => (slot in l ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot)) : l));
-    // A ticked set on a stack machine: its weight becomes a stop, silently.
+    // A ticked set on a stack machine: a weight you typed becomes a stop, silently.
     if (ticked && tickedEx) {
       const doneRow = tickedEx.rows.find((r) => r.id === rowId);
-      learned.onTick(tickedEx, doneRow?.weightKg);
+      learned.onTick(tickedEx, typedWeightKg(doneRow));
     }
     // Into the course: a set below the range, and a set no weight of the machine fits.
     if (ticked && tickedEx && !readOnly) {
